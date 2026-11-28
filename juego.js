@@ -145,7 +145,7 @@
     return d;
   }
   const MENSAJES = { red: "Sin conexión con el juego. Vuelve a intentarlo en un momento.", sin_ruptura: "No tienes ninguna perseverancia rota que recuperar: ¡sigue así!", renuevo_en_curso: "Ya tienes un Renuevo en curso: cumple sus misiones.", renuevo_espera: "El Renuevo se compra uno cada 2 semanas.", sin_servidor: "Escudriña abre muy pronto.", limite: "Demasiados intentos seguidos: espera unos minutos.",
-    apodo_usado: "Ese apodo ya lo tiene otra persona.", codigo: "Ese código no existe. Revisa que esté completo.", vencido: "Se venció la espera: vuelve a intentarlo.",
+    apodo_usado: "Ese apodo ya lo tiene otra persona.", prueba: "Las cuentas de prueba no participan en esto.", codigo: "Ese código no existe. Revisa que esté completo.", vencido: "Se venció la espera: vuelve a intentarlo.",
     llave: "No se pudo comprobar la llave de acceso.", llave_desconocida: "Esa llave de acceso no corresponde a ningún perfil de Escudriña.", llave_usada: "Esa llave ya está en tu perfil.",
     llaves_max: "Ya tienes 10 llaves de acceso.", ya_vinculada: "Esa cuenta ya está vinculada a otro perfil.", sin_google: "La entrada con Google todavía no está activa.",
     ya_en_compania: "Ya estás en una compañía: para unirte a otra, primero sal de la tuya.", nombre_usado: "Ese nombre ya lo tiene otra compañía.", compania: "Ese código de compañía no existe.",
@@ -161,6 +161,17 @@
     tope_diario: "Ya alcanzaste el tope diario para este tipo de gesto.", destinatario_lleno: "Este lector ya alcanzó su tope de gestos recibidos hoy.", no_existe: "No encontramos a ese lector." });
   const mensaje = (r) => (r && (r.detalle && (r.error === "apodo" || r.error === "nombre") ? r.detalle : (r.mensaje || MENSAJES[r.error]))) || "Algo no salió bien" + (r && r.error ? " (código «" + String(r.error).slice(0, 24) + "»)" : "") + ". Vuelve a intentarlo.";
 
+  // AO6 (BiEx, 28-nov-2026): con una cuenta de prueba del equipo abierta (yo.prueba, del servidor) se ve siempre un rótulo
+  // discreto con la salida, para no confundirla con una cuenta real
+  function marcaPrueba() {
+    const en = !!(S.yo && S.yo.prueba === true); let el = document.querySelector(".jg-prueba-tag");
+    if (!en) { if (el) el.remove(); return; }
+    if (!el) {
+      el = h("div", { class: "jg-prueba-tag", role: "status" }, h("span", { text: "Cuenta de prueba" }),
+        h("button", { type: "button", onclick: () => { olvidarSesion(false); A.avisar("Saliste de la cuenta de prueba"); } }, h("span", { text: "Salir" })));
+      document.body.append(el);
+    }
+  }
   function guardarSesion(token, yo) {
     S.token = token; A.store.set("jg:t", token);
     if (yo) actualizarYo(yo);
@@ -179,6 +190,7 @@
   function actualizarYo(yo) {
     if (!yo) return;
     S.yo = yo; A.store.set("jg:yo", yo); R.ld = 0;
+    marcaPrueba();
     try { document.dispatchEvent(new Event("jg:yo")); document.dispatchEvent(new Event("biex:faro")); } catch (e) {}
     // AA12: comparte resumen ligero al Service Worker para el widget de escritorio (sin peticiones extra)
     try {
@@ -330,7 +342,7 @@
   function olvidarSesion(aviso) {
     R.cola = []; A.store.set("jg:cola", null); A.store.set("jg:hoy", null); A.store.set("jg:sie", null);
     S.token = null; S.yo = null; A.store.set("jg:t", null); A.store.set("jg:yo", null); A.store.set("jg:mio", null);
-    salirSala(true); salir();
+    marcaPrueba(); salirSala(true); salir();
     if (aviso) A.avisar("Tu sesión de Escudriña terminó. Entra de nuevo con tu código, tu llave o tu cuenta.");
     if (S.cont && S.cont.isConnected) repintar();
   }
@@ -1520,6 +1532,9 @@ html.oculto .jg-sala-p i.on::after{animation-play-state:paused}
 .jg-props{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .jg-adm-zona{display:contents}
 .jg-adm-res{display:grid;gap:10px}
+.jg-prueba-tag{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);transform:translateX(-50%);z-index:2147483000;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 16px);box-sizing:border-box;padding:4px 5px 4px 12px;border-radius:999px;border:1px solid var(--oro);background:rgba(10,8,4,.88);color:var(--oro);font:600 .72rem/1.2 Jost,system-ui,sans-serif;letter-spacing:.04em;white-space:nowrap}
+:root[data-theme="light"] .jg-prueba-tag{background:rgba(255,250,240,.94)}
+.jg-prueba-tag button{appearance:none;border:1px solid currentColor;background:none;color:inherit;font:inherit;border-radius:999px;padding:3px 10px;cursor:pointer}
 .jg-adm-bit,.jg-adm-err,.jg-adm-dias{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .jg-adm-bit>li,.jg-adm-err>li{display:grid;gap:4px;padding:10px 12px;border:1px solid var(--linea-2);border-radius:calc(var(--radio) * .7)}
 .jg-adm-dias>li{font:400 .78rem/1.45 var(--f-ui);color:var(--tinta-2)}
@@ -8519,7 +8534,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
         return zona.replaceChildren(h("p", { text: "No hay conexión con el servidor del juego. Revisa tu conexión e inténtalo de nuevo." }));
       }
       zona.replaceChildren(r.lista.length ? h("ul", { class: "jg-props" }, r.lista.map((p) => fila(p, k))) : h("p", { text: "El buzón está vacío por ahora." }));
-      zonaAdm.replaceChildren(tarjetaRestaurar(k), tarjetaErrores(k));
+      zonaAdm.replaceChildren(tarjetaPruebas(k), tarjetaRestaurar(k), tarjetaErrores(k));
     };
     marco(cont, cabSub("Buzón del equipo", "Opiniones, errores y propuestas de la comunidad. Las propuestas marcadas «Pública» aparecen para votar.", "#/escudrina/mas"),
       tarjeta(null, null, h("div", { class: "jg-form" }, h("div", { class: "jg-adm-clave" }, clave, ojo), h("button", { class: "btn", type: "button", onclick: () => { A.store.set("jg:admin", clave.value.trim()); abrirB(); } }, h("span", { text: "Abrir" })))), tarjeta(null, null, zona), zonaAdm);
@@ -8582,6 +8597,43 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     return tarjeta("Restaurar una cuenta", null,
       h("p", { class: "jg-mini", text: "Devuelve una cuenta a como estaba en un momento de los últimos 30 días (Cloudflare guarda esa historia de cada cuenta). Se conservan su apodo y sus formas de entrar; lo demás vuelve a ese momento. Cada paso queda anotado y se puede deshacer." }),
       h("div", { class: "jg-form" }, ap, h("button", { class: "btn chico", type: "button", onclick: buscar }, h("span", { text: "Buscar la cuenta" }))), res);
+  }
+  // AO6 (BiEx, 28-nov-2026): cuentas de prueba del equipo, sin Primicia y fuera de todo lo público. El navegador que la crea recibe
+  // su sesión (no hay código: ninguno pasa por un chat). Se crean en una ventana privada o en otro navegador para no mezclarse con
+  // la cuenta propia: si aquí ya hay una cuenta real abierta, no se crea.
+  // Contrato (biex-juego, index.js y registro.js): POST /admin/prueba → { token, yo }; GET /admin/pruebas → { pruebas[{ j, apodo, t }] };
+  // POST /admin/prueba/borrar { j } → { ok } (solo borra las de prueba).
+  function tarjetaPruebas(k) {
+    const lista = h("div", { class: "jg-adm-res" });
+    const fecha = (ms) => new Date(ms).toLocaleString("es", { dateStyle: "medium", timeStyle: "short" });
+    const ver = async () => {
+      const r = await pedir("/admin/pruebas", { sin: true, cab: { "x-biex-admin": k } });
+      if (r.error) return lista.replaceChildren(h("p", { class: "jg-mini", text: "No se pudo ver la lista (" + r.error + ")." }));
+      const l = r.pruebas || [];
+      lista.replaceChildren(!l.length ? h("p", { class: "jg-mini", text: "No hay cuentas de prueba." }) : h("ul", { class: "jg-adm-bit" }, l.map((x) => h("li", {},
+        h("p", { text: x.apodo + " · creada el " + fecha(x.t) + (S.yo && S.yo.j === x.j ? " · abierta aquí" : "") }),
+        h("button", { class: "btn chico", type: "button", onclick: async () => {
+          if (!(await confirmar("¿Borrar la cuenta de prueba " + x.apodo + "?", "Se borra entera. Las cuentas reales no se pueden borrar desde aquí.", "Borrar"))) return;
+          const y = await pedir("/admin/prueba/borrar", { metodo: "POST", sin: true, cab: { "x-biex-admin": k }, cuerpo: { j: x.j } });
+          if (y.error) return A.avisar("No se pudo borrar (" + y.error + ")");
+          if (S.yo && S.yo.j === x.j) olvidarSesion(false);
+          A.avisar("Cuenta de prueba borrada"); ver();
+        } }, h("span", { text: "Borrar" }))))));
+    };
+    const crear = async (ev) => {
+      if (A.store.get("jg:t", null) && !(S.yo && S.yo.prueba === true))
+        return A.avisar("En este navegador ya hay una cuenta abierta: crea la de prueba en una ventana privada o en otro navegador");
+      const b = ev.currentTarget; b.disabled = true;
+      const r = await pedir("/admin/prueba", { metodo: "POST", sin: true, cab: { "x-biex-admin": k }, cuerpo: {} });
+      b.disabled = false;
+      if (r.error || !r.token) return A.avisar(r.error === "demasiadas" ? "Ya hay 12 cuentas de prueba: borra alguna" : "No se pudo crear (" + (r.error || "sin sesión") + ")");
+      if (S.token) olvidarSesion(false);
+      guardarSesion(r.token, r.yo); A.avisar("Entraste en la cuenta de prueba " + r.yo.apodo); ver();
+    };
+    ver();
+    return tarjeta("Cuentas de prueba", null,
+      h("p", { class: "jg-mini", text: "No gastan Primicia y no salen en clasificaciones, ligas, presencia, salas, compañías ni en el Coloso. Créala en una ventana privada (o en otro navegador): este navegador entra en ella sin ningún código. Sirve para probar, por ejemplo, restaurar y deshacer." }),
+      h("button", { class: "btn oro", type: "button", onclick: crear }, h("span", { text: "Crear cuenta de prueba y entrar" })), lista);
   }
   // AM6 (27-nov-2026): los errores reales que mandan los navegadores, agrupados por mensaje, archivo y línea, con «Copiar informe».
   // Contrato (registro.js, erroresJs): GET /admin/errores → { errores[{ m, a, l, v, s, d, r, n, t1, t2 }] }.
