@@ -1433,7 +1433,9 @@
     document.documentElement.style.removeProperty("--vvt");
     const noG = M.noGuardar; M.noGuardar = false;
     // al salir por un enlace (Atrás la reabre) o con «atrás» (Adelante la reabre) la ventana se guarda tal como estaba
-    if (!noG && M.porRuta && M.vid && M.pila.length) VENT.set(M.vid, { pila: M.pila.slice(), estados: M.estados, fwd: M.fwd.slice() });
+    // fondo: al reabrirla, la página de debajo vuelve a su vista exacta en el acto (irDesdeModal con { reabrir: true })
+    const fondoV = !!M.reabrirFondo; M.reabrirFondo = false;
+    if (!noG && M.porRuta && M.vid && M.pila.length) VENT.set(M.vid, { pila: M.pila.slice(), estados: M.estados, fwd: M.fwd.slice(), fondo: fondoV });
     else if (!noG && M.porHistoria && M.vid && M.pila.length) VENT.set(M.vid, { pila: M.pila.slice(), estados: 1, fwd: M.fwd.slice() });
     M.pila = []; M.nav = null; M.fwd = [];
     const f = M.alCerrar; M.alCerrar = null;
@@ -1467,7 +1469,10 @@
   // la ventana con un estado limpio {} (sin sobrescribir RP.clave ni POS[origen]). Así prepararPos() crea una clave fresca,
   // citaDirecta y pasoAdelante(true) funcionan siempre, y «Atrás» vuelve al píxel exacto de la vista previa incluso en Wix EMBED.
   let ultHrefEnrutado = "", ultPopEnrutadoEn = 0, ORIGEN_MODAL = null;
-  function irDesdeModal(accion) {
+  // BiEx (28-nov-2026): con { reabrir: true } (herramientas de Libros, enlaces de la ventana del verso, del Faro y de las ventanas
+  // de Escudriña) la entrada de la ventana se conserva y el destino entra como un paso nuevo: Atrás reabre la ventana tal como
+  // estaba y otro Atrás la cierra sobre la página exacta. Sin esa opción (elegir libro o capítulo) la ventana se reemplaza.
+  function irDesdeModal(accion, op) {
     if (!modal.open) anotarPos();
     const mf = modal.open && M.fondo && M.fondo.clave === RP.clave ? M.fondo : null;
     const yOrig = mf ? mf.y : Math.round(window.scrollY);
@@ -1482,6 +1487,15 @@
     M.fondo = null;
     try { if (window.BiExJuego && window.BiExJuego.guardarVista) window.BiExJuego.guardarVista(); } catch (e) {}
     M.sinRuta = null; M.cortar = false;
+    if (op && op.reabrir && typeof accion === "string" && modal.open && M.estados > 0 && M.vid) {
+      guardarScrollM();
+      M.porRuta = true; M.noGuardar = false; M.alCerrar = null; M.fwd = []; M.reabrirFondo = true;
+      modal.classList.add("sin-entrada");
+      cerrarModal();
+      setTimeout(() => modal.classList.remove("sin-entrada"), 80);
+      if ((location.hash || "#/") === accion) { prepararPos(); enrutar(); } else location.hash = accion;
+      return;
+    }
     const navegarEnSitio = (dest) => {
       const hh = String(dest || "");
       const actualH = location.hash || "#/";
@@ -1631,6 +1645,7 @@
       const g = VENT.get(e.state.vid);
       if (g) {
         M.pila = g.pila.slice(); M.estados = g.estados; M.fwd = (g.fwd || []).slice(); M.vid = e.state.vid; M.reabierta = performance.now();
+        M.fondoVuelve = g.fondo ? performance.now() : 0;
         pintarModal();
         // AL10 + Neon (23-nov-2026): al volver atrás a una ventana (p. ej., Buscar o Herramientas) aparece ya puesta sin
         // animación ni transición @supports(overlay:auto) para eliminar por completo el doble parpadeo
@@ -2757,10 +2772,10 @@
       oninput: (e) => { const q = llano(e.target.value).trim(); let n = 0; for (const c of chips) { const si = !q || q.split(/\s+/).every((w) => c._k.includes(w)); c.hidden = !si; if (si) n++; } for (const g of grupos) g.hidden = ![...g.querySelectorAll(".lib-chip")].some((c) => !c.hidden); nada.hidden = n > 0; },
       onkeydown: (e) => { if (e.key === "Enter") { const c = chips.find((x) => !x.hidden); if (c) c.click(); } } });
     const accLib = h("div", { class: "libs-acc" },
-      h("button", { type: "button", class: "libs-acc-btn", onclick: () => irDesdeModal("#/sinopsis" + (b ? "/" + b.c + "." + (esc.cap || 1) + ".1" : "")) }, svg(ICO.sinopsis), h("span", { text: "Mesa sinóptica" })),
-      h("button", { type: "button", class: "libs-acc-btn", onclick: () => irDesdeModal("#/constelacion" + (b ? "?capa=refs&libro=" + b.c : "")) }, svg(ICO.constelacion), h("span", { text: "Constelación" })),
-      h("button", { type: "button", class: "libs-acc-btn", onclick: () => irDesdeModal("#/mapa") }, svg(ICO.mapa), h("span", { text: "Atlas bíblico" })),
-      h("button", { type: "button", class: "libs-acc-btn", onclick: () => irDesdeModal("#/raices/repaso") }, svg(ICO.tarjetas), h("span", { text: "Repaso · 1 min" })));
+      h("button", { type: "button", class: "libs-acc-btn", onclick: () => irDesdeModal("#/sinopsis" + (b ? "/" + b.c + "." + (esc.cap || 1) + ".1" : ""), { reabrir: true }) }, svg(ICO.sinopsis), h("span", { text: "Mesa sinóptica" })),
+      h("button", { type: "button", class: "libs-acc-btn", onclick: () => irDesdeModal("#/constelacion" + (b ? "?capa=refs&libro=" + b.c : ""), { reabrir: true }) }, svg(ICO.constelacion), h("span", { text: "Constelación" })),
+      h("button", { type: "button", class: "libs-acc-btn", onclick: () => irDesdeModal("#/mapa", { reabrir: true }) }, svg(ICO.mapa), h("span", { text: "Atlas bíblico" })),
+      h("button", { type: "button", class: "libs-acc-btn", onclick: () => irDesdeModal("#/raices/repaso", { reabrir: true }) }, svg(ICO.tarjetas), h("span", { text: "Repaso · 1 min" })));
     abrirModal(() => cajaModal(cabModal("Los 27 libros", b ? "Estás en " + nombreLibro(b) + " " + esc.cap + " · elige un libro" : "Elige un libro y luego su capítulo"),
       // (14-nov-2026) la lupa y la lista van juntas en el cuerpo de la ventana: la lista no es el pie (se montaba sobre la lupa)
       [accLib, h("label", { class: "libs-lupa-c" }, svg(ICO.buscar), lupa),
@@ -4744,7 +4759,7 @@
             } }, svg(ICO.copiar), h("span", { text: "Copiar con enlace" }));
             const nota = h("button", { type: "button", class: "fv-rap-b", onclick: irANotaEnModal }, svg(ICO.nota), h("span", { text: "Nota de estudio" }));
             const tarj = h("button", { type: "button", class: "fv-rap-b", onclick: () => empujar(vistaTarjetaVerso({ b, cap, v: ctx.v, L, toks: ctx.toks })) }, svg(ICO.tarjeta), h("span", { text: "Tarjeta HD" }));
-            const sino = h("button", { type: "button", class: "fv-rap-b", onclick: () => irDesdeModal("#/sinopsis/" + b.c + "." + cap + "." + ctx.v) }, svg(ICO.sinopsis), h("span", { text: "Sinopsis" }));
+            const sino = h("button", { type: "button", class: "fv-rap-b", onclick: () => irDesdeModal("#/sinopsis/" + b.c + "." + cap + "." + ctx.v, { reabrir: true }) }, svg(ICO.sinopsis), h("span", { text: "Sinopsis" }));
             return h("div", { class: "fv-rap" },
               h("div", { class: "fv-rap-acc" }, cop, nota, tarj, sino),
               h("div", { class: "fv-rap-col-c" },
@@ -4801,7 +4816,7 @@
                 class: "fv-lugar",
                 href: "#/mapa/" + lug.id,
                 title: "Ver " + lug.n + " [" + lug.tr + "] en el Atlas bíblico",
-                onclick: (e) => { e.preventDefault(); irDesdeModal("#/mapa/" + lug.id); },
+                onclick: (e) => { e.preventDefault(); irDesdeModal("#/mapa/" + lug.id, { reabrir: true }); },
               }, svg(ICO.mapa), h("span", { text: lug.n + " [" + lug.tr + "]" }))));
           })(),
           h("div", { class: "bloque" }, h("h4", { text: "Palabra por palabra · toca una para ver su análisis" }), zona,
@@ -4840,7 +4855,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "3bb45c2d30", juego: "3839afb639", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "3bb45c2d30", juego: "41103f802f", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -8442,7 +8457,9 @@
     if (dy < -4) { clearTimeout(tInm); inmersivo(false); }
     else if (dy > 4 && !document.documentElement.classList.contains("inmersivo")) { clearTimeout(tInm); tInm = setTimeout(() => { if (window.scrollY > 160 && !menuAbierto) inmersivo(true); }, 900); }
   }, { passive: true });
-  window.addEventListener("mousemove", (e) => { if (e.clientY < 110) { clearTimeout(tInm); inmersivo(false); } }, { passive: true });
+  // (28-nov-2026) con una ventana abierta, el puntero (o el toque, que también manda «mousemove») sobre la ventana no saca de la
+  // lectura inmersiva a la página de debajo: Atrás debe encontrarla tal como estaba
+  window.addEventListener("mousemove", (e) => { if (modal.open || (e.sourceCapabilities && e.sourceCapabilities.firesTouchEvents)) return; if (e.clientY < 110) { clearTimeout(tInm); inmersivo(false); } }, { passive: true });
   document.addEventListener("focusin", (e) => { if (e.target.closest && e.target.closest(".barra")) inmersivo(false); });
 
   // Adelante: como el botón del navegador (que no existe en la app instalada), vuelve exactamente a donde se estaba; la
@@ -9037,14 +9054,17 @@
     M.alCerrar = null;
     // Neon (23-nov-2026): cuando «Atrás» reabre una ventana (p. ej., Buscar tras volver desde un libro), diferir la reconstrucción
     // de la vista de fondo hasta cerrar la ventana evita el sobresalto de medio segundo detrás del buscador
-    if (modal.open && performance.now() - (M.reabierta || -1e9) < 800) {
+    // BiEx (28-nov-2026): una ventana reabierta por Atrás desde una herramienta deja que la página de debajo vuelva ya a su vista
+    // exacta (otro Atrás cierra la ventana sobre ella); las demás ventanas reabiertas difieren la vista de fondo hasta cerrarse
+    const fondoVuelve = modal.open && M.fondoVuelve && performance.now() - M.fondoVuelve < 1500; M.fondoVuelve = 0;
+    if (!fondoVuelve && modal.open && performance.now() - (M.reabierta || -1e9) < 800) {
       M.rutaPend = location.hash;
       velar(false);
       ajustarCuenta();
       return;
     }
     M.rutaPend = null;
-    if (modal.open) { guardarScrollM(); M.porRuta = true; modal.classList.add("sin-entrada"); cerrarModal(); setTimeout(() => modal.classList.remove("sin-entrada"), 80); }
+    if (modal.open && !fondoVuelve) { guardarScrollM(); M.porRuta = true; modal.classList.add("sin-entrada"); cerrarModal(); setTimeout(() => modal.classList.remove("sin-entrada"), 80); }
     const destNorm = normRutaCache(location.hash || "#/");
     const origNorm = rutaVista ? normRutaCache(rutaVista) : "";
     const capClave = (r) => { const m = /^#\/([1-3A-Z]{3})\/(\d+)(?:\/([loa]))?/i.exec(r || ""); return m ? m[1].toUpperCase() + "/" + m[2] + "/" + (m[3] === "a" ? "a" : "l") : ""; };
@@ -11151,7 +11171,7 @@
     irA(it) {
       if (!it) return;
       const mismaRuta = (location.hash || "#/") === it.href;
-      irDesdeModal(it.href);
+      irDesdeModal(it.href, { reabrir: true });
       if (it.foco) this.enfocar(it.foco, mismaRuta);
     },
     elegirTip(siguiente) {
@@ -11234,14 +11254,14 @@
       const notifPie = sopNotif === "ok" ? h("div", { class: "faro-notif-pie" },
         h("span", { text: BIEX_NOTIF.activa() ? "Avisos del dispositivo activos" : "¿Recibir avisos en tu dispositivo?" }),
         BIEX_NOTIF.activa()
-          ? h("button", { type: "button", class: "faro-notif-btn", onclick: () => irDesdeModal("#/app?avisos=1") }, "Ajustar avisos")
+          ? h("button", { type: "button", class: "faro-notif-btn", onclick: () => irDesdeModal("#/app?avisos=1", { reabrir: true }) }, "Ajustar avisos")
           : h("button", { type: "button", class: "faro-notif-btn", onclick: async (ev) => { const ok = await BIEX_NOTIF.activar(); if (ok && ev.currentTarget.isConnected) ev.currentTarget.textContent = "Activos ✓"; } }, "Activar avisos"))
         : sopNotif === "embed" ? h("div", { class: "faro-notif-pie" },
           h("span", { text: "Avisos disponibles en la app directa" }),
           h("a", { class: "faro-notif-btn", href: APP_URL + "#/app?avisos=1", target: "_blank", rel: "noopener" }, "Abrir y activar ↗"))
         : sopNotif === "ios_safari" ? h("div", { class: "faro-notif-pie" },
           h("span", { text: "En iPhone/iPad: añade BiEx a inicio" }),
-          h("button", { type: "button", class: "faro-notif-btn", onclick: () => irDesdeModal("#/app?avisos=1") }, "Ver pasos")) : null;
+          h("button", { type: "button", class: "faro-notif-btn", onclick: () => irDesdeModal("#/app?avisos=1", { reabrir: true }) }, "Ver pasos")) : null;
       abrirModal(() => cajaModal(
         cabModal("Tu faro de hoy", lista.length === 1 ? "1 paso sencillo disponible ahora" : lista.length + " pasos disponibles ahora"),
         h("div", { class: "faro-mod" },
