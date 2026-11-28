@@ -3,6 +3,7 @@
 // (nunca el navegador): sirve para las clasificaciones por ciudad, región, país y continente.
 // /api/juego/salud responde siempre 200 con el diagnóstico del enlace (para comprobarlo desde fuera sin el navegador).
 const JSON_H = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
+const DEL_NAVEGADOR = new Set(["x-biex-admin"]);
 const responder = (o, estado) => new Response(JSON.stringify(o), { status: estado || 200, headers: JSON_H });
 
 function tipoEnlace(env) {
@@ -19,7 +20,9 @@ export async function onRequest({ request, env }) {
   }
   const cf = request.cf || {};
   const h = new Headers(request.headers);
-  for (const k of [...h.keys()]) if (k.startsWith("x-biex-")) h.delete(k);
+  // Las cabeceras x-biex-* las pone esta puerta (nadie puede falsear la red, el lugar ni las preguntas). La única que manda
+  // el navegador, la clave del buzón del equipo, pasa tal cual (28-nov-2026: antes también se borraba y el buzón nunca entraba).
+  for (const k of [...h.keys()]) if (k.startsWith("x-biex-") && !DEL_NAVEGADOR.has(k)) h.delete(k);
   const poner = (k, v) => { if (v) h.set("x-biex-" + k, encodeURIComponent(String(v))); };
   poner("ip", request.headers.get("cf-connecting-ip"));
   poner("pais", cf.country); poner("region", cf.region); poner("ciudad", cf.city); poner("cont", cf.continent); poner("tz", cf.timezone);
