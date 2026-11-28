@@ -1,8 +1,8 @@
 # Revisión automática de cada propuesta (pull request) hacia main (BiEx, 22-nov-2026). La regla de la rama exige que pase
 # antes de poder aprobarla: sintaxis de los scripts, datos JSON válidos, sello de versiones y de la política de seguridad al día
 # (python3 wix/sellar.py no debe cambiar nada), una prueba de humo en el navegador (sin errores de consola ni desplazamiento
-# lateral, en teléfono y en escritorio), la de Atrás exacto y la de pantallas. No usa secretos. Los trabajos van en paralelo y
-# «revision» (el que exige la regla de la rama) solo pasa si todos pasaron.
+# lateral, en teléfono y en escritorio), el contrato de datos, el lenguaje público, Atrás exacto y las pantallas. No usa
+# secretos. Los trabajos van en paralelo y «revision» (el que exige la regla de la rama) solo pasa si todos pasaron.
 name: Revisión
 on:
   pull_request:
@@ -63,6 +63,10 @@ jobs:
           (python3 -m http.server 8767 > /dev/null 2>&1 &)
           sleep 1
           node .github/pruebas/contrato.js http://127.0.0.1:8767/404.html
+      - name: Lenguaje público (las reglas ya públicas, en todo texto de la página que no es traducción)
+        # AO4 C (BiEx, 28-nov-2026): «verso», «Nueva Voluntad», a.H.D. y d.H.D., nunca «sorteo», ningún posesivo ante «poder»,
+        # ningún «Maestro» en la interfaz y «originario», no «original», para el texto y los manuscritos.
+        run: node .github/pruebas/lenguaje.js
 
   atras:
     runs-on: ubuntu-latest

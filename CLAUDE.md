@@ -69,8 +69,10 @@ bibliaexacta.pages.dev en alrededor de un minuto y el sitio oficial lo muestra. 
   también las herramientas y enlaces de las ventanas, Escudriña y la vista incrustada. `SOLO=` o `VISTA=` repasan una parte.
 - `node .github/pruebas/pantallas.js`: ningún desborde lateral de 280 a 1280 px, con los 9 tamaños de letra y en Pergamino
   (puerto 8766; `ANCHOS=280` o `RUTAS='#/planes'` repasan una parte).
-- `.github/workflows/revision.yml`: la revisión automática de cada propuesta (sintaxis, JSON, sello, prueba de humo y contrato de
-  datos).
+- `node .github/pruebas/lenguaje.js`: lenguaje público en todo texto que no es traducción (necesita `acorn` y `acorn-walk`).
+  Una excepción se anota en la misma prueba, con el texto exacto y su motivo.
+- `.github/workflows/revision.yml`: la revisión automática de cada propuesta (sintaxis, JSON, sello, prueba de humo, contrato de
+  datos, lenguaje, Atrás y pantallas).
 - `node .github/pruebas/contrato.js`: contrato de datos (necesita `acorn`, `acorn-walk` y `playwright`, y el sitio servido en
   127.0.0.1:8766). Falla si la página lee un nombre que no existe en ninguna parte. Si la página va a leer un dato nuevo del
   servidor, el nombre se comprueba en el código real del servidor y se rehace `.github/contrato/servidor.json` con
