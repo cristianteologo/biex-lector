@@ -4873,14 +4873,16 @@
   // ------------------------------------------------------------------ Fecha y hora de Jerusalén en el calendario hebreo
   // Meses en transliteración BiEx (forma masorética: sh, ḥ, ʾ/ʿ, ᵉ del shevá y acento en la sílaba tónica). Provisional del 23-nov-2026;
   // BiEx (28-nov-2026): bet sin dagesh → ḇ (Ṭēḇḗṯ, Shᵉḇā́ṭ, ʾĀḇ; la vav sigue v: Ḥeshvā́n, Kislḗv, Sīvā́n) y dalet sin dagesh → ḏ, con el
-  // alef de רִאשׁוֹן (ʾĂḏā́r Riʾshṓn). Pendiente: el final de Tishri y si llevan el nombre tradicional entre [ ].
+  // alef de רִאשׁוֹן (ʾĂḏā́r Riʾshṓn). BiEx (28-nov-2026, noche): Tishri → «Tishrḗ» (la yod final es solo mater lectionis; Tsere → ḗ,
+  // como Nīsā́n, Sīvā́n y Shēnī́) y el nombre tradicional entre [ ] solo cuando difiere mucho de la lectura de la transliteración
+  // (hoy, solo los dos Adar del año embolismal). Pendiente de BiEx: una marca coherente con el Prompt B para la mater lectionis.
   const MESES_HEB = {
-    tishri: "Tishrḗy", tishrei: "Tishrḗy",
+    tishri: "Tishrḗ", tishrei: "Tishrḗ",
     heshvan: "Ḥeshvā́n", cheshvan: "Ḥeshvā́n", marheshvan: "Marḥeshvā́n",
     kislev: "Kislḗv",
     tevet: "Ṭēḇḗṯ", tebet: "Ṭēḇḗṯ",
     shevat: "Shᵉḇā́ṭ", shvat: "Shᵉḇā́ṭ",
-    adar: "ʾĂḏā́r", "adar i": "ʾĂḏā́r Riʾshṓn", "adar 1": "ʾĂḏā́r Riʾshṓn", "adar ii": "ʾĂḏā́r Shēnī́", "adar 2": "ʾĂḏā́r Shēnī́",
+    adar: "ʾĂḏā́r", "adar i": "ʾĂḏā́r Riʾshṓn [Adar I]", "adar 1": "ʾĂḏā́r Riʾshṓn [Adar I]", "adar ii": "ʾĂḏā́r Shēnī́ [Adar II]", "adar 2": "ʾĂḏā́r Shēnī́ [Adar II]",
     nisan: "Nīsā́n", nissan: "Nīsā́n",
     iyar: "ʾIyyā́r", iyyar: "ʾIyyā́r",
     sivan: "Sīvā́n",
