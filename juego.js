@@ -9184,7 +9184,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   // el que ocupa la franja fija de lectura (versoFranja). Solo cuenta como leído lo marcado a mano: «Leído»,
   // el capítulo marcado con su tiempo de seguridad (0,85 s por palabra griega) o la prueba bien respondida. La
   // experiencia sigue llegando con el tiempo de lectura (30 %) y al marcar (70 %).
-  const LB = { el: null, ah: null, v: 0, io: null, ioB: null, zona: new Set(), bajo: new Set(), ok: new Set(), t: 0 };
+  const LB = { el: null, ah: null, v: 0, io: null, ioB: null, zona: [], bajo: new Set(), ok: new Set(), t: 0 };
   const LD = LB; // (nombre anterior)
   const numeroDe = (el) => el && (el.querySelector(":scope > .vn") || el.querySelector(":scope > sup"));
   // AD2 (BiEx, 15-nov-2026, versión exacta): «jg:cf» guarda por capítulo cuántas veces se marcó cada verso (un carácter en

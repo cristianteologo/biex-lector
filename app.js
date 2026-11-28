@@ -4840,7 +4840,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "3bb45c2d30", juego: "90c81516ec", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "3bb45c2d30", juego: "0c2420ef20", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -7641,6 +7641,8 @@
     return descarga;
   }
   // PR #14 + PR #15 · Gestor de notificaciones nativas de máxima compatibilidad (Chrome/Vivaldi/Edge/Firefox/Safari PWA/Android SW + guía clara en marco incrustado Wix e iOS)
+  // (28-nov-2026, errores de los teléfonos) el registro del trabajador de servicio no estaba declarado: «swReg is not defined»
+  let swReg = null;
   const BIEX_NOTIF = {
     esIOS() { return /iP(hone|ad|od)/.test(navigator.userAgent || "") || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); },
     leer() {
@@ -11956,7 +11958,7 @@
       const w = sel.reg.includes("Yehudā́h") || sel.reg.includes("Gālī́l") || sel.reg.includes("Yardḗn") ? 132 : 210;
       centrarEn(sel, w, true);
       if (!mapaFs) {
-        try { marco.scrollIntoView({ behavior: sinMovimiento() ? "auto" : "smooth", block: "center" }); } catch (e) {}
+        try { marco.scrollIntoView({ behavior: ap.mov === "no" || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) ? "auto" : "smooth", block: "center" }); } catch (e) {}
       }
     };
 
