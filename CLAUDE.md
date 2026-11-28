@@ -17,7 +17,7 @@ bibliaexacta.pages.dev en alrededor de un minuto y el sitio oficial lo muestra. 
 4. Cambios pequeños, un tema por propuesta, sin reformatear archivos enteros (el diff muestra solo lo que cambia).
 5. Después del último cambio de `app.js`, `juego.js`, `app.css`, `busqueda.js` o `intro.js`: `python3 wix/sellar.py`
    (huellas de versión, política de seguridad de `index.html` y `datos/archivos.json`). La revisión automática falla si falta.
-6. Prueba: `python3 -m http.server 8766` en la raíz y `node .github/pruebas/humo.js`; capturas en teléfono (360 y 412 px) y en
+6. Prueba: `python3 -m http.server 8766` en la raíz, `node .github/pruebas/humo.js` y `node .github/pruebas/atras.js`; capturas en teléfono (360 y 412 px) y en
    escritorio, a 3× de densidad.
 7. Marca la propuesta como lista. BiEx la revisa (con su Claude) y la aprueba; al fusionarla, se publica sola.
 8. Si `main` cambió: `git fetch origin && git rebase origin/main`. Nunca `push --force` en ramas ajenas; en la propia,
@@ -65,6 +65,7 @@ bibliaexacta.pages.dev en alrededor de un minuto y el sitio oficial lo muestra. 
 ## Herramientas
 - `python3 wix/sellar.py`: sella versiones y la política de seguridad (siempre después del último cambio).
 - `node .github/pruebas/humo.js`: prueba de humo (vistas principales sin errores de consola ni desplazamiento lateral).
+- `node .github/pruebas/atras.js`: Atrás vuelve a la vista exacta (mismo verso, mismo lugar ±1 px, sin saltos intermedios).
 - `.github/workflows/revision.yml`: la revisión automática de cada propuesta (sintaxis, JSON, sello, prueba de humo y contrato de
   datos).
 - `node .github/pruebas/contrato.js`: contrato de datos (necesita `acorn`, `acorn-walk` y `playwright`, y el sitio servido en
