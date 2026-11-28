@@ -8387,7 +8387,20 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     const abrirB = async () => {
       const k = A.store.get("jg:admin", ""); if (!k) return zona.replaceChildren(h("p", { class: "jg-mini", text: "Escribe la clave que guardaste en Cloudflare como secreto ADMIN_CLAVE del Worker biex-juego." }));
       const r = await pedir("/buzon", { sin: true, cab: { "x-biex-admin": k } });
-      if (r.error) { zonaAdm.replaceChildren(); return zona.replaceChildren(h("p", { text: "La clave no coincide o el buzón no está activo." })); }
+      // (BiEx, 28-nov-2026) cada causa con su mensaje; una clave rechazada se olvida para que la próxima visita no gaste otro
+      // intento (el servidor bloquea la red una hora tras 10 intentos fallidos: «limite» trae «hasta», la hora del desbloqueo)
+      if (r.error) {
+        zonaAdm.replaceChildren();
+        if (r.error === "limite") {
+          const hs = r.hasta > Date.now() ? new Date(r.hasta).toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" }) : "";
+          return zona.replaceChildren(h("p", { text: "Demasiados intentos fallidos desde esta red. " + (hs ? "Podrás volver a intentarlo a las " + hs + "." : "Inténtalo de nuevo dentro de una hora.") }));
+        }
+        if (r.error === "ruta" || r.error === "admin") {
+          A.store.set("jg:admin", "");
+          return zona.replaceChildren(h("p", { text: "La clave no coincide. Revisa mayúsculas y minúsculas: en el teléfono, el campo de Cloudflare puede poner mayúscula a la primera letra o cambiar una palabra." }));
+        }
+        return zona.replaceChildren(h("p", { text: "No hay conexión con el servidor del juego. Revisa tu conexión e inténtalo de nuevo." }));
+      }
       zona.replaceChildren(r.lista.length ? h("ul", { class: "jg-props" }, r.lista.map((p) => fila(p, k))) : h("p", { text: "El buzón está vacío por ahora." }));
       zonaAdm.replaceChildren(tarjetaRestaurar(k), tarjetaErrores(k));
     };
