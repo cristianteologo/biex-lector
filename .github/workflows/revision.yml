@@ -1,7 +1,8 @@
 # Revisión automática de cada propuesta (pull request) hacia main (BiEx, 22-nov-2026). La regla de la rama exige que pase
 # antes de poder aprobarla: sintaxis de los scripts, datos JSON válidos, sello de versiones y de la política de seguridad al día
 # (python3 wix/sellar.py no debe cambiar nada), una prueba de humo en el navegador (sin errores de consola ni desplazamiento
-# lateral, en teléfono y en escritorio) y la de Atrás exacto. No usa secretos.
+# lateral, en teléfono y en escritorio), la de Atrás exacto y la de pantallas. No usa secretos. Los trabajos van en paralelo y
+# «revision» (el que exige la regla de la rama) solo pasa si todos pasaron.
 name: Revisión
 on:
   pull_request:
@@ -12,7 +13,7 @@ concurrency:
   group: revision-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 jobs:
-  revision:
+  base:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -55,13 +56,6 @@ jobs:
           (python3 -m http.server 8766 > /dev/null 2>&1 &)
           sleep 1
           node .github/pruebas/humo.js
-      - name: Atrás vuelve a la vista exacta
-        # BiEx (28-nov-2026): el mismo verso en el mismo lugar (±1 px) al volver de otro capítulo, de una ventana y de la portada,
-        # en Lectura y Análisis, teléfono y escritorio.
-        run: |
-          (python3 -m http.server 8768 > /dev/null 2>&1 &)
-          sleep 1
-          node .github/pruebas/atras.js http://127.0.0.1:8768/index.html
       - name: Contrato de datos (todo lo que la página lee existe de verdad)
         # AM5 (BiEx, 27-nov-2026): un nombre que la página lee y que no existe en su código, en los datos, en el navegador ni en
         # el servidor del juego (.github/contrato/servidor.json, generado del código real) hace fallar la revisión.
@@ -69,3 +63,59 @@ jobs:
           (python3 -m http.server 8767 > /dev/null 2>&1 &)
           sleep 1
           node .github/pruebas/contrato.js http://127.0.0.1:8767/404.html
+
+  atras:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        vista: ["móvil", "escritorio", "móvil incrustado,móvil en un marco,escudriña"]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Atrás vuelve a la vista exacta
+        # BiEx (28-nov-2026): el mismo verso en el mismo lugar (±1 px) al volver de otro capítulo, de una ventana, de la portada,
+        # de las herramientas y enlaces de las ventanas y en Escudriña; también incrustado, como lo abre el sitio oficial.
+        env:
+          VISTA: ${{ matrix.vista }}
+        run: |
+          npm i --no-save --no-audit --no-fund playwright@1 > /dev/null 2>&1
+          npx playwright install --with-deps chromium > /dev/null 2>&1
+          (python3 -m http.server 8768 > /dev/null 2>&1 &)
+          sleep 1
+          node .github/pruebas/atras.js http://127.0.0.1:8768/index.html
+
+  pantallas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        ancho: [280, 390, 412, 1280]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pantallas sin desbordes laterales (9 tamaños de letra, Oscuro y Pergamino)
+        # BiEx (28-nov-2026): ninguna barra de desplazamiento ni contenido salido por los lados, de 280 a 1280 px.
+        env:
+          ANCHOS: ${{ matrix.ancho }}
+        run: |
+          npm i --no-save --no-audit --no-fund playwright@1 > /dev/null 2>&1
+          npx playwright install --with-deps chromium > /dev/null 2>&1
+          (python3 -m http.server 8766 > /dev/null 2>&1 &)
+          sleep 1
+          node .github/pruebas/pantallas.js http://127.0.0.1:8766/index.html
+
+  # El que exige la regla de la rama. «always()»: si se saltara por un fallo anterior, GitHub lo daría por bueno.
+  revision:
+    needs: [base, atras, pantallas]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Todos los trabajos en verde
+        env:
+          RESULTADOS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTADOS"
+          for r in $RESULTADOS; do [ "$r" = success ] || exit 1; done
+          [ -n "$RESULTADOS" ]
