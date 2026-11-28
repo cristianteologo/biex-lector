@@ -4856,20 +4856,21 @@
     return scripts[nombre];
   }
   // ------------------------------------------------------------------ Fecha y hora de Jerusalén en el calendario hebreo
-  // Meses en transliteración BiEx (forma masorética: sh, v, ḥ, ʾ/ʿ, ᵉ del shevá y acento en la sílaba tónica). Versión provisional
-  // del 23-nov-2026, armada con las notas breves de transliteración y las formas ya usadas en los textos; se precisa después con los prompts A y B.
+  // Meses en transliteración BiEx (forma masorética: sh, ḥ, ʾ/ʿ, ᵉ del shevá y acento en la sílaba tónica). Provisional del 23-nov-2026;
+  // BiEx (28-nov-2026): bet sin dagesh → ḇ (Ṭēḇḗṯ, Shᵉḇā́ṭ, ʾĀḇ; la vav sigue v: Ḥeshvā́n, Kislḗv, Sīvā́n) y dalet sin dagesh → ḏ, con el
+  // alef de רִאשׁוֹן (ʾĂḏā́r Riʾshṓn). Pendiente: el final de Tishri y si llevan el nombre tradicional entre [ ].
   const MESES_HEB = {
     tishri: "Tishrḗy", tishrei: "Tishrḗy",
     heshvan: "Ḥeshvā́n", cheshvan: "Ḥeshvā́n", marheshvan: "Marḥeshvā́n",
     kislev: "Kislḗv",
-    tevet: "Ṭēvḗṯ", tebet: "Ṭēvḗṯ",
-    shevat: "Shᵉvā́ṭ", shvat: "Shᵉvā́ṭ",
-    adar: "ʾĂdā́r", "adar i": "ʾĂdā́r Rīshṓn", "adar 1": "ʾĂdā́r Rīshṓn", "adar ii": "ʾĂdā́r Shēnī́", "adar 2": "ʾĂdā́r Shēnī́",
+    tevet: "Ṭēḇḗṯ", tebet: "Ṭēḇḗṯ",
+    shevat: "Shᵉḇā́ṭ", shvat: "Shᵉḇā́ṭ",
+    adar: "ʾĂḏā́r", "adar i": "ʾĂḏā́r Riʾshṓn", "adar 1": "ʾĂḏā́r Riʾshṓn", "adar ii": "ʾĂḏā́r Shēnī́", "adar 2": "ʾĂḏā́r Shēnī́",
     nisan: "Nīsā́n", nissan: "Nīsā́n",
     iyar: "ʾIyyā́r", iyyar: "ʾIyyā́r",
     sivan: "Sīvā́n",
     tamuz: "Tammū́z", tammuz: "Tammū́z",
-    av: "ʾĀv", ab: "ʾĀv",
+    av: "ʾĀḇ", ab: "ʾĀḇ",
     elul: "ʾĔlū́l"
   };
 
