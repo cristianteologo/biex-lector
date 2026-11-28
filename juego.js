@@ -289,12 +289,13 @@
   function resumenStatsPub(x) {
     if (!x) return "";
     const p = [];
+    // (BiEx, 28-nov-2026) los datos se ven completos: el renglón se parte entre un dato y otro, nunca dentro de uno
     if (x.poder != null) p.push("poder " + fmt(x.poder | 0));
     if (x.pers > 0) p.push(fmt(x.pers | 0) + " d");
     if (x.vc > 0) p.push(fmt(x.vc | 0) + " v.");
     const uc = !x.yo && ultimaConexionTexto(x, true);
     if (uc) p.push(uc);
-    return p.join(" · ");
+    return p.map((t) => t.replace(/ /g, "\u00a0")).join(" · ");
   }
   // AD2: una sola vez por cuenta, las marcas dobles guardadas en este dispositivo (jg:rp) pasan a la cuenta del servidor
   async function migrarRepasos() {
@@ -1231,8 +1232,8 @@ html.jg-con-muelle .jg-pop{bottom:calc(196px + env(safe-area-inset-bottom,0px))!
 .jg-fila svg{width:34px;height:34px;display:block}
 .jg-fila .jg-ciu svg{width:18px;height:18px}
 .jg-fila .n{display:grid;gap:1px;min-width:0;font:400 .92rem/1.25 var(--f-ui);color:var(--tinta)}
-.jg-fila .n b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.jg-fila .n small{display:block;font-size:.72rem;line-height:1.25;color:var(--tenue);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jg-fila .n b{font-weight:500;overflow-wrap:anywhere}
+.jg-fila .n small{display:block;font-size:.72rem;line-height:1.3;color:var(--tenue);overflow-wrap:anywhere;text-wrap:pretty}
 .jg-fila .x{display:grid;justify-items:end;gap:1px;font:600 .92rem/1 var(--f-ui);font-variant-numeric:tabular-nums;color:var(--oro-vivo);white-space:nowrap;text-align:right}
 .jg-fila .x small{font:500 .58rem/1 var(--f-ui);letter-spacing:.08em;text-transform:uppercase;color:var(--tenue)}
 .jg-vivo{display:flex;flex-wrap:wrap;gap:6px 16px;font:400 .82rem/1.4 var(--f-ui);color:var(--tenue)}
@@ -3795,7 +3796,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     let vista = A.store.get("jg:clVista", "clas") === "pres" ? "pres" : "clas", alto = 0;
     const icoCiu = () => h("span", { class: "jg-ciu", "aria-hidden": "true" }, A.svg('<path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="10" r="2.4" fill="currentColor"/>'));
     const fila = (x) => { const [l, c] = embDe(x.emb), ex = resumenStatsPub(x); return h("li", { class: "jg-fila jg-fila-jug" + (x.yo ? " yo" : "") + (x.p <= 3 ? " p" + x.p : "") }, h("span", { class: "p", text: String(x.p) }), emblema(l, c, x.marco, x.foto),
-      h("span", { class: "n" }, nombreClicable(x.apodo), h("small", { text: "nivel " + x.nivel + (ex ? " · " + ex : "") + (x.ciudad ? " · " + x.ciudad : "") })), h("span", { class: "x" }, fmt(x.xp), h("small", { text: "exp." }))); };
+      h("span", { class: "n" }, nombreClicable(x.apodo), h("small", { text: "nivel\u00a0" + x.nivel + (ex ? " · " + ex : "") + (x.ciudad ? " · " + x.ciudad : "") })), h("span", { class: "x" }, fmt(x.xp), h("small", { text: "exp." }))); };
     const filaC = (x) => h("li", { class: "jg-fila" + (x.ciudad === lugar.ciudad && x.pais === lugar.pais ? " yo" : "") + (x.p <= 3 ? " p" + x.p : "") }, h("span", { class: "p", text: String(x.p) }), icoCiu(),
       h("span", { class: "n" }, h("b", { text: x.ciudad }), h("small", { text: [nombrePais(x.pais), x.top ? "n.º 1: " + x.top : ""].filter(Boolean).join(" · ") })), h("span", { class: "x" }, fmt(x.pr), h("small", { text: "pts." })));
     const pie = (href, t) => h("a", { class: "btn chico jg-cl2-mas", href }, h("span", { text: t }), A.svg(A.ICO.der));
@@ -4461,7 +4462,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       return h("li", { class: "jg-fila jg-fila-jug" + (x.yo || (S.yo && ap === S.yo.apodo) ? " yo" : "") },
         h("span", { class: "p", text: String(idx + 1) }),
         emblema(l, col, x.marco || x.m || 0, x.foto || x.f),
-        h("span", { class: "n" }, nombreClicable(ap), h("small", { text: x.nivel ? "nivel " + x.nivel + (x.poder != null ? " · poder " + fmt(x.poder) : "") : "participante" })),
+        h("span", { class: "n" }, nombreClicable(ap), h("small", { text: (x.nivel ? "nivel\u00a0" + x.nivel : "participante") + ((ex) => ex ? " · " + ex : "")(resumenStatsPub(x)) })),
         h("span", { class: "x", text: fmt(pts) }));
     });
     const pintar = (cIni, infoGolpe) => {
@@ -8676,12 +8677,12 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       const titulo = h("p", { class: "jg-mini", text: (q.periodo === "semana" ? "Esta semana (" + textoSemana() + ")" : "Desde el comienzo") + " · " + RANGOS[r.rango] + " · " + ((r.lugar && lugarDe(q.ambito)) || (q.ambito === "mundo" ? "el mundo" : "sin datos de tu lugar")) });
       if (!r.lista.length) return zona.replaceChildren(titulo, h("p", { text: "Todavía nadie de este rango suma experiencia aquí. ¡Puedes ser la primera persona!" }));
       const fila = (x) => { const [l, c] = embDe(x.emb), ex = resumenStatsPub(x); return h("li", { class: "jg-fila jg-fila-jug" + (x.yo ? " yo" : "") }, h("span", { class: "p", text: String(x.p) }), emblema(l, c, x.marco, x.foto),
-        h("span", { class: "n" }, nombreClicable(x.apodo), h("small", { text: "nivel " + x.nivel + (ex ? " · " + ex : "") + (x.n ? " · Primicia n.º " + x.n : "") + (q.ambito !== "ciudad" && x.ciudad ? " · " + x.ciudad : "") })), h("span", { class: "x", text: fmt(x.xp) })); };
+        h("span", { class: "n" }, nombreClicable(x.apodo), h("small", { text: "nivel\u00a0" + x.nivel + (ex ? " · " + ex : "") + (x.n ? " · Primicia n.º " + x.n : "") + (q.ambito !== "ciudad" && x.ciudad ? " · " + x.ciudad : "") })), h("span", { class: "x", text: fmt(x.xp) })); };
       zona.replaceChildren(...[titulo, h("ol", { class: "jg-lista" }, r.lista.map(fila)),
         r.yo && !r.lista.some((x) => x.yo) ? h("p", { class: "jg-mini", text: "Tu puesto: " + fmt(r.yo.p) + " · " + fmt(r.yo.xp) + " de experiencia." }) : null].filter(Boolean));
     }
     function filaDe(x) { const [l, c] = embDe(x.emb), ex = resumenStatsPub(x); return h("li", { class: "jg-fila jg-fila-jug" + (x.yo ? " yo" : "") }, h("span", { class: "p", text: String(x.p) }), emblema(l, c, x.marco, x.foto),
-      h("span", { class: "n" }, nombreClicable(x.apodo), h("small", { text: "nivel " + x.nivel + (ex ? " · " + ex : "") + (x.n ? " · Primicia n.º " + x.n : "") + (q.ambito !== "ciudad" && x.ciudad ? " · " + x.ciudad : "") })), h("span", { class: "x", text: fmt(x.xp) })); }
+      h("span", { class: "n" }, nombreClicable(x.apodo), h("small", { text: "nivel\u00a0" + x.nivel + (ex ? " · " + ex : "") + (x.n ? " · Primicia n.º " + x.n : "") + (q.ambito !== "ciudad" && x.ciudad ? " · " + x.ciudad : "") })), h("span", { class: "x", text: fmt(x.xp) })); }
     async function cargarTodos() {
       // Opus (23-nov-2026): /clasificacion acepta rango=todos en una sola consulta con caché de borde
       const rAll = await pedir("/clasificacion?" + new URLSearchParams({ ambito: q.ambito, periodo: q.periodo, rango: "todos" }));
@@ -10664,7 +10665,7 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
   function filaLiga(x, suben) {
     const [l, c] = embDe(x.emb), ex = resumenStatsPub(x);
     return h("li", { class: "jg-fila jg-fila-jug" + (x.yo ? " yo" : "") + (x.p <= suben && x.xp > 0 ? " sube" : "") }, h("span", { class: "p", text: String(x.p) }), emblema(l, c, x.marco, x.foto),
-      h("span", { class: "n" }, nombreClicable(x.apodo), h("small", { text: "nivel " + x.nivel + (ex ? " · " + ex : "") + (x.n ? " · Primicia n.º " + x.n : "") })), h("span", { class: "x", text: fmt(x.xp) }));
+      h("span", { class: "n" }, nombreClicable(x.apodo), h("small", { text: "nivel\u00a0" + x.nivel + (ex ? " · " + ex : "") + (x.n ? " · Primicia n.º " + x.n : "") })), h("span", { class: "x", text: fmt(x.xp) }));
   }
   function resumenLiga(r, mini) {
     const nv = r.nv || 1, i = nv - 1, yo = (r.lista || []).find((x) => x.yo);
