@@ -8390,9 +8390,11 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
         const r = await pedir("/buzon/marcar", { metodo: "POST", sin: true, cab: { "x-biex-admin": k }, cuerpo: { id: p.id, estado: est.value, pub: pub.checked, nota: nota.value } });
         A.avisar(r.error ? mensaje(r) : est.value === "hecha" && p.estado !== "hecha" ? "Guardado: quien la propuso recibe 2 h de experiencia doble" : "Guardado"); if (!r.error) p.estado = est.value;
       } }, h("span", { text: "Guardar" }));
+      // (BiEx, 28-nov-2026) copiar el texto del mensaje tal como llegó
+      const cop = h("button", { class: "btn chico", type: "button", "aria-label": "Copiar el texto del mensaje", onclick: () => copiar(p.texto, "Mensaje copiado") }, A.svg(A.ICO.copiar), h("span", { text: "Copiar" }));
       return h("li", { class: "jg-prop " + p.estado }, h("div", {}, h("p", { text: p.texto }),
         h("span", { class: "jg-mini", text: p.tipo + " · " + p.apodo + " · " + new Date(p.t).toLocaleString("es") + " · " + plural(p.votos, "voto", "votos") }),
-        h("div", { class: "jg-form" }, est, h("label", { class: "jg-check" }, pub, h("span", { text: "Pública" })), nota, ok)));
+        h("div", { class: "jg-form" }, cop, est, h("label", { class: "jg-check" }, pub, h("span", { text: "Pública" })), nota, ok)));
     };
     const abrirB = async () => {
       const k = A.store.get("jg:admin", ""); if (!k) return zona.replaceChildren(h("p", { class: "jg-mini", text: "Escribe la clave que guardaste en Cloudflare como secreto ADMIN_CLAVE del Worker biex-juego." }));
