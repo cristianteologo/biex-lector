@@ -1839,7 +1839,7 @@ html.en-vuelta .hero .acciones,
 html.en-vuelta .il,
 html.en-vuelta #vista .hoja > :not(.barra-hoja),
 html.en-vuelta .rr-rev { animation: none !important; }
-html.en-vuelta #vista { opacity: 1 !important; transition: none !important; }
+html.en-vuelta:not(.volviendo) #vista { transition: none !important; } /* el velo de la vuelta (html.volviendo) sigue ocultando la vista hasta que está en su sitio */
 /* la palabra a la que se llega desde «Ver en el análisis»: un halo dorado y siete estrellitas que se encienden y se apagan */
 .pal { position: relative; }
 .pal.destello { animation: palHalo 2.4s ease-out; z-index: 3; -webkit-box-decoration-break: clone; box-decoration-break: clone; }

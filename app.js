@@ -120,8 +120,10 @@
     set(k, v) {
       try { localStorage.setItem("biex:" + k, JSON.stringify(v)); } catch (e) { /* sin almacenamiento */ }
       if (k === "jg:t" && COPIA) COPIA.enviar(v);
+      // Caché de vistas: cualquier dato guardado la invalida (marcadores, leídos, ajustes, juego…), salvo los que no se ven en
+      // ninguna vista guardada; «ultimo» solo refresca «Seguir leyendo» en su sitio
       if (k === "ultimo") ultimoVer++;
-      else if (/^(ap|prefs|tema|marcadores|leidos|leidosApartados|planes|estudio|jg:t|jg:cf)$/.test(k)) cacheVVer++;
+      else if (!/^(vista|historial|nubeTs|nubeSucio|marcasSucio|revisionCopia|pushOk|vib|dsl2|obraVista|sinConexion)$/.test(k)) cacheVVer++;
     },
   };
   // (15-nov-2026, AC16) Copia de la sesión de Escudriña en el sitio oficial. En iPhone (WebKit) y en Brave, lo que guarda un marco
@@ -823,6 +825,9 @@
     if (!ruta) return false;
     if (ruta === "#/" || ruta === "#/libros") return true;
     const p0 = ruta.slice(2).split("/")[0] || "";
+    // Los libros y capítulos no se guardan: su vuelta normal ya es exacta (ancla del verso, barra pegada, ficha del libro
+    // conservada al pasar de capítulo) y depende de observadores que se crean al pintarlos
+    if (/^[1-3A-Z][A-Z0-9]{2}$/.test(p0)) return false;
     if (/^(escudrina|constelacion|mapa|sinopsis|marcadores|buscar|guia|analizar|app|lema|raiz|cronologia)$/.test(p0)) return false;
     if (p0 === "raices" && ruta.slice(2).split("/")[1] === "repaso") return false;
     return true;
@@ -863,6 +868,8 @@
     const r = normRutaCache(ruta);
     const e = CACHE_VISTAS.get(r);
     if (!e || e.firma !== firmaCacheDe()) { if (e) CACHE_VISTAS.delete(r); return false; }
+    // la portada guardada sin «Seguir leyendo» (primera lectura) se pinta de nuevo para que el botón aparezca
+    if ((r === "#/" || r === "#/libros") && e.uVer !== ultimoVer && !e.frag.querySelector(".hero .btn.seguir")) { CACHE_VISTAS.delete(r); return false; }
     CACHE_VISTAS.delete(r);
     const v = vista();
     if (!v) return false;
@@ -891,17 +898,10 @@
     if (window.BiExJuego && window.BiExJuego.actividadRuta) window.BiExJuego.actividadRuta(r);
     if (typeof window.BiExPausaFuera === "function") window.BiExPausaFuera(v);
     if (typeof INMERSION_25D !== "undefined" && INMERSION_25D.refrescar) INMERSION_25D.refrescar();
-    if (RP.inm != null && fijarInmersivo) fijarInmersivo(RP.inm);
-    if (RP.objetivo != null && RP.objetivo > 1) {
-      saltarA(RP.objetivo);
-    } else if (RP.ancla) {
-      const ya = yDeAncla(RP.ancla);
-      saltarA(ya != null ? ya : 0);
-    } else {
-      saltarA(0);
-    }
-    velar(false);
-    terminarRestauracion();
+    if (typeof observarPegada === "function") observarPegada();
+    // la posición se restituye con el mismo procedimiento que la vuelta normal (ancla primero, reintentos y cierre)
+    if (RP.objetivo != null) intentarRestaurar();
+    else { saltarA(0); velar(false); terminarRestauracion(); }
     return true;
   }
   function irCapituloInicio(ruta) {
