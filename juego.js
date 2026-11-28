@@ -1088,6 +1088,9 @@ html[data-mov="no"] .ap-vida{display:none}
 .jg-nivel{flex-wrap:wrap}
 .jg-yo .jg-nombre{overflow-wrap:anywhere}
 .jg-form{display:grid;grid-template-columns:minmax(0,1fr) 9.2em;gap:8px;align-items:stretch}
+.jg-adm-clave{position:relative;display:grid;min-width:0}.jg-adm-clave input{padding-right:46px;min-width:0}
+.jg-adm-ojo{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;display:grid;place-items:center;border:0;border-radius:10px;background:none;color:var(--tenue);cursor:pointer}
+.jg-adm-ojo svg{width:22px;height:22px}.jg-adm-ojo[aria-pressed="true"]{color:var(--oro-vivo)}.jg-adm-ojo:focus-visible{outline:2px solid var(--oro);outline-offset:1px}
 .jg-lugar .lg-actual{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;margin:2px 0 6px}
 .jg-lugar .lg-n{display:grid;min-width:0}.jg-lugar .lg-n b{font-weight:600;overflow-wrap:anywhere}.jg-lugar .lg-n small{color:var(--tenue);font-size:.84em;overflow-wrap:anywhere}
 .jg-lugar .lg-hora{font-variant-numeric:tabular-nums;color:var(--oro);font-weight:600;font-size:.92em;white-space:nowrap}
@@ -8371,7 +8374,14 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   // Buzón del equipo (solo con la clave ADMIN_CLAVE guardada como secreto del Worker en Cloudflare)
   async function pintarBuzon(cont) {
     document.title = "Buzón del equipo · Escudriña";
-    const clave = h("input", { type: "password", placeholder: "Clave del equipo (ADMIN_CLAVE)", autocomplete: "current-password", "aria-label": "Clave del equipo" });
+    // (BiEx, 28-nov-2026) el ojo deja ver lo que se escribe o se pega; sin autorrelleno de contraseñas guardadas, mayúscula
+    // automática ni autocorrector (en el teléfono podían cambiar la clave sin que se viera)
+    const clave = h("input", { type: "password", placeholder: "Clave del equipo (ADMIN_CLAVE)", autocomplete: "off", autocapitalize: "none", autocorrect: "off", spellcheck: "false", "aria-label": "Clave del equipo" });
+    const ojo = h("button", { class: "jg-adm-ojo", type: "button", "aria-label": "Mostrar la clave", title: "Mostrar la clave", "aria-pressed": "false", onclick: () => {
+      const ver = clave.type === "password"; clave.type = ver ? "text" : "password";
+      const t = ver ? "Ocultar la clave" : "Mostrar la clave"; ojo.setAttribute("aria-pressed", String(ver)); ojo.setAttribute("aria-label", t); ojo.title = t;
+      try { clave.focus({ preventScroll: true }); } catch (e) { /* sin foco */ }
+    } }, A.svg(A.ICO.ojo));
     const zona = h("div"), zonaAdm = h("div", { class: "jg-adm-zona" });
     const fila = (p, k) => {
       const est = h("select", { "aria-label": "Estado" }, Object.entries(ESTADOS).map(([v, t]) => h("option", { value: v, selected: v === p.estado, text: t })));
@@ -8405,7 +8415,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       zonaAdm.replaceChildren(tarjetaRestaurar(k), tarjetaErrores(k));
     };
     marco(cont, cabSub("Buzón del equipo", "Opiniones, errores y propuestas de la comunidad. Las propuestas marcadas «Pública» aparecen para votar.", "#/escudrina/mas"),
-      tarjeta(null, null, h("div", { class: "jg-form" }, clave, h("button", { class: "btn", type: "button", onclick: () => { A.store.set("jg:admin", clave.value.trim()); abrirB(); } }, h("span", { text: "Abrir" })))), tarjeta(null, null, zona), zonaAdm);
+      tarjeta(null, null, h("div", { class: "jg-form" }, h("div", { class: "jg-adm-clave" }, clave, ojo), h("button", { class: "btn", type: "button", onclick: () => { A.store.set("jg:admin", clave.value.trim()); abrirB(); } }, h("span", { text: "Abrir" })))), tarjeta(null, null, zona), zonaAdm);
     abrirB();
   }
   // AM2 (BiEx, 27-nov-2026): restaurar una cuenta a un momento de los últimos 30 días con el PITR de Cloudflare, y deshacerlo.
