@@ -99,7 +99,16 @@
   const nombreRegion = (pais) => REGION[pais] || "Departamento o estado";
 
   // ------------------------------------------------------------------ red
+  // AP1/AP2 (BiEx, 28-nov-2026): cuántas lecturas (GET) siguen en camino; las secciones sueltan su altura reservada cuando
+  // ya no queda ninguna (ver «alturas reservadas por sección», más abajo)
+  const RED = { n: 0, al: new Set() };
   async function pedir(ruta, o) {
+    const lee = !o || !o.metodo || o.metodo === "GET";
+    if (lee) RED.n++;
+    try { return await pedir0(ruta, o); }
+    finally { if (lee && --RED.n <= 0) { RED.n = 0; for (const f of RED.al) f(); } }
+  }
+  async function pedir0(ruta, o) {
     o = o || {};
     if (!navigator.onLine) return { error: "red" };
     const cab = {};
@@ -2811,19 +2820,59 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     const ant = cont.firstElementChild, alto = cambia && ant ? Math.round(ant.getBoundingClientRect().height) : 0;
     const nueva = h("div", { class: "in" }, h("section", { class: "panel jg" }, ...hijos));
     cont.replaceChildren(nueva);
+    reservarAlturas(nueva.firstElementChild, kSec);
     if (alto > 240 && !MV.pend && !vuelta) {
       nueva.style.minHeight = alto + "px";
       let ro = null; const sec = nueva.firstElementChild, soltar = () => { if (ro) ro.disconnect(); nueva.style.minHeight = ""; };
       ro = window.ResizeObserver ? new ResizeObserver(() => { if (sec.getBoundingClientRect().height >= alto - 24) soltar(); }) : null;
       if (ro) ro.observe(sec); setTimeout(soltar, 1600);
     }
-    if (cambia && ant && !vuelta && !sinAnim() && nueva.animate) nueva.animate([{ opacity: 0.001 }, { opacity: 1 }], { duration: 200, easing: "cubic-bezier(.2,.7,.2,1)" });
-    if (MV.pend) requestAnimationFrame(restituirVista);
+    // AP2 (28-nov-2026): el fundido parte de 0,82 y no de 0: desde casi transparente, sobre el fondo oscuro, se veía un parpadeo
+    // (la sección desaparecía y volvía); así el cambio es suave y nunca deja la pantalla vacía
+    if (cambia && ant && !vuelta && !sinAnim() && nueva.animate) nueva.animate([{ opacity: 0.82 }, { opacity: 1 }], { duration: 160, easing: "cubic-bezier(.2,.7,.2,1)" });
+    // AP2: en el acto (antes de pintarse este cuadro: marco puede correr dentro de un cuadro ya en curso) y otra vez en el siguiente
+    if (MV.pend) { restituirVista(); requestAnimationFrame(restituirVista); }
     else if (A.restaurando && A.restaurando() && A.intentarRestaurar) requestAnimationFrame(() => A.intentarRestaurar());
     const k = (S.sub || []).join("/") + "|" + (S.token ? 1 : 0);
-    if (S.vistaAnim !== k) { S.vistaAnim = k; if (!vuelta) requestAnimationFrame(() => animarCifras(cont)); }
+    // AP2 (28-nov-2026): las tarjetas entran (desde transparentes, una tras otra) solo la primera vez que se abre cada vista en la
+    // sesión y nunca al volver a una posición recordada; al cambiar de sección con la página al final, las de abajo tardaban
+    // hasta 1,2 s en aparecer y se veía la pantalla vacía y luego todo subiendo
+    if (S.vistaAnim !== k) { S.vistaAnim = k; const primera = !VISTAS_VISTAS.has(k); VISTAS_VISTAS.add(k); if (!vuelta && primera && !MV.pend) requestAnimationFrame(() => animarCifras(cont)); }
   }
+  const VISTAS_VISTAS = new Set();
   function repintar() { if (S.cont) vista(S.cont, S.sub); }
+  // ------------------------------------------------------------------ alturas reservadas por sección
+  // AP1 y AP2 (BiEx, 28-nov-2026): «cuando en Mundo se carga el Coloso hay un sobresalto» y «al cambiar de vista con la página
+  // al final, cada cambio genera un sobresalto». Causa: cada sección se dibuja por partes (cada tarjeta pide sus datos y crece
+  // al recibirlos), así que la página cambia de alto varias veces y la posición recordada se restituye sobre una página que
+  // todavía se mueve. Ahora cada bloque de la sección nace con el alto que tuvo la última vez (por ancho de pantalla) y lo
+  // suelta de una vez cuando ya no queda ninguna lectura en camino: la página tiene su alto final desde el primer cuadro, la
+  // posición se restituye antes de pintarse y, si los datos no cambiaron, nada se mueve.
+  const ALT = { mm: null, ts: 0, get m() { if (!this.mm) this.mm = (A && A.store && A.store.get("jg:alt", null)) || {}; return this.mm; } };
+  const claveAlt = (k) => k + "@" + Math.round(window.innerWidth / 40);
+  const firmaBloque = (el) => el.tagName + "." + (String(el.className || "").split(" ")[0] || "");
+  function anotarAlturas(sec) {
+    if (!sec || !sec.isConnected || sec.__jgReserva || !sec.__jgK) return;
+    const l = Array.from(sec.children); if (!l.length) return;
+    ALT.m[claveAlt(sec.__jgK)] = l.map((el) => [firmaBloque(el), Math.round(el.getBoundingClientRect().height)]);
+    clearTimeout(ALT.ts); ALT.ts = setTimeout(() => { const ks = Object.keys(ALT.m); while (ks.length > 48) delete ALT.m[ks.shift()]; A.store.set("jg:alt", ALT.m); }, 600);
+  }
+  function reservarAlturas(sec, k) {
+    sec.__jgK = k;
+    const g = ALT.m[claveAlt(k)], l = Array.from(sec.children), puestos = [];
+    if (g) l.forEach((el, i) => { const x = g[i]; if (x && x[0] === firmaBloque(el) && x[1] > 0) { el.style.minHeight = x[1] + "px"; puestos.push(el); } });
+    let listo = false, reloj = 0;
+    const soltar = () => {
+      if (listo) return; listo = true; RED.al.delete(revisar); clearTimeout(reloj);
+      for (const el of puestos) el.style.minHeight = "";
+      sec.__jgReserva = false;
+      requestAnimationFrame(() => anotarAlturas(sec));
+    };
+    // se suelta cuando no queda ninguna lectura en camino (dos cuadros después: las tarjetas pintan al recibir), o a los 3 s
+    const revisar = () => { if (RED.n || listo) return; requestAnimationFrame(() => requestAnimationFrame(() => { if (!RED.n) soltar(); })); };
+    sec.__jgReserva = true;
+    RED.al.add(revisar); reloj = setTimeout(soltar, 3000); setTimeout(revisar, 0);
+  }
   // ------------------------------------------------------------------ memoria de la vista por sección
   // BiEx (10-nov-2026): en Escudriña rige también el principio del lector: cada sección vuelve exactamente a donde se dejó,
   // también cuando se llega por el menú. Se guarda el desplazamiento y un ancla (el bloque que está arriba en pantalla y
@@ -2839,7 +2888,9 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     const borde = bordeVista(), l = bloquesVista(), y = Math.round(window.scrollY);
     let i = -1, o = 0;
     if (y > 4) for (let n = 0; n < l.length; n++) { const r = l[n].getBoundingClientRect(); if (r.bottom > borde + 1) { i = n; o = Math.round(r.top - borde); break; } }
-    MV.pos[MV.k] = y > 4 ? { y, i, o } : null;
+    const alFin = y > 4 && document.documentElement.scrollHeight - (y + window.innerHeight) < 6;
+    MV.pos[MV.k] = y > 4 ? { y, i, o, fin: alFin ? 1 : 0 } : null;
+    if (S.cont) anotarAlturas(S.cont.querySelector(".panel.jg"));
     clearTimeout(MV.ts); MV.ts = setTimeout(() => { try { const ks = Object.keys(MV.pos); if (ks.length > 40) delete MV.pos[ks[0]]; sessionStorage.setItem("biex:jg:vista", JSON.stringify(MV.pos)); } catch (e) { /* sin almacenamiento */ } }, 400);
   }
   window.addEventListener("scroll", () => { if (MV.tg || !MV.k) return; MV.tg = setTimeout(() => { MV.tg = 0; anotarVista(); }, 120); }, { passive: true });
@@ -2858,11 +2909,16 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   function restituirVista() {
     const g = MV.pend; if (!g || !enJuego()) return;
     if (performance.now() > MV.hasta) return terminarVista();
-    const l = bloquesVista(), borde = bordeVista(), max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    const l = bloquesVista(), borde = g.b0 ? 0 : bordeVista(), max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
     let y = g.y;
     if (g.i >= 0 && l[g.i]) y = Math.round(window.scrollY + l[g.i].getBoundingClientRect().top - borde - g.o);
-    if (max < y - 2) { if (!MV.ro && window.ResizeObserver) { MV.ro = new ResizeObserver(() => restituirVista()); MV.ro.observe(S.cont); } return; }
+    if (g.fin) y = max;
+    if (max < y - 24) { if (!MV.ro && window.ResizeObserver) { MV.ro = new ResizeObserver(() => restituirVista()); MV.ro.observe(S.cont); } return; }
+    y = Math.min(y, max);
     try { window.scrollTo({ top: y, left: 0, behavior: "instant" }); } catch (e) { window.scrollTo(0, y); }
+    // ya en su sitio: desde aquí manda el bloque que se ve (si algo de abajo crece después, lo que está en pantalla no se mueve)
+    // (medido desde el borde de la ventana: la barra superior se retira y vuelve al desplazarse, y moverla no debe mover la página)
+    if (g.fin) { g.fin = 0; g.b0 = 1; g.i = -1; for (let n = 0; n < l.length; n++) { const r = l[n].getBoundingClientRect(); if (r.bottom > 1) { g.i = n; g.o = Math.round(r.top); break; } } }
     document.documentElement.classList.remove("jg-volviendo");
     if (!MV.ro && window.ResizeObserver) { MV.ro = new ResizeObserver(() => restituirVista()); MV.ro.observe(S.cont); }
   }
@@ -4358,7 +4414,9 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   };
   function guardarSnapColoso(r) {
     if (!r || r.error || !A || !A.store) return;
-    A.store.set("jg:coloso_snap", { estado: r.estado, vida: r.vida | 0, vidaMax: r.vidaMax | 0, cargas: r.cargas | 0, cargasMax: r.cargasMax || 6, t: Date.now() });
+    const j = r.jefe || {};
+    A.store.set("jg:coloso_snap", { estado: r.estado, vida: r.vida | 0, vidaMax: r.vidaMax | 0, cargas: r.cargas | 0, cargasMax: r.cargasMax || 6, t: Date.now(),
+      jefe: j.nombre || j.ensenanza ? { nombre: j.nombre || "", ensenanza: j.ensenanza || "" } : null, participantes: r.participantes | 0, miAporte: r.miAporte | 0, fin: r.fin || 0, semana: r.semana || "" });
     try { insigniaMundo(); document.dispatchEvent(new Event("biex:faro")); } catch (e) {}
   }
   async function cargarColoso(forzar) {
@@ -4395,8 +4453,9 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
           cuentaAtras(ms, "Apertura", "¡El Coloso de la Tradición ha despertado!"),
           S.token ? h("div", { class: "jg-col-cta-row" }, h("a", { class: "btn chico oro", href: "#/escudrina/coloso" }, h("span", { text: "Ver la incursión" }), A.svg(A.ICO.der))) : null));
     };
+    let inicial = true;
     const pintarVivo = (c) => {
-      if (!zona.isConnected) return;
+      if (!inicial && !zona.isConnected) return;
       if (!c || (c.estado !== "activo" && c.estado !== "derrotado")) return pintarCuenta();
       const derrotado = c.estado === "derrotado" || (c.vida | 0) <= 0;
       const vida = Math.max(0, c.vida | 0), vmax = Math.max(1, c.vidaMax | 0);
@@ -4421,8 +4480,11 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
             h("a", { class: "btn oro chico", href: "#/escudrina/coloso" }, h("span", { text: derrotado ? "Ver victoria y enseñanza" : "Entrar a la batalla" }), A.svg(A.ICO.der)))),
         avisoPrelanzamientoColoso(true));
     };
-    if (S.token && COLOSO_CACHE.d && (COLOSO_CACHE.d.estado === "activo" || COLOSO_CACHE.d.estado === "derrotado")) pintarVivo(COLOSO_CACHE.d);
+    // AP1 (28-nov-2026): con lo último que se supo (en memoria o la instantánea guardada) la tarjeta nace con su forma final
+    const ult = COLOSO_CACHE.d || (S.token && A.store.get("jg:coloso_snap", null));
+    if (S.token && ult && (ult.estado === "activo" || ult.estado === "derrotado")) pintarVivo(ult);
     else pintarCuenta();
+    inicial = false;
     if (S.token) cargarColoso(false).then(pintarVivo);
     return card;
   }
