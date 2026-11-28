@@ -123,7 +123,9 @@
       // Caché de vistas: cualquier dato guardado la invalida (marcadores, leídos, ajustes, juego…), salvo los que no se ven en
       // ninguna vista guardada; «ultimo» solo refresca «Seguir leyendo» en su sitio
       if (k === "ultimo") ultimoVer++;
-      else if (!/^(vista|historial|nubeTs|nubeSucio|marcasSucio|revisionCopia|pushOk|vib|dsl2|obraVista|sinConexion)$/.test(k)) cacheVVer++;
+      else if (!/^(vista|historial|nubeTs|nubeSucio|marcasSucio|revisionCopia|pushOk|vib|dsl2|obraVista|sinConexion|ajustesT)$/.test(k)) cacheVVer++;
+      // AO7: los ajustes de lectura que siguen a la cuenta avisan a la nube (AJ, más abajo)
+      if ((k === "ap" || k === "tema" || k === "prefs") && store.alCambio) store.alCambio(k);
     },
   };
   // (15-nov-2026, AC16) Copia de la sesión de Escudriña en el sitio oficial. En iPhone (WebKit) y en Brave, lo que guarda un marco
@@ -2000,6 +2002,7 @@
           h("div", { class: "ap-pie" },
             h("button", { class: "btn chico oro", type: "button", onclick: () => empujar(vistaOpciones()) }, svg(ICO.opciones), "Opciones del texto: colores, corchetes, paréntesis"),
             h("button", { class: "btn chico", type: "button", onclick: () => { ap = Object.assign({}, AP0); store.set("ap", ap); store.set("vib", "normal"); aplicarAp(); pintarModal(); } }, "Restablecer lectura")),
+          NUBE.tok() ? h("p", { class: "nota-ui ap-cuenta", text: "La letra, el interlineado, la visión del color, el tema y las opciones del texto siguen a tu cuenta de Escudriña en todos tus aparatos; el tamaño, «Sin animaciones» y la vibración quedan en este." }) : null,
           h("p", { class: "nota-ui ap-acc", text: "Biblia Exacta está pensada para todas las personas: letra para dislexia, letra clara, nueve tamaños, interlineado amplio, modos para daltonismo, guía con voz y la opción sin animaciones. Y seguimos avanzando, paso a paso, hacia la máxima accesibilidad para las personas neurodivergentes (TDAH, dislexia, autismo…), ciegas o con baja visión, para que el Lόgος llegue sin barreras a todos los que hablan español." })));
     });
   }
@@ -3259,6 +3262,7 @@
         planes: store.get("planes", null),
         estudio: store.get("estudio", null),
         ajedrez: store.get("ajedrez", null),
+        ajustes: AJ.paquete(),
       };
     },
     cambio(k) {
@@ -3280,6 +3284,7 @@
           if (r.planes) store.set("planes", NUBE_DAT.unirPlanes(r.planes, pk.planes));
           if (r.estudio) store.set("estudio", NUBE_DAT.unirObj(r.estudio, pk.estudio));
           if (r.ajedrez) store.set("ajedrez", NUBE_DAT.unirObj(r.ajedrez, pk.ajedrez));
+          if (r.ajustes) AJ.recibir(r.ajustes);
           if (r.ts) store.set("nubeTs", Number(r.ts) || 0);
           NUBE_DAT.enCurso = false;
           return NUBE_DAT.subir(true);
@@ -3301,13 +3306,57 @@
         if (r.planes) store.set("planes", NUBE_DAT.unirPlanes(r.planes, store.get("planes", null)));
         if (r.estudio) store.set("estudio", NUBE_DAT.unirObj(r.estudio, store.get("estudio", null)));
         if (r.ajedrez) store.set("ajedrez", NUBE_DAT.unirObj(r.ajedrez, store.get("ajedrez", null)));
+        if (r.ajustes) AJ.recibir(r.ajustes);
         store.set("nubeTs", tsSrv);
         try { document.dispatchEvent(new Event("biex:nube")); } catch (e) {}
       }
-      if (store.get("nubeSucio", 0) || (!tsSrv && (store.get("planes", null) || store.get("estudio", null) || store.get("ajedrez", null)))) NUBE_DAT.cambio();
+      // la cuenta aún no tiene ajustes guardados: suben los de este aparato (el primero que abre la cuenta los fija)
+      if (store.get("nubeSucio", 0) || !r.ajustes || (!tsSrv && (store.get("planes", null) || store.get("estudio", null) || store.get("ajedrez", null)))) NUBE_DAT.cambio();
     },
   };
   window.BiExNube = NUBE_DAT;
+  // AO7 (BiEx, 27-nov-2026): los ajustes de lectura siguen a la cuenta: letra, interlineado, visión del color, tema y opciones
+  // del texto. El tamaño queda en cada aparato (un teléfono y un computador necesitan tamaños distintos) y también «Sin
+  // animaciones» y la vibración (dependen del aparato). Gana el último cambio hecho a mano en cualquier aparato («t»); el filtro
+  // de viabilidad («nivel») no viaja porque es de la lectura del momento.
+  const AJ_AP = ["letra", "inter", "dal"], AJ_FUERA = ["nivel"];
+  const AJ = {
+    aplicando: false, ult: "",
+    datos() {
+      const a = {}; for (const k of AJ_AP) a[k] = ap[k];
+      const p = {}; for (const k of Object.keys(prefs)) if (!AJ_FUERA.includes(k)) p[k] = prefs[k];
+      return { ap: a, tema: temaActual(), prefs: p };
+    },
+    paquete() { return Object.assign({ t: Number(store.get("ajustesT", 0)) || 0 }, AJ.datos()); },
+    // un cambio hecho a mano en este aparato (solo si cambió algo que viaja: el tamaño no cuenta)
+    tocado() {
+      if (AJ.aplicando) return;
+      const f = JSON.stringify(AJ.datos()); if (f === AJ.ult) return;
+      AJ.ult = f; store.set("ajustesT", Date.now()); NUBE_DAT.cambio();
+    },
+    // lo que llega de la cuenta: se aplica si es más nuevo que el último cambio de este aparato
+    recibir(x) {
+      if (!x || typeof x !== "object" || !((Number(x.t) || 0) > (Number(store.get("ajustesT", 0)) || 0))) return false;
+      const antes = JSON.stringify(AJ.datos());
+      AJ.aplicando = true;
+      try {
+        if (x.ap && typeof x.ap === "object") for (const k of AJ_AP) if (typeof x.ap[k] === "string" && x.ap[k].length < 24) ap[k] = x.ap[k];
+        store.set("ap", ap); aplicarAp();
+        if ((x.tema === "dark" || x.tema === "light") && x.tema !== temaActual()) ponerTema(x.tema);
+        if (x.prefs && typeof x.prefs === "object") {
+          for (const k of Object.keys(x.prefs)) if (!AJ_FUERA.includes(k) && (!(k in prefs) || typeof prefs[k] === typeof x.prefs[k]) && typeof x.prefs[k] !== "object") prefs[k] = x.prefs[k];
+          guardarPrefs(); aplicarEd(); aplicarCaja();
+        }
+        store.set("ajustesT", Number(x.t) || 0);
+      } finally { AJ.aplicando = false; }
+      AJ.ult = JSON.stringify(AJ.datos());
+      if (AJ.ult === antes) return false;
+      refrescarVista(); avisar("Se aplicaron los ajustes de lectura de tu cuenta");
+      return true;
+    },
+  };
+  AJ.ult = JSON.stringify(AJ.datos());
+  store.alCambio = () => AJ.tocado();
   // el aviso de dónde se guardan (verso, «Mis marcadores» y la app)
   const avisoGuarda = () => NUBE.tok()
     ? ["Se guarda en este dispositivo y en nuestro servidor con tu cuenta de Escudriña, donde además hacemos una copia de seguridad cada 12 horas; solo tú lo ves. Aun así, por prudencia, haz tu propio respaldo tan seguido como lo necesites: ", h("a", { href: "#/marcadores", text: "«Exportar» en Mis marcadores" }), "."]
