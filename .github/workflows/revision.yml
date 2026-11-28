@@ -30,6 +30,9 @@ jobs:
         run: |
           for f in app.js juego.js busqueda.js intro.js intro-cargador.js sw.js $(git ls-files 'functions/*.js'); do node --check "$f" || exit 1; done
           echo "scripts correctos"
+      - name: Puerta del juego (la clave del buzón llega; la red y el lugar solo los pone la puerta)
+        # BiEx (28-nov-2026): la puerta borraba también x-biex-admin y el buzón nunca entraba en el sitio publicado.
+        run: node .github/pruebas/puerta.mjs
       - name: Datos JSON válidos
         run: |
           python3 - <<'PY'
