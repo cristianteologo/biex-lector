@@ -1,7 +1,7 @@
 # Revisión automática de cada propuesta (pull request) hacia main (BiEx, 22-nov-2026). La regla de la rama exige que pase
 # antes de poder aprobarla: sintaxis de los scripts, datos JSON válidos, sello de versiones y de la política de seguridad al día
-# (python3 wix/sellar.py no debe cambiar nada) y una prueba de humo en el navegador (sin errores de consola ni desplazamiento
-# lateral, en teléfono y en escritorio). No usa secretos.
+# (python3 wix/sellar.py no debe cambiar nada), una prueba de humo en el navegador (sin errores de consola ni desplazamiento
+# lateral, en teléfono y en escritorio) y la de Atrás exacto. No usa secretos.
 name: Revisión
 on:
   pull_request:
@@ -52,6 +52,13 @@ jobs:
           (python3 -m http.server 8766 > /dev/null 2>&1 &)
           sleep 1
           node .github/pruebas/humo.js
+      - name: Atrás vuelve a la vista exacta
+        # BiEx (28-nov-2026): el mismo verso en el mismo lugar (±1 px) al volver de otro capítulo, de una ventana y de la portada,
+        # en Lectura y Análisis, teléfono y escritorio.
+        run: |
+          (python3 -m http.server 8768 > /dev/null 2>&1 &)
+          sleep 1
+          node .github/pruebas/atras.js http://127.0.0.1:8768/index.html
       - name: Contrato de datos (todo lo que la página lee existe de verdad)
         # AM5 (BiEx, 27-nov-2026): un nombre que la página lee y que no existe en su código, en los datos, en el navegador ni en
         # el servidor del juego (.github/contrato/servidor.json, generado del código real) hace fallar la revisión.
