@@ -282,7 +282,7 @@
   const irCitaModal = (hh) => (e) => {
     if (document.documentElement.classList.contains("con-modal") && A && A.irDesdeModal) {
       e.preventDefault();
-      A.irDesdeModal(hh);
+      A.irDesdeModal(hh, { reabrir: true });
     }
   };
   // Estadísticas públicas de jugadores (se muestran automáticamente en clasificaciones, ligas, compañías y salas)
