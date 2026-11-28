@@ -3983,3 +3983,21 @@ html.mp-fs-on header.barra, html.mp-fs-on .faro-btn, html.mp-fs-on .saltos-rap, 
 .te-m, .banda-g .bc, .banda-ani p { font-size: .74rem; }
 @media (max-width: 390px) { .encab-cifras.dos .cc-et { font-size: .68rem; } }
 
+
+/* Pantallas angostas (28-nov-2026): ninguna columna crece más que su pantalla y los rótulos largos pasan de renglón */
+:where(.panel, .q-visor, .mp-cod-caja, .app-cuerpo, .est-secs, .est-sec, .app-diag, .app-desc, .panel-cab) { grid-template-columns: minmax(0, 1fr); }
+.app-cuerpo .btn, .app-botones .btn, .panel-cab > .btn, .q-visor-pie .btn { white-space: normal; max-width: 100%; min-width: 0; }
+@media (max-width: 340px) {
+  .panel h1, .panel h2, .q-visor-cab h3, .q-col-t { overflow-wrap: break-word; }
+  .panel h1.texto { font-size: min(calc(1.9rem), 11vw); }
+  .cifras .c { padding-left: 6px; padding-right: 6px; min-width: 0; }
+  .cifras b { font-size: min(2rem, 10.5vw); }
+  .cifras span { font-size: min(.72rem, 3.4vw); letter-spacing: .08em; overflow-wrap: break-word; }
+  .pl-dias li { grid-template-columns: auto minmax(0, 1fr); }
+  .pl-dias li > a { grid-column: 1 / -1; }
+  .mp-cod-fila { grid-template-columns: 10px minmax(0, 1fr); }
+  .mp-cod-meta { grid-column: 2; justify-self: start; white-space: normal; }
+  .libs-lupa-c { min-width: 0; padding-left: 12px; padding-right: 12px; }
+  .barras div, .barras.enl > a { grid-template-columns: minmax(0, 6rem) minmax(0, 1fr) auto; gap: 8px; }
+}
+.libs-lupa-c .libs-lupa { min-width: 0; }

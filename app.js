@@ -1403,6 +1403,15 @@
   // vuelve un paso o cierra la ventana, igual que ×, Esc, tocar fuera o deslizar hacia abajo la cabecera.
   const M = { pila: [], nav: null, alCerrar: null, estados: 0, saltando: false, destino: null, porHistoria: false, porRuta: false, fwd: [], encima: false, cortar: false };
   modal.addEventListener("click", (e) => { if (e.target === modal) cerrarModal(); });
+  // (28-nov-2026) en la ventana de un verso o de una palabra, sus enlaces a herramientas también conservan la ventana: Atrás la
+  // reabre tal como estaba y otro Atrás la cierra (antes la volvía a abrir, porque la dirección de debajo guardaba la palabra)
+  modal.addEventListener("click", (e) => {
+    if (e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    const a = e.target.closest && e.target.closest("a[href]"); if (!a || a.target === "_blank") return;
+    const dest = a.getAttribute("href");
+    if (!/^#\/(raiz|raices|lema|constelacion|mapa|sinopsis|marcadores|escudrina)([\/?]|$)/.test(dest) || !/^#\/[1-3A-Z]{3}\/\d+\/[alo]\/\d+/.test(location.hash)) return;
+    e.preventDefault(); irDesdeModal(dest, { reabrir: true });
+  });
   // Memoria de cada ventana: dónde quedó su desplazamiento (por título) y, si se salió de ella por un enlace,
   // la ventana entera, para reabrirla igual al volver atrás
   const MS = (() => { try { return JSON.parse(sessionStorage.getItem("biex:ms") || "{}"); } catch (e) { return {}; } })();
