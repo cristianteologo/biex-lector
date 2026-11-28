@@ -114,9 +114,17 @@
   };
   const fmt = (n) => Number(n).toLocaleString("es");
   const pct = (x) => (x >= 10 ? x.toFixed(1) : x.toFixed(2)).replace(".", ",") + " %";
+  let cacheVVer = 0, ultimoVer = 0;
   const store = {
     get(k, d) { try { const v = localStorage.getItem("biex:" + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-    set(k, v) { try { localStorage.setItem("biex:" + k, JSON.stringify(v)); } catch (e) { /* sin almacenamiento */ } if (k === "jg:t" && COPIA) COPIA.enviar(v); },
+    set(k, v) {
+      try { localStorage.setItem("biex:" + k, JSON.stringify(v)); } catch (e) { /* sin almacenamiento */ }
+      if (k === "jg:t" && COPIA) COPIA.enviar(v);
+      // Caché de vistas: cualquier dato guardado la invalida (marcadores, leídos, ajustes, juego…), salvo los que no se ven en
+      // ninguna vista guardada; «ultimo» solo refresca «Seguir leyendo» en su sitio
+      if (k === "ultimo") ultimoVer++;
+      else if (!/^(vista|historial|nubeTs|nubeSucio|marcasSucio|revisionCopia|pushOk|vib|dsl2|obraVista|sinConexion)$/.test(k)) cacheVVer++;
+    },
   };
   // (15-nov-2026, AC16) Copia de la sesión de Escudriña en el sitio oficial. En iPhone (WebKit) y en Brave, lo que guarda un marco
   // de otro dominio se borra al cerrar el navegador: la página que aloja (primer nivel) conserva una copia del token y la devuelve
@@ -806,7 +814,96 @@
   let pasoAdelante = () => {};
   let repintarAdelante = () => {};
   var MET = null; // var: la apariencia se aplica antes de esta línea (sin zona muerta)
-  const RP = { inm: null, clave: null, objetivo: null, guardar: true, t: 0, ts: 0, tg: 0, forzar: null, previa: null, actual: null, ancla: null, anclaSig: null, enSitio: false, anclaEnSitio: null, ultLinea: null, inicioCap: null, irInicio: null };
+  const RP = { inm: null, clave: null, objetivo: null, guardar: true, t: 0, ts: 0, tg: 0, forzar: null, previa: null, actual: null, ancla: null, anclaSig: null, enSitio: false, anclaEnSitio: null, ultLinea: null, inicioCap: null, irInicio: null, esVuelta: false, vueltaManual: false, tVuelta: 0 };
+  // PR #22 · Caché LRU liviana de vistas DOM (máx. 6): al volver Atrás reutiliza los nodos ya pintados + su posición exacta sin re-animar ni flashear
+  const CACHE_VISTAS = new Map();
+  const normRutaCache = (hh) => {
+    const p = decodificar((hh || "#/").replace(/^#\/?/, "")).slice(0, 400).split("/").filter(Boolean);
+    return "#/" + p.join("/");
+  };
+  const esRutaCacheable = (ruta) => {
+    if (!ruta) return false;
+    if (ruta === "#/" || ruta === "#/libros") return true;
+    const p0 = ruta.slice(2).split("/")[0] || "";
+    // Los libros y capítulos no se guardan: su vuelta normal ya es exacta (ancla del verso, barra pegada, ficha del libro
+    // conservada al pasar de capítulo) y depende de observadores que se crean al pintarlos
+    if (/^[1-3A-Z][A-Z0-9]{2}$/.test(p0)) return false;
+    if (/^(escudrina|constelacion|mapa|sinopsis|marcadores|buscar|guia|analizar|app|lema|raiz|cronologia)$/.test(p0)) return false;
+    if (p0 === "raices" && ruta.slice(2).split("/")[1] === "repaso") return false;
+    return true;
+  };
+  const firmaCacheDe = () => cacheVVer + "|" + (window.innerWidth <= 600 ? "m" : "d");
+  const tieneCacheValido = (ruta) => {
+    const r = normRutaCache(ruta);
+    const e = CACHE_VISTAS.get(r);
+    return !!(e && e.firma === firmaCacheDe());
+  };
+  function marcarVuelta(on) {
+    RP.esVuelta = !!on;
+    document.documentElement.classList.toggle("en-vuelta", !!on);
+  }
+  function guardarCacheVista(ruta) {
+    const r = normRutaCache(ruta);
+    if (!esRutaCacheable(r)) return;
+    const v = vista();
+    if (!v || !v.childNodes.length || v.querySelector(".cargando, .error")) return;
+    const frag = document.createDocumentFragment();
+    while (v.firstChild) frag.appendChild(v.firstChild);
+    const navAct = ($(".nav a[aria-current='page']") || {}).getAttribute ? $(".nav a[aria-current='page']").getAttribute("href") : null;
+    CACHE_VISTAS.delete(r);
+    CACHE_VISTAS.set(r, {
+      frag,
+      title: document.title,
+      nav: navAct,
+      enCap: document.documentElement.classList.contains("en-cap"),
+      sinNotaPie: document.documentElement.classList.contains("sin-nota-pie"),
+      credPie: !!(document.getElementById("creditos-pie") && document.getElementById("creditos-pie").open),
+      escSnap: { libro: esc.libro, cap: esc.cap, modo: esc.modo, lorg: esc.lorg, versos: esc.versos, dest: esc.dest },
+      firma: firmaCacheDe(),
+      uVer: ultimoVer,
+    });
+    if (CACHE_VISTAS.size > 6) CACHE_VISTAS.delete(CACHE_VISTAS.keys().next().value);
+  }
+  function restaurarCacheVista(ruta) {
+    const r = normRutaCache(ruta);
+    const e = CACHE_VISTAS.get(r);
+    if (!e || e.firma !== firmaCacheDe()) { if (e) CACHE_VISTAS.delete(r); return false; }
+    // la portada guardada sin «Seguir leyendo» (primera lectura) se pinta de nuevo para que el botón aparezca
+    if ((r === "#/" || r === "#/libros") && e.uVer !== ultimoVer && !e.frag.querySelector(".hero .btn.seguir")) { CACHE_VISTAS.delete(r); return false; }
+    CACHE_VISTAS.delete(r);
+    const v = vista();
+    if (!v) return false;
+    v.replaceChildren(e.frag);
+    document.title = e.title;
+    if (e.nav) navActual(e.nav);
+    document.documentElement.classList.toggle("en-cap", e.enCap);
+    document.documentElement.classList.toggle("sin-nota-pie", e.sinNotaPie);
+    creditosPie(e.credPie);
+    Object.assign(esc, e.escSnap);
+    rutaVista = r;
+    // Si la portada vuelve desde un capítulo recién leído, refrescar en sitio solo el botón «Seguir leyendo» sin reconstruir la página
+    if ((r === "#/" || r === "#/libros") && e.uVer !== ultimoVer) {
+      const u = store.get("ultimo", null), bU = u && libroDe(u.c), btnS = $(".hero .btn.seguir", v);
+      if (bU && btnS) {
+        btnS.setAttribute("href", "#/" + bU.c + "/" + u.cap + (u.modo === "a" ? "/a" : ""));
+        const sl = $(".seg-l", btnS);
+        if (sl) sl.replaceChildren(...etLibro(bU, u.cap + (u.v ? ":" + u.v : "")));
+      }
+    }
+    if (e.escSnap && e.escSnap.libro && e.escSnap.cap) {
+      juegoCapitulo(e.escSnap.libro, e.escSnap.cap, e.escSnap.modo || "l");
+    } else if (window.BiExJuego) {
+      window.BiExJuego.salir();
+    }
+    if (window.BiExJuego && window.BiExJuego.actividadRuta) window.BiExJuego.actividadRuta(r);
+    if (typeof window.BiExPausaFuera === "function") window.BiExPausaFuera(v);
+    if (typeof INMERSION_25D !== "undefined" && INMERSION_25D.refrescar) INMERSION_25D.refrescar();
+    if (typeof observarPegada === "function") observarPegada();
+    // la posición se restituye con el mismo procedimiento que la vuelta normal (ancla primero, reintentos y cierre)
+    if (RP.objetivo != null) intentarRestaurar();
+    else { saltarA(0); velar(false); terminarRestauracion(); }
+    return true;
+  }
   function irCapituloInicio(ruta) {
     if (!ruta) return;
     RP.inicioCap = "tope";
@@ -1180,9 +1277,12 @@
     if (RP.clave && RP.guardar) { clearTimeout(RP.tg); RP.tg = 0; anotarPos(); }
     RP.previa = RP.actual; RP.actual = location.hash || "#/";
     const conocida = claveActual();
+    const vueltaMan = RP.vueltaManual; RP.vueltaManual = false;
+    const esVuelta = !!(conocida || vueltaMan);
+    marcarVuelta(esVuelta);
     pasoAdelante(!conocida);
     const ic = RP.inicioCap; RP.inicioCap = null;
-    if (ic) { RP.irInicio = ic; RP.anclaSig = null; RP.ancla = null; RP.enSitio = false; RP.objetivo = null; RP.inm = null; RP.guardar = true; clearTimeout(RP.t); return; }
+    if (ic) { marcarVuelta(false); RP.irInicio = ic; RP.anclaSig = null; RP.ancla = null; RP.enSitio = false; RP.objetivo = null; RP.inm = null; RP.guardar = true; clearTimeout(RP.t); return; }
     let y = null;
     const ancla = RP.anclaSig; RP.anclaSig = null; RP.ancla = null;
     const enSitio = RP.enSitio; RP.enSitio = false;
@@ -1196,7 +1296,10 @@
     if (RP.objetivo == null) RP.inm = null;
     RP.guardar = RP.objetivo == null;
     clearTimeout(RP.t);
-    if (RP.objetivo != null) { RP.t = setTimeout(terminarRestauracion, 5000); velar(true); }
+    if (RP.objetivo != null) {
+      RP.t = setTimeout(terminarRestauracion, 5000);
+      if (!(esVuelta && tieneCacheValido(RP.actual))) velar(true);
+    }
   }
   // velo de la vuelta: la vista aparece cuando ya está exactamente donde se dejó (como mucho 900 ms)
   let tVelo = 0;
@@ -1211,7 +1314,7 @@
     if (si && !antes) veloDesde = performance.now();
     r.classList.toggle("volviendo", !!si);
     if (si) tVelo = setTimeout(() => velar(false), 900);
-    else if (antes && performance.now() - veloDesde > 90 && !modal.open && !(performance.now() - (M.reabierta || -1e9) < 800)) { r.classList.add("aparece"); setTimeout(() => r.classList.remove("aparece"), 280); }
+    else if (antes && !RP.esVuelta && performance.now() - veloDesde > 90 && !modal.open && !(performance.now() - (M.reabierta || -1e9) < 800)) { r.classList.add("aparece"); setTimeout(() => r.classList.remove("aparece"), 280); }
   }
   const restaurando = () => RP.objetivo != null;
   // arriba del todo, salvo que se esté volviendo a una posición guardada
@@ -1219,6 +1322,7 @@
   // título del libro → lista de libros, exactamente donde se dejó
   function irALista(e) {
     if (!MEMLIB) return;
+    RP.vueltaManual = true;
     if (RP.previa === MEMLIB.h && pasosApp > 0) { e.preventDefault(); history.back(); return; }
     RP.forzar = MEMLIB.y;
     if (MEMLIB.h !== (e.currentTarget.getAttribute("href") || "")) { e.preventDefault(); location.hash = MEMLIB.h; }
@@ -1535,6 +1639,7 @@
         void modal.offsetWidth;
         setTimeout(() => modal.classList.remove("sin-entrada"), 260);
         document.documentElement.classList.add("con-modal");
+        try { document.dispatchEvent(new CustomEvent("biex:modal-abierto")); } catch (er) {}
         return;
       }
       try { history.back(); } catch (er) { /* ignorar */ }
@@ -1645,6 +1750,9 @@
       try { modal.showModal(); } catch (e) { modal.setAttribute("open", ""); }
       M.abiertaEn = performance.now();
       document.documentElement.classList.add("con-modal");
+      const avVis = $(".aviso-flot.af-vis");
+      if (avVis && avVis.showPopover) { try { if (avVis.matches(":popover-open")) avVis.hidePopover(); avVis.showPopover(); } catch (er) {} }
+      try { document.dispatchEvent(new CustomEvent("biex:modal-abierto")); } catch (er) {}
     }
     pintarModal();
     if (abrir) {
@@ -4732,7 +4840,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "3bb45c2d30", juego: "449ecd1e7e", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "3bb45c2d30", juego: "78ead24dac", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -4801,8 +4909,9 @@
         nombreLibro: (c) => { const b = D && libroDe(c); return b ? nombreLibro(b) : c; },
         ultimo: () => { const u = store.get("ultimo", null), b = u && D && libroDe(u.c); return b ? { h: "#/" + b.c + "/" + u.cap + (u.v ? "/l/" + u.v : ""), t: nombreLibro(b) + " " + u.cap + (u.v ? ":" + u.v : "") } : null; },
         irA: (hh) => { location.hash = hh; },
-        volver: (dest) => { if (pasosApp > 0) history.back(); else location.hash = dest || "#/"; },
+        volver: (dest) => { RP.vueltaManual = true; if (pasosApp > 0) history.back(); else location.hash = dest || "#/"; },
         restaurando: () => RP.objetivo != null,
+        esVuelta: () => !!(RP.esVuelta || RP.objetivo != null),
         intentarRestaurar: () => intentarRestaurar(),
         marcarLeido: (c, cap, vs) => { const n = vs.filter((v) => !LEI.es(c, cap, v)); if (!n.length) return; LEI.marcar(c, cap, n, true); marcarLeidoDom(c, cap, n, true); },
         apartarLeidos: (desde) => { const n = LEI.apartar(desde); if (n) for (const el of $$(".hoja .vl.leido, .hoja .vs.leido")) if (!LEI.es(esc.libro, esc.cap, +el.id.slice(1))) el.classList.remove("leido"); return n; },
@@ -5112,7 +5221,7 @@
   }
   // «Volver»: un paso atrás dentro del lector o, si se entró directamente, al inicio
   let pasosApp = 0;
-  const volverAtras = () => { if (pasosApp > 0) history.back(); else location.hash = "#/"; };
+  const volverAtras = () => { RP.vueltaManual = true; if (pasosApp > 0) history.back(); else location.hash = "#/"; };
   const barraVolver = (txt) => h("div", { class: "barra-volver" }, h("button", { class: "btn chico", type: "button", onclick: volverAtras }, svg(ICO.atras), txt || "Volver"));
 
   // ------------------------------------------------------------------ lema y concordancia
@@ -8933,12 +9042,23 @@
     }
     M.rutaPend = null;
     if (modal.open) { guardarScrollM(); M.porRuta = true; modal.classList.add("sin-entrada"); cerrarModal(); setTimeout(() => modal.classList.remove("sin-entrada"), 80); }
+    const destNorm = normRutaCache(location.hash || "#/");
+    const origNorm = rutaVista ? normRutaCache(rutaVista) : "";
+    const capClave = (r) => { const m = /^#\/([1-3A-Z]{3})\/(\d+)(?:\/([loa]))?/i.exec(r || ""); return m ? m[1].toUpperCase() + "/" + m[2] + "/" + (m[3] === "a" ? "a" : "l") : ""; };
+    const mismoCap = !!(origNorm && destNorm && capClave(origNorm) && capClave(origNorm) === capClave(destNorm));
+    if (origNorm && origNorm !== destNorm && !mismoCap) guardarCacheVista(origNorm);
+    if (RP.esVuelta && origNorm !== destNorm && !mismoCap && restaurarCacheVista(destNorm)) {
+      ajustarCuenta();
+      FARO.actualizar();
+      return;
+    }
     mostrarRuta();
     ajustarCuenta();
     FARO.actualizar();
   }
   function refrescarVista() {
     if (!rutaVista) return;
+    CACHE_VISTAS.clear();
     const a = capturarAncla(), y = window.scrollY;
     esc.libro = null;
     mostrarRuta(rutaVista);
@@ -9342,7 +9462,7 @@
     const bMas = h("button", { class: "cn-zbtn", type: "button", title: "Acercar", "aria-label": "Acercar", text: "+" });
     const bMen = h("button", { class: "cn-zbtn", type: "button", title: "Alejar", "aria-label": "Alejar", text: "−" });
     const bCen = h("button", { class: "cn-zbtn wide", type: "button", title: "Centrar y reiniciar 3D", text: "Centrar" });
-    let modoOrbita = !mini, giroOn = true, fsOn = false;
+    let modoOrbita = true, giroOn = true, fsOn = false;
     const bOrb = !mini ? h("button", { class: "cn-modo-btn", type: "button", "aria-pressed": "true", title: "Arrastra con un dedo para girar 360° en 3D", text: "Órbita 3D" }) : null;
     const bGiro = !mini ? h("button", { class: "cn-modo-btn", type: "button", "aria-pressed": "true", title: "Activar o recalibrar el giroscopio del teléfono", text: "Giroscopio" }) : null;
     const bFs = !mini ? h("button", { class: "cn-zbtn", type: "button", title: "Pantalla completa", "aria-label": "Pantalla completa de la Constelación", "aria-pressed": "false", text: "⛶" }) : null;
@@ -9432,10 +9552,11 @@
     const cam = { x: 0, y: 0, k: 1 };
     const orb = { yaw: 0.28, pitch: -0.22, vy: 0, vp: 0 };
     let hov = null, sel = null;
-    let arrNodo = null, panOn = false, orbOn = false, p0 = null, movido = false;
+    let arrNodo = null, panOn = false, orbOn = false, p0 = null, pInicio = null, movido = false;
     const ptrs = new Map();
     let pinchD0 = 0, pinchK0 = 1;
     const ptUlt = new Map();
+    let cajasHit = [];
 
     const esClaro = () => document.documentElement.getAttribute("data-theme") === "light";
     const colNodo = (n) => n.color || (esClaro() ? CN_PAL_CLARO : CN_PAL_OSCURO)[n.tipo] || "#d0af6b";
@@ -9757,6 +9878,7 @@
         return pb - pa;
       });
       const cajas = [];
+      cajasHit = [];
       const choca = (bx) => cajas.some((c) => !(bx.x1 < c.x0 || bx.x0 > c.x1 || bx.y1 < c.y0 || bx.y0 > c.y1));
       for (const n of ordenEt) {
         const p = ptUlt.get(n.id);
@@ -9777,6 +9899,7 @@
         const bx = { x0: p.x - pw / 2 - 4, x1: p.x + pw / 2 + 4, y0: p.y + rad + 4, y1: p.y + rad + 4 + ph + 3 };
         if (!esFoco && choca(bx)) { ctx.restore(); continue; }
         cajas.push(bx);
+        cajasHit.push({ n, x0: p.x - pw / 2, x1: p.x + pw / 2, y0: p.y + rad + 4, y1: p.y + rad + 5 + ph, zn: p.zn });
         const yPill = p.y + rad + 5;
         pillPath(p.x - pw / 2, yPill, pw, ph, 7);
         ctx.fillStyle = esFoco
@@ -9873,24 +9996,37 @@
       }
       raf = requestAnimationFrame(bucle);
     };
-    const hitTest = (sx, sy) => {
+    const hitTest = (sx, sy, esTacto) => {
       let mejor = null, dMin = 1e9;
+      const padOrb = esTacto ? 18 : 12, minOrb = esTacto ? 28 : 18;
       for (const n of N) {
         const p = ptUlt.get(n.id);
         if (!p) continue;
         const d = Math.hypot(p.x - sx, p.y - sy);
-        const tol = Math.max(p.rad + 12, 18);
+        const tol = Math.max(p.rad + padOrb, minOrb);
         if (d < tol && (d - p.zn * 4) < dMin) { dMin = d - p.zn * 4; mejor = n; }
       }
-      return mejor;
+      if (mejor && dMin < 14) return mejor;
+      const padEt = esTacto ? 7 : 3;
+      let mejorEt = null, zMax = -1;
+      for (const bx of cajasHit) {
+        if (sx >= bx.x0 - padEt && sx <= bx.x1 + padEt && sy >= bx.y0 - padEt && sy <= bx.y1 + padEt && bx.zn >= zMax) {
+          zMax = bx.zn; mejorEt = bx.n;
+        }
+      }
+      return mejorEt || mejor;
     };
     const ptRel = (ev) => { const r = canvas.getBoundingClientRect(); return { x: ev.clientX - r.left, y: ev.clientY - r.top }; };
     let pinchMidW = null;
     canvas.addEventListener("pointerdown", (ev) => {
+      if (ev.pointerType === "mouse" && ev.button !== 0) return;
       ev.preventDefault();
+      ev.stopPropagation();
+      if (!W || !H || !ptUlt.size) { if (medir()) { if (!camManual) encuadrar(); dibujar(); } }
       INMERSION_25D.pedirPermiso();
       try { const selW = window.getSelection && window.getSelection(); if (selW && !selW.isCollapsed) selW.removeAllRanges(); } catch (e) {}
       const pt = ptRel(ev);
+      const esTacto = ev.pointerType === "touch";
       pararCam(); metaCam = null; vel.x = 0; vel.y = 0; orb.vy = 0; orb.vp = 0;
       ptrs.set(ev.pointerId, pt);
       try { canvas.setPointerCapture(ev.pointerId); } catch (e) {}
@@ -9899,17 +10035,19 @@
         pinchD0 = Math.hypot(b.x - a.x, b.y - a.y) || 1;
         pinchK0 = cam.k;
         pinchMidW = aMundo((a.x + b.x) / 2, (a.y + b.y) / 2);
-        arrNodo = null; panOn = false; orbOn = false; camManual = true;
+        arrNodo = null; panOn = false; orbOn = false; movido = true; camManual = true;
         return;
       }
-      p0 = pt; movido = false;
-      const n = hitTest(pt.x, pt.y);
+      p0 = pt; pInicio = pt; movido = false;
+      const n = hitTest(pt.x, pt.y, esTacto);
       if (n && !modoOrbita) { arrNodo = n; canvas.classList.add("arrastra"); }
       else if (modoOrbita) { arrNodo = n || null; orbOn = true; canvas.classList.add("arrastra"); }
       else { panOn = true; canvas.classList.add("arrastra"); }
     });
     canvas.addEventListener("pointermove", (ev) => {
       const pt = ptRel(ev);
+      const esTacto = ev.pointerType === "touch";
+      const umbral = esTacto ? 12 : 5;
       if (ptrs.has(ev.pointerId)) ptrs.set(ev.pointerId, pt);
       if (ptrs.size === 2) {
         const [a, b] = [...ptrs.values()];
@@ -9924,8 +10062,10 @@
         dibujar(); return;
       }
       if (orbOn && p0) {
+        const dTot = pInicio ? Math.hypot(pt.x - pInicio.x, pt.y - pInicio.y) : 0;
+        if (!movido && dTot <= umbral) return;
+        if (!movido) { movido = true; arrNodo = null; p0 = pt; return; }
         const dx = pt.x - p0.x, dy = pt.y - p0.y;
-        if (Math.hypot(dx, dy) > 4) { movido = true; arrNodo = null; }
         const dYaw = dx * 0.0085, dPit = dy * 0.0068;
         orb.yaw += dYaw;
         orb.pitch = Math.max(-1.22, Math.min(1.22, orb.pitch + dPit));
@@ -9934,17 +10074,26 @@
         p0 = pt; dibujar(); return;
       }
       if (arrNodo) {
-        if (p0 && Math.hypot(pt.x - p0.x, pt.y - p0.y) > 4) movido = true;
-        const m = aMundo(pt.x, pt.y);
-        arrNodo.x = m.x; arrNodo.y = m.y;
+        const dTot = pInicio ? Math.hypot(pt.x - pInicio.x, pt.y - pInicio.y) : 0;
+        if (!movido && dTot <= umbral) return;
+        movido = true;
+        const dx = p0 ? (pt.x - p0.x) / Math.max(0.35, cam.k) : 0;
+        const dy = p0 ? (pt.y - p0.y) / Math.max(0.35, cam.k) : 0;
+        const A3 = angulos3D();
+        arrNodo.x += dx * A3.cy;
+        arrNodo.y += dy * A3.cx;
+        arrNodo.z += dx * A3.sy;
+        p0 = pt;
         despertar(30);
         dibujar(); return;
       }
       if (panOn && p0) {
+        const dTot = pInicio ? Math.hypot(pt.x - pInicio.x, pt.y - pInicio.y) : 0;
+        if (!movido && dTot <= umbral) return;
+        if (!movido) { movido = true; camManual = true; p0 = pt; return; }
         const dx = pt.x - p0.x, dy = pt.y - p0.y;
-        if (Math.hypot(dx, dy) > 4) { movido = true; camManual = true; }
         const L = limites(), B = limitesCam(L, cam.k);
-        const tacto = ev.pointerType === "touch" ? 0.78 : 0.92;
+        const tacto = esTacto ? 0.78 : 0.92;
         let stepX = (-dx * tacto) / cam.k, stepY = (-dy * tacto) / cam.k;
         const excX = cam.x < B.bx0 ? (B.bx0 - cam.x) : cam.x > B.bx1 ? (cam.x - B.bx1) : 0;
         const excY = cam.y < B.by0 ? (B.by0 - cam.y) : cam.y > B.by1 ? (cam.y - B.by1) : 0;
@@ -9959,38 +10108,50 @@
         vel.y = Math.max(-20, Math.min(20, vel.y * 0.45 + stepY * 0.55));
         p0 = pt; dibujar(); return;
       }
-      const nh = hitTest(pt.x, pt.y);
-      if (nh !== hov) { hov = nh; canvas.style.cursor = nh ? "pointer" : "grab"; dibujar(); }
+      if (!esTacto) {
+        const nh = hitTest(pt.x, pt.y, false);
+        if (nh !== hov) { hov = nh; canvas.style.cursor = nh ? "pointer" : "grab"; dibujar(); }
+      }
     });
     const soltar = (ev) => {
       const eraDrag = panOn || orbOn || ptrs.size >= 2;
+      const esTacto = ev.pointerType === "touch";
       ptrs.delete(ev.pointerId);
       if (ptrs.size < 2) pinchMidW = null;
-      if (arrNodo && !movido) {
-        sel = sel === arrNodo ? null : arrNodo;
-        pintarInspector(sel);
-        if (sel) irA(sel.x, sel.y, Math.max(cam.k, 1.05));
-        else dibujar();
-      } else if ((panOn || orbOn) && !movido) {
-        const ahora = performance.now();
-        if (ahora - ultTap < 320) {
-          camManual = false; sel = null; pintarInspector(null);
-          orb.yaw = 0.28; orb.pitch = -0.22; orb.vy = 0; orb.vp = 0;
-          const L = limites(); irA(L.cx, L.cy, L.kFit);
-        } else {
-          sel = null; pintarInspector(null); dibujar();
+      if (!movido) {
+        const pt = ptRel(ev);
+        const tocado = arrNodo || hitTest(pt.x, pt.y, esTacto);
+        if (tocado) {
+          sel = sel === tocado ? null : tocado;
+          pintarInspector(sel);
+          if (sel) irA(sel.x, sel.y, Math.max(cam.k, 1.05));
+          else dibujar();
+        } else if (panOn || orbOn) {
+          const ahora = performance.now();
+          if (ahora - ultTap < 320) {
+            camManual = false; sel = null; pintarInspector(null);
+            orb.yaw = 0.28; orb.pitch = -0.22; orb.vy = 0; orb.vp = 0;
+            const L = limites(); irA(L.cx, L.cy, L.kFit);
+          } else {
+            sel = null; pintarInspector(null); dibujar();
+          }
+          ultTap = ahora;
         }
-        ultTap = ahora;
       }
-      arrNodo = null; panOn = false; orbOn = false; canvas.classList.remove("arrastra");
+      arrNodo = null; panOn = false; orbOn = false; p0 = null; pInicio = null; canvas.classList.remove("arrastra");
       if (eraDrag && movido && !ptrs.size) correrCam();
     };
+    const cancelarToque = (ev) => {
+      ptrs.delete(ev.pointerId);
+      if (ptrs.size < 2) pinchMidW = null;
+      arrNodo = null; panOn = false; orbOn = false; p0 = null; pInicio = null; canvas.classList.remove("arrastra");
+    };
     canvas.addEventListener("pointerup", soltar);
-    canvas.addEventListener("pointercancel", soltar);
-    canvas.addEventListener("touchstart", (ev) => { if (ev.touches.length >= 2) ev.stopPropagation(); }, { passive: true });
-    canvas.addEventListener("touchmove", (ev) => { if (ev.touches.length >= 2) { ev.stopPropagation(); if (ev.cancelable) ev.preventDefault(); } }, { passive: false });
+    canvas.addEventListener("pointercancel", cancelarToque);
+    canvas.addEventListener("touchstart", (ev) => { ev.stopPropagation(); }, { passive: true });
+    canvas.addEventListener("touchmove", (ev) => { ev.stopPropagation(); if (ev.cancelable) ev.preventDefault(); }, { passive: false });
     canvas.addEventListener("dblclick", (ev) => {
-      const pt = ptRel(ev), n = hitTest(pt.x, pt.y);
+      const pt = ptRel(ev), n = hitTest(pt.x, pt.y, false);
       if (n && n.href) location.hash = n.href;
     });
     canvas.addEventListener("wheel", (ev) => {
