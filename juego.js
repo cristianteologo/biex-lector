@@ -727,6 +727,7 @@ html[data-mov="no"] .jg-rp-m{transition:none}
 .av-badge.pico{color:#fff0bc;border-color:rgba(245,198,78,.58);background:rgba(232,184,72,.18)}
 .av-foco-v{font:600 .8rem/1.2 var(--f-ui);color:var(--oro-vivo);font-variant-numeric:tabular-nums}
 .av-meta-r{font:400 .68rem/1.25 var(--f-ui);color:var(--tenue);font-variant-numeric:tabular-nums}
+.av-nota{margin:8px 0 0;text-align:center}
 .lk-z{display:flex;align-items:center;gap:16px;margin:4px 0 12px}.lk-med{flex:none;width:104px;height:104px}.lk-med b{font-size:2.3rem}
 .lk-tx{min-width:0}.lk-t{margin:0 0 4px;font:500 1rem/1.4 var(--f-ui);color:var(--tinta)}.lk-h small{font-size:.68rem}
 @media (max-width:420px){.lk-z{flex-direction:column;text-align:center}}
@@ -3553,6 +3554,9 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     lanzamiento: (a) => "¡Escudriña abrió! " + (a.p ? "Conservaste el " + String(a.p).replace(".", ",") + " % de tu avance de práctica y, por inscribirte antes, recibiste " + a.h + " horas de experiencia doble." : "Por inscribirte antes recibiste " + a.h + " horas de experiencia doble."),
     micro: (a) => a.a + " confirmó su lugar en tu " + (a.g === 2 ? "segunda" : "tercera") + " generación" + (a.via ? " (llegó por " + a.via + ")" : "") + ": +" + a.min + " min de experiencia doble.",
     adoptados: (a) => (a.n === 1 ? "1 persona que llegó con lo que compartiste antes de tener cuenta ya está en tu árbol de la siembra." : fmt(a.n) + " personas que llegaron con lo que compartiste antes de tener cuenta ya están en tu árbol de la siembra."), propuesta: (a) => "Tu propuesta se hizo realidad: +" + a.h + " h de experiencia doble. ¡Gracias por construir Escudriña!",
+    // M1 (29-nov-2026): recuperación única de recompensas y misiones que se cumplieron al cerrar el día
+    recupera: (a) => "Recuperación de recompensas: por un fallo, " + [a.aj ? plural(a.aj | 0, "victoria de ajedrez", "victorias de ajedrez") : "", a.mis ? plural(a.mis | 0, "misión de minutos", "misiones de minutos") : ""].filter(Boolean).join(" y ") + " no se te habían sumado. Ya están en tu cuenta: +" + fmt(a.xp | 0) + " de experiencia y +" + fmt(a.dr | 0) + " dracmas. Gracias por tu paciencia.",
+    misCierre: (a) => (a.n === 1 ? "Una misión" : (a.n | 0) + " misiones") + " de tu día anterior se cumplieron al cerrarlo" + (a.dia ? ", también el día completo" : "") + ": +" + fmt(a.xp | 0) + " de experiencia y +" + fmt(a.dr | 0) + " dracmas.",
     nivel10: (a) => a.a + " llegó al nivel 10: +" + a.xp + ".", reparo: (a) => "Te devolvimos " + plural(a.pts | 0, "punto de atributo", "puntos de atributo") + (a.compras ? " (los " + a.compras + " que compraste por " + fmt(a.dr | 0) + " dracmas y los de tus niveles nuevos)" : " de tus niveles nuevos") + " que no se veían por un fallo. Ya puedes repartirlos.",
     libroInv: (a) => a.a + " terminó su primer libro" + (a.lib ? ", " + nombreLibro(a.lib) + "," : "") + " y tú recibes +" + fmt(a.xp) + " de experiencia.", libro: (a) => "Terminaste " + nombreLibro(a.lib) + ": +" + a.xp + ".",
     liga: (a) => "Semana de liga cerrada" + (a.pos != null && a.n != null ? ": puesto " + a.pos + " de " + a.n : "") + (a.nvNuevo > a.nv ? (a.pos != null && a.n != null ? "; " : ": ") + "¡subiste a la liga " + ligaNombre(a.nvNuevo) + "!" : "") + (a.h ? " +" + horas(a.h * 3600e3) + " de experiencia doble" + (a.dr ? " y " + a.dr + " dracmas" : "") : "") + ".",
@@ -7626,8 +7630,10 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       const cur = l[selIdx] || {}, prev = selIdx > 0 ? l[selIdx - 1] : null;
       const metInfo = MET.find((x) => x[0] === met) || MET[0];
       const vals = l.map((d) => d[met] | 0);
-      const max = Math.max(1, ...vals), totP = vals.reduce((a, b) => a + b, 0);
-      const activosN = vals.filter((v) => v > 0).length;
+      const max = Math.max(1, ...vals), maxReal = Math.max(0, ...vals), totP = vals.reduce((a, b) => a + b, 0);
+      // M1 (29-nov-2026): un período es activo si tuvo cualquier actividad (antes solo contaba la cifra elegida: con «aciertos»
+      // en 0 parecía que no había nada registrado)
+      const activosN = l.filter((d) => MET.some(([k]) => (d[k] | 0) > 0)).length;
       const med = vals.length ? Math.round(totP / vals.length) : 0;
       let iMax = vals.length - 1;
       for (let i = 0; i < vals.length; i++) if (vals[i] >= vals[iMax]) iMax = i;
@@ -7669,7 +7675,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
         else { badge.className = "av-badge"; badge.textContent = "Media: " + fmt(med) + " " + metInfo[1]; }
         focoTit.textContent = (d.et || V.ahora) + " · " + metInfo[2];
         focoNum.textContent = fmt(dV);
-        focoSub.textContent = (ant ? etAnt + ": " + fmt(antV) + " " + metInfo[1] + " · " : "") + "mejor: " + fmt(max) + " " + metInfo[1];
+        focoSub.textContent = (ant ? etAnt + ": " + fmt(antV) + " " + metInfo[1] + " · " : "") + "mejor: " + fmt(maxReal) + " " + metInfo[1];
         // Todas las tarjetas de métricas reflejan directamente la fecha seleccionada (BiEx, 23-nov-2026)
         for (const m of tarjetasMet) {
           const a = d[m.k] | 0, b = ant ? ant[m.k] | 0 : 0;
@@ -7698,11 +7704,14 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
         }));
       aplicarSeleccion(selIdx, !soloGraf);
       const rej = h("div", { class: "av-rej", "aria-hidden": "true" },
-        h("span", { class: "av-ln av-ln-max" }, h("em", { text: fmt(max) })),
-        h("span", { class: "av-ln av-ln-mid" }, h("em", { text: fmt(Math.round(max / 2)) })),
+        h("span", { class: "av-ln av-ln-max" }, h("em", { text: fmt(maxReal) })),
+        maxReal >= 2 ? h("span", { class: "av-ln av-ln-mid" }, h("em", { text: fmt(Math.round(max / 2)) })) : null,
         med > 0 ? h("span", { class: "av-ln av-ln-med", style: "bottom:" + pctMed.toFixed(1) + "%" }) : null);
       const graf = h("div", { class: "av-graf" }, rej, barras);
-      zona.replaceChildren(cab, cifras, graf);
+      // sin nada de esta cifra en el período, pero con otra actividad: se dice para que no parezca que falta lo registrado
+      const otra = !totP && activosN ? MET.find(([k]) => k !== met && l.some((d) => (d[k] | 0) > 0)) : null;
+      const nota = otra ? h("p", { class: "jg-mini av-nota" }, "Sin " + metInfo[1] + " en este período. ", h("button", { type: "button", class: "jg-enlace-b", onclick: () => { met = otra[0]; A.store.set("jg:avMet", met); vibrar(6); pintar(true); } }, "Ver " + otra[1])) : null;
+      zona.replaceChildren(cab, cifras, graf, ...(nota ? [nota] : []));
     }
     const seg = h("div", { class: "jg-seg fila", role: "group" }, [["dia", "Día"], ["semana", "Semana"], ["mes", "Mes"]].map(([k, t]) => h("button", { type: "button", "aria-pressed": String(vista === k), onclick: (e) => {
       vista = k; selGuardado = -1; A.store.set("jg:avVista", k); for (const b of e.currentTarget.parentNode.children) b.setAttribute("aria-pressed", String(b === e.currentTarget)); pintar(false); } }, t)));
@@ -10171,7 +10180,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   function contarRapido(el, hasta, ms, pre, pos) {
     if (!el) return;
     if (el._cnt) cancelAnimationFrame(el._cnt);
-    const fin = Math.max(1, Math.round(hasta)), t0 = performance.now(); let ult = -1;
+    const fin = Math.max(0, Math.round(Number(hasta) || 0)), t0 = performance.now(); let ult = -1; // M1: una cifra en 0 se muestra 0 (antes contaba hasta 1)
     const poner = (n) => { if (n !== ult) { ult = n; el.firstChild && el.firstChild.nodeType === 3 ? (el.firstChild.nodeValue = (pre || "") + fmt(n) + (pos || "")) : el.prepend((pre || "") + fmt(n) + (pos || "")); } };
     if (sinAnim() || document.hidden) { poner(fin); return; }
     const paso = (t) => { const k = Math.min(1, (t - t0) / ms), n = Math.round(fin * (1 - Math.pow(1 - k, 2.2))); poner(n); el._cnt = k < 1 ? requestAnimationFrame(paso) : 0; };
@@ -10244,6 +10253,14 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     el.animate([{ opacity: 0, transform: "translate(-50%,12px)" }, { opacity: 1, transform: "translate(-50%,0)", offset: 0.1 }, { opacity: 1, transform: "translate(-50%,-8px)", offset: clase === "frag" ? 0.89 : 0.87 }, { opacity: 0, transform: "translate(-50%,-18px)" }],
       { duration: 3300 + extra, delay: 260 + (i || 0) * 380, easing: "ease-out", fill: "both" }).finished.then(() => quitarCapa(el), () => quitarCapa(el));
   }
+  // M1 (29-nov-2026): lo que la tarjeta «Recibir» muestra de las misiones es lo mismo que el servidor sumó (experiencia con sus
+  // bonos y dracmas de cada misión; el día completo da 500 de experiencia y 10 dracmas)
+  function premiosMisiones(r) {
+    const l = [];
+    for (const m of (r && r.misiones) || []) l.push({ t: "Misión cumplida", d: textoMision(m), xp: (m.xpJ || m.xp) | 0, dr: m.dr | 0, ico: "mision" });
+    if (r && r.diaCompleto) l.push({ t: "¡Todas las misiones de hoy!", d: "El día completo", xp: 500, dr: 10, ico: "corona" });
+    return l;
+  }
   function celebrar(r) {
     if (document.hidden) { if (CEL_PEND.length < 6) CEL_PEND.push(r); return; }
     if (r.xp > 0) { pop(r.xp); sonar("chispa"); }
@@ -10257,8 +10274,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     }
     const avisos = [], premios = [];
     // AA8 (BiEx, 14-nov-2026): las recompensas de las misiones esperan a que se toque «Recibir» (que se note lo ganado)
-    for (const m of r.misiones || []) premios.push({ t: "Misión cumplida", d: textoMision(m), xp: m.xp | 0, ico: "mision" });
-    if (r.diaCompleto) premios.push({ t: "¡Todas las misiones de hoy!", d: "El día completo", xp: 50, dr: 10, ico: "corona" });
+    premios.push(...premiosMisiones(r));
     let grande = null;
     for (const x of r.hallazgos || []) {
       if (x.tipo === "lauro") grande = { tipo: "lauro" };
@@ -10554,7 +10570,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
           guardarMarcas(x);
           if ((x.cf || []).length) { if (A.marcarLeido) A.marcarLeido(lib, cap, x.cf); if (R.lib === lib && R.cap === cap) { for (const v of x.cf) LB.ok.add(lib + "." + cap + "." + v); pintarMarcados(); elegirLB(); finCapJuego(); } }
           if (x.aciertos === n) sonar("nivel"); else if (x.aciertos) sonar("chispa");
-          for (const m of x.misiones || []) A.avisar("Misión cumplida: " + textoMision(m) + " · +" + m.xp);
+          { const pm = premiosMisiones(x); if (pm.length) setTimeout(() => recibir(pm), 900); }
           // V23: el verso completo de cada pregunta, en la Textual de BiEx
           completos = await Promise.all(r.preguntas.map((p) => Promise.all([A.versoLectura ? A.versoLectura(lib, cap, p.v).catch(() => null) : null, A.versoTextual ? A.versoTextual(lib, cap, p.v).catch(() => null) : null])));
           A.reemplazarModal(vistaP);
