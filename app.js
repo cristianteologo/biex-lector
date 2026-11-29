@@ -429,7 +429,7 @@
   const guardarPrefs = () => store.set("prefs", prefs);
   const aplicarEd = () => document.documentElement.classList.toggle("ed", !!prefs.ed);
   aplicarEd();
-  const AP0 = { tam: 4, letra: "clara", inter: "normal", mov: "si", dal: "", v: 9 };
+  const AP0 = { tam: 4, letra: "clara", tit: "auto", inter: "normal", mov: "si", dal: "", v: 9 };
   // nueve tamaños (antes cinco: 1–5 pasan a 1, 3, 5, 7, 9)
   const K_TAM = [.9, .95, 1, 1.06, 1.12, 1.19, 1.26, 1.34, 1.42];
   let ap = Object.assign({}, AP0, store.get("ap", {}));
@@ -443,6 +443,8 @@
     r.setAttribute("data-tam", String(ap.tam));
     r.style.setProperty("--k", String(K_TAM[ap.tam - 1]));
     r.setAttribute("data-letra", ap.letra);
+    // J (29-nov-2026): la letra de los títulos se elige aparte («auto»: la que pide la letra del texto, como hasta ahora)
+    if (ap.tit && ap.tit !== "auto") r.setAttribute("data-tit", ap.tit); else r.removeAttribute("data-tit");
     r.setAttribute("data-inter", ap.inter);
     r.setAttribute("data-mov", ap.mov);
     // visión del color (BiEx, 13-nov-2026): rv = protanopía y deuteranopía, az = tritanopía, mono = acromatopsia
@@ -1945,7 +1947,7 @@
   function abrirApariencia() {
     abrirModal(() => {
       const ws = D && D.portada ? D.portada.p.slice(0, 5) : [];
-      const valor = { tam: () => ap.tam, letra: () => ap.letra, inter: () => ap.inter, mov: () => ap.mov, dal: () => ap.dal || "", tema: temaActual, caja: () => prefs.caja, vib: () => store.get("vib", "normal"), cont: () => document.documentElement.classList.contains("contemplar") ? "si" : "no" };
+      const valor = { tam: () => ap.tam, letra: () => ap.letra, tit: () => ap.tit || "auto", inter: () => ap.inter, mov: () => ap.mov, dal: () => ap.dal || "", tema: temaActual, caja: () => prefs.caja, vib: () => store.get("vib", "normal"), cont: () => document.documentElement.classList.contains("contemplar") ? "si" : "no" };
       const muestraGs = ws.map((w) => h("span", { class: "g", lang: "grc", "data-gk": w.g }, gk(w.g)));
       const cambiar = {
         tema: (v) => ponerTema(v),
@@ -1983,7 +1985,17 @@
           fila("Tipo de letra", grupo("letra", [
             ["clasica", op("Clásica", "Gentium y Cormorant, la tipografía de la casa"), null, { class: "f-clasica" }],
             ["clara", op("Lectura clara", "Atkinson Hyperlegible, pensada para la baja visión"), null, { class: "f-clara" }],
-            ["dislexia", op("Para dislexia", "OpenDyslexic, con más espacio entre palabras y sin cursivas"), null, { class: "f-dislexia" }]], "ap-ops ap-letras")),
+            ["dislexia", op("Para dislexia", "OpenDyslexic, con más espacio entre palabras y sin cursivas"), null, { class: "f-dislexia" }],
+            // J (29-nov-2026): las letras propias de BiEx, también para leer (el griego, dibujado en la misma letra)
+            ["calamo", op("Cálamo", "Letra propia de BiEx, de trazo vivo, con su griego"), null, { class: "f-calamo" }],
+            ["calamo-suave", op("Cálamo suave", "La misma letra, con el borde más sereno para textos largos"), null, { class: "f-calamo-suave" }],
+            ["tinta", op("Tinta", "Letra propia de BiEx, escrita a mano, con su griego"), null, { class: "f-tinta" }]], "ap-ops ap-letras")),
+          fila("Letra de los títulos", grupo("tit", [
+            ["auto", op("Según el texto", "La que acompaña a la letra elegida")],
+            ["casa", op("De la casa", "BiEx Titular, la de siempre"), null, { class: "f-casa" }],
+            ["calamo", op("Cálamo", "Títulos y rótulos con trazo de cálamo"), null, { class: "f-calamo" }],
+            ["calamo-suave", op("Cálamo suave", "El cálamo con el borde sereno"), null, { class: "f-calamo-suave" }],
+            ["tinta", op("Tinta", "Títulos escritos a mano"), null, { class: "f-tinta" }]], "ap-ops ap-letras")),
           fila("Interlineado", grupo("inter", [["normal", op("Normal")], ["amplio", op("Amplio", "Más aire entre las líneas")]])),
           fila("Tema", grupo("tema", [["dark", op("Oscuro", "Negro, marfil y oro")], ["light", op("Pergamino", "Fondo claro, tinta oscura")]])),
           fila("Griego", grupo("caja", [["min", op("αβγ", "Minúsculas con acentos y espíritus", "grc")], ["may", op("ΑΒΓ", "Mayúsculas sin marcas, como los códices unciales", "grc")]])),
