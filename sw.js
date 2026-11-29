@@ -390,7 +390,7 @@ async function revisarNotifSegundoPlano() {
   const hoy = new Date().toISOString().slice(0, 10);
   if (cfg.ultDia === hoy) return;
   const v = await versoDelDia();
-  const icono = new URL("iconos/icon-192.png", ALCANCE).href;
+  const icono = new URL("icono/icon-192.png", ALCANCE).href;
   let titulo = "BiEx · Tu lectura de hoy";
   let cuerpo = v && v.texto ? "«" + v.texto.slice(0, 110) + "» — " + v.ref : "Continúa tu lectura diaria en Biblia Exacta.";
   let rutaIr = (v && v.ruta) || "#/seguir";
@@ -426,7 +426,7 @@ self.addEventListener("push", (e) => {
   const cuerpo = typeof d.body === "string" && d.body.trim() ? d.body.trim().slice(0, 220) : "Tienes una novedad en Biblia Exacta.";
   const rutaRaw = typeof d.ruta === "string" ? d.ruta : (typeof d.url === "string" ? d.url : "#/");
   const rutaOk = /^#\/[A-Za-z0-9/_?.=&-]{0,120}$/.test(rutaRaw) ? rutaRaw : "#/escudrina";
-  const icono = new URL("iconos/icon-192.png", ALCANCE).href;
+  const icono = new URL("icono/icon-192.png", ALCANCE).href;
   const tag = typeof d.tag === "string" && d.tag.trim() ? d.tag.trim().slice(0, 64) : "biex-push";
   e.waitUntil(self.registration.showNotification(titulo, {
     body: cuerpo,

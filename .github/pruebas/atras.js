@@ -4,17 +4,37 @@
 // BiEx (28-nov-2026): una herramienta abierta desde una ventana (Libros › Mesa sinóptica, verso › Sinopsis): Atrás reabre la
 // ventana tal como estaba y otro Atrás la cierra sobre la página exacta. Las ventanas se abren tocando lo que se ve en la
 // pantalla, como una persona (un clic en un verso fuera de la pantalla obligaba a dibujarlo y corría la página: el «⚠» de antes).
+// Una ventana reabierta por Atrás cuya página espera (Buscar) se cierra, aun tras un rato o tras moverse dentro, sobre la
+// página exacta. También: las cuatro herramientas de «Libros», los enlaces de la ventana del verso y de la palabra, Escudriña y la vista
+// incrustada del sitio oficial (?incrustado=1, sola y dentro de un marco). SOLO=texto repasa solo los casos que lo contienen y VISTA=móvil,escritorio,
+// «móvil incrustado», «móvil en un marco» o escudriña, solo esas vistas (la revisión las reparte en trabajos paralelos).
 // Uso: python3 -m http.server 8766 (en la raíz del repositorio) y node .github/pruebas/atras.js [url]
 const { chromium, devices } = require("playwright");
 const URL = process.argv[2] || "http://127.0.0.1:8766/index.html";
 (async () => {
   const b = await chromium.launch(); let fallos = 0;
-  for (const [nom, opt] of [["móvil", { ...devices["Pixel 5"] }], ["escritorio", { viewport: { width: 1366, height: 768 } }]]) {
-    for (const ruta of ["#/EPH/2", "#/EPH/2/a"]) {
+  const movil = { ...devices["Pixel 5"] }, escritorio = { viewport: { width: 1366, height: 768 } };
+  const conVista = (n) => !process.env.VISTA || process.env.VISTA.split(",").includes(n);
+  // [nombre, pantalla, parámetros, dentro de un marco] · «incrustado» es como lo abre el sitio oficial (?incrustado=1)
+  for (const [nom, opt, consulta, enMarco] of [["móvil", movil, "", false], ["escritorio", escritorio, "", false],
+      ["móvil incrustado", movil, "?incrustado=1", false], ["móvil en un marco", movil, "?incrustado=1", true]]) {
+    if (!conVista(nom)) continue;
+    for (const ruta of consulta ? ["#/EPH/2"] : ["#/EPH/2", "#/EPH/2/a"]) {
       const ctx = await b.newContext(opt); const p = await ctx.newPage();
+      await ctx.addInitScript(() => { try { localStorage.setItem("biex:intro:visto", "1"); } catch (e) {} });
       p.on("pageerror", (e) => { console.log("✗ error de la página: " + e.message); fallos++; });
-      await p.goto(URL + ruta, { waitUntil: "networkidle" }); await p.waitForTimeout(1200);
-      const foto = () => p.evaluate(() => {
+      // m: donde vive el lector (la página o el marco); el ratón y «Atrás» son siempre de la página
+      let m = p;
+      if (enMarco) {
+        const anfitrion = new global.URL("marco-de-prueba.html", URL).href;
+        await p.route(anfitrion, (r) => r.fulfill({ contentType: "text/html; charset=utf-8", body: '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%}iframe{border:0;width:100%;height:100%;display:block}</style><iframe src="' + URL + consulta + ruta + '"></iframe>' }));
+        await p.goto(anfitrion, { waitUntil: "networkidle" });
+        m = await (await p.waitForSelector("iframe")).contentFrame();
+      } else await p.goto(URL + consulta + ruta, { waitUntil: "networkidle" });
+      await p.waitForTimeout(1200);
+      if (consulta && !(await m.evaluate(() => document.documentElement.classList.contains("incrustado")))) { console.log("✗ " + nom + ": no entró en modo incrustado"); fallos++; }
+      const atras = () => (enMarco ? p.evaluate(() => history.back()) : p.goBack());
+      const foto = () => m.evaluate(() => {
         const bs = document.querySelector(".barra-hoja"); const top = bs ? bs.getBoundingClientRect().bottom : 0;
         for (const e of document.querySelectorAll("#vista [id^=v]")) {
           if (!/^v\d+$/.test(e.id)) continue;
@@ -22,13 +42,15 @@ const URL = process.argv[2] || "http://127.0.0.1:8766/index.html";
         }
         return [null, 0, false];
       });
+      const toca = (et) => !process.env.SOLO || et.includes(process.env.SOLO);
       const caso = async (et, ir) => {
-        const y0 = await p.evaluate(() => Math.round(document.documentElement.scrollHeight * 0.37));
-        await p.evaluate((y) => window.scrollTo({ top: y - 400, behavior: "instant" }), y0); await p.waitForTimeout(300);
+        if (!toca(et)) return;
+        const y0 = await m.evaluate(() => Math.round(document.documentElement.scrollHeight * 0.37));
+        await m.evaluate((y) => window.scrollTo({ top: y - 400, behavior: "instant" }), y0); await p.waitForTimeout(300);
         for (let k = 0; k < 4; k++) { await p.mouse.wheel(0, 100); await p.waitForTimeout(60); }
         await p.waitForTimeout(1400);
         const f0 = await foto();
-        await ir(); await p.waitForTimeout(1300); await p.goBack();
+        await ir(); await p.waitForTimeout(1300); await atras();
         const fs = []; let t = 0;
         for (const ms of [60, 250, 700, 1500]) { await p.waitForTimeout(ms - t); t = ms; fs.push(await foto()); }
         const ok = fs.every((f) => f[0] === f0[0] && Math.abs(f[1] - f0[1]) <= 1 && f[2] === f0[2]);
@@ -38,7 +60,7 @@ const URL = process.argv[2] || "http://127.0.0.1:8766/index.html";
       };
       // toca (como una persona) lo primero que se ve entre las barras y el borde inferior
       const tocarVisible = async (sel) => {
-        const xy = await p.evaluate((sel) => {
+        const xy = await m.evaluate((sel) => {
           const bs = document.querySelector(".barra-hoja"); const top = bs ? bs.getBoundingClientRect().bottom : 0;
           for (const e of document.querySelectorAll(sel)) { const r = e.getBoundingClientRect(); if (r.width > 4 && r.top > top + 12 && r.bottom < innerHeight - 60) return [r.left + Math.min(r.width / 2, 40), r.top + Math.min(r.height / 2, 12)]; }
           return null;
@@ -46,38 +68,116 @@ const URL = process.argv[2] || "http://127.0.0.1:8766/index.html";
         if (!xy) throw new Error("nada visible para tocar: " + sel);
         await p.mouse.click(xy[0], xy[1]);
       };
-      const ventana = () => p.evaluate(() => { const m = document.querySelector("dialog.modal"); const t = m && m.querySelector(".m-tit b"); return m && m.open ? (t ? t.textContent : "(sin título)") : null; });
-      const casoReabre = async (et, abrir, boton) => {
-        const y0 = await p.evaluate(() => Math.round(document.documentElement.scrollHeight * 0.37));
-        await p.evaluate((y) => window.scrollTo({ top: y - 400, behavior: "instant" }), y0); await p.waitForTimeout(300);
+      const ventana = () => m.evaluate(() => { const m = document.querySelector("dialog.modal"); const t = m && m.querySelector(".m-tit b"); return m && m.open ? (t ? t.textContent : "(sin título)") : null; });
+      const casoReabre = async (et, abrir, destino) => {
+        if (!toca(et)) return;
+        const y0 = await m.evaluate(() => Math.round(document.documentElement.scrollHeight * 0.37));
+        await m.evaluate((y) => window.scrollTo({ top: y - 400, behavior: "instant" }), y0); await p.waitForTimeout(300);
         for (let k = 0; k < 4; k++) { await p.mouse.wheel(0, 100); await p.waitForTimeout(60); }
         await p.waitForTimeout(1400);
         // la vista de donde se viene es la página tal como queda con la ventana abierta sobre ella
         await abrir(); await p.waitForTimeout(900);
         const t0 = await ventana(), f0 = await foto();
-        await p.locator("dialog.modal[open] button", { hasText: boton }).first().click(); await p.waitForTimeout(1500);
+        // destino: el texto de un botón de la ventana o { css } de un enlace suyo
+        const el = (typeof destino === "string" ? m.locator("dialog.modal[open] button", { hasText: destino }) : m.locator("dialog.modal[open] " + destino.css)).first();
+        const desp = () => m.evaluate(() => { const c = document.querySelector("dialog.modal[open] .m-cuerpo"); return c ? Math.round(c.scrollTop) : null; });
+        await el.scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
+        const s0 = await desp();
+        await el.click(); await p.waitForTimeout(1500);
         const tFuera = await ventana();
-        await p.goBack(); await p.waitForTimeout(1200);
-        const t1 = await ventana(), f1 = await foto();
-        await p.goBack();
+        await atras(); await p.waitForTimeout(1200);
+        await p.waitForTimeout(600);
+        const t1 = await ventana(), f1 = await foto(), s1 = await desp();
+        await atras();
         const fs = []; let t = 0;
         for (const ms of [60, 250, 700, 1500]) { await p.waitForTimeout(ms - t); t = ms; fs.push(await foto()); }
         const t2 = await ventana();
         const reabre = !!t0 && !tFuera && t1 === t0, cierra = t2 === null;
         const exacto = fs.every((f) => f[0] === f0[0] && Math.abs(f[1] - f0[1]) <= 1 && f[2] === f0[2]);
-        const ok = reabre && cierra && exacto;
+        const enSitio = s1 !== null && Math.abs(s1 - s0) <= 2;
+        const ok = reabre && cierra && exacto && enSitio;
         if (!ok) fallos++;
         console.log((ok ? "✓ " : "✗ ") + nom + " " + ruta + " · " + et + " · ventana «" + t0 + "» → herramienta" + (tFuera ? " (¡la ventana sigue abierta!)" : "") +
-          " → Atrás: " + (t1 ? "«" + t1 + "»" : "sin ventana") + " (página " + f1[0] + "@" + f1[1].toFixed(1) + ") → Atrás: " + (t2 ? "«" + t2 + "» sigue" : "cerrada") +
+          " → Atrás: " + (t1 ? "«" + t1 + "»" : "sin ventana") + (enSitio ? "" : " ¡desplazamiento " + s0 + " → " + s1 + "!") + " (página " + f1[0] + "@" + f1[1].toFixed(1) + ") → Atrás: " + (t2 ? "«" + t2 + "» sigue" : "cerrada") +
           " · " + f0[0] + "@" + f0[1].toFixed(1) + " → " + fs.map((f) => f[0] + "@" + f[1].toFixed(1) + (f[2] ? " inm" : "")).join(" | "));
       };
-      await caso("otro capítulo", () => p.evaluate((r) => { location.hash = r.replace("/2", "/3"); }, ruta));
+      // una ventana reabierta por Atrás que deja la página de debajo en espera hasta cerrarse (Buscar): moverse dentro de ella
+      // y cerrarla con Esc, o dejarla abierta un rato y cerrarla con ×, devuelve la página exacta
+      const casoEspera = async (et, antesDeCerrar, cerrar) => {
+        if (!toca(et)) return;
+        const y0 = await m.evaluate(() => Math.round(document.documentElement.scrollHeight * 0.37));
+        await m.evaluate((y) => window.scrollTo({ top: y - 400, behavior: "instant" }), y0); await p.waitForTimeout(300);
+        for (let k = 0; k < 4; k++) { await p.mouse.wheel(0, 100); await p.waitForTimeout(60); }
+        await p.waitForTimeout(1400);
+        await m.evaluate(() => document.querySelector(".btn-buscar").click()); await p.waitForTimeout(900);
+        const t0 = await ventana(), f0 = await foto();
+        await m.locator("dialog.modal[open] input").first().fill("Juan 3:16"); await p.waitForTimeout(1200);
+        await m.locator("dialog.modal[open] a.btn.oro").first().click(); await p.waitForTimeout(1500);
+        const tFuera = await ventana();
+        await atras(); await p.waitForTimeout(1200);
+        const t1 = await ventana();
+        await antesDeCerrar(); await cerrar();
+        const fs = []; let t = 0;
+        for (const ms of [700, 1500]) { await p.waitForTimeout(ms - t); t = ms; fs.push(await foto()); }
+        const t2 = await ventana();
+        const ok = !!t0 && !tFuera && t1 === t0 && t2 === null && fs.every((f) => f[0] === f0[0] && Math.abs(f[1] - f0[1]) <= 1);
+        if (!ok) fallos++;
+        console.log((ok ? "✓ " : "✗ ") + nom + " " + ruta + " · " + et + " · ventana «" + t0 + "» → cita → Atrás: " + (t1 ? "«" + t1 + "»" : "sin ventana") + " → cerrada: " + (t2 ? "no" : "sí") +
+          " · " + f0[0] + "@" + f0[1].toFixed(1) + " → " + fs.map((f) => f[0] + "@" + f[1].toFixed(1)).join(" | "));
+      };
+      await casoEspera("Buscar › desplazar dentro y Esc", async () => {
+        const c = await m.locator("dialog.modal[open] .m-cuerpo").boundingBox();
+        await p.mouse.move(c.x + c.width / 2, c.y + c.height / 2); await p.mouse.wheel(0, 200); await p.waitForTimeout(400);
+      }, () => p.keyboard.press("Escape"));
+      await casoEspera("Buscar › esperar y ×", () => p.waitForTimeout(5600), () => m.locator("dialog.modal[open] .m-cab .btn-icono").last().click());
+      await caso("otro capítulo", () => m.evaluate((r) => { location.hash = r.replace("/2", "/3"); }, ruta));
       await caso("ventana", () => tocarVisible("#vista .vl, #vista .vs, #vista [id^=v] button"));
-      await caso("portada", () => p.evaluate(() => { location.hash = "#/"; }));
-      await casoReabre("Libros › Mesa sinóptica", () => p.evaluate(() => document.querySelector(".btn-libros").click()), "Mesa sinóptica");
-      if (!ruta.endsWith("/a")) await casoReabre("verso › Sinopsis", () => tocarVisible("#vista .vl, #vista .vs"), "Sinopsis");
+      await caso("portada", () => m.evaluate(() => { location.hash = "#/"; }));
+      await casoReabre("Libros › Mesa sinóptica", () => m.evaluate(() => document.querySelector(".btn-libros").click()), "Mesa sinóptica");
+      for (const [et, boton] of [["Constelación", "Constelación"], ["Atlas bíblico", "Atlas bíblico"], ["Repaso", "Repaso · 1 min"]])
+        await casoReabre("Libros › " + et, () => m.evaluate(() => document.querySelector(".btn-libros").click()), boton);
+      if (!ruta.endsWith("/a")) {
+        const verso = () => tocarVisible("#vista .vl, #vista .vs");
+        await casoReabre("verso › Sinopsis", verso, "Sinopsis");
+        await casoReabre("verso › lugar en el Atlas", verso, { css: "a.fv-lugar" });
+        await casoReabre("verso › Mis marcadores", verso, { css: "a.mk-ir[href='#/marcadores']" });
+        await casoReabre("verso › Escudriña", verso, { css: "a[href='#/escudrina']" });
+        await casoReabre("verso › referencia cruzada", verso, { css: "a.rx-ir" });
+      } else {
+        const palabra = () => tocarVisible("#vista .av .pal");
+        await casoReabre("palabra › raíz", palabra, { css: "a[href^='#/raiz/']" });
+        await casoReabre("palabra › concordancia del lema", palabra, { css: "a.btn[href^='#/lema/']" });
+      }
       await ctx.close();
     }
+  }
+  // Escudriña (sin servidor del juego): al volver de la lectura o de otra sección, la misma parte de la página en el mismo lugar
+  for (const [nom, opt] of conVista("escudriña") ? [["móvil", movil], ["escritorio", escritorio]] : []) {
+    const ctx = await b.newContext(opt); const p = await ctx.newPage();
+    await ctx.addInitScript(() => { try { localStorage.setItem("biex:intro:visto", "1"); } catch (e) {} });
+    p.on("pageerror", (e) => { console.log("✗ error de la página: " + e.message); fallos++; });
+    const foto = () => p.evaluate(() => {
+      const bar = document.querySelector(".barra"); const top = bar ? Math.max(0, bar.getBoundingClientRect().bottom) : 0;
+      for (const e of document.querySelectorAll("#vista :is(h1,h2,h3,h4,p,li,button,a)")) {
+        const r = e.getBoundingClientRect(); if (r.height > 4 && r.top > top + 4 && r.top < innerHeight) return [e.tagName + " «" + e.textContent.trim().slice(0, 24) + "»", r.top, Math.round(scrollY)];
+      }
+      return [null, 0, Math.round(scrollY)];
+    });
+    for (const [desde, hacia] of [["#/escudrina", "#/MRK/1"], ["#/escudrina", "#/escudrina/ajedrez"], ["#/escudrina/ajedrez", "#/ACT/12/l/12"], ["#/escudrina/ajedrez", "#/"]]) {
+      const et = "Escudriña · " + desde + " → " + hacia; if (process.env.SOLO && !et.includes(process.env.SOLO)) continue;
+      await p.goto(URL + "#/libros", { waitUntil: "networkidle" }); await p.waitForTimeout(500);
+      await p.evaluate((r) => { location.hash = r; }, desde); await p.waitForTimeout(2600);
+      await p.evaluate(() => window.scrollTo({ top: Math.round((document.documentElement.scrollHeight - innerHeight) * 0.55), behavior: "instant" })); await p.waitForTimeout(300);
+      for (let k = 0; k < 3; k++) { await p.mouse.wheel(0, 80); await p.waitForTimeout(60); }
+      await p.waitForTimeout(1600);
+      const f0 = await foto();
+      await p.evaluate((r) => { location.hash = r; }, hacia); await p.waitForTimeout(1800); await p.goBack();
+      await p.waitForTimeout(1500); const f1 = await foto(); await p.waitForTimeout(800); const f2 = await foto();
+      const ok = f0[2] > 40 && [f1, f2].every((f) => f[0] === f0[0] && Math.abs(f[1] - f0[1]) <= 1);
+      if (!ok) fallos++;
+      console.log((ok ? "✓ " : "✗ ") + nom + " " + et + " · " + f0[0] + "@" + f0[1].toFixed(1) + " (y " + f0[2] + ") → " + [f1, f2].map((f) => f[0] + "@" + f[1].toFixed(1) + " (y " + f[2] + ")").join(" | "));
+    }
+    await ctx.close();
   }
   await b.close();
   console.log(fallos ? "✗ Atrás no vuelve exacto en " + fallos + " caso(s)" : "✓ Atrás vuelve exacto");

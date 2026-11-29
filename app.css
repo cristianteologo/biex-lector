@@ -47,7 +47,7 @@
   --oro: #8a6a2b; --oro-vivo: #6e521b; --oro-2: #b08d4a; --oro-suave: rgba(138, 106, 43, .1);
   --linea: rgba(138, 106, 43, .3); --linea-2: rgba(29, 26, 21, .1);
   --e-base: #ddd5c7; --e-borrador: #cdb283; --e-revision: #a8833f; --e-casi: #8a6a2b; --e-exacto: #5a4214;
-  --et-base: #6f665a; --et-borrador: #2b2416; --et-revision: #fffdf8; --et-casi: #fffdf8; --et-exacto: #fffdf8;
+  --et-base: #5e564b; --et-borrador: #2b2416; --et-revision: #17120a; --et-casi: #fffdf8; --et-exacto: #fffdf8;
   --c-V: #8a6418; --c-N: #2d6aa6; --c-A: #2c7d55; --c-T: #75627f; --c-PR: #b04a3a; --c-PREP: #806b33; --c-CONJ: #3d57a0;
   --c-PRT: #9a3f86; --c-ADV: #4d7d2c; --c-INJ: #b3601c; --c-HEB: #7d6e16; --c-X: #6d6473;
   --sombra: 0 30px 80px rgba(60, 45, 20, .22);
@@ -116,6 +116,9 @@ a { color: var(--oro); text-underline-offset: 3px; }
 /* (7-nov-2026) en las vistas cortas, el pie queda al fondo de la pantalla: antes sobraba una franja vacía DEBAJO del pie */
 #app { display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; }
 #app > .pagina { flex: 1 0 auto; }
+/* AP2 (28-nov-2026): mientras se sostiene el fondo tras tocar una opción, crece el colchón del final y no la página */
+html.bx-sostiene #app > .pagina { flex-grow: 0; }
+.bx-colchon { flex: 1 0 0; pointer-events: none; }
 /* (7-nov-2026) la altura mínima solo mientras carga: en las vistas cortas dejaba una franja vacía antes del pie */
 .pagina:has(> .cargando, > .in > .cargando) { min-height: 68svh; display: grid; place-items: center; }
 .cargando, .vacio, .error { color: var(--tenue); padding: 60px 16px; text-align: center; font-family: var(--f-ui); }
@@ -2792,11 +2795,11 @@ html[data-mov="no"] .cc-pop { transition: none; }
 
 /* ------------------------------------------------------------------ 22-nov-2026 (24.ª conversación) */
 /* AL6: el pie en dos partes hermanas (pie-a y pie-b) que se ven como una sola; entre ellas vive la píldora de la Sala (juego.js),
-   pegada al borde inferior mientras se lee y acomodada en su hueco, entre la cuenta atrás y los créditos, al llegar al final */
+   pegada al borde inferior mientras se lee. AP12b (BiEx, 28-nov-2026): sin hueco propio al final; la píldora se retira antes de
+   llegar al pie (como los demás flotantes, .en-pie) y su hueco quedaba vacío entre la cuenta atrás y los créditos */
 .pie.pie-a .in { padding-bottom: 0; }
 .pie.pie-b { margin-top: 0; border-top: 0; }
 .pie.pie-b .in { padding-top: 10px; }
-html.jg-con-sala .pie.pie-a .in { padding-bottom: 56px; }
 /* AL9: «Los 27 libros» por categorías (las del orden elegido); la última fila de cada categoría se reparte el ancho */
 .nav-libros.por-grupos { display: grid; gap: 16px; }
 .libs-g[hidden] { display: none; }
@@ -3317,6 +3320,7 @@ html[data-mov="no"] .faro-resaltar { animation: none; outline: 2px solid var(--o
 .app-notif-est.amb i { background: var(--oro-vivo); box-shadow: 0 0 7px color-mix(in srgb, var(--oro-vivo) 65%, transparent); }
 .app-notif-est.bloq { border-color: color-mix(in srgb, #e07a6a 54%, transparent); color: #e89b8d; }
 .app-notif-est.bloq i { background: #e07a6a; }
+:root[data-theme="light"] .app-notif-est.bloq { color: #9c3c2a; }
 .app-botones .btn { max-width: 100%; white-space: normal; text-align: center; }
 .app-notif-ops { display: grid; gap: 7px; margin: 10px 0 12px; }
 .app-notif-ops label { display: flex; align-items: center; gap: 9px; font: 400 .86rem/1.35 var(--f-ui); color: var(--tinta-2); cursor: pointer; }
@@ -3983,3 +3987,21 @@ html.mp-fs-on header.barra, html.mp-fs-on .faro-btn, html.mp-fs-on .saltos-rap, 
 .te-m, .banda-g .bc, .banda-ani p { font-size: .74rem; }
 @media (max-width: 390px) { .encab-cifras.dos .cc-et { font-size: .68rem; } }
 
+
+/* Pantallas angostas (28-nov-2026): ninguna columna crece más que su pantalla y los rótulos largos pasan de renglón */
+:where(.panel, .q-visor, .mp-cod-caja, .app-cuerpo, .est-secs, .est-sec, .app-diag, .app-desc, .panel-cab) { grid-template-columns: minmax(0, 1fr); }
+.app-cuerpo .btn, .app-botones .btn, .panel-cab > .btn, .q-visor-pie .btn { white-space: normal; max-width: 100%; min-width: 0; }
+@media (max-width: 340px) {
+  .panel h1, .panel h2, .q-visor-cab h3, .q-col-t { overflow-wrap: break-word; }
+  .panel h1.texto { font-size: min(calc(1.9rem), 11vw); }
+  .cifras .c { padding-left: 6px; padding-right: 6px; min-width: 0; }
+  .cifras b { font-size: min(2rem, 10.5vw); }
+  .cifras span { font-size: min(.72rem, 3.4vw); letter-spacing: .08em; overflow-wrap: break-word; }
+  .pl-dias li { grid-template-columns: auto minmax(0, 1fr); }
+  .pl-dias li > a { grid-column: 1 / -1; }
+  .mp-cod-fila { grid-template-columns: 10px minmax(0, 1fr); }
+  .mp-cod-meta { grid-column: 2; justify-self: start; white-space: normal; }
+  .libs-lupa-c { min-width: 0; padding-left: 12px; padding-right: 12px; }
+  .barras div, .barras.enl > a { grid-template-columns: minmax(0, 6rem) minmax(0, 1fr) auto; gap: 8px; }
+}
+.libs-lupa-c .libs-lupa { min-width: 0; }

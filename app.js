@@ -123,7 +123,9 @@
       // Caché de vistas: cualquier dato guardado la invalida (marcadores, leídos, ajustes, juego…), salvo los que no se ven en
       // ninguna vista guardada; «ultimo» solo refresca «Seguir leyendo» en su sitio
       if (k === "ultimo") ultimoVer++;
-      else if (!/^(vista|historial|nubeTs|nubeSucio|marcasSucio|revisionCopia|pushOk|vib|dsl2|obraVista|sinConexion)$/.test(k)) cacheVVer++;
+      else if (!/^(vista|historial|nubeTs|nubeSucio|marcasSucio|revisionCopia|pushOk|vib|dsl2|obraVista|sinConexion|ajustesT)$/.test(k)) cacheVVer++;
+      // AO7: los ajustes de lectura que siguen a la cuenta avisan a la nube (AJ, más abajo)
+      if ((k === "ap" || k === "tema" || k === "prefs") && store.alCambio) store.alCambio(k);
     },
   };
   // (15-nov-2026, AC16) Copia de la sesión de Escudriña en el sitio oficial. En iPhone (WebKit) y en Brave, lo que guarda un marco
@@ -996,6 +998,57 @@
   }, { passive: true });
   // salto inmediato (sin el desplazamiento suave de la página)
   const saltarA = (y) => { try { window.scrollTo({ top: y, left: 0, behavior: "instant" }); } catch (e) { window.scrollTo(0, y); } };
+  // ------------------------------------------------------------------ el fondo no se hunde bajo quien lee
+  // AP2 (BiEx, 28-nov-2026): «con la vista al final de la página, cada cambio entre opciones genera un sobresalto». Al tocar una
+  // opción (pestañas, segmentos, selectores, desplegables) cerca del final, si lo nuevo es más corto la página se encoge, el
+  // navegador la recorta y todo baja de golpe bajo el dedo. Ahora, desde el toque y hasta que se desplaza hacia arriba, un
+  // colchón invisible al final impide que la página quede más corta que lo que se estaba viendo: lo tocado no se mueve.
+  // La página no puede quedar más corta que el borde inferior de lo que se veía (alto mínimo de #app, puesto ANTES de que la
+  // opción cambie el contenido: si se pusiera después, el navegador ya habría recortado y bajado la página); al desplazarse
+  // hacia arriba el mínimo baja con la vista y, cuando ya no hace falta, se quita. Sin lecturas de diseño al desplazarse:
+  // el alto natural se calcula con lo medido al tocar y el alto de #vista que da ResizeObserver.
+  // (#app es una columna flexible y #vista crece para llenar: mientras se sostiene, crece el colchón del final y no #vista,
+  // así #vista conserva su alto natural y el pie queda pegado al contenido)
+  const COL = { app: null, el: null, d: 0, vTop: 0, pies: 0, nat: 0, ro: null, hasta: 0, t: 0 };
+  const OPC_COL = "button[aria-pressed],[role=tab],[role=radio],.jg-seg button,.seg button,summary,[aria-expanded]";
+  function quitarColchon() {
+    if (!COL.app) return;
+    if (COL.ro) COL.ro.disconnect(); COL.ro = null; clearTimeout(COL.t);
+    window.removeEventListener("scroll", alDesplazarColchon);
+    COL.app.style.minHeight = ""; if (COL.el) COL.el.remove(); COL.el = null; COL.app = null; COL.d = 0;
+    document.documentElement.classList.remove("bx-sostiene");
+  }
+  function revisarColchon() {
+    if (!COL.app) return;
+    if (COL.d <= COL.nat + 1 && performance.now() > COL.hasta) return quitarColchon();
+    COL.app.style.minHeight = Math.round(COL.d) + "px";
+  }
+  function alDesplazarColchon() { COL.d = Math.min(COL.d, window.scrollY + window.innerHeight); revisarColchon(); }
+  function sostenerFondo() {
+    const app = document.getElementById("app"), v = document.getElementById("vista");
+    if (!app || !v || !window.ResizeObserver) return;
+    const se = document.documentElement, d = window.scrollY + window.innerHeight;
+    if (se.scrollHeight - d > window.innerHeight * 3) return; // lejos del final, ningún cambio razonable la recorta bajo la vista
+    if (!COL.app && se.scrollHeight < window.innerHeight + 40) return; // página corta: no hay nada que recortar
+    COL.hasta = performance.now() + 2500; // los datos de la opción pueden llegar después: se sostiene al menos 2,5 s
+    if (!COL.app) {
+      const r = v.getBoundingClientRect();
+      COL.el = h("div", { class: "bx-colchon", "aria-hidden": "true" }); app.append(COL.el);
+      document.documentElement.classList.add("bx-sostiene");
+      COL.app = app; COL.d = d; COL.vTop = r.top + window.scrollY; COL.pies = se.scrollHeight - (COL.vTop + r.height); COL.nat = se.scrollHeight;
+      COL.ro = new ResizeObserver((es) => { const e = es[0]; const hv = e.borderBoxSize && e.borderBoxSize[0] ? e.borderBoxSize[0].blockSize : e.contentRect.height; COL.nat = COL.vTop + hv + COL.pies; revisarColchon(); });
+      COL.ro.observe(v);
+      window.addEventListener("scroll", alDesplazarColchon, { passive: true });
+    } else COL.d = Math.max(COL.d, d);
+    app.style.minHeight = Math.round(COL.d) + "px";
+    clearTimeout(COL.t); COL.t = setTimeout(revisarColchon, 2600);
+  }
+  document.addEventListener("click", (e) => {
+    const t = e.target && e.target.closest ? e.target.closest(OPC_COL) : null;
+    if (t && t.closest("#vista") && !t.closest(".barra-hoja")) sostenerFondo();
+  }, true);
+  document.addEventListener("change", (e) => { const t = e.target; if (t && t.tagName === "SELECT" && t.closest("#vista") && !t.closest(".barra-hoja")) sostenerFondo(); }, true);
+  window.addEventListener("hashchange", quitarColchon);
   // PR #18 · Borde inferior real de barras pegadas arriba (solo cuenta .barra-hoja cuando realmente está pegada, nunca cuando va en flujo bajo bandaLibro)
   const bordeSup = () => {
     let y = 0;
@@ -1251,11 +1304,12 @@
     const bh = $(".barra-hoja"), hoja = $(".hoja"); if (!bh || !hoja) return;
     saltarA(Math.max(0, Math.round(window.scrollY + hoja.getBoundingClientRect().top - (parseFloat(getComputedStyle(bh).top) || 0))));
   }
-  function terminarRestauracion() { if (RP.inm != null && fijarInmersivo) fijarInmersivo(RP.inm); RP.inm = null; velar(false); RP.fin = performance.now(); RP.ancla = null; RP.objetivo = null; RP.guardar = true; clearTimeout(RP.t); clearTimeout(RP.ts); document.documentElement.classList.remove("restaurando"); }
+  // RP.espera: una ventana reabierta por Atrás tiene la vista de fondo en espera; la vuelta no caduca ni se cancela hasta que se cierra
+  function terminarRestauracion() { if (RP.espera) return; if (RP.inm != null && fijarInmersivo) fijarInmersivo(RP.inm); RP.inm = null; velar(false); RP.fin = performance.now(); RP.ancla = null; RP.objetivo = null; RP.guardar = true; clearTimeout(RP.t); clearTimeout(RP.ts); document.documentElement.classList.remove("restaurando"); }
   // se aplica la posición y se sostiene mientras la página siga acomodándose (datos, letras, imágenes); termina cuando lleva
   // un momento quieta, cuando la persona toca o desplaza, o a los pocos segundos
   function intentarRestaurar() {
-    if (RP.objetivo == null) return false;
+    if (RP.objetivo == null || RP.espera) return false;
     document.documentElement.classList.add("restaurando");
     if (RP.ancla) {
       const ya = yDeAncla(RP.ancla);
@@ -1403,6 +1457,17 @@
   // vuelve un paso o cierra la ventana, igual que ×, Esc, tocar fuera o deslizar hacia abajo la cabecera.
   const M = { pila: [], nav: null, alCerrar: null, estados: 0, saltando: false, destino: null, porHistoria: false, porRuta: false, fwd: [], encima: false, cortar: false };
   modal.addEventListener("click", (e) => { if (e.target === modal) cerrarModal(); });
+  // (28-nov-2026) en la ventana de un verso o de una palabra, sus enlaces a herramientas también conservan la ventana: Atrás la
+  // reabre tal como estaba y otro Atrás la cierra (antes la volvía a abrir, porque la dirección de debajo guardaba la palabra)
+  modal.addEventListener("click", (e) => {
+    if (e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    const a = e.target.closest && e.target.closest("a[href]"); if (!a || a.target === "_blank") return;
+    const dest = a.getAttribute("href");
+    // las tarjetas de «Herramientas» (desde cualquier vista) siguen el mismo camino
+    const herr = !!a.closest(".herramientas") && /^#\/./.test(dest);
+    if (!herr && (!/^#\/(raiz|raices|lema|constelacion|mapa|sinopsis|marcadores|escudrina)([\/?]|$)/.test(dest) || !/^#\/[1-3A-Z]{3}\/\d+\/[alo]\/\d+/.test(location.hash))) return;
+    e.preventDefault(); irDesdeModal(dest, { reabrir: dest !== location.hash });
+  });
   // Memoria de cada ventana: dónde quedó su desplazamiento (por título) y, si se salió de ella por un enlace,
   // la ventana entera, para reabrirla igual al volver atrás
   const MS = (() => { try { return JSON.parse(sessionStorage.getItem("biex:ms") || "{}"); } catch (e) { return {}; } })();
@@ -1461,7 +1526,10 @@
     M.porHistoria = false;
     const porRuta = M.porRuta; M.porRuta = false;
     const pend = M.rutaPend; M.rutaPend = null;
-    if (pend && !porRuta && pend !== rutaVista) mostrarRuta(pend);
+    const esperaba = RP.espera; RP.espera = false;
+    const dibujar = !!pend && !porRuta && pend !== rutaVista;
+    if (esperaba && RP.objetivo != null) { if (dibujar) RP.t = setTimeout(terminarRestauracion, 5000); else terminarRestauracion(); }
+    if (dibujar) mostrarRuta(pend);
     repintarAdelante();
   });
   // Neon (23, 24, 25 y 27-nov-2026): al salir de una ventana (Biblioteca, Verso, Tu faro, Atributos, Hallazgos…) hacia otra ruta,
@@ -1934,6 +2002,7 @@
           h("div", { class: "ap-pie" },
             h("button", { class: "btn chico oro", type: "button", onclick: () => empujar(vistaOpciones()) }, svg(ICO.opciones), "Opciones del texto: colores, corchetes, paréntesis"),
             h("button", { class: "btn chico", type: "button", onclick: () => { ap = Object.assign({}, AP0); store.set("ap", ap); store.set("vib", "normal"); aplicarAp(); pintarModal(); } }, "Restablecer lectura")),
+          NUBE.tok() ? h("p", { class: "nota-ui ap-cuenta", text: "La letra, el interlineado, la visión del color, el tema y las opciones del texto siguen a tu cuenta de Escudriña en todos tus aparatos; el tamaño, «Sin animaciones» y la vibración quedan en este." }) : null,
           h("p", { class: "nota-ui ap-acc", text: "Biblia Exacta está pensada para todas las personas: letra para dislexia, letra clara, nueve tamaños, interlineado amplio, modos para daltonismo, guía con voz y la opción sin animaciones. Y seguimos avanzando, paso a paso, hacia la máxima accesibilidad para las personas neurodivergentes (TDAH, dislexia, autismo…), ciegas o con baja visión, para que el Lόgος llegue sin barreras a todos los que hablan español." })));
     });
   }
@@ -3193,6 +3262,7 @@
         planes: store.get("planes", null),
         estudio: store.get("estudio", null),
         ajedrez: store.get("ajedrez", null),
+        ajustes: AJ.paquete(),
       };
     },
     cambio(k) {
@@ -3214,6 +3284,7 @@
           if (r.planes) store.set("planes", NUBE_DAT.unirPlanes(r.planes, pk.planes));
           if (r.estudio) store.set("estudio", NUBE_DAT.unirObj(r.estudio, pk.estudio));
           if (r.ajedrez) store.set("ajedrez", NUBE_DAT.unirObj(r.ajedrez, pk.ajedrez));
+          if (r.ajustes) AJ.recibir(r.ajustes);
           if (r.ts) store.set("nubeTs", Number(r.ts) || 0);
           NUBE_DAT.enCurso = false;
           return NUBE_DAT.subir(true);
@@ -3235,13 +3306,57 @@
         if (r.planes) store.set("planes", NUBE_DAT.unirPlanes(r.planes, store.get("planes", null)));
         if (r.estudio) store.set("estudio", NUBE_DAT.unirObj(r.estudio, store.get("estudio", null)));
         if (r.ajedrez) store.set("ajedrez", NUBE_DAT.unirObj(r.ajedrez, store.get("ajedrez", null)));
+        if (r.ajustes) AJ.recibir(r.ajustes);
         store.set("nubeTs", tsSrv);
         try { document.dispatchEvent(new Event("biex:nube")); } catch (e) {}
       }
-      if (store.get("nubeSucio", 0) || (!tsSrv && (store.get("planes", null) || store.get("estudio", null) || store.get("ajedrez", null)))) NUBE_DAT.cambio();
+      // la cuenta aún no tiene ajustes guardados: suben los de este aparato (el primero que abre la cuenta los fija)
+      if (store.get("nubeSucio", 0) || !r.ajustes || (!tsSrv && (store.get("planes", null) || store.get("estudio", null) || store.get("ajedrez", null)))) NUBE_DAT.cambio();
     },
   };
   window.BiExNube = NUBE_DAT;
+  // AO7 (BiEx, 27-nov-2026): los ajustes de lectura siguen a la cuenta: letra, interlineado, visión del color, tema y opciones
+  // del texto. El tamaño queda en cada aparato (un teléfono y un computador necesitan tamaños distintos) y también «Sin
+  // animaciones» y la vibración (dependen del aparato). Gana el último cambio hecho a mano en cualquier aparato («t»); el filtro
+  // de viabilidad («nivel») no viaja porque es de la lectura del momento.
+  const AJ_AP = ["letra", "inter", "dal"], AJ_FUERA = ["nivel"];
+  const AJ = {
+    aplicando: false, ult: "",
+    datos() {
+      const a = {}; for (const k of AJ_AP) a[k] = ap[k];
+      const p = {}; for (const k of Object.keys(prefs)) if (!AJ_FUERA.includes(k)) p[k] = prefs[k];
+      return { ap: a, tema: temaActual(), prefs: p };
+    },
+    paquete() { return Object.assign({ t: Number(store.get("ajustesT", 0)) || 0 }, AJ.datos()); },
+    // un cambio hecho a mano en este aparato (solo si cambió algo que viaja: el tamaño no cuenta)
+    tocado() {
+      if (AJ.aplicando) return;
+      const f = JSON.stringify(AJ.datos()); if (f === AJ.ult) return;
+      AJ.ult = f; store.set("ajustesT", Date.now()); NUBE_DAT.cambio();
+    },
+    // lo que llega de la cuenta: se aplica si es más nuevo que el último cambio de este aparato
+    recibir(x) {
+      if (!x || typeof x !== "object" || !((Number(x.t) || 0) > (Number(store.get("ajustesT", 0)) || 0))) return false;
+      const antes = JSON.stringify(AJ.datos());
+      AJ.aplicando = true;
+      try {
+        if (x.ap && typeof x.ap === "object") for (const k of AJ_AP) if (typeof x.ap[k] === "string" && x.ap[k].length < 24) ap[k] = x.ap[k];
+        store.set("ap", ap); aplicarAp();
+        if ((x.tema === "dark" || x.tema === "light") && x.tema !== temaActual()) ponerTema(x.tema);
+        if (x.prefs && typeof x.prefs === "object") {
+          for (const k of Object.keys(x.prefs)) if (!AJ_FUERA.includes(k) && (!(k in prefs) || typeof prefs[k] === typeof x.prefs[k]) && typeof x.prefs[k] !== "object") prefs[k] = x.prefs[k];
+          guardarPrefs(); aplicarEd(); aplicarCaja();
+        }
+        store.set("ajustesT", Number(x.t) || 0);
+      } finally { AJ.aplicando = false; }
+      AJ.ult = JSON.stringify(AJ.datos());
+      if (AJ.ult === antes) return false;
+      refrescarVista(); avisar("Se aplicaron los ajustes de lectura de tu cuenta");
+      return true;
+    },
+  };
+  AJ.ult = JSON.stringify(AJ.datos());
+  store.alCambio = () => AJ.tocado();
   // el aviso de dónde se guardan (verso, «Mis marcadores» y la app)
   const avisoGuarda = () => NUBE.tok()
     ? ["Se guarda en este dispositivo y en nuestro servidor con tu cuenta de Escudriña, donde además hacemos una copia de seguridad cada 12 horas; solo tú lo ves. Aun así, por prudencia, haz tu propio respaldo tan seguido como lo necesites: ", h("a", { href: "#/marcadores", text: "«Exportar» en Mis marcadores" }), "."]
@@ -4855,7 +4970,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "3bb45c2d30", juego: "f4fc531161", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "3bb45c2d30", juego: "2ca4c0cd11", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -6918,7 +7033,7 @@
           contPaso,
           h("button", { type: "button", class: "btn-icono", "aria-label": "Siguiente pasaje en el mapa", title: "Siguiente pasaje", onclick: () => pasoOrden(1) }, svg(ICO.der)))),
       h("div", { class: "q-orden-et" }, h("span", { text: "Mattáy · capítulos" }), h("small", { text: "cap. 1 → 28" })),
-      h("div", { class: "q-orden-mapa" }, mapaOrden),
+      h("div", { class: "q-orden-mapa", tabindex: "0", role: "group", "aria-label": "Mapa del orden de los pasajes (se desplaza a los lados)" }, mapaOrden),
       h("div", { class: "q-orden-et" }, h("span", { text: "Lουκᾶς · capítulos" }), h("small", { text: "cap. 1 → 24" })));
     pintarFichaOrden(null);
     const segOrden = h("div", { class: "seg q-orden-seg", role: "group", "aria-label": "Qué mostrar" }, [["ambos", "Todo"], ["mk", "Lo que sigue a Μᾶrκος"], ["q", "Doble tradición"]].map(([k, t]) =>
@@ -7805,7 +7920,7 @@
       const log = store.get("notifLog", null) || {};
       const clave = String(tag || titulo);
       if (!forzar && log[clave] === hoy) return false;
-      const icoUrl = new URL("iconos/icon-192.png", location.href).href;
+      const icoUrl = new URL("icono/icon-192.png", location.href).href;
       const opts = { body: String(cuerpo || ""), icon: icoUrl, badge: icoUrl, tag: clave, renotify: !!forzar, data: { ruta: ruta || "#/" } };
       let ok = false;
       // En Chrome/Vivaldi/Edge de Android es obligatorio pasar por ServiceWorkerRegistration.showNotification()
@@ -9061,11 +9176,12 @@
     const fondoVuelve = modal.open && M.fondoVuelve && performance.now() - M.fondoVuelve < 1500; M.fondoVuelve = 0;
     if (!fondoVuelve && modal.open && performance.now() - (M.reabierta || -1e9) < 800) {
       M.rutaPend = location.hash;
+      RP.espera = true; clearTimeout(RP.t); clearTimeout(RP.ts);
       velar(false);
       ajustarCuenta();
       return;
     }
-    M.rutaPend = null;
+    M.rutaPend = null; RP.espera = false;
     if (modal.open && !fondoVuelve) { guardarScrollM(); M.porRuta = true; modal.classList.add("sin-entrada"); cerrarModal(); setTimeout(() => modal.classList.remove("sin-entrada"), 80); }
     const destNorm = normRutaCache(location.hash || "#/");
     const origNorm = rutaVista ? normRutaCache(rutaVista) : "";
@@ -9599,7 +9715,7 @@
       if (!canvas.isConnected) return false;
       const rc = canvas.getBoundingClientRect();
       if (!rc.width || !rc.height) return false;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, 3);
       W = Math.round(rc.width); H = Math.round(rc.height);
       if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
         canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);

@@ -1,6 +1,6 @@
 {
  "nota": "Nombres del servidor del juego que la página lee (contrato.js --servidor). Solo esos: nada más del código privado.",
- "generado": "2026-11-28",
+ "generado": "2026-11-29",
  "nombres": [
   "B",
   "D",
@@ -22,6 +22,7 @@
   "adoptados",
   "ahora",
   "ajedrez",
+  "ajustes",
   "ambito",
   "anf",
   "antes",

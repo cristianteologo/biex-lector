@@ -99,7 +99,28 @@
   const nombreRegion = (pais) => REGION[pais] || "Departamento o estado";
 
   // ------------------------------------------------------------------ red
+  // AP1/AP2 (BiEx, 28-nov-2026): cuántas lecturas (GET) siguen en camino; las secciones sueltan su altura reservada cuando
+  // ya no queda ninguna (ver «alturas reservadas por sección», más abajo)
+  const RED = { n: 0, al: new Set() };
+  // AP6 (BiEx, 28-nov-2026): «Misión mundial → Leer ahora → gesto de atrás: varios destellos». Con Atrás, la sección vuelve
+  // con lo último que se leyó de cada dato (como hace el navegador con una página que guarda) y no con tarjetas vacías que se
+  // llenan una tras otra; fuera de una vuelta, siempre se pide al servidor. Solo lecturas (GET) recientes y en memoria.
+  const ULT = new Map(), ULT_MS = 15 * 60e3;
   async function pedir(ruta, o) {
+    const lee = !o || !o.metodo || o.metodo === "GET";
+    if (lee && !/[?&]_=/.test(ruta) && A && A.esVuelta && A.esVuelta()) {
+      const u = ULT.get(ruta);
+      if (u && Date.now() - u.t < ULT_MS) { try { return structuredClone(u.d); } catch (e) { /* sigue con el servidor */ } }
+    }
+    if (lee) RED.n++;
+    try {
+      const d = await pedir0(ruta, o);
+      if (lee && d && !d.error) { ULT.delete(ruta); ULT.set(ruta, { d, t: Date.now() }); if (ULT.size > 80) ULT.delete(ULT.keys().next().value); }
+      return d;
+    }
+    finally { if (lee && --RED.n <= 0) { RED.n = 0; for (const f of RED.al) f(); } }
+  }
+  async function pedir0(ruta, o) {
     o = o || {};
     if (!navigator.onLine) return { error: "red" };
     const cab = {};
@@ -124,7 +145,7 @@
     return d;
   }
   const MENSAJES = { red: "Sin conexión con el juego. Vuelve a intentarlo en un momento.", sin_ruptura: "No tienes ninguna perseverancia rota que recuperar: ¡sigue así!", renuevo_en_curso: "Ya tienes un Renuevo en curso: cumple sus misiones.", renuevo_espera: "El Renuevo se compra uno cada 2 semanas.", sin_servidor: "Escudriña abre muy pronto.", limite: "Demasiados intentos seguidos: espera unos minutos.",
-    apodo_usado: "Ese apodo ya lo tiene otra persona.", codigo: "Ese código no existe. Revisa que esté completo.", vencido: "Se venció la espera: vuelve a intentarlo.",
+    apodo_usado: "Ese apodo ya lo tiene otra persona.", prueba: "Las cuentas de prueba no participan en esto.", codigo: "Ese código no existe. Revisa que esté completo.", vencido: "Se venció la espera: vuelve a intentarlo.",
     llave: "No se pudo comprobar la llave de acceso.", llave_desconocida: "Esa llave de acceso no corresponde a ningún perfil de Escudriña.", llave_usada: "Esa llave ya está en tu perfil.",
     llaves_max: "Ya tienes 10 llaves de acceso.", ya_vinculada: "Esa cuenta ya está vinculada a otro perfil.", sin_google: "La entrada con Google todavía no está activa.",
     ya_en_compania: "Ya estás en una compañía: para unirte a otra, primero sal de la tuya.", nombre_usado: "Ese nombre ya lo tiene otra compañía.", compania: "Ese código de compañía no existe.",
@@ -140,6 +161,17 @@
     tope_diario: "Ya alcanzaste el tope diario para este tipo de gesto.", destinatario_lleno: "Este lector ya alcanzó su tope de gestos recibidos hoy.", no_existe: "No encontramos a ese lector." });
   const mensaje = (r) => (r && (r.detalle && (r.error === "apodo" || r.error === "nombre") ? r.detalle : (r.mensaje || MENSAJES[r.error]))) || "Algo no salió bien" + (r && r.error ? " (código «" + String(r.error).slice(0, 24) + "»)" : "") + ". Vuelve a intentarlo.";
 
+  // AO6 (BiEx, 28-nov-2026): con una cuenta de prueba del equipo abierta (yo.prueba, del servidor) se ve siempre un rótulo
+  // discreto con la salida, para no confundirla con una cuenta real
+  function marcaPrueba() {
+    const en = !!(S.yo && S.yo.prueba === true); let el = document.querySelector(".jg-prueba-tag");
+    if (!en) { if (el) el.remove(); return; }
+    if (!el) {
+      el = h("div", { class: "jg-prueba-tag", role: "status" }, h("span", { text: "Cuenta de prueba" }),
+        h("button", { type: "button", onclick: () => { olvidarSesion(false); A.avisar("Saliste de la cuenta de prueba"); } }, h("span", { text: "Salir" })));
+      document.body.append(el);
+    }
+  }
   function guardarSesion(token, yo) {
     S.token = token; A.store.set("jg:t", token);
     if (yo) actualizarYo(yo);
@@ -158,6 +190,7 @@
   function actualizarYo(yo) {
     if (!yo) return;
     S.yo = yo; A.store.set("jg:yo", yo); R.ld = 0;
+    marcaPrueba();
     try { document.dispatchEvent(new Event("jg:yo")); document.dispatchEvent(new Event("biex:faro")); } catch (e) {}
     // AA12: comparte resumen ligero al Service Worker para el widget de escritorio (sin peticiones extra)
     try {
@@ -309,7 +342,7 @@
   function olvidarSesion(aviso) {
     R.cola = []; A.store.set("jg:cola", null); A.store.set("jg:hoy", null); A.store.set("jg:sie", null);
     S.token = null; S.yo = null; A.store.set("jg:t", null); A.store.set("jg:yo", null); A.store.set("jg:mio", null);
-    salirSala(true); salir();
+    marcaPrueba(); salirSala(true); salir();
     if (aviso) A.avisar("Tu sesión de Escudriña terminó. Entra de nuevo con tu código, tu llave o tu cuenta.");
     if (S.cont && S.cont.isConnected) repintar();
   }
@@ -1441,9 +1474,9 @@ button.jg-pel:focus-visible{outline:2px solid var(--oro-vivo);outline-offset:2px
 .jg-sala-p b{font-weight:400;color:var(--tenue)}
 .jg-sala-p i{position:relative;width:8px;height:8px;border-radius:50%;background:var(--tenue);flex:none}
 .jg-sala-p i.on{background:#7bc98f}
-.jg-sala-p i.on::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid rgba(123,201,143,.6);animation:jg-latido 2.4s ease-out infinite}
+.jg-sala-p i.on::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid rgba(123,201,143,.6);animation:jg-latido-aro 2.4s ease-out infinite}
 html.oculto .jg-sala-p i.on::after{animation-play-state:paused}
-@keyframes jg-latido{from{transform:scale(.55);opacity:1}to{transform:scale(1.9);opacity:0}}
+@keyframes jg-latido-aro{from{transform:scale(.55);opacity:1}to{transform:scale(1.9);opacity:0}}
 .jg-con-m{position:relative}
 .jg-sala-m{position:absolute;right:-4px;top:-12px;display:flex;gap:2px;z-index:2;pointer-events:none}
 .jg-sala-e{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:500 12px/1 'Frank Ruhl Libre','BiEx Texto',serif;color:var(--c);background:var(--hoja-2);border:1.5px solid var(--c);box-shadow:0 2px 8px rgba(0,0,0,.25)}
@@ -1499,6 +1532,9 @@ html.oculto .jg-sala-p i.on::after{animation-play-state:paused}
 .jg-props{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .jg-adm-zona{display:contents}
 .jg-adm-res{display:grid;gap:10px}
+.jg-prueba-tag{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);transform:translateX(-50%);z-index:2147483000;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 16px);box-sizing:border-box;padding:4px 5px 4px 12px;border-radius:999px;border:1px solid var(--oro);background:rgba(10,8,4,.88);color:var(--oro);font:600 .72rem/1.2 Jost,system-ui,sans-serif;letter-spacing:.04em;white-space:nowrap}
+:root[data-theme="light"] .jg-prueba-tag{background:rgba(255,250,240,.94)}
+.jg-prueba-tag button{appearance:none;border:1px solid currentColor;background:none;color:inherit;font:inherit;border-radius:999px;padding:3px 10px;cursor:pointer}
 .jg-adm-bit,.jg-adm-err,.jg-adm-dias{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .jg-adm-bit>li,.jg-adm-err>li{display:grid;gap:4px;padding:10px 12px;border:1px solid var(--linea-2);border-radius:calc(var(--radio) * .7)}
 .jg-adm-dias>li{font:400 .78rem/1.45 var(--f-ui);color:var(--tinta-2)}
@@ -2127,6 +2163,7 @@ html[data-mov="no"] .jg-mm-dot::after{animation:none;display:none}
 .jg.ap:has(> .cargando:only-child){min-height:min(1180px,150vh)}
 .ap-da{display:block;font:400 .64rem/1.3 var(--f-ui);color:var(--tenue);text-align:center;margin-top:2px}
 .jg-tarjeta.jg-resalta{position:relative}
+.jg-recarga{opacity:.55;transition:opacity .18s ease;pointer-events:none}
 .jg-tarjeta.jg-resalta::after{content:"";position:absolute;inset:-2px;border-radius:inherit;pointer-events:none;box-shadow:0 0 0 2px var(--oro-vivo),0 0 26px -2px color-mix(in srgb,var(--oro-vivo) 70%,transparent);animation:jg-resalta 2.6s ease-out forwards}
 @keyframes jg-resalta{0%{opacity:0}15%{opacity:1}35%{opacity:.45}55%{opacity:1}100%{opacity:0}}
 .jg-cambio b{color:var(--oro-vivo);font-variant-numeric:tabular-nums}
@@ -2576,6 +2613,9 @@ html[data-mov="no"] .jg-jp-hero::before,html[data-mov="no"] .jg-jp-hero::after,h
 .aj-caps:empty{display:none}
 .aj-caps-l{display:flex;align-items:center;gap:2px;flex-wrap:wrap}
 .aj-caps-l svg{width:17px;height:17px;display:block}
+.aj-caps{height:20px;min-height:0;overflow:hidden}.aj-caps-l{flex-wrap:nowrap;min-width:0;overflow:hidden}.aj-caps-l svg{flex:none}.aj-caps-l svg+svg{margin-left:-4px}.aj-mat{flex:none}
+.aj-riv-elo,.aj-pensando{flex:none;min-width:8.4em;box-sizing:border-box;justify-content:center}
+.aj-estado{flex-wrap:nowrap;min-height:calc(2.7em + 20px);box-sizing:border-box}.aj-estado>span{flex:1;min-width:0}.aj-estado>small{flex:none}
 .aj-mat{font:600 .72rem/1 var(--f-ui);color:var(--oro-vivo);font-variant-numeric:tabular-nums}
 
 .aj-marco{position:relative;padding:clamp(6px,1.6vw,10px);border-radius:18px;border:1px solid color-mix(in srgb,var(--oro) 58%,var(--linea-2));background:linear-gradient(155deg,#191510 0%,#0b0a08 55%,#14110d 100%);box-shadow:inset 0 1px 0 rgba(255,238,186,.24),inset 0 0 0 1px rgba(212,175,105,.16),0 26px 54px -26px rgba(0,0,0,.88);user-select:none;-webkit-user-select:none}
@@ -2678,6 +2718,7 @@ html[data-mov="no"] .jg-jp-hero::before,html[data-mov="no"] .jg-jp-hero::after,h
 .jg-mm-bl{margin:12px 0 0!important}
 .jg-mis-z{display:grid}
 .jg-aviso-foco{display:inline-flex;align-items:center;gap:6px;width:fit-content;margin:-2px 0 2px;padding:4px 11px;border-radius:999px;font:600 .72rem/1.15 var(--f-ui);letter-spacing:.03em;color:var(--oro-vivo);border:1px solid color-mix(in srgb,var(--oro-vivo) 58%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--oro) 22%,var(--hoja-2)),color-mix(in srgb,var(--oro) 9%,var(--hoja)));box-shadow:0 0 18px -6px color-mix(in srgb,var(--oro-vivo) 72%,transparent)}
+.jg-aviso-foco{position:absolute;top:0;right:14px;z-index:2;margin:0;max-width:calc(100% - 28px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transform:translateY(-50%)}.jg-aviso-foco>span{overflow:hidden;text-overflow:ellipsis}
 .jg-aviso-foco i{width:6px;height:6px;border-radius:50%;background:var(--oro-vivo);box-shadow:0 0 8px var(--oro-vivo);flex:none}
 :root[data-theme="light"] .jg-aviso-foco{color:#78530c;border-color:rgba(154,112,26,.55);background:linear-gradient(180deg,rgba(232,188,82,.24),rgba(232,188,82,.09))}
 .jg-fila.jg-fila-jug{cursor:pointer;transition:background-color .16s ease,box-shadow .16s ease}
@@ -2802,6 +2843,14 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       h("p", { class: "jg-lema" }, h("span", { lang: "grc", text: "ἐρευνᾶτε τὰς γραφάς" }), " · «Escudriñan a las escrituras» (", h("a", { href: "#/JHN/5/l/39", text: "YÔḥānā́n 5:39" }), ")"),
       sub ? h("p", { class: "est-sub", text: sub }) : null);
   }
+  // AP2 (BiEx, 28-nov-2026): al cambiar una opción, la zona conserva lo que mostraba (atenuado) y su alto hasta que llega lo
+  // nuevo; antes se cambiaba por un «Cargando…» de una línea, todo lo de abajo subía y luego volvía a bajar
+  function recargarZona(zona, txt) {
+    if (!zona.isConnected || !zona.firstElementChild) return zona.replaceChildren(h("p", { class: "cargando", text: txt || "Cargando…" }));
+    zona.classList.add("jg-recarga"); zona.setAttribute("aria-busy", "true");
+    const mo = new MutationObserver(() => { mo.disconnect(); zona.classList.remove("jg-recarga"); zona.removeAttribute("aria-busy"); });
+    mo.observe(zona, { childList: true });
+  }
   const tarjeta = (titulo, icoSvg, ...hijos) => h("section", { class: "jg-tarjeta" }, titulo ? h("h2", {}, icoSvg || null, h("span", { text: titulo })) : null, ...hijos);
   function marco(cont, ...hijos) {
     // P14 (BiEx, 11-nov-2026): al pasar de una sección a otra la página no brinca: la nueva conserva por un momento la altura
@@ -2811,19 +2860,59 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     const ant = cont.firstElementChild, alto = cambia && ant ? Math.round(ant.getBoundingClientRect().height) : 0;
     const nueva = h("div", { class: "in" }, h("section", { class: "panel jg" }, ...hijos));
     cont.replaceChildren(nueva);
+    reservarAlturas(nueva.firstElementChild, kSec);
     if (alto > 240 && !MV.pend && !vuelta) {
       nueva.style.minHeight = alto + "px";
       let ro = null; const sec = nueva.firstElementChild, soltar = () => { if (ro) ro.disconnect(); nueva.style.minHeight = ""; };
       ro = window.ResizeObserver ? new ResizeObserver(() => { if (sec.getBoundingClientRect().height >= alto - 24) soltar(); }) : null;
       if (ro) ro.observe(sec); setTimeout(soltar, 1600);
     }
-    if (cambia && ant && !vuelta && !sinAnim() && nueva.animate) nueva.animate([{ opacity: 0.001 }, { opacity: 1 }], { duration: 200, easing: "cubic-bezier(.2,.7,.2,1)" });
-    if (MV.pend) requestAnimationFrame(restituirVista);
+    // AP2 (28-nov-2026): el fundido parte de 0,82 y no de 0: desde casi transparente, sobre el fondo oscuro, se veía un parpadeo
+    // (la sección desaparecía y volvía); así el cambio es suave y nunca deja la pantalla vacía
+    if (cambia && ant && !vuelta && !sinAnim() && nueva.animate) nueva.animate([{ opacity: 0.82 }, { opacity: 1 }], { duration: 160, easing: "cubic-bezier(.2,.7,.2,1)" });
+    // AP2: en el acto (antes de pintarse este cuadro: marco puede correr dentro de un cuadro ya en curso) y otra vez en el siguiente
+    if (MV.pend) { restituirVista(); requestAnimationFrame(restituirVista); }
     else if (A.restaurando && A.restaurando() && A.intentarRestaurar) requestAnimationFrame(() => A.intentarRestaurar());
     const k = (S.sub || []).join("/") + "|" + (S.token ? 1 : 0);
-    if (S.vistaAnim !== k) { S.vistaAnim = k; if (!vuelta) requestAnimationFrame(() => animarCifras(cont)); }
+    // AP2 (28-nov-2026): las tarjetas entran (desde transparentes, una tras otra) solo la primera vez que se abre cada vista en la
+    // sesión y nunca al volver a una posición recordada; al cambiar de sección con la página al final, las de abajo tardaban
+    // hasta 1,2 s en aparecer y se veía la pantalla vacía y luego todo subiendo
+    if (S.vistaAnim !== k) { S.vistaAnim = k; const primera = !VISTAS_VISTAS.has(k); VISTAS_VISTAS.add(k); if (!vuelta && primera && !MV.pend) requestAnimationFrame(() => animarCifras(cont)); }
   }
+  const VISTAS_VISTAS = new Set();
   function repintar() { if (S.cont) vista(S.cont, S.sub); }
+  // ------------------------------------------------------------------ alturas reservadas por sección
+  // AP1 y AP2 (BiEx, 28-nov-2026): «cuando en Mundo se carga el Coloso hay un sobresalto» y «al cambiar de vista con la página
+  // al final, cada cambio genera un sobresalto». Causa: cada sección se dibuja por partes (cada tarjeta pide sus datos y crece
+  // al recibirlos), así que la página cambia de alto varias veces y la posición recordada se restituye sobre una página que
+  // todavía se mueve. Ahora cada bloque de la sección nace con el alto que tuvo la última vez (por ancho de pantalla) y lo
+  // suelta de una vez cuando ya no queda ninguna lectura en camino: la página tiene su alto final desde el primer cuadro, la
+  // posición se restituye antes de pintarse y, si los datos no cambiaron, nada se mueve.
+  const ALT = { mm: null, ts: 0, get m() { if (!this.mm) this.mm = (A && A.store && A.store.get("jg:alt", null)) || {}; return this.mm; } };
+  const claveAlt = (k) => k + "@" + Math.round(window.innerWidth / 40);
+  const firmaBloque = (el) => el.tagName + "." + (String(el.className || "").split(" ")[0] || "");
+  function anotarAlturas(sec) {
+    if (!sec || !sec.isConnected || sec.__jgReserva || !sec.__jgK) return;
+    const l = Array.from(sec.children); if (!l.length) return;
+    ALT.m[claveAlt(sec.__jgK)] = l.map((el) => [firmaBloque(el), Math.round(el.getBoundingClientRect().height)]);
+    clearTimeout(ALT.ts); ALT.ts = setTimeout(() => { const ks = Object.keys(ALT.m); while (ks.length > 48) delete ALT.m[ks.shift()]; A.store.set("jg:alt", ALT.m); }, 600);
+  }
+  function reservarAlturas(sec, k) {
+    sec.__jgK = k;
+    const g = ALT.m[claveAlt(k)], l = Array.from(sec.children), puestos = [];
+    if (g) l.forEach((el, i) => { const x = g[i]; if (x && x[0] === firmaBloque(el) && x[1] > 0) { el.style.minHeight = x[1] + "px"; puestos.push(el); } });
+    let listo = false, reloj = 0;
+    const soltar = () => {
+      if (listo) return; listo = true; RED.al.delete(revisar); clearTimeout(reloj);
+      for (const el of puestos) el.style.minHeight = "";
+      sec.__jgReserva = false;
+      requestAnimationFrame(() => anotarAlturas(sec));
+    };
+    // se suelta cuando no queda ninguna lectura en camino (dos cuadros después: las tarjetas pintan al recibir), o a los 3 s
+    const revisar = () => { if (RED.n || listo) return; requestAnimationFrame(() => requestAnimationFrame(() => { if (!RED.n) soltar(); })); };
+    sec.__jgReserva = true;
+    RED.al.add(revisar); reloj = setTimeout(soltar, 3000); setTimeout(revisar, 0);
+  }
   // ------------------------------------------------------------------ memoria de la vista por sección
   // BiEx (10-nov-2026): en Escudriña rige también el principio del lector: cada sección vuelve exactamente a donde se dejó,
   // también cuando se llega por el menú. Se guarda el desplazamiento y un ancla (el bloque que está arriba en pantalla y
@@ -2839,7 +2928,9 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     const borde = bordeVista(), l = bloquesVista(), y = Math.round(window.scrollY);
     let i = -1, o = 0;
     if (y > 4) for (let n = 0; n < l.length; n++) { const r = l[n].getBoundingClientRect(); if (r.bottom > borde + 1) { i = n; o = Math.round(r.top - borde); break; } }
-    MV.pos[MV.k] = y > 4 ? { y, i, o } : null;
+    const alFin = y > 4 && document.documentElement.scrollHeight - (y + window.innerHeight) < 6;
+    MV.pos[MV.k] = y > 4 ? { y, i, o, fin: alFin ? 1 : 0 } : null;
+    if (S.cont) anotarAlturas(S.cont.querySelector(".panel.jg"));
     clearTimeout(MV.ts); MV.ts = setTimeout(() => { try { const ks = Object.keys(MV.pos); if (ks.length > 40) delete MV.pos[ks[0]]; sessionStorage.setItem("biex:jg:vista", JSON.stringify(MV.pos)); } catch (e) { /* sin almacenamiento */ } }, 400);
   }
   window.addEventListener("scroll", () => { if (MV.tg || !MV.k) return; MV.tg = setTimeout(() => { MV.tg = 0; anotarVista(); }, 120); }, { passive: true });
@@ -2851,18 +2942,26 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     const k = claveVista(); if (k === MV.k) return;
     MV.k = k; terminarVista();
     const g = MV.pos[k];
-    if (!g || (A.restaurando && A.restaurando())) return;
+    // AP2 (28-nov-2026): con un toque en un ícono con insignia la sección se abre en su tarjeta destino, no donde se dejó
+    const foco = MV.foco === k; MV.foco = null;
+    if (!g || foco || (A.restaurando && A.restaurando())) return;
     MV.pend = g; MV.t0 = performance.now(); MV.hasta = MV.t0 + 2600;
     document.documentElement.classList.add("jg-volviendo"); setTimeout(() => document.documentElement.classList.remove("jg-volviendo"), 900);
   }
   function restituirVista() {
     const g = MV.pend; if (!g || !enJuego()) return;
     if (performance.now() > MV.hasta) return terminarVista();
-    const l = bloquesVista(), borde = bordeVista(), max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    const l = bloquesVista(), borde = g.b0 ? 0 : bordeVista(), max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
     let y = g.y;
     if (g.i >= 0 && l[g.i]) y = Math.round(window.scrollY + l[g.i].getBoundingClientRect().top - borde - g.o);
-    if (max < y - 2) { if (!MV.ro && window.ResizeObserver) { MV.ro = new ResizeObserver(() => restituirVista()); MV.ro.observe(S.cont); } return; }
+    if (g.fin) y = max;
+    if (max < y - 24) { if (!MV.ro && window.ResizeObserver) { MV.ro = new ResizeObserver(() => restituirVista()); MV.ro.observe(S.cont); } return; }
+    y = Math.min(y, max);
     try { window.scrollTo({ top: y, left: 0, behavior: "instant" }); } catch (e) { window.scrollTo(0, y); }
+    // ya en su sitio: desde aquí manda el bloque que se ve (si algo de abajo crece después, lo que está en pantalla no se mueve)
+    // (medido desde el borde de la ventana: la barra superior se retira y vuelve al desplazarse, y moverla no debe mover la página)
+    // (el bloque que está en el centro de la pantalla: lo que cambie por encima de él se compensa y lo que se mira no se mueve)
+    if (g.fin) { g.fin = 0; g.b0 = 1; g.i = -1; const yc = window.innerHeight * 0.45; for (let n = 0; n < l.length; n++) { const r = l[n].getBoundingClientRect(); if (r.bottom > yc || n === l.length - 1) { g.i = n; g.o = Math.round(r.top); break; } } }
     document.documentElement.classList.remove("jg-volviendo");
     if (!MV.ro && window.ResizeObserver) { MV.ro = new ResizeObserver(() => restituirVista()); MV.ro.observe(S.cont); }
   }
@@ -3670,7 +3769,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
           onclick: (e) => {
             vibrar(8);
             const el = e.currentTarget;
-            if (el.hasAttribute("data-n")) FOCO_INSIG = { sec: k, txt: el.getAttribute("data-foco") || el.title || "" };
+            if (el.hasAttribute("data-n")) { FOCO_INSIG = { sec: k, txt: el.getAttribute("data-foco") || el.title || "" }; MV.foco = k; }
           },
           onpointerdown: k === "arbol" ? () => { if (S.token) cargarPoder("previo").catch(() => {}); } : null,
         }, ico(ic), h("span", { text: t }))));
@@ -3691,7 +3790,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
         a.removeAttribute("data-n"); a.removeAttribute("data-foco");
         if (visto[k] !== firma || clicTxt) {
           visto[k] = firma; A.store.set("jg:insig", visto);
-          resaltarZona(k, clicTxt || focoTxt || titulo);
+          resaltarZona(k, clicTxt || focoTxt || titulo, !!clicTxt);
         }
         return;
       }
@@ -3714,7 +3813,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     if (enMundo) {
       const tenia = a.hasAttribute("data-n");
       a.removeAttribute("data-n"); a.removeAttribute("title"); a.removeAttribute("data-foco");
-      if (colActivo && cg > 0 && (tenia || clicTxt)) resaltarZona("mundo", clicTxt || focoTxt);
+      if (colActivo && cg > 0 && (tenia || clicTxt)) resaltarZona("mundo", clicTxt || focoTxt, !!clicTxt);
       return;
     }
     if (!colActivo || cg <= 0) {
@@ -3725,25 +3824,36 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     a.title = "El Coloso de la Tradición activo · " + plural(cg, "carga lista", "cargas listas");
     a.setAttribute("data-foco", focoTxt);
   }
-  function resaltarZona(k, texto) {
-    setTimeout(() => {
+  // AP2 (BiEx, 28-nov-2026): la tarjeta destino se ilumina siempre, pero la página solo va hacia ella si se tocó el ícono con
+  // la insignia (ir), y entonces en el acto, antes de pintarse, sin un desplazamiento suave desde otra parte; si nadie lo pidió,
+  // la página no se mueve sola (antes, al volver a una sección, primero se restituía la posición y luego se iba al Coloso)
+  function resaltarZona(k, texto, ir) {
+    let hecho = false;
+    const hacer = (tarde) => {
+      if (hecho) return true;
       const zonas = [...document.querySelectorAll(".jg .jg-coloso, .jg .jg-tarjeta")];
       const titDe = (t) => ((t.querySelector("h2") || {}).textContent || "");
       const z = k === "hoy" ? zonas.find((t) => /Misiones de hoy/i.test(titDe(t)))
         : k === "mundo" ? (zonas.find((t) => t.classList.contains("jg-coloso") || /Coloso/i.test(titDe(t))) || zonas.find((t) => /Misión mundial/i.test(titDe(t))))
         : k === "juntos" ? zonas.find((t) => /Salas abiertas/i.test(titDe(t)))
         : zonas.find((t) => t.classList.contains("jg-asegurar") || /Asegura/i.test(titDe(t)));
-      if (!z) return;
+      if (!z) return false;
+      hecho = true;
       for (const prev of document.querySelectorAll(".jg .jg-aviso-foco")) prev.remove();
       if (texto) {
+        // (sobre el borde superior de la tarjeta, fuera del flujo: antes entraba bajo el título y empujaba 35 px todo lo de abajo)
         const pill = h("span", { class: "jg-aviso-foco", role: "status" }, h("i", { "aria-hidden": "true" }), h("span", { text: texto }));
-        const h2 = z.querySelector("h2");
-        if (h2 && h2.parentNode === z) h2.after(pill);
-        else z.prepend(pill);
+        if (getComputedStyle(z).position === "static") z.style.position = "relative";
+        z.append(pill);
       }
-      const r = z.getBoundingClientRect(); if (r.top > innerHeight * 0.8 || r.bottom < 80) z.scrollIntoView({ block: "center", behavior: sinAnim() ? "auto" : "smooth" });
+      const r = z.getBoundingClientRect();
+      if (ir && (r.top > innerHeight * 0.8 || r.bottom < 80)) z.scrollIntoView({ block: "center", behavior: tarde && !sinAnim() ? "smooth" : "instant" });
       z.classList.add("jg-resalta"); setTimeout(() => z.classList.remove("jg-resalta"), 2600);
-    }, 360);
+      return true;
+    };
+    // primero en el cuadro siguiente (la tarjeta suele estar ya: el Coloso nace con lo último que se supo); si aún no está, a los 360 ms
+    if (ir) requestAnimationFrame(() => hacer(false));
+    setTimeout(() => hacer(true), 360);
   }
   const alSalirRuta = () => {
     if (!/^#\/escudrina\/coloso(\/|$)/.test(location.hash)) document.documentElement.classList.remove("jg-col-inm");
@@ -4358,7 +4468,9 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   };
   function guardarSnapColoso(r) {
     if (!r || r.error || !A || !A.store) return;
-    A.store.set("jg:coloso_snap", { estado: r.estado, vida: r.vida | 0, vidaMax: r.vidaMax | 0, cargas: r.cargas | 0, cargasMax: r.cargasMax || 6, t: Date.now() });
+    const j = r.jefe || {};
+    A.store.set("jg:coloso_snap", { estado: r.estado, vida: r.vida | 0, vidaMax: r.vidaMax | 0, cargas: r.cargas | 0, cargasMax: r.cargasMax || 6, t: Date.now(),
+      jefe: j.nombre || j.ensenanza ? { nombre: j.nombre || "", ensenanza: j.ensenanza || "" } : null, participantes: r.participantes | 0, miAporte: r.miAporte | 0, fin: r.fin || 0, semana: r.semana || "" });
     try { insigniaMundo(); document.dispatchEvent(new Event("biex:faro")); } catch (e) {}
   }
   async function cargarColoso(forzar) {
@@ -4395,8 +4507,9 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
           cuentaAtras(ms, "Apertura", "¡El Coloso de la Tradición ha despertado!"),
           S.token ? h("div", { class: "jg-col-cta-row" }, h("a", { class: "btn chico oro", href: "#/escudrina/coloso" }, h("span", { text: "Ver la incursión" }), A.svg(A.ICO.der))) : null));
     };
+    let inicial = true;
     const pintarVivo = (c) => {
-      if (!zona.isConnected) return;
+      if (!inicial && !zona.isConnected) return;
       if (!c || (c.estado !== "activo" && c.estado !== "derrotado")) return pintarCuenta();
       const derrotado = c.estado === "derrotado" || (c.vida | 0) <= 0;
       const vida = Math.max(0, c.vida | 0), vmax = Math.max(1, c.vidaMax | 0);
@@ -4421,8 +4534,11 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
             h("a", { class: "btn oro chico", href: "#/escudrina/coloso" }, h("span", { text: derrotado ? "Ver victoria y enseñanza" : "Entrar a la batalla" }), A.svg(A.ICO.der)))),
         avisoPrelanzamientoColoso(true));
     };
-    if (S.token && COLOSO_CACHE.d && (COLOSO_CACHE.d.estado === "activo" || COLOSO_CACHE.d.estado === "derrotado")) pintarVivo(COLOSO_CACHE.d);
+    // AP1 (28-nov-2026): con lo último que se supo (en memoria o la instantánea guardada) la tarjeta nace con su forma final
+    const ult = COLOSO_CACHE.d || (S.token && A.store.get("jg:coloso_snap", null));
+    if (S.token && ult && (ult.estado === "activo" || ult.estado === "derrotado")) pintarVivo(ult);
     else pintarCuenta();
+    inicial = false;
     if (S.token) cargarColoso(false).then(pintarVivo);
     return card;
   }
@@ -5749,11 +5865,13 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
           ? h("span", { class: "aj-pensando" }, h("i", { "aria-hidden": "true" }), h("span", { text: "Calculando…" }))
           : h("span", { class: "aj-riv-elo", text: modoEnigma ? "Enigma" : "ELO " + fig.elo }));
 
-      const capsRiv = !modoEnigma && ((part.capsN || []).length || matDiff < 0) ? h("div", { class: "aj-caps" },
+      // AP13a (BiEx, 28-nov-2026): «hay un sobresalto en el tablero cuando se mueven las fichas». Las filas de capturas nacían con
+      // la primera captura y empujaban el tablero; ahora están siempre (vacías, con su alto) y nunca pasan a un segundo renglón
+      const capsRiv = !modoEnigma ? h("div", { class: "aj-caps" + ((part.capsN || []).length || matDiff < 0 ? "" : " vacia"), "aria-hidden": (part.capsN || []).length || matDiff < 0 ? null : "true" },
         h("span", { class: "aj-caps-l" }, (part.capsN || []).map((cp) => ajPiezaSvg(cp, prog.estilo))),
         matDiff < 0 ? h("span", { class: "aj-mat", text: "+" + Math.abs(matDiff) }) : null) : null;
 
-      const tabEl = h("div", { class: "aj-tab", role: "grid", "aria-label": "Tablero de Ajedrez Bíblico" });
+      const tabEl = h("div", { class: "aj-tab", role: "group", "aria-label": "Tablero de Ajedrez Bíblico" });
       for (let i = 0; i < 64; i++) {
         const r = i >> 3, c = i & 7, clara = ((r + c) & 1) === 0, v = st.b[i];
         const esDest = destSet.has(i);
@@ -5775,7 +5893,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
         tabEl.append(cas);
       }
 
-      const capsYo = !modoEnigma && ((part.capsB || []).length || matDiff > 0) ? h("div", { class: "aj-caps" },
+      const capsYo = !modoEnigma ? h("div", { class: "aj-caps" + ((part.capsB || []).length || matDiff > 0 ? "" : " vacia"), "aria-hidden": (part.capsB || []).length || matDiff > 0 ? null : "true" },
         h("span", { class: "aj-caps-l" }, (part.capsB || []).map((cp) => ajPiezaSvg(cp, prog.estilo))),
         matDiff > 0 ? h("span", { class: "aj-mat", text: "+" + matDiff }) : null) : null;
 
@@ -7356,8 +7474,9 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
         const mismo = citaAct === idC && !panelV.hidden;
         for (const x of pie.querySelectorAll(".ap-cita")) x.setAttribute("aria-expanded", "false");
         if (mismo) { panelV.hidden = true; citaAct = ""; return; }
+        const yaAbierto = !panelV.hidden && panelV.firstElementChild;
         citaAct = idC; panelV.hidden = false; bt.setAttribute("aria-expanded", "true");
-        panelV.replaceChildren(h("p", { class: "jg-mini", text: "Cargando…" }));
+        if (yaAbierto) recargarZona(panelV); else panelV.replaceChildren(h("p", { class: "jg-mini", text: "Cargando…" }));
         try {
           const l = await A.versos(cod, cap, v, v);
           const destC = "#/" + cod + "/" + cap + "/l/" + v;
@@ -8437,7 +8556,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
         return zona.replaceChildren(h("p", { text: "No hay conexión con el servidor del juego. Revisa tu conexión e inténtalo de nuevo." }));
       }
       zona.replaceChildren(r.lista.length ? h("ul", { class: "jg-props" }, r.lista.map((p) => fila(p, k))) : h("p", { text: "El buzón está vacío por ahora." }));
-      zonaAdm.replaceChildren(tarjetaRestaurar(k), tarjetaErrores(k));
+      zonaAdm.replaceChildren(tarjetaPruebas(k), tarjetaRestaurar(k), tarjetaErrores(k));
     };
     marco(cont, cabSub("Buzón del equipo", "Opiniones, errores y propuestas de la comunidad. Las propuestas marcadas «Pública» aparecen para votar.", "#/escudrina/mas"),
       tarjeta(null, null, h("div", { class: "jg-form" }, h("div", { class: "jg-adm-clave" }, clave, ojo), h("button", { class: "btn", type: "button", onclick: () => { A.store.set("jg:admin", clave.value.trim()); abrirB(); } }, h("span", { text: "Abrir" })))), tarjeta(null, null, zona), zonaAdm);
@@ -8500,6 +8619,43 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     return tarjeta("Restaurar una cuenta", null,
       h("p", { class: "jg-mini", text: "Devuelve una cuenta a como estaba en un momento de los últimos 30 días (Cloudflare guarda esa historia de cada cuenta). Se conservan su apodo y sus formas de entrar; lo demás vuelve a ese momento. Cada paso queda anotado y se puede deshacer." }),
       h("div", { class: "jg-form" }, ap, h("button", { class: "btn chico", type: "button", onclick: buscar }, h("span", { text: "Buscar la cuenta" }))), res);
+  }
+  // AO6 (BiEx, 28-nov-2026): cuentas de prueba del equipo, sin Primicia y fuera de todo lo público. El navegador que la crea recibe
+  // su sesión (no hay código: ninguno pasa por un chat). Se crean en una ventana privada o en otro navegador para no mezclarse con
+  // la cuenta propia: si aquí ya hay una cuenta real abierta, no se crea.
+  // Contrato (biex-juego, index.js y registro.js): POST /admin/prueba → { token, yo }; GET /admin/pruebas → { pruebas[{ j, apodo, t }] };
+  // POST /admin/prueba/borrar { j } → { ok } (solo borra las de prueba).
+  function tarjetaPruebas(k) {
+    const lista = h("div", { class: "jg-adm-res" });
+    const fecha = (ms) => new Date(ms).toLocaleString("es", { dateStyle: "medium", timeStyle: "short" });
+    const ver = async () => {
+      const r = await pedir("/admin/pruebas", { sin: true, cab: { "x-biex-admin": k } });
+      if (r.error) return lista.replaceChildren(h("p", { class: "jg-mini", text: "No se pudo ver la lista (" + r.error + ")." }));
+      const l = r.pruebas || [];
+      lista.replaceChildren(!l.length ? h("p", { class: "jg-mini", text: "No hay cuentas de prueba." }) : h("ul", { class: "jg-adm-bit" }, l.map((x) => h("li", {},
+        h("p", { text: x.apodo + " · creada el " + fecha(x.t) + (S.yo && S.yo.j === x.j ? " · abierta aquí" : "") }),
+        h("button", { class: "btn chico", type: "button", onclick: async () => {
+          if (!(await confirmar("¿Borrar la cuenta de prueba " + x.apodo + "?", "Se borra entera. Las cuentas reales no se pueden borrar desde aquí.", "Borrar"))) return;
+          const y = await pedir("/admin/prueba/borrar", { metodo: "POST", sin: true, cab: { "x-biex-admin": k }, cuerpo: { j: x.j } });
+          if (y.error) return A.avisar("No se pudo borrar (" + y.error + ")");
+          if (S.yo && S.yo.j === x.j) olvidarSesion(false);
+          A.avisar("Cuenta de prueba borrada"); ver();
+        } }, h("span", { text: "Borrar" }))))));
+    };
+    const crear = async (ev) => {
+      if (A.store.get("jg:t", null) && !(S.yo && S.yo.prueba === true))
+        return A.avisar("En este navegador ya hay una cuenta abierta: crea la de prueba en una ventana privada o en otro navegador");
+      const b = ev.currentTarget; b.disabled = true;
+      const r = await pedir("/admin/prueba", { metodo: "POST", sin: true, cab: { "x-biex-admin": k }, cuerpo: {} });
+      b.disabled = false;
+      if (r.error || !r.token) return A.avisar(r.error === "demasiadas" ? "Ya hay 12 cuentas de prueba: borra alguna" : "No se pudo crear (" + (r.error || "sin sesión") + ")");
+      if (S.token) olvidarSesion(false);
+      guardarSesion(r.token, r.yo); A.avisar("Entraste en la cuenta de prueba " + r.yo.apodo); ver();
+    };
+    ver();
+    return tarjeta("Cuentas de prueba", null,
+      h("p", { class: "jg-mini", text: "No gastan Primicia y no salen en clasificaciones, ligas, presencia, salas, compañías ni en el Coloso. Créala en una ventana privada (o en otro navegador): este navegador entra en ella sin ningún código. Sirve para probar, por ejemplo, restaurar y deshacer." }),
+      h("button", { class: "btn oro", type: "button", onclick: crear }, h("span", { text: "Crear cuenta de prueba y entrar" })), lista);
   }
   // AM6 (27-nov-2026): los errores reales que mandan los navegadores, agrupados por mensaje, archivo y línea, con «Copiar informe».
   // Contrato (registro.js, erroresJs): GET /admin/errores → { errores[{ m, a, l, v, s, d, r, n, t1, t2 }] }.
@@ -8644,7 +8800,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       q[k] = v; A.store.set("jg:pres", q); for (const b of e.currentTarget.parentNode.children) b.setAttribute("aria-pressed", String(b === e.currentTarget)); cargarP();
     } }, t)));
     async function cargarP() {
-      zona.replaceChildren(h("p", { class: "cargando", text: "Cargando…" }));
+      recargarZona(zona);
       const pais = q.ambito === "pais" ? lugar.pais || "" : "";
       const r = await pedir("/prestigio?" + new URLSearchParams({ periodo: q.periodo, pais }), { guardable: true });
       if (r.error) return zona.replaceChildren(h("p", { text: mensaje(r) }));
@@ -8690,7 +8846,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     } }, t)));
     const lugarDe = (amb) => { const l = y.lugar || {}; return amb === "pais" ? nombrePais(l.pais) : amb === "continente" ? CONT[l.cont] || l.cont : amb === "region" ? l.region : amb === "ciudad" ? l.ciudad : "el mundo"; };
     async function cargar() {
-      zona.replaceChildren(h("p", { class: "cargando", text: "Cargando…" }));
+      recargarZona(zona);
       if (q.rango === -1) return cargarTodos();
       const r = await pedir("/clasificacion?" + new URLSearchParams({ ambito: q.ambito, periodo: q.periodo, rango: String(q.rango) }));
       if (r.error) return zona.replaceChildren(h("p", { text: mensaje(r) }));
@@ -10525,7 +10681,8 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   // cifras que cuentan hasta su valor y un barrido de luz al terminar. Nada de esto ocurre con «Sin animaciones».
   const animados = new WeakSet();
   function animarCifras(raiz) {
-    if (!raiz || sinAnim() || !Element.prototype.animate) return;
+    // (con Atrás la vista vuelve como estaba: las cifras no cuentan otra vez desde cero)
+    if (!raiz || sinAnim() || !Element.prototype.animate || (A && A.esVuelta && A.esVuelta())) return;
     let i = 0;
     for (const t of raiz.querySelectorAll(".jg-tarjeta, .jg-campana, .jg-heroe")) {
       if (animados.has(t)) continue; animados.add(t);
@@ -10734,7 +10891,8 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
     const verFundamento = async (k) => {
       viendo = k;
       if (k === nv) { verZona.replaceChildren(...(propio ? [propio] : [])); return; }
-      verZona.replaceChildren(tarjeta("Liga " + ligaNombre(k), null, h("p", { class: "jg-mini", text: "Cargando a los lectores de este fundamento…" })));
+      if (verZona.firstElementChild) recargarZona(verZona);
+      else verZona.replaceChildren(tarjeta("Liga " + ligaNombre(k), null, h("p", { class: "jg-mini", text: "Cargando a los lectores de este fundamento…" })));
       const v = await pedir("/liga/ver?nv=" + k, { guardable: true });
       if (viendo !== k || !verZona.isConnected) return;
       verZona.replaceChildren(tarjetaFundamento(k, v)); animarCifras(verZona);
@@ -11333,7 +11491,7 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
       j.removeAttribute("data-n"); j.removeAttribute("data-foco");
       if (visto.juntos !== firma || tenia || clicTxt) {
         visto.juntos = firma; A.store.set("jg:insig", visto);
-        resaltarZona("juntos", clicTxt || focoTxt);
+        resaltarZona("juntos", clicTxt || focoTxt, !!clicTxt);
       }
       return;
     }
