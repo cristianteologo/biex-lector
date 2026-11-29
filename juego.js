@@ -102,10 +102,22 @@
   // AP1/AP2 (BiEx, 28-nov-2026): cuántas lecturas (GET) siguen en camino; las secciones sueltan su altura reservada cuando
   // ya no queda ninguna (ver «alturas reservadas por sección», más abajo)
   const RED = { n: 0, al: new Set() };
+  // AP6 (BiEx, 28-nov-2026): «Misión mundial → Leer ahora → gesto de atrás: varios destellos». Con Atrás, la sección vuelve
+  // con lo último que se leyó de cada dato (como hace el navegador con una página que guarda) y no con tarjetas vacías que se
+  // llenan una tras otra; fuera de una vuelta, siempre se pide al servidor. Solo lecturas (GET) recientes y en memoria.
+  const ULT = new Map(), ULT_MS = 15 * 60e3;
   async function pedir(ruta, o) {
     const lee = !o || !o.metodo || o.metodo === "GET";
+    if (lee && !/[?&]_=/.test(ruta) && A && A.esVuelta && A.esVuelta()) {
+      const u = ULT.get(ruta);
+      if (u && Date.now() - u.t < ULT_MS) { try { return structuredClone(u.d); } catch (e) { /* sigue con el servidor */ } }
+    }
     if (lee) RED.n++;
-    try { return await pedir0(ruta, o); }
+    try {
+      const d = await pedir0(ruta, o);
+      if (lee && d && !d.error) { ULT.delete(ruta); ULT.set(ruta, { d, t: Date.now() }); if (ULT.size > 80) ULT.delete(ULT.keys().next().value); }
+      return d;
+    }
     finally { if (lee && --RED.n <= 0) { RED.n = 0; for (const f of RED.al) f(); } }
   }
   async function pedir0(ruta, o) {
@@ -10580,7 +10592,8 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   // cifras que cuentan hasta su valor y un barrido de luz al terminar. Nada de esto ocurre con «Sin animaciones».
   const animados = new WeakSet();
   function animarCifras(raiz) {
-    if (!raiz || sinAnim() || !Element.prototype.animate) return;
+    // (con Atrás la vista vuelve como estaba: las cifras no cuentan otra vez desde cero)
+    if (!raiz || sinAnim() || !Element.prototype.animate || (A && A.esVuelta && A.esVuelta())) return;
     let i = 0;
     for (const t of raiz.querySelectorAll(".jg-tarjeta, .jg-campana, .jg-heroe")) {
       if (animados.has(t)) continue; animados.add(t);
