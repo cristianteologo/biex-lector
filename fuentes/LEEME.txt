@@ -12,3 +12,5 @@ BiEx Signos (incrustada en app.css): solo dos signos, 𝔓 (U+1D513) y ℵ (U+21
 renombrado; se distribuye con la misma licencia.
 
 biex-texto*.woff2, biex-titular*.woff2 y biex-interfaz.woff2 (9-nov-2026): subconjuntos renombrados («BiEx Texto», «BiEx Titular», «BiEx Interfaz») de Gentium Book Plus (SIL), Cormorant Garamond y Jost, con licencia SIL Open Font License 1.1 (OFL-Gentium.txt, OFL-CormorantGaramond.txt, OFL-Jost.txt). Un solo archivo por estilo con todas las letras que usa BiEx, para que las tildes combinables queden sobre su letra (YēshŪ́aʿ, YÔḥānā́n).
+
+biex-calamo.woff2 («BiEx Cálamo», borrador del 29-nov-2026, aún sin uso en la página): letra de títulos y rótulos. Mayúsculas, cifras y signos derivados de Cinzel (The Cinzel Project Authors) y minúsculas de Fondamento (Astigmatic), con trazo y bordes propios y todas las letras de las transliteraciones compuestas en el mismo archivo. Licencia SIL Open Font License 1.1 (OFL-Cinzel.txt, OFL-Fondamento.txt); por ser una versión modificada lleva otro nombre, como pide la licencia.
