@@ -2703,6 +2703,7 @@ html[data-mov="no"] .jg-jp-hero::before,html[data-mov="no"] .jg-jp-hero::after,h
 .jg-mm-bl{margin:12px 0 0!important}
 .jg-mis-z{display:grid}
 .jg-aviso-foco{display:inline-flex;align-items:center;gap:6px;width:fit-content;margin:-2px 0 2px;padding:4px 11px;border-radius:999px;font:600 .72rem/1.15 var(--f-ui);letter-spacing:.03em;color:var(--oro-vivo);border:1px solid color-mix(in srgb,var(--oro-vivo) 58%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--oro) 22%,var(--hoja-2)),color-mix(in srgb,var(--oro) 9%,var(--hoja)));box-shadow:0 0 18px -6px color-mix(in srgb,var(--oro-vivo) 72%,transparent)}
+.jg-aviso-foco{position:absolute;top:0;right:14px;z-index:2;margin:0;max-width:calc(100% - 28px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transform:translateY(-50%)}.jg-aviso-foco>span{overflow:hidden;text-overflow:ellipsis}
 .jg-aviso-foco i{width:6px;height:6px;border-radius:50%;background:var(--oro-vivo);box-shadow:0 0 8px var(--oro-vivo);flex:none}
 :root[data-theme="light"] .jg-aviso-foco{color:#78530c;border-color:rgba(154,112,26,.55);background:linear-gradient(180deg,rgba(232,188,82,.24),rgba(232,188,82,.09))}
 .jg-fila.jg-fila-jug{cursor:pointer;transition:background-color .16s ease,box-shadow .16s ease}
@@ -2926,7 +2927,9 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     const k = claveVista(); if (k === MV.k) return;
     MV.k = k; terminarVista();
     const g = MV.pos[k];
-    if (!g || (A.restaurando && A.restaurando())) return;
+    // AP2 (28-nov-2026): con un toque en un ícono con insignia la sección se abre en su tarjeta destino, no donde se dejó
+    const foco = MV.foco === k; MV.foco = null;
+    if (!g || foco || (A.restaurando && A.restaurando())) return;
     MV.pend = g; MV.t0 = performance.now(); MV.hasta = MV.t0 + 2600;
     document.documentElement.classList.add("jg-volviendo"); setTimeout(() => document.documentElement.classList.remove("jg-volviendo"), 900);
   }
@@ -2942,7 +2945,8 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     try { window.scrollTo({ top: y, left: 0, behavior: "instant" }); } catch (e) { window.scrollTo(0, y); }
     // ya en su sitio: desde aquí manda el bloque que se ve (si algo de abajo crece después, lo que está en pantalla no se mueve)
     // (medido desde el borde de la ventana: la barra superior se retira y vuelve al desplazarse, y moverla no debe mover la página)
-    if (g.fin) { g.fin = 0; g.b0 = 1; g.i = -1; for (let n = 0; n < l.length; n++) { const r = l[n].getBoundingClientRect(); if (r.bottom > 1) { g.i = n; g.o = Math.round(r.top); break; } } }
+    // (el bloque que está en el centro de la pantalla: lo que cambie por encima de él se compensa y lo que se mira no se mueve)
+    if (g.fin) { g.fin = 0; g.b0 = 1; g.i = -1; const yc = window.innerHeight * 0.45; for (let n = 0; n < l.length; n++) { const r = l[n].getBoundingClientRect(); if (r.bottom > yc || n === l.length - 1) { g.i = n; g.o = Math.round(r.top); break; } } }
     document.documentElement.classList.remove("jg-volviendo");
     if (!MV.ro && window.ResizeObserver) { MV.ro = new ResizeObserver(() => restituirVista()); MV.ro.observe(S.cont); }
   }
@@ -3750,7 +3754,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
           onclick: (e) => {
             vibrar(8);
             const el = e.currentTarget;
-            if (el.hasAttribute("data-n")) FOCO_INSIG = { sec: k, txt: el.getAttribute("data-foco") || el.title || "" };
+            if (el.hasAttribute("data-n")) { FOCO_INSIG = { sec: k, txt: el.getAttribute("data-foco") || el.title || "" }; MV.foco = k; }
           },
           onpointerdown: k === "arbol" ? () => { if (S.token) cargarPoder("previo").catch(() => {}); } : null,
         }, ico(ic), h("span", { text: t }))));
@@ -3771,7 +3775,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
         a.removeAttribute("data-n"); a.removeAttribute("data-foco");
         if (visto[k] !== firma || clicTxt) {
           visto[k] = firma; A.store.set("jg:insig", visto);
-          resaltarZona(k, clicTxt || focoTxt || titulo);
+          resaltarZona(k, clicTxt || focoTxt || titulo, !!clicTxt);
         }
         return;
       }
@@ -3794,7 +3798,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     if (enMundo) {
       const tenia = a.hasAttribute("data-n");
       a.removeAttribute("data-n"); a.removeAttribute("title"); a.removeAttribute("data-foco");
-      if (colActivo && cg > 0 && (tenia || clicTxt)) resaltarZona("mundo", clicTxt || focoTxt);
+      if (colActivo && cg > 0 && (tenia || clicTxt)) resaltarZona("mundo", clicTxt || focoTxt, !!clicTxt);
       return;
     }
     if (!colActivo || cg <= 0) {
@@ -3805,25 +3809,36 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     a.title = "El Coloso de la Tradición activo · " + plural(cg, "carga lista", "cargas listas");
     a.setAttribute("data-foco", focoTxt);
   }
-  function resaltarZona(k, texto) {
-    setTimeout(() => {
+  // AP2 (BiEx, 28-nov-2026): la tarjeta destino se ilumina siempre, pero la página solo va hacia ella si se tocó el ícono con
+  // la insignia (ir), y entonces en el acto, antes de pintarse, sin un desplazamiento suave desde otra parte; si nadie lo pidió,
+  // la página no se mueve sola (antes, al volver a una sección, primero se restituía la posición y luego se iba al Coloso)
+  function resaltarZona(k, texto, ir) {
+    let hecho = false;
+    const hacer = (tarde) => {
+      if (hecho) return true;
       const zonas = [...document.querySelectorAll(".jg .jg-coloso, .jg .jg-tarjeta")];
       const titDe = (t) => ((t.querySelector("h2") || {}).textContent || "");
       const z = k === "hoy" ? zonas.find((t) => /Misiones de hoy/i.test(titDe(t)))
         : k === "mundo" ? (zonas.find((t) => t.classList.contains("jg-coloso") || /Coloso/i.test(titDe(t))) || zonas.find((t) => /Misión mundial/i.test(titDe(t))))
         : k === "juntos" ? zonas.find((t) => /Salas abiertas/i.test(titDe(t)))
         : zonas.find((t) => t.classList.contains("jg-asegurar") || /Asegura/i.test(titDe(t)));
-      if (!z) return;
+      if (!z) return false;
+      hecho = true;
       for (const prev of document.querySelectorAll(".jg .jg-aviso-foco")) prev.remove();
       if (texto) {
+        // (sobre el borde superior de la tarjeta, fuera del flujo: antes entraba bajo el título y empujaba 35 px todo lo de abajo)
         const pill = h("span", { class: "jg-aviso-foco", role: "status" }, h("i", { "aria-hidden": "true" }), h("span", { text: texto }));
-        const h2 = z.querySelector("h2");
-        if (h2 && h2.parentNode === z) h2.after(pill);
-        else z.prepend(pill);
+        if (getComputedStyle(z).position === "static") z.style.position = "relative";
+        z.append(pill);
       }
-      const r = z.getBoundingClientRect(); if (r.top > innerHeight * 0.8 || r.bottom < 80) z.scrollIntoView({ block: "center", behavior: sinAnim() ? "auto" : "smooth" });
+      const r = z.getBoundingClientRect();
+      if (ir && (r.top > innerHeight * 0.8 || r.bottom < 80)) z.scrollIntoView({ block: "center", behavior: tarde && !sinAnim() ? "smooth" : "instant" });
       z.classList.add("jg-resalta"); setTimeout(() => z.classList.remove("jg-resalta"), 2600);
-    }, 360);
+      return true;
+    };
+    // primero en el cuadro siguiente (la tarjeta suele estar ya: el Coloso nace con lo último que se supo); si aún no está, a los 360 ms
+    if (ir) requestAnimationFrame(() => hacer(false));
+    setTimeout(() => hacer(true), 360);
   }
   const alSalirRuta = () => {
     if (!/^#\/escudrina\/coloso(\/|$)/.test(location.hash)) document.documentElement.classList.remove("jg-col-inm");
@@ -11402,7 +11417,7 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
       j.removeAttribute("data-n"); j.removeAttribute("data-foco");
       if (visto.juntos !== firma || tenia || clicTxt) {
         visto.juntos = firma; A.store.set("jg:insig", visto);
-        resaltarZona("juntos", clicTxt || focoTxt);
+        resaltarZona("juntos", clicTxt || focoTxt, !!clicTxt);
       }
       return;
     }
