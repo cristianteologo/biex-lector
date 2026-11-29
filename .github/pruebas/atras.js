@@ -4,7 +4,8 @@
 // BiEx (28-nov-2026): una herramienta abierta desde una ventana (Libros › Mesa sinóptica, verso › Sinopsis): Atrás reabre la
 // ventana tal como estaba y otro Atrás la cierra sobre la página exacta. Las ventanas se abren tocando lo que se ve en la
 // pantalla, como una persona (un clic en un verso fuera de la pantalla obligaba a dibujarlo y corría la página: el «⚠» de antes).
-// También: las cuatro herramientas de «Libros», los enlaces de la ventana del verso y de la palabra, Escudriña y la vista
+// Una ventana reabierta por Atrás cuya página espera (Buscar) se cierra, aun tras un rato o tras moverse dentro, sobre la
+// página exacta. También: las cuatro herramientas de «Libros», los enlaces de la ventana del verso y de la palabra, Escudriña y la vista
 // incrustada del sitio oficial (?incrustado=1, sola y dentro de un marco). SOLO=texto repasa solo los casos que lo contienen y VISTA=móvil,escritorio,
 // «móvil incrustado», «móvil en un marco» o escudriña, solo esas vistas (la revisión las reparte en trabajos paralelos).
 // Uso: python3 -m http.server 8766 (en la raíz del repositorio) y node .github/pruebas/atras.js [url]
@@ -100,6 +101,35 @@ const URL = process.argv[2] || "http://127.0.0.1:8766/index.html";
           " → Atrás: " + (t1 ? "«" + t1 + "»" : "sin ventana") + (enSitio ? "" : " ¡desplazamiento " + s0 + " → " + s1 + "!") + " (página " + f1[0] + "@" + f1[1].toFixed(1) + ") → Atrás: " + (t2 ? "«" + t2 + "» sigue" : "cerrada") +
           " · " + f0[0] + "@" + f0[1].toFixed(1) + " → " + fs.map((f) => f[0] + "@" + f[1].toFixed(1) + (f[2] ? " inm" : "")).join(" | "));
       };
+      // una ventana reabierta por Atrás que deja la página de debajo en espera hasta cerrarse (Buscar): moverse dentro de ella
+      // y cerrarla con Esc, o dejarla abierta un rato y cerrarla con ×, devuelve la página exacta
+      const casoEspera = async (et, antesDeCerrar, cerrar) => {
+        if (!toca(et)) return;
+        const y0 = await m.evaluate(() => Math.round(document.documentElement.scrollHeight * 0.37));
+        await m.evaluate((y) => window.scrollTo({ top: y - 400, behavior: "instant" }), y0); await p.waitForTimeout(300);
+        for (let k = 0; k < 4; k++) { await p.mouse.wheel(0, 100); await p.waitForTimeout(60); }
+        await p.waitForTimeout(1400);
+        await m.evaluate(() => document.querySelector(".btn-buscar").click()); await p.waitForTimeout(900);
+        const t0 = await ventana(), f0 = await foto();
+        await m.locator("dialog.modal[open] input").first().fill("Juan 3:16"); await p.waitForTimeout(1200);
+        await m.locator("dialog.modal[open] a.btn.oro").first().click(); await p.waitForTimeout(1500);
+        const tFuera = await ventana();
+        await atras(); await p.waitForTimeout(1200);
+        const t1 = await ventana();
+        await antesDeCerrar(); await cerrar();
+        const fs = []; let t = 0;
+        for (const ms of [700, 1500]) { await p.waitForTimeout(ms - t); t = ms; fs.push(await foto()); }
+        const t2 = await ventana();
+        const ok = !!t0 && !tFuera && t1 === t0 && t2 === null && fs.every((f) => f[0] === f0[0] && Math.abs(f[1] - f0[1]) <= 1);
+        if (!ok) fallos++;
+        console.log((ok ? "✓ " : "✗ ") + nom + " " + ruta + " · " + et + " · ventana «" + t0 + "» → cita → Atrás: " + (t1 ? "«" + t1 + "»" : "sin ventana") + " → cerrada: " + (t2 ? "no" : "sí") +
+          " · " + f0[0] + "@" + f0[1].toFixed(1) + " → " + fs.map((f) => f[0] + "@" + f[1].toFixed(1)).join(" | "));
+      };
+      await casoEspera("Buscar › desplazar dentro y Esc", async () => {
+        const c = await m.locator("dialog.modal[open] .m-cuerpo").boundingBox();
+        await p.mouse.move(c.x + c.width / 2, c.y + c.height / 2); await p.mouse.wheel(0, 200); await p.waitForTimeout(400);
+      }, () => p.keyboard.press("Escape"));
+      await casoEspera("Buscar › esperar y ×", () => p.waitForTimeout(5600), () => m.locator("dialog.modal[open] .m-cab .btn-icono").last().click());
       await caso("otro capítulo", () => m.evaluate((r) => { location.hash = r.replace("/2", "/3"); }, ruta));
       await caso("ventana", () => tocarVisible("#vista .vl, #vista .vs, #vista [id^=v] button"));
       await caso("portada", () => m.evaluate(() => { location.hash = "#/"; }));
