@@ -4970,7 +4970,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "3bb45c2d30", juego: "2abae7bc22", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "3bb45c2d30", juego: "16686c173e", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -5056,6 +5056,7 @@
           const kk = K | 0, vc = (ch) => { if (!ch) return 0; const n = parseInt(ch, 36); return isNaN(n) ? 0 : n; };
           return librosEnOrden().map((b) => {
             let l = 0, sig = 0;
+            const sin = [], inc = []; // capítulos sin ninguna marca e incompletos (destino de las misiones)
             const caps = b.caps || [];
             for (const C of caps) {
               const s = (cf && cf[b.c + "." + C.c]) || "", tot = C.total || 0;
@@ -5063,8 +5064,9 @@
               for (let v = 1; v <= tot; v++) if (vc(s[v - 1]) > kk || (kk === 0 && LEI.es(b.c, C.c, v))) cL++;
               l += cL;
               if (!sig && cL < tot) sig = C.c;
+              if (cL < tot) { inc.push(C.c); if (!cL) sin.push(C.c); }
             }
-            return { c: b.c, n: b.t || b.n, t: b.total || 0, l, caps: caps.length, sig: sig || 1 };
+            return { c: b.c, n: b.t || b.n, t: b.total || 0, l, caps: caps.length, sig: sig || 1, sin, inc };
           });
         },
         // (12-nov-2026) los versos de una cita con el texto de la Lectura, para la ventana de la cita en el juego
