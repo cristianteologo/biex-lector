@@ -1,0 +1,5 @@
+{
+ "/coloso/accion postura": "dato informativo: la página calcula si el golpe dio en la brecha y manda brecha: true o false; el servidor acota ese bono y no necesita la postura",
+ "/cuenta/preferencias ?": "cada casilla manda su propia clave ({ [k]: valor }); las claves posibles son las de la lista de preferencias que el servidor lee",
+ "/lectura/confirmar ?": "el cuerpo lo arma quien llama (si, no, todo o noTodo), los cuatro los lee el servidor"
+}
