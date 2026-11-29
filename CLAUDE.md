@@ -83,7 +83,11 @@ la pone solo cuando BiEx acordó ese cambio; un colaborador la pide.
 - `node .github/pruebas/css.js`: ninguna clase nueva compartida entre `app.css` y el CSS de `juego.js`, ningún `:has()` sobre
   la raíz de la página, animaciones solo de `transform` y `opacity` y sin nombres repetidos (necesita `css-tree@3`).
 - `.github/workflows/revision.yml`: la revisión automática de cada propuesta (sintaxis, JSON, sello, prueba de humo, contrato de
-  datos, lenguaje, archivos, nombres, CSS, Atrás, pantallas, calidad y archivos protegidos).
+  datos, contrato de envío, lenguaje, archivos, nombres, CSS, Atrás, pantallas, calidad y archivos protegidos).
+- `node .github/pruebas/envio.js`: contrato de envío (necesita `acorn` y `acorn-walk`). Falla si la página manda al servidor, en el
+  cuerpo de un POST o un PUT, un nombre que esa ruta no lee, o llama a una ruta que el servidor no tiene. Si la página va a mandar
+  algo nuevo, se rehace `.github/contrato/envio.json` con `node .github/pruebas/envio.js --servidor <carpeta de biex-juego>` (lo
+  hace BiEx con su Claude); lo que se manda a propósito sin que se lea va con su motivo en `.github/contrato/envio_excepciones.json`.
 - `node .github/pruebas/contrato.js`: contrato de datos (necesita `acorn`, `acorn-walk` y `playwright`, y el sitio servido en
   127.0.0.1:8766). Falla si la página lee un nombre que no existe en ninguna parte. Si la página va a leer un dato nuevo del
   servidor, el nombre se comprueba en el código real del servidor y se rehace `.github/contrato/servidor.json` con

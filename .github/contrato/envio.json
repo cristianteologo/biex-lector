@@ -1,0 +1,154 @@
+{
+ "/admin/cuenta/deshacer": [
+  "id"
+ ],
+ "/admin/cuenta/restaurar": [
+  "j",
+  "t"
+ ],
+ "/admin/prueba": [],
+ "/admin/prueba/borrar": [
+  "j"
+ ],
+ "/ajedrez/victoria": [
+  "figura",
+  "fuera",
+  "jugadas",
+  "modo",
+  "tms"
+ ],
+ "/auth/*/preparar": [
+  "inv",
+  "modo"
+ ],
+ "/buzon/marcar": [
+  "estado",
+  "id",
+  "nota",
+  "pub"
+ ],
+ "/coloso/accion": [
+  "brecha",
+  "hab",
+  "precision"
+ ],
+ "/compania/codigo": [],
+ "/compania/crear": [
+  "nombre"
+ ],
+ "/compania/nombre": [
+  "nombre"
+ ],
+ "/compania/salir": [],
+ "/compania/unir": [
+  "cod"
+ ],
+ "/compartir": [
+  "cap",
+  "lib",
+  "v"
+ ],
+ "/cosecha": [],
+ "/cuenta/apodo": [
+  "apodo"
+ ],
+ "/cuenta/borrar": [
+  "confirmar"
+ ],
+ "/cuenta/entrar": [
+  "codigo"
+ ],
+ "/cuenta/invitado": [
+  "apodo",
+  "disp",
+  "inv"
+ ],
+ "/cuenta/preferencias": [
+  "emb",
+  "lugar",
+  "tranquilo",
+  "verApodo",
+  "verCiudad"
+ ],
+ "/foto/reportar": [
+  "f"
+ ],
+ "/jugador/beneficio": [
+  "cant",
+  "para",
+  "tipo"
+ ],
+ "/lectura/capitulo": [
+  "lc"
+ ],
+ "/lectura/confirmar": [
+  "noTodo",
+  "todo"
+ ],
+ "/lectura/tanda": [
+  "donde",
+  "fin",
+  "sala",
+  "t",
+  "tl"
+ ],
+ "/llave/entrar": [
+  "ad",
+  "cd",
+  "e",
+  "id",
+  "sig"
+ ],
+ "/llave/opciones": [
+  "modo"
+ ],
+ "/llave/registrar": [
+  "ao",
+  "cd",
+  "e"
+ ],
+ "/marcas/repasos": [
+  "rp"
+ ],
+ "/mision/cambiar": [
+  "i"
+ ],
+ "/opinion": [
+  "texto",
+  "tipo"
+ ],
+ "/presencia": [
+  "act",
+  "lc"
+ ],
+ "/propuestas/votar": [
+  "id"
+ ],
+ "/prueba/pedir": [
+  "cap",
+  "lib"
+ ],
+ "/prueba/responder": [
+  "id",
+  "r"
+ ],
+ "/sala/boleto": [
+  "c"
+ ],
+ "/sala/cerrar": [
+  "c"
+ ],
+ "/sala/crear": [
+  "abierta",
+  "lc",
+  "nombre",
+  "persistente"
+ ],
+ "/sala/nombre": [
+  "c",
+  "nombre"
+ ],
+ "/semilla": [
+  "secreto"
+ ]
+}
