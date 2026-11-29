@@ -5576,7 +5576,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
         ? "Tienes una partida guardada en caché frente a " + part.rivalNom + " (jugada " + Math.max(1, Math.ceil((part.hist ? part.hist.length : 0) / 2)) + "). Retómala justo donde quedaste."
         : compacta
           ? "13 figuras de las Escrituras —hasta Sτέfαnος [Esteban] y Pαῦlος [Pablo]—, Enigmas del Códice y piezas propias."
-          : "Enfrenta a 13 figuras bíblicas con estilos tácticos propios, resuelve Enigmas del Códice al leer tus 5 versos diarios y conserva cada jugada automáticamente en caché." }),
+          : "Enfrenta a 13 figuras bíblicas con estilos tácticos propios, resuelve Enigmas del Códice al leer tus 5 versos diarios y conserva cada jugada automáticamente en caché. Para que una victoria sume premio, piensa cada jugada dentro de la partida." }),
       h("div", { class: "aj-ent-pie" },
         h("span", { class: "aj-ent-meta" }, enPausa ? "Partida en curso · " : "Siguiente rival: ", h("b", { text: enPausa ? part.rivalNom : sig.nom })),
         h("a", { class: "btn oro chico", href: "#/escudrina/ajedrez" }, h("span", { text: enPausa ? "Retomar tablero" : "Abrir tablero" }), A.svg(A.ICO.der))));
@@ -5605,6 +5605,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
         v: 1, fen: AJ_INI_FEN, hist: [], fens: [AJ_INI_FEN], claves: [AJ_ENG.clavePos(AJ_ENG.desdeFen(AJ_INI_FEN))],
         capsB: [], capsN: [], rivalIdx: fig.n - 1, rivalNom: fig.nom,
         pistasUsadas: 0, ult: null, fin: false, res: null, ts: Date.now(),
+        uci: [], tms: [], fuera: 0, t0: Date.now(), // 13b: lo que el servidor comprueba de una victoria
       };
     }
 
@@ -5615,8 +5616,15 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       part.ts = Date.now();
       ajGuardarPartida(part);
     };
+    // 13b (BiEx, 28-nov-2026): salidas breves de la partida durante el turno propio (menos de 3 min; las largas, como una
+    // llamada, no cuentan). Con 4 o más en una partida, el servidor deja esa victoria sin premio y la página lo explica.
+    let salioEn = 0;
     const onHide = () => {
       if (!cont.isConnected) { removeEventListener("pagehide", onHide); document.removeEventListener("visibilitychange", onHide); return; }
+      if (!modoEnigma && !part.fin && Array.isArray(part.uci)) {
+        if (document.hidden) { if (part.uci.length % 2 === 0 && !salioEn) salioEn = Date.now(); }
+        else if (salioEn) { if (Date.now() - salioEn < 180000) part.fuera = (part.fuera | 0) + 1; salioEn = 0; }
+      }
       if (!modoEnigma && !part.fin) guardarVivo();
     };
     addEventListener("pagehide", onHide);
@@ -5743,6 +5751,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
 
       // Modo campaña normal: guardar atómicamente en caché tras CADA media jugada
       part.hist.push(san);
+      if (Array.isArray(part.uci) && Array.isArray(part.tms)) { part.uci.push(AJ_ENG.uci(m)); part.tms.push(Math.max(0, Date.now() - (part.t0 || Date.now()))); }
       part.fens.push(AJ_ENG.aFen(st));
       part.claves.push(AJ_ENG.clavePos(st));
       part.ult = [m.f, m.t];
@@ -5762,7 +5771,20 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
           venc.add(fig.id);
           prog.vencidos = [...venc];
           sonarAj("ajGana"); vibrar([20, 35, 42]);
-          if (S.token) pedir("/ajedrez/victoria", { metodo: "POST", cuerpo: { rival: fig.id, elo: fig.elo } }).catch(() => {});
+          // 13b: la victoria va jugada a jugada con sus tiempos; el servidor la comprueba y dice si suma premio
+          if (S.token) {
+            const comprobable = Array.isArray(part.uci) && part.uci.length === part.hist.length && Array.isArray(part.tms) && part.tms.length === part.uci.length;
+            const decir = (t) => setTimeout(() => A.avisar(t), 1600);
+            if (!comprobable) decir("Esta partida empezó antes de una actualización y no se pudo comprobar: la próxima victoria sí puede sumar");
+            else pedir("/ajedrez/victoria", { metodo: "POST", cuerpo: { figura: fig.n, modo: "figura", jugadas: part.uci, tms: part.tms, fuera: part.fuera | 0 } }).then((r) => {
+              if (!r || r.error) { if (r && r.error === "partida") decir("No se pudo comprobar esta victoria"); return; }
+              if (r.yo) actualizarYo(r.yo);
+              if (r.credito) decir("Victoria con premio: +" + fmt(r.xp) + " de experiencia y +" + fmt(r.dr) + (r.dr === 1 ? " dracma" : " dracmas"));
+              else if (r.motivo === "tope") decir("Ya sumaste hoy las " + (r.tope || 5) + " victorias con premio; esta queda en tu historial");
+              else if (r.senal === "fuera") decir("Esta victoria no suma premio: saliste varias veces de la partida durante tu turno. Para que cuente, piensa tu jugada dentro de la partida");
+              else if (r.motivo === "senal") decir("Esta victoria no se pudo validar; las próximas sí pueden sumar");
+            }).catch(() => {});
+          }
           ajGuardarProg(prog);
           guardarVivo();
           pintarTodo();
@@ -5907,7 +5929,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
             if (pensando || part.fens.length < 3) return;
             const retro = st.t > 0 ? 2 : 1;
             for (let k = 0; k < retro && part.fens.length > 1; k++) {
-              part.fens.pop(); part.hist.pop(); part.claves.pop();
+              part.fens.pop(); part.hist.pop(); part.claves.pop(); if (part.uci) part.uci.pop(); if (part.tms) part.tms.pop();
             }
             part.fin = false; part.res = null; part.ult = null;
             st = AJ_ENG.desdeFen(part.fens[part.fens.length - 1]);
