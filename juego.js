@@ -2586,6 +2586,9 @@ html[data-mov="no"] .jg-jp-hero::before,html[data-mov="no"] .jg-jp-hero::after,h
 .aj-caps:empty{display:none}
 .aj-caps-l{display:flex;align-items:center;gap:2px;flex-wrap:wrap}
 .aj-caps-l svg{width:17px;height:17px;display:block}
+.aj-caps{height:20px;min-height:0;overflow:hidden}.aj-caps-l{flex-wrap:nowrap;min-width:0;overflow:hidden}.aj-caps-l svg{flex:none}.aj-caps-l svg+svg{margin-left:-4px}.aj-mat{flex:none}
+.aj-riv-elo,.aj-pensando{flex:none;min-width:8.4em;box-sizing:border-box;justify-content:center}
+.aj-estado{flex-wrap:nowrap;min-height:calc(2.7em + 20px);box-sizing:border-box}.aj-estado>span{flex:1;min-width:0}.aj-estado>small{flex:none}
 .aj-mat{font:600 .72rem/1 var(--f-ui);color:var(--oro-vivo);font-variant-numeric:tabular-nums}
 
 .aj-marco{position:relative;padding:clamp(6px,1.6vw,10px);border-radius:18px;border:1px solid color-mix(in srgb,var(--oro) 58%,var(--linea-2));background:linear-gradient(155deg,#191510 0%,#0b0a08 55%,#14110d 100%);box-shadow:inset 0 1px 0 rgba(255,238,186,.24),inset 0 0 0 1px rgba(212,175,105,.16),0 26px 54px -26px rgba(0,0,0,.88);user-select:none;-webkit-user-select:none}
@@ -5798,7 +5801,9 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
           ? h("span", { class: "aj-pensando" }, h("i", { "aria-hidden": "true" }), h("span", { text: "Calculando…" }))
           : h("span", { class: "aj-riv-elo", text: modoEnigma ? "Enigma" : "ELO " + fig.elo }));
 
-      const capsRiv = !modoEnigma && ((part.capsN || []).length || matDiff < 0) ? h("div", { class: "aj-caps" },
+      // AP13a (BiEx, 28-nov-2026): «hay un sobresalto en el tablero cuando se mueven las fichas». Las filas de capturas nacían con
+      // la primera captura y empujaban el tablero; ahora están siempre (vacías, con su alto) y nunca pasan a un segundo renglón
+      const capsRiv = !modoEnigma ? h("div", { class: "aj-caps" + ((part.capsN || []).length || matDiff < 0 ? "" : " vacia"), "aria-hidden": (part.capsN || []).length || matDiff < 0 ? null : "true" },
         h("span", { class: "aj-caps-l" }, (part.capsN || []).map((cp) => ajPiezaSvg(cp, prog.estilo))),
         matDiff < 0 ? h("span", { class: "aj-mat", text: "+" + Math.abs(matDiff) }) : null) : null;
 
@@ -5824,7 +5829,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
         tabEl.append(cas);
       }
 
-      const capsYo = !modoEnigma && ((part.capsB || []).length || matDiff > 0) ? h("div", { class: "aj-caps" },
+      const capsYo = !modoEnigma ? h("div", { class: "aj-caps" + ((part.capsB || []).length || matDiff > 0 ? "" : " vacia"), "aria-hidden": (part.capsB || []).length || matDiff > 0 ? null : "true" },
         h("span", { class: "aj-caps-l" }, (part.capsB || []).map((cp) => ajPiezaSvg(cp, prog.estilo))),
         matDiff > 0 ? h("span", { class: "aj-mat", text: "+" + matDiff }) : null) : null;
 
