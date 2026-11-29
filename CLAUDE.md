@@ -71,8 +71,13 @@ bibliaexacta.pages.dev en alrededor de un minuto y el sitio oficial lo muestra. 
   (puerto 8766; `ANCHOS=280` o `RUTAS='#/planes'` repasan una parte).
 - `node .github/pruebas/lenguaje.js`: lenguaje público en todo texto que no es traducción (necesita `acorn` y `acorn-walk`).
   Una excepción se anota en la misma prueba, con el texto exacto y su motivo.
+- `node .github/pruebas/enlaces.js` y `node .github/pruebas/nombres.js`: ningún archivo propio que falte y ningún nombre sin
+  declarar (ESLint `no-undef`; necesita `eslint@9` y `globals`).
+- `node .github/pruebas/calidad.js`: en cada vista, ningún 404, ninguna imagen ni lienzo ampliado a 3× y axe-core WCAG A y AA
+  (puerto 8766; necesita `axe-core@4.14.1`; `PASES='412 dark'` o `RUTAS='#/planes'` repasan una parte). Cada caso conocido
+  está en la misma prueba con su motivo.
 - `.github/workflows/revision.yml`: la revisión automática de cada propuesta (sintaxis, JSON, sello, prueba de humo, contrato de
-  datos, lenguaje, Atrás y pantallas).
+  datos, lenguaje, archivos, nombres, Atrás, pantallas y calidad).
 - `node .github/pruebas/contrato.js`: contrato de datos (necesita `acorn`, `acorn-walk` y `playwright`, y el sitio servido en
   127.0.0.1:8766). Falla si la página lee un nombre que no existe en ninguna parte. Si la página va a leer un dato nuevo del
   servidor, el nombre se comprueba en el código real del servidor y se rehace `.github/contrato/servidor.json` con

@@ -4864,7 +4864,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "3bb45c2d30", juego: "3095c13eab", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "3bb45c2d30", juego: "f3f8926ae2", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -6927,7 +6927,7 @@
           contPaso,
           h("button", { type: "button", class: "btn-icono", "aria-label": "Siguiente pasaje en el mapa", title: "Siguiente pasaje", onclick: () => pasoOrden(1) }, svg(ICO.der)))),
       h("div", { class: "q-orden-et" }, h("span", { text: "Mattáy · capítulos" }), h("small", { text: "cap. 1 → 28" })),
-      h("div", { class: "q-orden-mapa" }, mapaOrden),
+      h("div", { class: "q-orden-mapa", tabindex: "0", role: "group", "aria-label": "Mapa del orden de los pasajes (se desplaza a los lados)" }, mapaOrden),
       h("div", { class: "q-orden-et" }, h("span", { text: "Lουκᾶς · capítulos" }), h("small", { text: "cap. 1 → 24" })));
     pintarFichaOrden(null);
     const segOrden = h("div", { class: "seg q-orden-seg", role: "group", "aria-label": "Qué mostrar" }, [["ambos", "Todo"], ["mk", "Lo que sigue a Μᾶrκος"], ["q", "Doble tradición"]].map(([k, t]) =>
@@ -7814,7 +7814,7 @@
       const log = store.get("notifLog", null) || {};
       const clave = String(tag || titulo);
       if (!forzar && log[clave] === hoy) return false;
-      const icoUrl = new URL("iconos/icon-192.png", location.href).href;
+      const icoUrl = new URL("icono/icon-192.png", location.href).href;
       const opts = { body: String(cuerpo || ""), icon: icoUrl, badge: icoUrl, tag: clave, renotify: !!forzar, data: { ruta: ruta || "#/" } };
       let ok = false;
       // En Chrome/Vivaldi/Edge de Android es obligatorio pasar por ServiceWorkerRegistration.showNotification()
@@ -9608,7 +9608,7 @@
       if (!canvas.isConnected) return false;
       const rc = canvas.getBoundingClientRect();
       if (!rc.width || !rc.height) return false;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, 3);
       W = Math.round(rc.width); H = Math.round(rc.height);
       if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
         canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);

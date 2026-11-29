@@ -1,8 +1,8 @@
 # Revisión automática de cada propuesta (pull request) hacia main (BiEx, 22-nov-2026). La regla de la rama exige que pase
 # antes de poder aprobarla: sintaxis de los scripts, datos JSON válidos, sello de versiones y de la política de seguridad al día
 # (python3 wix/sellar.py no debe cambiar nada), una prueba de humo en el navegador (sin errores de consola ni desplazamiento
-# lateral, en teléfono y en escritorio), el contrato de datos, el lenguaje público, Atrás exacto y las pantallas. No usa
-# secretos. Los trabajos van en paralelo y «revision» (el que exige la regla de la rama) solo pasa si todos pasaron.
+# lateral, en teléfono y en escritorio), el contrato de datos, el lenguaje público, los archivos propios, los nombres sin
+# declarar, Atrás exacto, las pantallas y la calidad (404, alta definición y accesibilidad). No usa secretos. Los trabajos van en paralelo y «revision» (el que exige la regla de la rama) solo pasa si todos pasaron.
 name: Revisión
 on:
   pull_request:
@@ -51,7 +51,7 @@ jobs:
         run: python3 wix/sellar.py && git diff --exit-code --stat
       - name: Prueba de humo en el navegador
         run: |
-          npm i --no-save --no-audit --no-fund playwright@1 acorn@8 acorn-walk@8 > /dev/null 2>&1
+          npm i --no-save --no-audit --no-fund playwright@1 acorn@8 acorn-walk@8 eslint@9 globals@15 > /dev/null 2>&1
           npx playwright install --with-deps chromium > /dev/null 2>&1
           (python3 -m http.server 8766 > /dev/null 2>&1 &)
           sleep 1
@@ -67,6 +67,12 @@ jobs:
         # AO4 C (BiEx, 28-nov-2026): «verso», «Nueva Voluntad», a.H.D. y d.H.D., nunca «sorteo», ningún posesivo ante «poder»,
         # ningún «Maestro» en la interfaz y «originario», no «original», para el texto y los manuscritos.
         run: node .github/pruebas/lenguaje.js
+      - name: Cero 404 propios (todo archivo nombrado existe)
+        # AO4 D (BiEx, 28-nov-2026): páginas, hojas de estilo, manifiestos, mapa del sitio y direcciones escritas en el código.
+        run: node .github/pruebas/enlaces.js
+      - name: Nombres sin declarar (ESLint no-undef)
+        # AO4 G (BiEx, 28-nov-2026): un nombre que nadie declara solo falla en el teléfono de quien llega a esa línea.
+        run: node .github/pruebas/nombres.js
 
   atras:
     runs-on: ubuntu-latest
@@ -109,9 +115,23 @@ jobs:
           sleep 1
           node .github/pruebas/pantallas.js http://127.0.0.1:8766/index.html
 
+  calidad:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sin 404, imágenes en alta definición a 3× y accesibilidad WCAG A y AA
+        # AO4 D (BiEx, 28-nov-2026): cada vista en teléfono y escritorio, Oscuro y Pergamino; axe-core en una versión fija.
+        run: |
+          npm i --no-save --no-audit --no-fund playwright@1 axe-core@4.14.1 > /dev/null 2>&1
+          npx playwright install --with-deps chromium > /dev/null 2>&1
+          (python3 -m http.server 8766 > /dev/null 2>&1 &)
+          sleep 1
+          node .github/pruebas/calidad.js http://127.0.0.1:8766/index.html
+
   # El que exige la regla de la rama. «always()»: si se saltara por un fallo anterior, GitHub lo daría por bueno.
   revision:
-    needs: [base, atras, pantallas]
+    needs: [base, atras, pantallas, calidad]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
