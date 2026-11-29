@@ -47,7 +47,7 @@
   --oro: #8a6a2b; --oro-vivo: #6e521b; --oro-2: #b08d4a; --oro-suave: rgba(138, 106, 43, .1);
   --linea: rgba(138, 106, 43, .3); --linea-2: rgba(29, 26, 21, .1);
   --e-base: #ddd5c7; --e-borrador: #cdb283; --e-revision: #a8833f; --e-casi: #8a6a2b; --e-exacto: #5a4214;
-  --et-base: #6f665a; --et-borrador: #2b2416; --et-revision: #fffdf8; --et-casi: #fffdf8; --et-exacto: #fffdf8;
+  --et-base: #5e564b; --et-borrador: #2b2416; --et-revision: #17120a; --et-casi: #fffdf8; --et-exacto: #fffdf8;
   --c-V: #8a6418; --c-N: #2d6aa6; --c-A: #2c7d55; --c-T: #75627f; --c-PR: #b04a3a; --c-PREP: #806b33; --c-CONJ: #3d57a0;
   --c-PRT: #9a3f86; --c-ADV: #4d7d2c; --c-INJ: #b3601c; --c-HEB: #7d6e16; --c-X: #6d6473;
   --sombra: 0 30px 80px rgba(60, 45, 20, .22);
@@ -3317,6 +3317,7 @@ html[data-mov="no"] .faro-resaltar { animation: none; outline: 2px solid var(--o
 .app-notif-est.amb i { background: var(--oro-vivo); box-shadow: 0 0 7px color-mix(in srgb, var(--oro-vivo) 65%, transparent); }
 .app-notif-est.bloq { border-color: color-mix(in srgb, #e07a6a 54%, transparent); color: #e89b8d; }
 .app-notif-est.bloq i { background: #e07a6a; }
+:root[data-theme="light"] .app-notif-est.bloq { color: #9c3c2a; }
 .app-botones .btn { max-width: 100%; white-space: normal; text-align: center; }
 .app-notif-ops { display: grid; gap: 7px; margin: 10px 0 12px; }
 .app-notif-ops label { display: flex; align-items: center; gap: 9px; font: 400 .86rem/1.35 var(--f-ui); color: var(--tinta-2); cursor: pointer; }

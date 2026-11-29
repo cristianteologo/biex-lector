@@ -5731,7 +5731,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
         h("span", { class: "aj-caps-l" }, (part.capsN || []).map((cp) => ajPiezaSvg(cp, prog.estilo))),
         matDiff < 0 ? h("span", { class: "aj-mat", text: "+" + Math.abs(matDiff) }) : null) : null;
 
-      const tabEl = h("div", { class: "aj-tab", role: "grid", "aria-label": "Tablero de Ajedrez Bíblico" });
+      const tabEl = h("div", { class: "aj-tab", role: "group", "aria-label": "Tablero de Ajedrez Bíblico" });
       for (let i = 0; i < 64; i++) {
         const r = i >> 3, c = i & 7, clara = ((r + c) & 1) === 0, v = st.b[i];
         const esDest = destSet.has(i);
