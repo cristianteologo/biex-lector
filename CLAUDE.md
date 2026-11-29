@@ -40,6 +40,10 @@ bibliaexacta.pages.dev en alrededor de un minuto y el sitio oficial lo muestra. 
 - Los textos de la traducción y todo lo que explique el método de BiEx.
 - Nunca secretos, claves ni datos personales en el repositorio (es público).
 
+La revisión falla si una propuesta toca `datos/`, `wix/`, `sw.js`, `_headers`, `functions/` o `.github/` sin la etiqueta
+«acordado» puesta por la cuenta dueña del repositorio (`datos/archivos.json` no cuenta: lo escribe el sello). La sesión de BiEx
+la pone solo cuando BiEx acordó ese cambio; un colaborador la pide.
+
 ## Reglas de BiEx para todo cambio
 - Alta definición, nada borroso: vectorial (SVG, CSS, texto) siempre que se pueda; nada rasterizado se amplía.
 - Fluidez sin gastar batería: solo `transform` y `opacity` en lo que se mueve, y solo en elementos HTML (nunca animar un `g` o un
@@ -76,8 +80,10 @@ bibliaexacta.pages.dev en alrededor de un minuto y el sitio oficial lo muestra. 
 - `node .github/pruebas/calidad.js`: en cada vista, ningún 404, ninguna imagen ni lienzo ampliado a 3× y axe-core WCAG A y AA
   (puerto 8766; necesita `axe-core@4.14.1`; `PASES='412 dark'` o `RUTAS='#/planes'` repasan una parte). Cada caso conocido
   está en la misma prueba con su motivo.
+- `node .github/pruebas/css.js`: ninguna clase nueva compartida entre `app.css` y el CSS de `juego.js`, ningún `:has()` sobre
+  la raíz de la página, animaciones solo de `transform` y `opacity` y sin nombres repetidos (necesita `css-tree@3`).
 - `.github/workflows/revision.yml`: la revisión automática de cada propuesta (sintaxis, JSON, sello, prueba de humo, contrato de
-  datos, lenguaje, archivos, nombres, Atrás, pantallas y calidad).
+  datos, lenguaje, archivos, nombres, CSS, Atrás, pantallas, calidad y archivos protegidos).
 - `node .github/pruebas/contrato.js`: contrato de datos (necesita `acorn`, `acorn-walk` y `playwright`, y el sitio servido en
   127.0.0.1:8766). Falla si la página lee un nombre que no existe en ninguna parte. Si la página va a leer un dato nuevo del
   servidor, el nombre se comprueba en el código real del servidor y se rehace `.github/contrato/servidor.json` con
