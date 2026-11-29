@@ -116,6 +116,9 @@ a { color: var(--oro); text-underline-offset: 3px; }
 /* (7-nov-2026) en las vistas cortas, el pie queda al fondo de la pantalla: antes sobraba una franja vacía DEBAJO del pie */
 #app { display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; }
 #app > .pagina { flex: 1 0 auto; }
+/* AP2 (28-nov-2026): mientras se sostiene el fondo tras tocar una opción, crece el colchón del final y no la página */
+html.bx-sostiene #app > .pagina { flex-grow: 0; }
+.bx-colchon { flex: 1 0 0; pointer-events: none; }
 /* (7-nov-2026) la altura mínima solo mientras carga: en las vistas cortas dejaba una franja vacía antes del pie */
 .pagina:has(> .cargando, > .in > .cargando) { min-height: 68svh; display: grid; place-items: center; }
 .cargando, .vacio, .error { color: var(--tenue); padding: 60px 16px; text-align: center; font-family: var(--f-ui); }

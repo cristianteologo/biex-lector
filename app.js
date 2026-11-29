@@ -996,6 +996,57 @@
   }, { passive: true });
   // salto inmediato (sin el desplazamiento suave de la página)
   const saltarA = (y) => { try { window.scrollTo({ top: y, left: 0, behavior: "instant" }); } catch (e) { window.scrollTo(0, y); } };
+  // ------------------------------------------------------------------ el fondo no se hunde bajo quien lee
+  // AP2 (BiEx, 28-nov-2026): «con la vista al final de la página, cada cambio entre opciones genera un sobresalto». Al tocar una
+  // opción (pestañas, segmentos, selectores, desplegables) cerca del final, si lo nuevo es más corto la página se encoge, el
+  // navegador la recorta y todo baja de golpe bajo el dedo. Ahora, desde el toque y hasta que se desplaza hacia arriba, un
+  // colchón invisible al final impide que la página quede más corta que lo que se estaba viendo: lo tocado no se mueve.
+  // La página no puede quedar más corta que el borde inferior de lo que se veía (alto mínimo de #app, puesto ANTES de que la
+  // opción cambie el contenido: si se pusiera después, el navegador ya habría recortado y bajado la página); al desplazarse
+  // hacia arriba el mínimo baja con la vista y, cuando ya no hace falta, se quita. Sin lecturas de diseño al desplazarse:
+  // el alto natural se calcula con lo medido al tocar y el alto de #vista que da ResizeObserver.
+  // (#app es una columna flexible y #vista crece para llenar: mientras se sostiene, crece el colchón del final y no #vista,
+  // así #vista conserva su alto natural y el pie queda pegado al contenido)
+  const COL = { app: null, el: null, d: 0, vTop: 0, pies: 0, nat: 0, ro: null, hasta: 0, t: 0 };
+  const OPC_COL = "button[aria-pressed],[role=tab],[role=radio],.jg-seg button,.seg button,summary,[aria-expanded]";
+  function quitarColchon() {
+    if (!COL.app) return;
+    if (COL.ro) COL.ro.disconnect(); COL.ro = null; clearTimeout(COL.t);
+    window.removeEventListener("scroll", alDesplazarColchon);
+    COL.app.style.minHeight = ""; if (COL.el) COL.el.remove(); COL.el = null; COL.app = null; COL.d = 0;
+    document.documentElement.classList.remove("bx-sostiene");
+  }
+  function revisarColchon() {
+    if (!COL.app) return;
+    if (COL.d <= COL.nat + 1 && performance.now() > COL.hasta) return quitarColchon();
+    COL.app.style.minHeight = Math.round(COL.d) + "px";
+  }
+  function alDesplazarColchon() { COL.d = Math.min(COL.d, window.scrollY + window.innerHeight); revisarColchon(); }
+  function sostenerFondo() {
+    const app = document.getElementById("app"), v = document.getElementById("vista");
+    if (!app || !v || !window.ResizeObserver) return;
+    const se = document.documentElement, d = window.scrollY + window.innerHeight;
+    if (se.scrollHeight - d > window.innerHeight * 3) return; // lejos del final, ningún cambio razonable la recorta bajo la vista
+    if (!COL.app && se.scrollHeight < window.innerHeight + 40) return; // página corta: no hay nada que recortar
+    COL.hasta = performance.now() + 2500; // los datos de la opción pueden llegar después: se sostiene al menos 2,5 s
+    if (!COL.app) {
+      const r = v.getBoundingClientRect();
+      COL.el = h("div", { class: "bx-colchon", "aria-hidden": "true" }); app.append(COL.el);
+      document.documentElement.classList.add("bx-sostiene");
+      COL.app = app; COL.d = d; COL.vTop = r.top + window.scrollY; COL.pies = se.scrollHeight - (COL.vTop + r.height); COL.nat = se.scrollHeight;
+      COL.ro = new ResizeObserver((es) => { const e = es[0]; const hv = e.borderBoxSize && e.borderBoxSize[0] ? e.borderBoxSize[0].blockSize : e.contentRect.height; COL.nat = COL.vTop + hv + COL.pies; revisarColchon(); });
+      COL.ro.observe(v);
+      window.addEventListener("scroll", alDesplazarColchon, { passive: true });
+    } else COL.d = Math.max(COL.d, d);
+    app.style.minHeight = Math.round(COL.d) + "px";
+    clearTimeout(COL.t); COL.t = setTimeout(revisarColchon, 2600);
+  }
+  document.addEventListener("click", (e) => {
+    const t = e.target && e.target.closest ? e.target.closest(OPC_COL) : null;
+    if (t && t.closest("#vista") && !t.closest(".barra-hoja")) sostenerFondo();
+  }, true);
+  document.addEventListener("change", (e) => { const t = e.target; if (t && t.tagName === "SELECT" && t.closest("#vista") && !t.closest(".barra-hoja")) sostenerFondo(); }, true);
+  window.addEventListener("hashchange", quitarColchon);
   // PR #18 · Borde inferior real de barras pegadas arriba (solo cuenta .barra-hoja cuando realmente está pegada, nunca cuando va en flujo bajo bandaLibro)
   const bordeSup = () => {
     let y = 0;
@@ -4870,7 +4921,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "3bb45c2d30", juego: "37aa411e67", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "3bb45c2d30", juego: "4e877532a8", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];

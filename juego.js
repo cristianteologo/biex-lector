@@ -2136,6 +2136,7 @@ html[data-mov="no"] .jg-mm-dot::after{animation:none;display:none}
 .jg.ap:has(> .cargando:only-child){min-height:min(1180px,150vh)}
 .ap-da{display:block;font:400 .64rem/1.3 var(--f-ui);color:var(--tenue);text-align:center;margin-top:2px}
 .jg-tarjeta.jg-resalta{position:relative}
+.jg-recarga{opacity:.55;transition:opacity .18s ease;pointer-events:none}
 .jg-tarjeta.jg-resalta::after{content:"";position:absolute;inset:-2px;border-radius:inherit;pointer-events:none;box-shadow:0 0 0 2px var(--oro-vivo),0 0 26px -2px color-mix(in srgb,var(--oro-vivo) 70%,transparent);animation:jg-resalta 2.6s ease-out forwards}
 @keyframes jg-resalta{0%{opacity:0}15%{opacity:1}35%{opacity:.45}55%{opacity:1}100%{opacity:0}}
 .jg-cambio b{color:var(--oro-vivo);font-variant-numeric:tabular-nums}
@@ -2810,6 +2811,14 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       h("h1", { class: "texto", text: "Escudriña" }), h("p", { class: "jg-subt", text: "El Códice Viviente" }),
       h("p", { class: "jg-lema" }, h("span", { lang: "grc", text: "ἐρευνᾶτε τὰς γραφάς" }), " · «Escudriñan a las escrituras» (", h("a", { href: "#/JHN/5/l/39", text: "YÔḥānā́n 5:39" }), ")"),
       sub ? h("p", { class: "est-sub", text: sub }) : null);
+  }
+  // AP2 (BiEx, 28-nov-2026): al cambiar una opción, la zona conserva lo que mostraba (atenuado) y su alto hasta que llega lo
+  // nuevo; antes se cambiaba por un «Cargando…» de una línea, todo lo de abajo subía y luego volvía a bajar
+  function recargarZona(zona, txt) {
+    if (!zona.isConnected || !zona.firstElementChild) return zona.replaceChildren(h("p", { class: "cargando", text: txt || "Cargando…" }));
+    zona.classList.add("jg-recarga"); zona.setAttribute("aria-busy", "true");
+    const mo = new MutationObserver(() => { mo.disconnect(); zona.classList.remove("jg-recarga"); zona.removeAttribute("aria-busy"); });
+    mo.observe(zona, { childList: true });
   }
   const tarjeta = (titulo, icoSvg, ...hijos) => h("section", { class: "jg-tarjeta" }, titulo ? h("h2", {}, icoSvg || null, h("span", { text: titulo })) : null, ...hijos);
   function marco(cont, ...hijos) {
@@ -7396,8 +7405,9 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
         const mismo = citaAct === idC && !panelV.hidden;
         for (const x of pie.querySelectorAll(".ap-cita")) x.setAttribute("aria-expanded", "false");
         if (mismo) { panelV.hidden = true; citaAct = ""; return; }
+        const yaAbierto = !panelV.hidden && panelV.firstElementChild;
         citaAct = idC; panelV.hidden = false; bt.setAttribute("aria-expanded", "true");
-        panelV.replaceChildren(h("p", { class: "jg-mini", text: "Cargando…" }));
+        if (yaAbierto) recargarZona(panelV); else panelV.replaceChildren(h("p", { class: "jg-mini", text: "Cargando…" }));
         try {
           const l = await A.versos(cod, cap, v, v);
           const destC = "#/" + cod + "/" + cap + "/l/" + v;
@@ -8684,7 +8694,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       q[k] = v; A.store.set("jg:pres", q); for (const b of e.currentTarget.parentNode.children) b.setAttribute("aria-pressed", String(b === e.currentTarget)); cargarP();
     } }, t)));
     async function cargarP() {
-      zona.replaceChildren(h("p", { class: "cargando", text: "Cargando…" }));
+      recargarZona(zona);
       const pais = q.ambito === "pais" ? lugar.pais || "" : "";
       const r = await pedir("/prestigio?" + new URLSearchParams({ periodo: q.periodo, pais }), { guardable: true });
       if (r.error) return zona.replaceChildren(h("p", { text: mensaje(r) }));
@@ -8730,7 +8740,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     } }, t)));
     const lugarDe = (amb) => { const l = y.lugar || {}; return amb === "pais" ? nombrePais(l.pais) : amb === "continente" ? CONT[l.cont] || l.cont : amb === "region" ? l.region : amb === "ciudad" ? l.ciudad : "el mundo"; };
     async function cargar() {
-      zona.replaceChildren(h("p", { class: "cargando", text: "Cargando…" }));
+      recargarZona(zona);
       if (q.rango === -1) return cargarTodos();
       const r = await pedir("/clasificacion?" + new URLSearchParams({ ambito: q.ambito, periodo: q.periodo, rango: String(q.rango) }));
       if (r.error) return zona.replaceChildren(h("p", { text: mensaje(r) }));
@@ -10774,7 +10784,8 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
     const verFundamento = async (k) => {
       viendo = k;
       if (k === nv) { verZona.replaceChildren(...(propio ? [propio] : [])); return; }
-      verZona.replaceChildren(tarjeta("Liga " + ligaNombre(k), null, h("p", { class: "jg-mini", text: "Cargando a los lectores de este fundamento…" })));
+      if (verZona.firstElementChild) recargarZona(verZona);
+      else verZona.replaceChildren(tarjeta("Liga " + ligaNombre(k), null, h("p", { class: "jg-mini", text: "Cargando a los lectores de este fundamento…" })));
       const v = await pedir("/liga/ver?nv=" + k, { guardable: true });
       if (viendo !== k || !verZona.isConnected) return;
       verZona.replaceChildren(tarjetaFundamento(k, v)); animarCifras(verZona);
