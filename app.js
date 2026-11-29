@@ -1251,11 +1251,12 @@
     const bh = $(".barra-hoja"), hoja = $(".hoja"); if (!bh || !hoja) return;
     saltarA(Math.max(0, Math.round(window.scrollY + hoja.getBoundingClientRect().top - (parseFloat(getComputedStyle(bh).top) || 0))));
   }
-  function terminarRestauracion() { if (RP.inm != null && fijarInmersivo) fijarInmersivo(RP.inm); RP.inm = null; velar(false); RP.fin = performance.now(); RP.ancla = null; RP.objetivo = null; RP.guardar = true; clearTimeout(RP.t); clearTimeout(RP.ts); document.documentElement.classList.remove("restaurando"); }
+  // RP.espera: una ventana reabierta por Atrás tiene la vista de fondo en espera; la vuelta no caduca ni se cancela hasta que se cierra
+  function terminarRestauracion() { if (RP.espera) return; if (RP.inm != null && fijarInmersivo) fijarInmersivo(RP.inm); RP.inm = null; velar(false); RP.fin = performance.now(); RP.ancla = null; RP.objetivo = null; RP.guardar = true; clearTimeout(RP.t); clearTimeout(RP.ts); document.documentElement.classList.remove("restaurando"); }
   // se aplica la posición y se sostiene mientras la página siga acomodándose (datos, letras, imágenes); termina cuando lleva
   // un momento quieta, cuando la persona toca o desplaza, o a los pocos segundos
   function intentarRestaurar() {
-    if (RP.objetivo == null) return false;
+    if (RP.objetivo == null || RP.espera) return false;
     document.documentElement.classList.add("restaurando");
     if (RP.ancla) {
       const ya = yDeAncla(RP.ancla);
@@ -1409,8 +1410,10 @@
     if (e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     const a = e.target.closest && e.target.closest("a[href]"); if (!a || a.target === "_blank") return;
     const dest = a.getAttribute("href");
-    if (!/^#\/(raiz|raices|lema|constelacion|mapa|sinopsis|marcadores|escudrina)([\/?]|$)/.test(dest) || !/^#\/[1-3A-Z]{3}\/\d+\/[alo]\/\d+/.test(location.hash)) return;
-    e.preventDefault(); irDesdeModal(dest, { reabrir: true });
+    // las tarjetas de «Herramientas» (desde cualquier vista) siguen el mismo camino
+    const herr = !!a.closest(".herramientas") && /^#\/./.test(dest);
+    if (!herr && (!/^#\/(raiz|raices|lema|constelacion|mapa|sinopsis|marcadores|escudrina)([\/?]|$)/.test(dest) || !/^#\/[1-3A-Z]{3}\/\d+\/[alo]\/\d+/.test(location.hash))) return;
+    e.preventDefault(); irDesdeModal(dest, { reabrir: dest !== location.hash });
   });
   // Memoria de cada ventana: dónde quedó su desplazamiento (por título) y, si se salió de ella por un enlace,
   // la ventana entera, para reabrirla igual al volver atrás
@@ -1470,7 +1473,10 @@
     M.porHistoria = false;
     const porRuta = M.porRuta; M.porRuta = false;
     const pend = M.rutaPend; M.rutaPend = null;
-    if (pend && !porRuta && pend !== rutaVista) mostrarRuta(pend);
+    const esperaba = RP.espera; RP.espera = false;
+    const dibujar = !!pend && !porRuta && pend !== rutaVista;
+    if (esperaba && RP.objetivo != null) { if (dibujar) RP.t = setTimeout(terminarRestauracion, 5000); else terminarRestauracion(); }
+    if (dibujar) mostrarRuta(pend);
     repintarAdelante();
   });
   // Neon (23, 24, 25 y 27-nov-2026): al salir de una ventana (Biblioteca, Verso, Tu faro, Atributos, Hallazgos…) hacia otra ruta,
@@ -9070,11 +9076,12 @@
     const fondoVuelve = modal.open && M.fondoVuelve && performance.now() - M.fondoVuelve < 1500; M.fondoVuelve = 0;
     if (!fondoVuelve && modal.open && performance.now() - (M.reabierta || -1e9) < 800) {
       M.rutaPend = location.hash;
+      RP.espera = true; clearTimeout(RP.t); clearTimeout(RP.ts);
       velar(false);
       ajustarCuenta();
       return;
     }
-    M.rutaPend = null;
+    M.rutaPend = null; RP.espera = false;
     if (modal.open && !fondoVuelve) { guardarScrollM(); M.porRuta = true; modal.classList.add("sin-entrada"); cerrarModal(); setTimeout(() => modal.classList.remove("sin-entrada"), 80); }
     const destNorm = normRutaCache(location.hash || "#/");
     const origNorm = rutaVista ? normRutaCache(rutaVista) : "";
