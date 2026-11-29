@@ -74,9 +74,14 @@
     const a = A.h("a", { href: u, download: nombre }); document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(u), 4000);
   }
+  // C1 (BiEx, 28-nov-2026: «compartir no funciona, solo deja hacer una publicación sin los mensajes»): varias aplicaciones
+  // descartan el texto cuando el enlace va aparte, y algunas no admiten texto prellenado. El mensaje y el enlace van juntos en
+  // «text» y antes quedan copiados, para pegarlos donde la aplicación no los traiga.
   async function compartir(titulo, texto, url) {
-    try { if (navigator.share) { await navigator.share({ title: titulo, text: texto, url }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
-    copiar(texto + "\n" + url, "Texto y enlace copiados");
+    const todo = !url || texto.includes(url) ? texto : texto + "\n" + url;
+    if (!navigator.share) return copiar(todo, "Texto y enlace copiados");
+    copiar(todo, "Mensaje copiado: si la aplicación no lo trae, pégalo");
+    try { await navigator.share({ title: titulo, text: todo }); } catch (e) { /* cancelado o sin permiso: ya quedó copiado */ }
   }
   const nombrePais = (() => {
     // Nombre original primero y el de la tradición entre [ ] cuando difieren (regla de nombres de BiEx)
@@ -634,7 +639,9 @@
 .jg-piedra svg{width:100%;max-width:46px;height:auto;display:block}
 .jg-piedra span{font:400 .66rem/1.2 var(--f-ui);color:var(--tenue)}
 .jg-piedra b{font:500 .66rem/1 var(--f-ui);color:var(--oro-vivo)}
-.jg-tesoros{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.jg-tesoros{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:end}
+.jg-tesoros>.jg-tesoro-btn{flex-direction:column;justify-content:center;text-align:center;justify-self:start;max-width:100%}
+.jg-tesoros>.jg-tesoro:not(.jg-tesoro-btn){justify-self:end;text-align:right;margin-bottom:10px}
 .jg-tesoro{display:flex;align-items:center;gap:8px;font:400 .88rem/1.3 var(--f-ui);color:var(--tinta-2)}
 .jg-tesoro svg{width:30px;height:30px}
 .ap{display:grid;gap:16px}
@@ -1092,6 +1099,11 @@ html[data-mov="no"] .si-niebla,html[data-mov="no"] .si-mo{animation:none}
 .ap-n{display:grid;gap:2px;min-width:0}
 .ap-n b{font:600 .86rem/1.25 var(--f-ui);color:var(--tinta)}
 .ap-n small{font:400 .76rem/1.35 var(--f-ui);color:var(--tinta-2)}
+.ap-n small .ap-atn{font-weight:600;color:var(--ac)}
+:root[data-theme="light"] .ap-n small .ap-atn{color:color-mix(in srgb,var(--ac) 42%,var(--tinta))}
+.ap-ef{display:grid;justify-items:start;align-content:start;gap:6px;padding:10px 12px;border-radius:14px;border:1px solid var(--linea-2);background:color-mix(in srgb,var(--hoja-2) 70%,transparent)}
+.ap-ef:empty{display:none}
+.ap-ef p{margin:0;font:400 .95rem/1.55 var(--f-texto,var(--f-display));color:var(--tinta);overflow-wrap:anywhere}
 .jg-tarjeta .ap-nota{margin:0;font:400 .72rem/1.45 var(--f-ui);color:var(--tenue);text-align:center}
 .ap-tienda-cab{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
 /* Dracmas uniformes en Ser interior, Árbol, Atributos y Tienda; botones según si alcanzan (.dr-ok) o faltan (.dr-falta) */
@@ -2610,6 +2622,15 @@ html[data-mov="no"] .jg-jp-hero::before,html[data-mov="no"] .jg-jp-hero::after,h
 @media (min-width:900px){.aj-arena{grid-template-columns:minmax(320px,min(468px,calc(100dvh - 440px))) minmax(0,1fr);gap:18px}}
 @media (max-width:760px){html.jg-con-muelle .saltos-rap{opacity:0!important;pointer-events:none!important}}
 .aj-col-tab{display:grid;gap:9px;min-width:0}
+.aj-ult{display:flex;align-items:center;gap:8px;height:52px;box-sizing:border-box;padding:4px 6px;border-radius:13px;border:1px solid var(--linea-2);background:color-mix(in srgb,var(--hoja-2) 80%,transparent)}
+.aj-ult.rev{border-color:color-mix(in srgb,var(--oro-vivo) 62%,transparent)}
+.aj-ult-b{flex:none;width:42px;height:42px;display:grid;place-items:center;border-radius:11px;border:1px solid var(--linea-2);background:transparent;color:var(--oro-vivo);cursor:pointer}
+.aj-ult-b:disabled{opacity:.32;cursor:default}
+.aj-ult-b svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8}
+.aj-ult-c{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:10px;overflow:hidden}
+.aj-ult-j{display:grid;justify-items:center;gap:1px;min-width:0;white-space:nowrap}
+.aj-ult-j small{font:500 .66rem/1.2 var(--f-ui);color:var(--tenue);overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.aj-ult-j b{font:600 .9rem/1.2 var(--f-ui);color:var(--tinta);font-variant-numeric:tabular-nums}
 .aj-col-lat{display:grid;gap:12px;min-width:0}
 
 .aj-cache-av{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:12px;border:1px solid color-mix(in srgb,var(--oro) 44%,transparent);background:color-mix(in srgb,var(--oro) 11%,var(--hoja-2));font:500 .76rem/1.35 var(--f-ui);color:var(--tinta)}
@@ -3346,39 +3367,41 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     return h("a", { class: "btn oro jg-grande", href: hh }, A.svg(A.ICO.seguir), h("span", {}, u ? "Seguir leyendo" : "Empezar a leer", h("small", { text: u ? u.t : "Mattáy 1" })));
   }
   // adónde lleva cada misión: a la lectura exacta que la cumple (dinámico según el avance local del lector)
-  function buscarCapMision(filtro, modo) {
-    const cf = A.store.get("jg:cf", null) || {}, K = lecturasK();
-    const libs = A.progresoLibros ? A.progresoLibros(cf, K) : [];
-    const sub = filtro ? libs.filter((b) => filtro(b.c)) : libs;
-    if (modo === "repaso") {
-      // busca un capítulo que ya tenga versos marcados antes de hoy
-      for (const b of sub) {
-        for (let cap = 1; cap <= b.caps; cap++) {
-          const s = cf[b.c + "." + cap] || "";
-          if (s && /[^0]/.test(s)) return "#/" + b.c + "/" + cap;
-        }
-      }
-      return null;
-    }
-    // «nuevos» / «vida» / «cartas»: primer capítulo con versos sin marcar en el libro actual (si aplica) o en el primer libro pendiente
-    const u = A.ultimo && A.ultimo(), uC = u && (u.h.match(/^#\/([1-3A-Z]{3})\//) || [])[1];
-    const orden = uC ? [...sub.filter((b) => b.c === uC), ...sub.filter((b) => b.c !== uC)] : sub;
-    const cand = orden.find((b) => b.l < b.t && b.sig);
-    return cand ? "#/" + cand.c + "/" + cand.sig : (orden[0] ? "#/" + orden[0].c + "/1" : null);
+  // repaso: un capítulo que ya tenga versos marcados
+  function capRepaso() {
+    const cf = A.store.get("jg:cf", null) || {};
+    for (const b of A.progresoLibros ? A.progresoLibros(cf, lecturasK()) : []) for (let cap = 1; cap <= b.caps; cap++) if (/[^0]/.test(cf[b.c + "." + cap] || "")) return "#/" + b.c + "/" + cap;
+    return null;
   }
+  // C1 (BiEx, 28-nov-2026: «si ya se leyó algún capítulo o libro, … se lleve hacia un nuevo texto»): primero el capítulo donde
+  // vas, si le faltan versos; luego el primero sin ninguna marca (en ese libro desde allí, después en los demás) y, si ya no
+  // queda ninguno, el primero incompleto
+  function capSinLeer(filtro) {
+    const libs = (A.progresoLibros ? A.progresoLibros(A.store.get("jg:cf", null) || {}, lecturasK()) : []).filter((b) => !filtro || filtro(b.c));
+    if (!libs.length) return null;
+    const hoy = espejo().m || {}, nuevo = (c, cap) => !/[^0]/.test(hoy[c + "." + cap] || "");
+    const u = A.ultimo && A.ultimo(), m = u && u.h.match(/^#\/([1-3A-Z]{3})\/(\d+)/), lu = m ? libs.find((b) => b.c === m[1]) : null, cu = m ? +m[2] : 0;
+    if (lu && (lu.inc || []).includes(cu)) return "#/" + lu.c + "/" + cu;
+    for (const b of lu ? [lu, ...libs.filter((x) => x !== lu)] : libs) {
+      const l = (b.sin || []).filter((cap) => nuevo(b.c, cap)), cap = (b === lu ? l.find((x) => x > cu) : 0) || l[0];
+      if (cap) return "#/" + b.c + "/" + cap;
+    }
+    const b = libs.find((x) => (x.inc || []).length);
+    return b ? "#/" + b.c + "/" + b.inc[0] : null;
+  }
+  const VIDA = (c) => ["MAT", "MRK", "LUK", "JHN"].includes(c), CARTAS = (c) => !["MAT", "MRK", "LUK", "JHN", "ACT", "REV"].includes(c);
   function destinoMision(m) {
     const u = A.ultimo && A.ultimo(), seguir = u ? u.h : "#/MAT/1";
     if (m.tipo === "libros") return "#/libros";
-    if (m.tipo === "vida") return buscarCapMision((c) => ["LUK", "MAT", "MRK", "JHN"].includes(c), "nuevo") || "#/LUK/1";
-    if (m.tipo === "cartas") return buscarCapMision((c) => !["MAT", "MRK", "LUK", "JHN", "ACT", "REV"].includes(c), "nuevo") || "#/ROM/1";
-    if (m.tipo === "nuevos") return buscarCapMision(null, "nuevo") || seguir;
-    if (m.tipo === "repaso") return buscarCapMision(null, "repaso") || seguir;
+    if (m.tipo === "vida") return capSinLeer(VIDA) || "#/LUK/1";
+    if (m.tipo === "cartas") return capSinLeer(CARTAS) || "#/ROM/1";
+    if (m.tipo === "repaso") return capRepaso() || seguir;
     if (m.tipo === "preguntas") {
       const p = (espejo().p || [])[0];
       if (p) { const [lib, cap] = p.split("."); return "#/" + lib + "/" + cap; }
-      return seguir;
+      return capSinLeer() || seguir;
     }
-    return seguir;
+    return capSinLeer() || seguir;
   }
   function tarjetaMisiones(y) {
     // una misión cumplida muestra siempre su meta completa (13-nov-2026: «0 de 1 · cumplida» tras el cambio de conteo de P20)
@@ -3963,7 +3986,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       if (vista === k) return; vista = k; A.store.set("jg:clVista", k); for (const b of e.currentTarget.parentNode.children) b.setAttribute("aria-pressed", String(b === e.currentTarget)); vibrar(6); pintar(); } }, t)));
     setTimeout(pintar, 0);
     return tarjeta("Clasificación", ico("mundo"), h("p", { text: "Tu puesto en tu ciudad, tu departamento o estado, tu país, tu continente y el mundo, entre quienes tienen tu mismo rango, y el prestigio local de tu ciudad." }),
-        h("div", { class: "jg-cl2" }, seg, zona), tarjetaColeccion(y), vivoLinea());
+        h("div", { class: "jg-cl2" }, seg, zona), tarjetaColeccion(y, true), vivoLinea());
   }
   function dibujarPanel(cont, y) {
     const sec = SECC_DE[S.sub[0] || ""] || "hoy";
@@ -3973,7 +3996,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     const salaInv = (() => { const ps = A.store.get("jg:salaInv", null); return ps && ps.c && !SL.cod ? h("div", { class: "jg-aviso" }, "Te invitaron a la sala de lectura ", h("b", { text: ps.c }), ". ", h("a", { href: "#/escudrina/sala/" + ps.c, text: "Entrar" })) : null; })();
     let partes;
     if (sec === "tesoro") partes = [tarjetaPapiros(y), tarjetaHallazgos(y), tarjetaLecturas(y), tarjetaPotencias(y)].filter(Boolean);
-    else if (sec === "mundo") partes = [tarjetaColoso(false), tarjetaAjedrez(false), tarjetaQuienLee(), h("div", { class: "jg-dos" }, tarjetaLiga(y), tarjetaMision(y)), tarjetaClasificacion(y)];
+    else if (sec === "mundo") partes = [tarjetaColoso(false), tarjetaQuienLee(), h("div", { class: "jg-dos" }, tarjetaLiga(y), tarjetaMision(y)), tarjetaClasificacion(y), tarjetaAjedrez(false)];
     else if (sec === "juntos") partes = [A.guiaSeccion ? A.guiaSeccion("juntos") : null, salaInv, tarjetaSalasAbiertas(), h("div", { class: "jg-dos" }, tarjetaSala(y), tarjetaCompania(y)), tarjetaCampana(y)];
     else if (sec === "mas") partes = [y.asegurado ? null : tarjetaAsegurar(false),
       tarjeta("Tu cuenta", ico("persona"), h("p", { text: "Tu emblema, tu apodo, tus formas de entrar y tus preferencias." }),
@@ -5604,6 +5627,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     let prog = ajLeerProg();
     let tabAct = "tablero"; // "tablero" | "sendas" | "enigmas"
     let sel = -1, legalesSel = [], pensando = false, pistasVis = null, bannerCache = "";
+    let rev = -1; // C1 (BiEx, 28-nov-2026, 13c): media jugada que se está repasando (-1: la partida en vivo)
     let modoEnigma = null, pasoEnigma = 0;
 
     // Restauración blindada desde caché local si existe partida en curso
@@ -5694,7 +5718,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     }
 
     function iniciarContraFigura(idx) {
-      modoEnigma = null; pasoEnigma = 0; sel = -1; legalesSel = []; pistasVis = null; pensando = false; bannerCache = "";
+      modoEnigma = null; pasoEnigma = 0; sel = -1; legalesSel = []; pistasVis = null; pensando = false; bannerCache = ""; rev = -1;
       part = crearPartidaNueva(idx);
       st = AJ_ENG.desdeFen(part.fen);
       guardarVivo();
@@ -5833,7 +5857,35 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       }
     }
 
+    // casillas de salida y llegada de una media jugada, comparando las dos posiciones (en el enroque, las del Soberano)
+    function ajMovida(antes, desp) {
+      const sale = [], llega = [];
+      for (let i = 0; i < 64; i++) if (antes[i] !== desp[i]) (desp[i] ? llega : sale).push(i);
+      if (!llega.length || !sale.length) return null;
+      const t = llega.find((i) => Math.abs(desp[i]) === 6) ?? llega[0], f = sale.find((i) => antes[i] === desp[t]) ?? sale.find((i) => antes[i] * desp[t] > 0) ?? sale[0];
+      return [f, t];
+    }
+    function repasar(k) {
+      const n = part.hist.length;
+      rev = k >= n ? -1 : Math.max(1, k);
+      sel = -1; legalesSel = []; vibrar(5); pintarTodo();
+    }
+    const ajNombreJugada = (i) => (Math.floor(i / 2) + 1) + (i % 2 ? "… " : ". ") + part.hist[i];
+    // barra de las últimas jugadas, siempre con el mismo alto: las dos últimas a la vista y ‹ › para verlas en el tablero
+    function barraJugadas() {
+      const n = part.hist.length, k = rev < 0 ? n : rev;
+      const flecha = (d, t, ok) => h("button", { type: "button", class: "aj-ult-b", "aria-label": t, disabled: !ok, onclick: () => repasar(k + d) }, A.svg(d < 0 ? A.ICO.izq : A.ICO.der));
+      const jug = (i, t) => h("span", { class: "aj-ult-j" }, h("small", { text: t }), h("b", { text: ajNombreJugada(i) }));
+      return h("div", { class: "aj-ult" + (rev < 0 ? "" : " rev") },
+        flecha(-1, "Ver la jugada anterior", k > 1),
+        h("div", { class: "aj-ult-c", "aria-live": "polite" }, !n ? h("span", { class: "aj-ult-j" }, h("small", { text: "Aquí verás las últimas jugadas" }))
+          : rev < 0 ? [n > 1 ? jug(n - 2, (n - 2) % 2 ? "Rival" : "Tú") : null, jug(n - 1, (n - 1) % 2 ? "Rival, la última" : "Tú, la última")]
+            : [jug(k - 1, "Viendo " + k + " de " + n + ((k - 1) % 2 ? " · rival" : " · tú")), h("button", { type: "button", class: "btn chico oro", onclick: () => repasar(n) }, h("span", { text: "Volver" }))]),
+        flecha(1, "Ver la jugada siguiente", rev >= 0));
+    }
+
     function tocarCasilla(sq) {
+      if (rev >= 0) { repasar(part.hist.length); return; }
       if (pensando || (!modoEnigma && (part.fin || st.t < 0))) return;
       if (sel >= 0) {
         const cands = legalesSel.filter((m) => m.t === sq);
@@ -5866,7 +5918,10 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       const destSet = new Set(legalesSel.map((m) => m.t));
       const p1 = pistasVis && pistasVis[0] ? pistasVis[0].m : null;
       const p2 = pistasVis && pistasVis[1] ? pistasVis[1].m : null;
-      const ult = modoEnigma ? null : part.ult;
+      if (modoEnigma || rev >= part.hist.length || !part.fens || part.fens.length <= rev) rev = -1;
+      const vista = rev < 0 ? null : AJ_ENG.desdeFen(part.fens[rev]);
+      const n = modoEnigma ? 0 : part.hist.length;
+      const ult = modoEnigma ? null : vista ? ajMovida(AJ_ENG.desdeFen(part.fens[rev - 1]).b, vista.b) : part.ult || (n && part.fens.length > n ? ajMovida(AJ_ENG.desdeFen(part.fens[n - 1]).b, AJ_ENG.desdeFen(part.fens[n]).b) : null);
 
       const matDiff = (() => {
         let s = 0;
@@ -5890,13 +5945,14 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
 
       const tabEl = h("div", { class: "aj-tab", role: "group", "aria-label": "Tablero de Ajedrez Bíblico" });
       for (let i = 0; i < 64; i++) {
-        const r = i >> 3, c = i & 7, clara = ((r + c) & 1) === 0, v = st.b[i];
-        const esDest = destSet.has(i);
+        const r = i >> 3, c = i & 7, clara = ((r + c) & 1) === 0, v = (vista || st).b[i];
+        const esDest = !vista && destSet.has(i);
         const cls = ["aj-cas", clara ? "cl" : "os"];
         if (sel === i) cls.push("sel");
         if (ult && (ult[0] === i || ult[1] === i)) cls.push("ult");
-        if (reyJq === i) cls.push("jaque");
-        if (p1 && (p1.f === i || p1.t === i)) cls.push("p1");
+        if (!vista && reyJq === i) cls.push("jaque");
+        if (vista) { /* repaso: solo la jugada que se está viendo */ }
+        else if (p1 && (p1.f === i || p1.t === i)) cls.push("p1");
         else if (p2 && (p2.f === i || p2.t === i)) cls.push("p2");
         const cas = h("button", {
           type: "button", class: cls.join(" "), "data-sq": AJ_ENG.sqStr(i),
@@ -5948,7 +6004,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
             for (let k = 0; k < retro && part.fens.length > 1; k++) {
               part.fens.pop(); part.hist.pop(); part.claves.pop(); if (part.uci) part.uci.pop(); if (part.tms) part.tms.pop();
             }
-            part.fin = false; part.res = null; part.ult = null;
+            part.fin = false; part.res = null; part.ult = null; rev = -1;
             st = AJ_ENG.desdeFen(part.fens[part.fens.length - 1]);
             sel = -1; legalesSel = []; pistasVis = null;
             guardarVivo(); vibrar(6); pintarTodo();
@@ -6014,6 +6070,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
           capsRiv,
           h("div", { class: "aj-marco" }, tabEl),
           capsYo,
+          !modoEnigma ? barraJugadas() : null,
           h("div", { class: estCls }, h("span", { text: estTxt }), !modoEnigma ? h("small", { text: "Jugada " + Math.max(1, Math.ceil((part.hist.length + 1) / 2)) }) : null),
           ctrl,
           pistasCaja),
@@ -7935,7 +7992,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   function tarjetaArmadura(y, P, rehacer) {
     const av = P.av, d = P.def, cantos = (P.piedras || []).reduce((a, x) => a + x, 0);
     const puede = (gr) => { const s = d.forja[gr + 1]; return !!s && P.dr >= s.dr && cantos >= s.cantos; };
-    const piezas = h("ul", { class: "ap-piezas" }), det = h("div", { class: "ap-forja", "aria-live": "polite" });
+    const piezas = h("ul", { class: "ap-piezas" }), det = h("div", { class: "ap-forja", "aria-live": "polite" }), efe = h("div", { class: "ap-ef", "aria-live": "polite" });
     // al ponerse al día el Árbol (o al volver de otra pestaña), la misma figura sigue viva en caché si su armadura y sus accesorios no cambiaron
     const sigF = JSON.stringify([av.eq || {}, av.acc || {}]);
     const previa = (FIG_PREV && FIG_PREV.dataset.sig === sigF) ? FIG_PREV : (CACHE_FIG.sig === sigF && CACHE_FIG.el && !CACHE_FIG.el.isConnected) ? CACHE_FIG.el : null;
@@ -7949,13 +8006,14 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       for (const gz of fig.querySelectorAll(".fa-luz")) gz.classList.toggle("on", gz.getAttribute("data-pz") === id);
       det.replaceChildren(h("span", { class: "ap-n" }, h("b", { text: n + " · " + d.grados[gr] + (sig ? " › " + d.grados[gr + 1] : "") }),
         // (BiEx, 15-nov-2026, 19:25) al final de la línea, las dracmas que tiene ahora
-        h("small", {}, "Fortalece " + nAt + " (+" + 2 * gr + (sig ? " › +" + 2 * (gr + 1) : "") + ")" + (sig ? " · " + sig.dr + "\u00a0dr." + (sig.cantos ? " + " + plural(sig.cantos, "canto", "cantos") : "") : " · grado máximo"),
+        h("small", {}, "Fortalece ", h("b", { class: "ap-atn", style: "--ac:" + (ATR_COL[at] || "var(--oro)"), text: nAt }), " (+" + 2 * gr + (sig ? " › +" + 2 * (gr + 1) : "") + ")" + (sig ? " · " + sig.dr + "\u00a0dr." + (sig.cantos ? " + " + plural(sig.cantos, "canto", "cantos") : "") : " · grado máximo"),
           h("span", { class: "ap-tienes" + (sig && P.dr < sig.dr ? " falta" : "") }, " · tienes ", h("b", { text: fmt(P.dr) + " dr." })))),
         sig ? h("button", { class: "btn chico " + (puede(gr) ? "dr-ok" : "dr-falta"), type: "button", onclick: async (e) => { const b = e.currentTarget; b.disabled = true;
           // (BiEx, 15-nov-2026, 19:25: «se actualizó la pantalla y solo vi un mensaje breve») la forja se celebra con el ser interior
           const antes = { poder: av.poder, ef: Object.assign({}, av.ef) };
           const r = await accionPoder("/tienda/comprar", { item: "forja:" + id }, null, "forja"); if (r) celebrarForja(id, n, gr + 1, d.grados[gr + 1], at, nAt, antes, r, rehacer); else b.disabled = false; } },
           A.svg(ICO_FORJA), h("span", { text: "Forjar" })) : h("span", { class: "jg-chip", text: "Máximo" }));
+      versoPieza(efe, id, n);
     };
     d.piezas.forEach(([id, n], i) => { const gr = av.eq[id] | 0, col = gr === 5 ? "#9ff3e0" : GR_COL[gr];
       piezas.append(h("li", { class: puede(gr) ? "lista" : "" }, h("button", { class: "ap-pz", type: "button", "aria-label": n + ": " + d.grados[gr] + (puede(gr) ? ", lista para forjar" : ""), onclick: () => elegir(i) },
@@ -7966,10 +8024,23 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     const cita = A.nombreLibro("EPH") + " 6:13-17";
     // «Ser interior» (BiEx, 12-nov-2026, U3): la figura que se arma es el ser interior de quien lee (Ἐfέsιοι 3:16; 2 Κοrίndsιοι 4:16)
     const citaSI = A.nombreLibro("EPH") + " 3:16";
-    return tarjeta("Tu ser interior", ico("liga"), h("div", { class: "ap-arm" }, fig, piezas), det,
+    return tarjeta("Tu ser interior", ico("liga"), h("div", { class: "ap-arm" }, fig, piezas), det, efe,
       h("p", { class: "ap-nota" }, "Su armadura: ", h("button", { class: "ap-cita", type: "button", title: "Ver lo que dice", "aria-label": "Ver " + cita, onclick: () => verCita("EPH", 6, 13, 17) },
         h("i", { class: "ap-lumbre", "aria-hidden": "true" }), cita), " · el ser interior: ", h("button", { class: "ap-cita", type: "button", title: "Ver lo que dice", "aria-label": "Ver " + citaSI, onclick: () => verCita("EPH", 3, 16, 16) },
         h("i", { class: "ap-lumbre", "aria-hidden": "true" }), citaSI), " · " + d.grados.slice(1).join(" › ") + " · desde la plata la forja pide cantos"));
+  }
+  // C1 (comentario de un lector, 28-nov-2026): cada pieza de la armadura muestra su verso de Ἐfέsιοι 6, copiado tal cual de los
+  // datos de la Lectura (nunca una paráfrasis). Se conserva el alto mientras llega, para que la tarjeta no salte.
+  function versoPieza(caja, id, n) {
+    const v = VERSO_PZ[id]; if (!v) { caja.replaceChildren(); return; }
+    const ref = A.nombreLibro("EPH") + " 6:" + v;
+    caja.dataset.pz = id;
+    const cita = h("button", { class: "ap-cita", type: "button", title: "Ver lo que dice", "aria-label": n + ": ver " + ref, onclick: () => verCita("EPH", 6, v, v) }, h("i", { class: "ap-lumbre", "aria-hidden": "true" }), ref);
+    if (caja.offsetHeight) caja.style.minHeight = caja.offsetHeight + "px";
+    (A.versos ? A.versos("EPH", 6, v, v) : Promise.reject(new Error("sin versos"))).then((l) => {
+      if (caja.dataset.pz !== id) return;
+      caja.replaceChildren(cita, ...l.map(([, nodo]) => h("p", {}, nodo))); caja.style.minHeight = "";
+    }).catch(() => { if (caja.dataset.pz === id) { caja.replaceChildren(cita); caja.style.minHeight = ""; } });
   }
   function verCita(c, cap, v1, v2) {
     const ref = A.nombreLibro(c) + " " + cap + ":" + v1 + (v2 && v2 !== v1 ? "-" + v2 : ""), cuerpo = h("div", { class: "jg-cita-v" }, h("p", { class: "cargando", text: "Cargando…" }));
@@ -8213,7 +8284,6 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
         h("li", {}, h("b", { text: String(av.pts) }), h("small", { text: av.pts === 1 ? "punto libre" : "puntos libres" })),
         h("li", { title: "Solo cuentan los versos que marcas: «Leído», el capítulo marcado o la prueba bien respondida" }, h("b", { text: fmt(yy.vc || 0) }), h("small", { text: "versos leídos" })),
         h("li", {}, h("b", { text: fmt((yy.invi && yy.invi.unidos) || 0) }), h("small", { text: "frutos de tu siembra" }))),
-      tarjetaColeccion(yy, true),
       h("div", { class: "jg-acciones ap-foto" }, h("button", { class: "btn", type: "button", onclick: () => elegirFoto(rehacer) }, ico("persona"), h("span", { text: yy.foto ? "Cambiar mi imagen personalizada" : "Subir mi imagen personalizada" })),
         yy.foto ? h("button", { class: "btn", type: "button", onclick: async () => { const r = await accionPoder("/foto/quitar", {}, "Quitaste tu imagen personalizada"); if (r) rehacer(); } }, h("span", { text: "Quitar mi imagen personalizada" })) : null,
         yy.fotoOculta ? h("p", { class: "jg-mini", text: "Tu imagen personalizada está oculta mientras el equipo la revisa." }) : null));
@@ -10205,6 +10275,9 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     MED.el.classList.remove("pulso"); void MED.el.offsetWidth;
     if (xp > 0) { MED.mas.textContent = ""; contarRapido(MED.mas, xp, 1320, "+"); }
     MED.el.classList.add("pulso");
+    // C1 (BiEx, 28-nov-2026: «los valores de notificación de sobre el escudo desaparecen»): el pulso se retira al terminar;
+    // mientras dura oculta los bonos y, si se quedaba puesto, no volvían a verse
+    clearTimeout(MED.tp); MED.tp = setTimeout(() => { if (MED.el) MED.el.classList.remove("pulso"); }, 1500);
   }
   function hitoNivel(n) {
     if (!MED.el) return;
@@ -11148,11 +11221,10 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
     return el;
   }
   function enlaceMisionMundial(m) {
-    if (m && m.ambito === "libro" && m.lib) return "#/" + m.lib + "/1";
-    if (m && m.ambito === "vida") return "#/MRK/1";
-    if (m && m.ambito === "cartas") return "#/ROM/1";
-    const u = A.ultimo && A.ultimo();
-    return u && u.h ? u.h : "#/MRK/1";
+    if (m && m.ambito === "libro" && m.lib) return capSinLeer((c) => c === m.lib) || "#/" + m.lib + "/1";
+    if (m && m.ambito === "vida") return capSinLeer(VIDA) || "#/MRK/1";
+    if (m && m.ambito === "cartas") return capSinLeer(CARTAS) || "#/ROM/1";
+    return capSinLeer() || "#/MRK/1";
   }
   function avisoMisionMundial(y) {
     const caja = h("aside", { class: "jg-mm-hoy", hidden: true, "aria-label": "Misión mundial activa" });
