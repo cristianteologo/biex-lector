@@ -126,6 +126,7 @@
       else if (!/^(vista|historial|nubeTs|nubeSucio|marcasSucio|revisionCopia|pushOk|vib|dsl2|obraVista|sinConexion|ajustesT)$/.test(k)) cacheVVer++;
       // AO7: los ajustes de lectura que siguen a la cuenta avisan a la nube (AJ, más abajo)
       if ((k === "ap" || k === "tema" || k === "prefs") && store.alCambio) store.alCambio(k);
+      if ((k === "leidos" || k === "jg:cf" || k === "jg:rp" || k === "jg:rep") && store.alLeer) store.alLeer();
     },
   };
   // (15-nov-2026, AC16) Copia de la sesión de Escudriña en el sitio oficial. En iPhone (WebKit) y en Brave, lo que guarda un marco
@@ -167,7 +168,7 @@
     // PR #20 · Rescate de toque inmediato durante inercia de desplazamiento: en Android/iOS el primer toque sobre un botón o
     // pestaña fija mientras dura la inercia suele detener el scroll y tragarse el click; si fue un toque limpio (<10 px, <340 ms)
     // y no llega click nativo en 45 ms, lo disparamos sin esperar a que el desplazamiento se detenga (sin duplicar jamás).
-    const SEL_TAP = ".jg-muelle a, header.barra a, header.barra button, .barra-hoja button, .faro-btn, .jg-med, .jg-pres-pill, .btn, .jg-fila, .libs-acc-btn, .ap-gr-b";
+    const SEL_TAP = ".jg-muelle a, header.barra a, header.barra button, .barra-hoja button, .faro-btn, .jnm-fl, .jg-med, .jg-pres-pill, .btn, .jg-fila, .libs-acc-btn, .ap-gr-b";
     let tap = null, ultClickT = 0, ultClickEl = null;
     document.addEventListener("click", (e) => { ultClickT = performance.now(); ultClickEl = e.target; }, true);
     document.addEventListener("pointerdown", (e) => {
@@ -2698,15 +2699,17 @@
           : (enModal ? (e) => { e.preventDefault(); irDesdeModal(rutaC); } : null) }, String(C.c),
         C.pal != null ? h("i", { class: "cap-pal", style: "width:" + Math.min(100, C.pal) + "%" }) : null, h("i", { style: "width:" + Math.min(100, C.pct) + "%" }));
     }));
-    const leyLectura = (hayLeido, hayRep) => (hayLeido || hayRep) ? h("div", { class: "nav-ley-lei", "aria-hidden": "true" },
-      hayLeido ? h("span", {}, h("i", { class: "nl-o" }), "Leído") : null,
-      hayRep ? h("span", {}, h("i", { class: "nl-r" }), "Repasado") : null) : null;
+    // la leyenda y «Sin leer» existen siempre y se muestran con la primera marca (refrescarListas las pone al instante)
+    const leyLectura = (hayLeido, hayRep) => h("div", { class: "nav-ley-lei", "aria-hidden": "true", hidden: !(hayLeido || hayRep) },
+      h("span", { class: "nl-leido", hidden: !hayLeido }, h("i", { class: "nl-o" }), "Leído"),
+      h("span", { class: "nl-rep", hidden: !hayRep }, h("i", { class: "nl-r" }), "Repasado"));
     const cabConFiltro = (rot, caja, activo) => {
-      if (!activo) return h("p", { class: "rotulo", text: rot });
       const bF = h("button", { type: "button", class: "nav-sin-leer", "aria-pressed": "false", title: "Destacar lo que falta por leer",
         onclick: () => { const on = caja.classList.toggle("solo-sin-leer"); bF.setAttribute("aria-pressed", String(on)); } }, "Sin leer");
+      bF.hidden = !activo;
       return h("div", { class: "nav-rot-cab" }, h("p", { class: "rotulo", text: rot }), bF);
     };
+    caps.dataset.lib = b.c;
     if (versos === "num" && cap) {
       const C = b.caps[cap - 1] || {}, ir = (v) => irRuta("#/" + b.c + "/" + cap + "/" + (esc.modo === "a" ? "a" : "l") + (v ? "/" + v : ""));
       let hayL = false, hayR = false;
@@ -2715,9 +2718,9 @@
         if (nv === 1) hayL = true; else if (nv >= 2) hayR = true;
         const cl = nv >= 2 ? " lei-r" : nv === 1 ? " lei-v" : "";
         const etL = nv >= 2 ? " · Repasado" : nv === 1 ? " · Leído" : "";
-        return h("button", { type: "button", class: "tesela n-x" + cl, title: cap + ":" + vn + etL, "aria-label": "Verso " + vn + etL, onclick: () => ir(vn) }, String(vn));
+        return h("button", { type: "button", class: "tesela n-x" + cl, "data-v": vn, title: cap + ":" + vn + etL, "aria-label": "Verso " + vn + etL, onclick: () => ir(vn) }, String(vn));
       });
-      const tesBox = h("div", { class: "teselas", role: "group", "aria-label": "Versos del capítulo " + cap }, tes);
+      const tesBox = h("div", { class: "teselas", role: "group", "aria-label": "Versos del capítulo " + cap, "data-lc": b.c + "." + cap }, tes);
       return [
         btnCont,
         h("div", {}, cabConFiltro("Capítulos", caps, hayMarcasCap), caps, leyLectura(hayMarcasCap, false)),
@@ -2725,7 +2728,7 @@
         h("div", { class: "nav-ir" }, h("button", { class: "btn oro", type: "button", onclick: () => ir(0) }, h("span", { text: (esc.modo === "a" ? "Analizar el capítulo " : "Leer el capítulo ") + cap })))];
     }
     let hayLV = false, hayRV = false;
-    const teselas = versos ? h("div", { class: "teselas", role: "group", "aria-label": "Versos del capítulo " + cap }, versos.map((x) => {
+    const teselas = versos ? h("div", { class: "teselas", role: "group", "aria-label": "Versos del capítulo " + cap, "data-lc": b.c + "." + cap }, versos.map((x) => {
       const nv = lecturaVersoNivel(b.c, cap, x.v);
       if (nv === 1) hayLV = true; else if (nv >= 2) hayRV = true;
       const clL = nv >= 2 ? " lei-r" : nv === 1 ? " lei-v" : "";
@@ -2741,6 +2744,41 @@
       teselas ? h("div", {}, cabConFiltro("Versos del capítulo " + cap, teselas, hayLV || hayRV), teselas, leyLectura(hayLV, hayRV)) : null,
       usados.length ? h("div", { class: "leyenda" }, usados.map((k) => h("span", { class: "n-" + k }, h("i"), estadoEt(k)))) : null];
   }
+  // (29-nov-2026) las marcas de leído y repasado se ven al instante en las listas de versos y capítulos que acompañan la
+  // lectura (riel y ventanas), sin volver a dibujarlas: cualquier cambio guardado de esas marcas pasa por aquí
+  const ET_LEI = / · (Leído|Repasado|Capítulo leído|Leídos \d+ de \d+)$/;
+  function ponerEtLei(el, et) {
+    for (const a of ["title", "aria-label"]) { const x = el.getAttribute(a); if (x != null) { const y = x.replace(ET_LEI, "") + et; if (y !== x) el.setAttribute(a, y); } }
+  }
+  function refrescarListas() {
+    for (const caja of $$(".teselas[data-lc]")) {
+      const [c, cap] = caja.dataset.lc.split("."); let hayL = false, hayR = false;
+      for (const t of caja.querySelectorAll(".tesela[data-v]")) {
+        const nv = lecturaVersoNivel(c, +cap, +t.dataset.v);
+        if (nv === 1) hayL = true; else if (nv >= 2) hayR = true;
+        t.classList.toggle("lei-v", nv === 1); t.classList.toggle("lei-r", nv >= 2);
+        ponerEtLei(t, nv >= 2 ? " · Repasado" : nv === 1 ? " · Leído" : "");
+      }
+      ponerLeyenda(caja, hayL, hayR);
+    }
+    for (const caja of $$(".caps[data-lib]")) {
+      const b = libroDe(caja.dataset.lib); if (!b) continue; let hay = false;
+      caja.querySelectorAll(".cap").forEach((el, i) => {
+        const pr = progresoCapLocal(b, b.caps[i].c); if (pr.hechos > 0) hay = true;
+        el.classList.toggle("lei-c", pr.completo); el.classList.toggle("lei-p", !pr.completo && pr.parcial);
+        ponerEtLei(el, pr.completo ? " · Capítulo leído" : pr.parcial ? " · Leídos " + pr.hechos + " de " + pr.tot : "");
+      });
+      ponerLeyenda(caja, hay, false);
+    }
+  }
+  function ponerLeyenda(caja, hayL, hayR) {
+    const padre = caja.parentNode, bF = padre.querySelector(".nav-sin-leer"), ley = padre.querySelector(".nav-ley-lei");
+    if (bF) { bF.hidden = !(hayL || hayR); if (bF.hidden) { caja.classList.remove("solo-sin-leer"); bF.setAttribute("aria-pressed", "false"); } }
+    if (!ley) return;
+    ley.hidden = !(hayL || hayR); ley.querySelector(".nl-leido").hidden = !hayL; ley.querySelector(".nl-rep").hidden = !hayR;
+  }
+  let relojListas = 0;
+  store.alLeer = () => { if (!relojListas) relojListas = setTimeout(() => { relojListas = 0; refrescarListas(); }, 0); };
   function irVerso(v) {
     // un verso oculto por el filtro de niveles: se quita el filtro y se abre allí
     if (esc.modo !== "a" && prefs.nivel && !document.getElementById("v" + v)) { prefs.nivel = ""; guardarPrefs(); const c = esc.libro, cap = esc.cap; esc.libro = null; vistaLibro(c, cap, "l", v, null); return; }
@@ -2784,7 +2822,7 @@
       "aria-label": nombreLibro(b) + ", capítulo " + cap + ". Elegir capítulo y verso", onclick: () => abrirModal(vistaNavegador(b, cap, versos)) },
       h("span", { class: "bh-lib" }, h("span", { class: "tr", text: b.t || b.n }), b.t ? h("span", { class: "es", text: tradQ(b) }) : null),
       h("span", { class: "bh-cap" }, he ? h("span", { lang: "he", dir: "rtl", text: he }) : null, h("span", { class: "rom", text: rom }), h("span", { class: "bh-de", text: "· " + cap + "/" + b.caps.length })));
-    return h("div", { class: "barra-hoja" },
+    const barra = h("div", { class: "barra-hoja" },
       h("div", { class: "seg seg-modo", role: "group", "aria-label": "Modo" }, btnModo("a", "Análisis"), btnModo("o", "Lectura"), btnModo("l", "Textual")),
       h("div", { class: "cap-grupo movil" },
         h("button", { class: "btn-icono", type: "button", "aria-label": "Capítulo anterior", title: "Capítulo anterior", disabled: !prev, onclick: () => prev && irCapituloInicio(prev) }, svg(ICO.izq)),
@@ -2796,9 +2834,11 @@
       h("div", { class: "bh-franja" },
         h("button", { class: "btn-icono bh-fl", type: "button", "aria-label": "Capítulo anterior", title: "Capítulo anterior", disabled: !prev, onclick: () => prev && irCapituloInicio(prev) }, svg(ICO.izq)),
         titulo,
-        h("button", { class: "btn-icono bh-fl", type: "button", "aria-label": "Capítulo siguiente", title: "Capítulo siguiente", disabled: !next, onclick: () => next && irCapituloInicio(next) }, svg(ICO.der)),
-        // (BiEx, 22-nov-2026, 15:59) la perícopa del verso que se lee, en la traducción de Jünemann (Lectura y Textual)
-        modo !== "a" ? h("button", { class: "btn-icono bh-jnm", type: "button", "aria-label": "Ver esta perícopa en la traducción de Jünemann", title: "La perícopa en Jünemann", onclick: (e) => { e.stopPropagation(); verPericopaJnm(b, cap, versos); } }, svg(ICO.rollo)) : null));
+        h("button", { class: "btn-icono bh-fl", type: "button", "aria-label": "Capítulo siguiente", title: "Capítulo siguiente", disabled: !next, onclick: () => next && irCapituloInicio(next) }, svg(ICO.der))));
+    // (BiEx, 22-nov-2026, 15:59) la perícopa del verso que se lee, en la traducción de Jünemann (Lectura y Textual): su botón
+    // flotante (29-nov-2026) va encima del Faro y toma de esta barra el capítulo que está a la vista
+    if (modo !== "a") barra.__jnm = () => verPericopaJnm(b, cap, versos);
+    return barra;
   }
   function vistaNavegador(b, cap, versos) {
     const sub = cap ? "Capítulo " + cap + " de " + b.caps.length : b.caps.length + (b.caps.length === 1 ? " capítulo" : " capítulos") + " · elige uno";
@@ -5225,16 +5265,39 @@
       el.addEventListener("click", (e) => { if (e.target.closest("a, button, input, select, textarea") || String(getSelection && getSelection() || "").trim()) return; principal.click(); });
       return el;
     };
+    // (29-nov-2026) cada texto de los resultados se copia ahí mismo, con su cita y su enlace (el mismo formato del verso en la
+    // lectura). El botón va junto al enlace, nunca dentro. La semilla se calcula al pintar: al tocar, la copia sale sin espera
+    const invBq = Promise.resolve((store.get("jg:t", null) && store.get("jg:mio", null)) || semilla()).catch(() => null);
+    let codBq = null; invBq.then((x) => { codBq = x; });
+    const botonCopiar = (nombre, armar, hh0, esVerso) => {
+      const b = h("button", { type: "button", class: "bq-cop", title: "Copiar", "aria-label": "Copiar " + nombre }, svg(ICO.copiar));
+      let reloj = 0;
+      b.addEventListener("click", async (ev) => {
+        ev.preventDefault(); ev.stopPropagation();
+        const cita = armar(); if (!cita) { avisar("El texto aún se está cargando"); return; }
+        const hh = esVerso && codBq && /^[a-z0-9]{4,12}$/.test(codBq) ? "#/escudrina/i/" + codBq + "/" + hh0.slice(2) : hh0;
+        try {
+          await navigator.clipboard.writeText(cita + "\n" + enlacePublico(hh));
+          b.replaceChildren(svg(ICO.marca)); b.classList.add("bq-cop-hecho"); clearTimeout(reloj);
+          reloj = setTimeout(() => { b.replaceChildren(svg(ICO.copiar)); b.classList.remove("bq-cop-hecho"); }, 1600);
+          avisar(esVerso ? "Verso copiado con cita y enlace" : "Texto copiado con su enlace");
+          try { if (esVerso && window.BiExJuego && BiExJuego.compartido) BiExJuego.compartido(hh0); } catch (e) { /* sin juego */ }
+        } catch (e) { avisar("No se pudo copiar; mantén pulsado el texto para seleccionarlo"); }
+      });
+      return b;
+    };
+    const citaVersos = (vs, ref) => { const t = vs.map((x) => textoPlano((txtVersoL(x).textContent || "").replace(/\s+/g, " ").trim())).join(" "); return t ? "«" + t + "»\n— " + ref + " · Biblia Exacta" : ""; };
     // respuesta de ayuda
     if (r.ayuda.length) grupos.push(grupo("Respuesta", r.ayuda.map(({ it }) => h("div", { class: "res-ayuda" }, h("h4", { text: it.p }), h("p", { text: it.r }), accionAyuda(it.a, elegir)))));
     // síntesis comparativa y dseológica automática de BiEx
     if (comp) {
       const pintarCitaComp = (d) => {
         const [lib, c, v] = X.R.versos[d], b = libroDe(lib), ruta = "#/" + lib + "/" + c + "/l/" + v;
-        const tx = h("span", { text: "…" });
-        lectura(lib).then((Lc) => { const L = (Lc.caps[c] || []).find((y) => y.v === v); tx.replaceChildren(L ? txtVersoL(L) : ""); }).catch(() => { tx.textContent = ""; });
-        return h("a", { class: "rc-cita", href: ruta, onclick: abrirRes(ruta) },
-          h("b", { text: (b ? nombreLibro(b) : lib) + " " + c + ":" + v }), tx);
+        const tx = h("span", { text: "…" }), ref = (b ? nombreLibro(b) : lib) + " " + c + ":" + v;
+        let dato = null;
+        lectura(lib).then((Lc) => { const L = (Lc.caps[c] || []).find((y) => y.v === v); dato = L || null; tx.replaceChildren(L ? txtVersoL(L) : ""); }).catch(() => { tx.textContent = ""; });
+        return h("div", { class: "bq-fila" }, h("a", { class: "rc-cita", href: ruta, onclick: abrirRes(ruta) }, h("b", { text: ref }), tx),
+          botonCopiar(ref, () => dato && citaVersos([dato], ref), ruta, true));
       };
       const cols = (comp.polos || []).map((p) => h("div", { class: "rc-col" },
         h("div", { class: "rc-col-cab" }, h("b", { text: p.titulo }), h("small", { text: fmt(p.total) + (p.total === 1 ? " verso" : " versos") })),
@@ -5258,14 +5321,21 @@
     if (r.cita && r.cita.cap) {
       const { b, cap, v, hasta } = r.cita, ruta = "#/" + b.c + "/" + cap + (v ? "/l/" + v : "");
       const snip = h("div", { class: "res-cita-tx" });
+      const refC = nombreLibro(b) + " " + cap + (v ? ":" + v + (hasta ? "-" + hasta : "") : "");
+      let datos = [];
       if (v) lectura(b.c).then((Lc) => {
-        const vs = (Lc.caps[cap] || []).filter((x) => x.v >= v && x.v <= (hasta || v)).slice(0, 6);
+        const vs = datos = (Lc.caps[cap] || []).filter((x) => x.v >= v && x.v <= (hasta || v)).slice(0, 6);
         snip.replaceChildren(...vs.map((x) => h("p", {}, h("sup", { text: x.v }), " ", txtVersoL(x))));
       }).catch(() => {});
       const leer = h("a", { class: "btn chico oro", href: ruta, onclick: abrirRes(ruta) }, svg(ICO.libro), "Leer");
       grupos.push(grupo("Cita", tarjetaEntera(h("div", { class: "res-cita" },
-        h("div", { class: "rc-cab" }, h("b", { text: nombreLibro(b) + " " + cap + (v ? ":" + v + (hasta ? "-" + hasta : "") : "") }),
-          h("span", { class: "rc-acc" }, leer, h("a", { class: "btn chico", href: "#/" + b.c + "/" + cap + "/a" + (v ? "/" + v : "") }, svg(ICO.lupa), "Analizar"))),
+        h("div", { class: "rc-cab" }, h("b", { text: refC }),
+          h("span", { class: "rc-acc" }, v ? botonCopiar(refC, () => {
+            if (!datos.length) return "";
+            // un tramo largo se muestra recortado: la cita copiada nombra solo los versos que lleva
+            const fin = datos[datos.length - 1].v;
+            return citaVersos(datos, nombreLibro(b) + " " + cap + ":" + datos[0].v + (fin > datos[0].v ? "-" + fin : ""));
+          }, ruta, true) : null, leer, h("a", { class: "btn chico", href: "#/" + b.c + "/" + cap + "/a" + (v ? "/" + v : "") }, svg(ICO.lupa), "Analizar"))),
         snip), leer)));
     }
     // libros
@@ -5287,8 +5357,9 @@
     const ts = new Set(X.BQ.terminosEs(q)), hallS = ts.size ? X.BQ.puntuarListas(q, secc, ["t", "k"]).filter((x) => x.n / ts.size >= (ts.size > 2 ? 0.6 : 1)).slice(0, 6) : [];
     if (hallS.length) grupos.push(grupo("En los textos de BiEx", h("div", { class: "res-secc" }, hallS.map(({ it }) => {
       const pal = it.k.split(/(?<=[.!?»])\s+/).find((f) => X.BQ.terminosEs(f).some((t2) => ts.has(t2))) || it.k;
-      return h("a", { class: "res-sec", href: it.ruta, onclick: abrirRes(it.ruta) }, h("span", { class: "rs-s", text: it.s }), h("b", { text: it.t }),
-        h("span", { class: "rs-tx" }, resaltar(h("span", { text: pal.length > 220 ? pal.slice(0, 217) + "…" : pal }), new Set(X.BQ.terminosEs(q)), X.BQ)));
+      return h("div", { class: "bq-fila" }, h("a", { class: "res-sec", href: it.ruta, onclick: abrirRes(it.ruta) }, h("span", { class: "rs-s", text: it.s }), h("b", { text: it.t }),
+        h("span", { class: "rs-tx" }, resaltar(h("span", { text: pal.length > 220 ? pal.slice(0, 217) + "…" : pal }), new Set(X.BQ.terminosEs(q)), X.BQ))),
+        botonCopiar(it.t, () => "«" + textoPlano(pal) + "»\n— " + it.t + " · Biblia Exacta", it.ruta, false));
     }))));
     // palabras griegas
     const lemas = lemasDeConsulta(r, q, X);
@@ -5309,9 +5380,11 @@
         const lote = lista.slice(n, n + (n ? 20 : 10)); n += lote.length;
         ol.append(...lote.map((x) => {
           const [lib, c, v] = X.R.versos[x.d], b = libroDe(lib), ruta = "#/" + lib + "/" + c + "/l/" + v;
-          const tx = h("span", { class: "rv-tx" }, h("span", { class: "cargando-mini", text: "…" }));
-          lectura(lib).then((Lc) => { const L = (Lc.caps[c] || []).find((y) => y.v === v); tx.replaceChildren(L ? resaltar(h("span", { class: "vt" }, txtVersoL(L)), terminos, X.BQ) : ""); }).catch(() => { tx.textContent = ""; });
-          return h("li", {}, h("a", { class: "res-verso", href: ruta, onclick: abrirRes(ruta) }, h("span", { class: "rv-ref", text: nombreLibro(b) + " " + c + ":" + v }), tx));
+          const tx = h("span", { class: "rv-tx" }, h("span", { class: "cargando-mini", text: "…" })), ref = nombreLibro(b) + " " + c + ":" + v;
+          let dato = null;
+          lectura(lib).then((Lc) => { const L = (Lc.caps[c] || []).find((y) => y.v === v); dato = L || null; tx.replaceChildren(L ? resaltar(h("span", { class: "vt" }, txtVersoL(L)), terminos, X.BQ) : ""); }).catch(() => { tx.textContent = ""; });
+          return h("li", { class: "bq-fila" }, h("a", { class: "res-verso", href: ruta, onclick: abrirRes(ruta) }, h("span", { class: "rv-ref", text: ref }), tx),
+            botonCopiar(ref, () => dato && citaVersos([dato], ref), ruta, true));
         }));
         mas.hidden = n >= Math.min(lista.length, 60);
       };
@@ -8520,11 +8593,11 @@
     const maxS = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
     const on = (hitPieGlobal && (window.scrollY > 24 || maxS < 140)) || (hitFinCap && window.scrollY > 40);
     if (enPieGlobal === on) {
-      for (const s of [".faro-btn", ".adelante", ".saltos-rap"]) { const e = $(s); if (e) e.classList.toggle("en-pie", on); }
+      for (const s of [".faro-btn", ".jnm-fl", ".adelante", ".saltos-rap"]) { const e = $(s); if (e) e.classList.toggle("en-pie", on); }
       return;
     }
     enPieGlobal = on;
-    for (const s of [".faro-btn", ".adelante", ".saltos-rap"]) { const e = $(s); if (e) e.classList.toggle("en-pie", on); }
+    for (const s of [".faro-btn", ".jnm-fl", ".adelante", ".saltos-rap"]) { const e = $(s); if (e) e.classList.toggle("en-pie", on); }
     try { if (window.BiExJuego && BiExJuego.enPie) BiExJuego.enPie(on); } catch (e) { /* sin juego */ }
   }
   function observarFinVista() {
@@ -9445,7 +9518,7 @@
     const R = await refsDe(b0.c);
     const nodos = [], aristas = [], vistos = new Set();
     const addN = (n) => { if (vistos.has(n.id)) return; vistos.add(n.id); nodos.push(n); };
-    addN({ id: "b:" + b0.c, et: b0.t || b0.n, sub: b0.t ? b0.n : "", tipo: "raiz", anillo: 0, r: 14, pivote: true, href: "#/" + b0.c + "/1", desc: "Libro central del mapa de referencias cruzadas: " + nombreLibro(b0) + "." });
+    addN({ id: "b:" + b0.c, et: b0.t || b0.n, sub: b0.t ? b0.n : "", tipo: "raiz", anillo: 0, r: 14, pivote: true, href: "#/" + b0.c + "/1", refs: { b0, R }, desc: "Libro central del mapa de referencias cruzadas: " + nombreLibro(b0) + "." });
     const porDest = new Map(), capDest = new Map();
     for (const [cap, vs] of Object.entries(R.c || {})) {
       const dCap = new Map();
@@ -9463,7 +9536,7 @@
     const topCaps = [...capDest.entries()].sort((a, b) => b[1].size - a[1].size).slice(0, 9);
     for (const [cap, dCap] of topCaps) {
       const cid = "c:" + b0.c + ":" + cap;
-      addN({ id: cid, et: (b0.t || b0.n).split(" ")[0] + " " + cap, sub: "Capítulo " + cap, tipo: "lema", anillo: 0, r: 6.2, href: "#/" + b0.c + "/" + cap, desc: "Capítulo " + cap + " de " + nombreLibro(b0) + " · " + dCap.size + " libros conectados." });
+      addN({ id: cid, et: (b0.t || b0.n).split(" ")[0] + " " + cap, sub: "Capítulo " + cap, tipo: "lema", anillo: 0, r: 6.2, href: "#/" + b0.c + "/" + cap, refs: { b0, R, cap }, desc: "Capítulo " + cap + " de " + nombreLibro(b0) + " · " + dCap.size + " libros conectados." });
       aristas.push({ a: "b:" + b0.c, b: cid, peso: 0.8 });
     }
     const topDest = [...porDest.entries()].sort((a, b) => b[1] - a[1]).slice(0, 24);
@@ -9471,11 +9544,11 @@
       const cod = LIBROS_REF[li];
       if (li < 39) {
         const [he, es] = AV_NOMBRES[li] || [cod, cod];
-        addN({ id: "av:" + cod, et: es, sub: he, tipo: "av", anillo: 1, r: Math.max(6.2, Math.min(11.5, 5.5 + Math.log10(cnt + 1) * 2.3)), href: "#/" + b0.c + "/1", desc: fmt(cnt) + " ecos desde " + nombreLibro(b0) + " hacia " + es + " (Antigua Voluntad)." });
+        addN({ id: "av:" + cod, et: es, sub: he, tipo: "av", anillo: 1, r: Math.max(6.2, Math.min(11.5, 5.5 + Math.log10(cnt + 1) * 2.3)), refs: { b0, R, li }, desc: fmt(cnt) + " ecos desde " + nombreLibro(b0) + " hacia " + es + " (Antigua Voluntad)." });
         aristas.push({ a: "b:" + b0.c, b: "av:" + cod, peso: Math.min(2, 0.55 + cnt / 45) });
       } else {
         const b = libroDe(cod); if (!b) continue;
-        addN({ id: "b:" + cod, et: b.t || b.n, sub: b.t ? b.n : "", tipo: "libro", anillo: 1, r: Math.max(6.5, Math.min(12, 5.8 + Math.log10(cnt + 1) * 2.4)), href: "#/" + cod + "/1", focoLibro: cod, desc: fmt(cnt) + " referencias cruzadas con " + nombreLibro(b) + "." });
+        addN({ id: "b:" + cod, et: b.t || b.n, sub: b.t ? b.n : "", tipo: "libro", anillo: 1, r: Math.max(6.5, Math.min(12, 5.8 + Math.log10(cnt + 1) * 2.4)), href: "#/" + cod + "/1", focoLibro: cod, refs: { b0, R, li }, desc: fmt(cnt) + " referencias cruzadas con " + nombreLibro(b) + "." });
         aristas.push({ a: "b:" + b0.c, b: "b:" + cod, peso: Math.min(2, 0.55 + cnt / 45) });
       }
     }
@@ -9597,6 +9670,146 @@
     return api;
   })();
 
+  // ---- Ficha al tocar (29-nov-2026): cada estrella abre su ventana, con lo que dice de ella el texto
+  const LEMA_DE_NODO = (n) => { const m = /^[rl]:(\d+)$/.exec(n && n.id || ""); return m ? +m[1] : null; };
+  function versoFicha(lib, cap, v, hasta) {
+    const b = libroDe(lib), fin = hasta && hasta > v ? hasta : v, ruta = "#/" + lib + "/" + cap + "/l/" + v;
+    const tx = h("span", { class: "cn-fv-tx" }, "Cargando…");
+    lectura(lib).then((Lc) => {
+      const vs = (Lc.caps[cap] || []).filter((x) => x.v >= v && x.v <= fin).slice(0, 4);
+      tx.replaceChildren(...(vs.length ? vs.flatMap((x, i) => [i ? " " : "", vs.length > 1 ? h("sup", { text: String(x.v) }) : "", txtVersoL(x)]) : ["No se halló ese verso."]));
+    }).catch(() => tx.replaceChildren("No se pudo cargar el texto. Revisa tu conexión."));
+    return h("a", { class: "cn-fv", href: ruta, onclick: (e) => { e.preventDefault(); irDesdeModal(ruta, { reabrir: true }); } },
+      h("b", { text: (b ? nombreLibro(b) : lib) + " " + cap + ":" + v + (fin > v ? "-" + fin : "") }), tx);
+  }
+  // los primeros versos en que aparece alguna de esas palabras: uno por libro entre los que más las usan
+  async function versosCon(lemas, libros, max) {
+    const porLibro = [];
+    for (const bi of libros.slice(0, max)) {
+      const b = D.libros[bi]; if (!b) continue;
+      const A = await analisis(b.c), hallados = [];
+      for (const cap of Object.keys(A.caps).map(Number).sort((x, y) => x - y)) {
+        for (const [v, toks] of A.caps[cap]) { if (toks.some((t) => lemas.has(t[1]))) hallados.push([b.c, cap, v]); if (hallados.length >= max) break; }
+        if (hallados.length >= max) break;
+      }
+      porLibro.push(hallados);
+    }
+    const out = [];
+    for (let k = 0; k < max && out.length < max; k++) for (const l of porLibro) if (l[k] && out.length < max) out.push(l[k]);
+    return out;
+  }
+  function librosDeLemas(lemas) {
+    const suma = new Map();
+    for (const li of lemas) { const lb = T.LB[li] || []; for (let k = 0; k < lb.length; k += 2) suma.set(lb[k], (suma.get(lb[k]) || 0) + lb[k + 1]); }
+    return [...suma.entries()].sort((a, b) => b[1] - a[1]);
+  }
+  function cajaVersos(lemas, libros, sinNada) {
+    const caja = h("div", { class: "cn-fvs" }, h("p", { class: "nota-ui", text: "Reuniendo los versos…" }));
+    versosCon(lemas, libros, 3).then((l) => caja.replaceChildren(...(l.length ? l.map((x) => versoFicha(...x)) : [h("p", { class: "nota-ui", text: sinNada })])))
+      .catch(() => caja.replaceChildren(h("p", { class: "nota-ui", text: "No se pudieron cargar los versos. Revisa tu conexión." })));
+    return caja;
+  }
+  // las referencias que unen el libro central (o uno de sus capítulos) con esa estrella, primero las principales
+  function paresDeRefs({ R, cap, li }) {
+    const out = [], vistos = new Set();
+    for (const [c, vs] of Object.entries(R.c || {})) {
+      if (cap != null && +c !== cap) continue;
+      for (const [v, plano] of Object.entries(vs || {})) for (let i = 0; i + 5 < plano.length; i += 6) {
+        const r = plano.slice(i, i + 6);
+        if (li != null ? r[0] !== li : !LIBROS_REF[r[0]]) continue;
+        out.push({ cap: +c, v: +v, r });
+      }
+    }
+    out.sort((a, b) => (b.r[4] - a.r[4]) || (a.cap - b.cap) || (a.v - b.v));
+    return out.filter((x) => { const k = x.r.slice(0, 4).join("."); if (vistos.has(k)) return false; vistos.add(k); return true; });
+  }
+  // cada verso de partida va una sola vez, con debajo los pasajes que se le enlazan
+  function cajaRefs(refs) {
+    const pares = paresDeRefs(refs), lista = h("div", { class: "cn-pares" }), nota = h("div", {});
+    const grupos = new Map();
+    for (const x of pares) { const k = x.cap + "." + x.v; (grupos.get(k) || grupos.set(k, []).get(k)).push(x); }
+    const todos = [...grupos.values()];
+    const mas = h("button", { class: "btn chico", type: "button", text: "Mostrar más" });
+    let n = 0;
+    const destinoDe = (r) => {
+      const [li, c1, v1, fin] = r;
+      if (li >= 39) return versoFicha(LIBROS_REF[li], c1, v1, fin > 0 ? fin : v1);
+      const panel = h("div", { class: "cn-av rx-av" }, h("span", { class: "nota-ui", text: "Cargando…" }));
+      cargarAV(LIBROS_REF[li]).then((d) => {
+        const [texto, fuente] = textoAV(d, r);
+        panel.replaceChildren(texto);
+        if (!nota.firstChild) nota.append(fuente);
+      }).catch(() => panel.replaceChildren(h("span", { class: "nota-ui", text: "No se pudo cargar el texto. Revisa tu conexión." })));
+      return h("div", { class: "cn-dest av" }, etRef(r), panel);
+    };
+    const grupo = (g) => {
+      const caja = h("div", { class: "cn-par" }, versoFicha(refs.b0.c, g[0].cap, g[0].v));
+      let k = 0;
+      const otros = h("button", { class: "btn chico cn-par-mas", type: "button" });
+      const poner = () => {
+        for (const x of g.slice(k, k + 3)) otros.before(h("span", { class: "cn-par-une", "aria-hidden": "true" }), destinoDe(x.r));
+        k = Math.min(g.length, k + 3); otros.hidden = k >= g.length; otros.textContent = "Más pasajes de este verso (" + (g.length - k) + ")";
+      };
+      otros.onclick = () => conAnclaEnModal(poner);
+      caja.append(otros); poner();
+      return caja;
+    };
+    const pintar = () => { const lote = todos.slice(n, n + 3); n += lote.length; lista.append(...lote.map(grupo)); mas.hidden = n >= todos.length; };
+    mas.onclick = () => conAnclaEnModal(pintar);
+    if (todos.length) pintar(); else { mas.hidden = true; lista.append(h("p", { class: "nota-ui", text: "No hay referencias cruzadas que mostrar aquí." })); }
+    return [h("p", { class: "rotulo", text: pares.length === 1 ? "1 pasaje enlazado" : fmt(pares.length) + " pasajes enlazados" }), lista, mas, nota];
+  }
+  // ctx: { vecinos(n), foco (estrella central de una familia, si hay una sola), o (opciones del motor), abrir(n) }
+  function fichaNodo(n, ctx) {
+    return () => {
+      const li = LEMA_DE_NODO(n), cuerpo = h("div", { class: "cn-ficha" });
+      const acc = h("div", { class: "cn-insp-acc" });
+      const ir = (ruta, icono, texto, oro) => h("a", { class: "btn chico" + (oro ? " oro" : ""), href: ruta, onclick: (e) => { e.preventDefault(); irDesdeModal(ruta, { reabrir: true }); } }, svg(icono), h("span", { text: texto }));
+      const vecinos = ctx.vecinos(n);
+      const chips = (titulo, lista) => lista.length ? [h("p", { class: "rotulo", text: titulo }), h("div", { class: "cn-insp-vec" }, lista.map((x) => h("button", { type: "button", class: "cn-pre", onclick: () => ctx.abrir(x) },
+        h("span", { lang: LEMA_DE_NODO(x) != null ? "grc" : null, text: x.et }), x.sub && LEMA_DE_NODO(x) != null ? " · " + x.sub : "")))] : [];
+      let titulo = n.et, sub = n.sub || "";
+      if (li != null && T.L[li]) {
+        const r = LX.F && LX.F[li] != null ? LX.F[li] : li, fam = (LX.fam && LX.fam.get(r)) || [li];
+        const libros = librosDeLemas([li]), tr = glosasLema(li, 6);
+        // el griego y las transliteraciones nunca van en mayúsculas
+        titulo = h("b", { class: "cn-tit-gr", lang: "grc", text: lemaCorto(li) }); sub = tlCorta(li);
+        const parientes = [...fam].filter((x) => x !== li && T.L[x]).sort((a, b) => (T.LN[b] || 0) - (T.LN[a] || 0));
+        cuerpo.append(h("div", { class: "cn-f-cab" }, h("b", { class: "cn-f-gr", lang: "grc", text: lemaCorto(li) }), h("span", { class: "cn-f-tl", text: tlCorta(li) })),
+          tr.length ? h("div", { class: "chips cn-f-tr" }, tr.map(([x]) => h("span", { class: "chip", text: T.TR[x] }))) : "",
+          h("dl", { class: "dl" },
+            h("dt", { text: "Raíz" }), h("dd", {}, h("span", { lang: "grc", text: lemaCorto(r) }), " · " + tlCorta(r)),
+            h("dt", { text: "Apariciones" }), h("dd", { text: fmt(T.LN[li] || 0) + " en " + libros.length + (libros.length === 1 ? " libro" : " libros") })),
+          ...(parientes.length ? [h("p", { class: "rotulo", text: "Su familia (las líneas del mapa)" }), h("div", { class: "cn-insp-vec" },
+            parientes.slice(0, 18).map((x) => h("button", { type: "button", class: "cn-pre", onclick: () => ctx.abrir({ id: "l:" + x, et: lemaCorto(x), sub: tlCorta(x), tipo: tipoNodoLema(x) }) }, h("span", { lang: "grc", text: lemaCorto(x) }), " · " + tlCorta(x))),
+            parientes.length > 18 ? ir("#/raiz/" + r, ICO.raiz, "Otras " + (parientes.length - 18)) : null)] : []),
+          h("p", { class: "rotulo", text: "En el texto" }), cajaVersos(new Set([li]), libros.map((x) => x[0]), "No se halló en el texto."));
+        acc.append(ir("#/lema/" + li, ICO.seguir, "Ver en la concordancia", true));
+        if (n.focoRaiz != null && ctx.o.alEnfocarRaiz) acc.append(h("button", { class: "btn chico", type: "button", onclick: () => { cerrarModal(); ctx.o.alEnfocarRaiz(n.focoRaiz); } }, svg(ICO.constelacion), h("span", { text: "Centrar familia aquí" })));
+      } else if (n.refs) {
+        // en la Antigua Voluntad, el nombre originario primero y el tradicional entre [ ]
+        const nombre = n.tipo === "av" ? n.sub + " [" + n.et + "]" : n.et;
+        if (n.tipo === "av") { titulo = h("b", { class: "cn-tit-gr", text: nombre }); sub = "Antigua Voluntad"; }
+        if (n.desc && n.refs.li == null) cuerpo.append(h("p", { class: "cn-insp-desc", text: n.desc }));
+        else cuerpo.append(h("p", { class: "cn-insp-desc", text: "Los pasajes de " + nombreLibro(n.refs.b0) + " enlazados con " + nombre + "." }));
+        cuerpo.append(...cajaRefs(n.refs));
+        if (n.focoLibro && ctx.o.alEnfocarLibro) acc.append(h("button", { class: "btn chico", type: "button", onclick: () => { cerrarModal(); ctx.o.alEnfocarLibro(n.focoLibro); } }, svg(ICO.refs), h("span", { text: "Ver ecos de este libro" })));
+        if (n.href) acc.append(ir(n.href, ICO.libro, "Leer", true));
+      } else {
+        if (n.desc) cuerpo.append(h("p", { class: "cn-insp-desc", text: n.desc }));
+        const marca = /^m:([1-3A-Z]{3})\.(\d+)\.(\d+)$/.exec(n.id), libro = /^b:([1-3A-Z]{3})$/.exec(n.id), foco = ctx.foco ? LEMA_DE_NODO(ctx.foco) : null;
+        if (marca) cuerpo.append(versoFicha(marca[1], +marca[2], +marca[3]));
+        else if (libro && foco != null) {
+          const bi = D.libros.findIndex((x) => x.c === libro[1]), esRaiz = ctx.foco.id.startsWith("r:");
+          const lemas = new Set(esRaiz ? (LX.fam.get(foco) || [foco]) : [foco]);
+          cuerpo.append(h("p", { class: "rotulo", text: (esRaiz ? "La familia de " : "") + lemaCorto(foco) + " en este libro" }), cajaVersos(lemas, [bi], "En este libro no aparece."));
+        } else cuerpo.append(...chips(libro ? "Familias que lo recorren en este mapa" : "Enlazado con", vecinos));
+        if (n.href) acc.append(ir(n.href, ICO.libro, marca ? "Abrir en el lector" : "Leer", true));
+      }
+      cuerpo.append(acc);
+      return cajaModal(cabModal(titulo, sub), cuerpo);
+    };
+  }
   function motorConstelacion(cont, grafo, opts) {
     const o = opts || {};
     const mini = !!o.mini;
@@ -10105,10 +10318,21 @@
         n.desc ? h("p", { class: "cn-insp-desc", text: n.desc }) : null,
         vecs.length ? h("div", { class: "cn-insp-vec" }, vecs.map((v) => h("button", { type: "button", class: "cn-pre", onclick: () => { sel = v; camManual = true; pintarInspector(v); irA(v.x, v.y, Math.max(cam.k, 1.18)); } }, v.et))) : null,
         h("div", { class: "cn-insp-acc" },
-          n.href ? h("a", { class: "btn chico oro", href: n.href }, svg(ICO.der), h("span", { text: "Abrir" })) : null,
+          h("button", { class: "btn chico oro", type: "button", onclick: () => abrirFicha(n) }, svg(ICO.der), h("span", { text: "Ver ficha" })),
           n.focoRaiz != null && o.alEnfocarRaiz ? h("button", { class: "btn chico", type: "button", onclick: () => o.alEnfocarRaiz(n.focoRaiz) }, svg(ICO.constelacion), h("span", { text: "Centrar familia aquí" })) : null,
           n.focoLibro && o.alEnfocarLibro ? h("button", { class: "btn chico", type: "button", onclick: () => o.alEnfocarLibro(n.focoLibro) }, svg(ICO.refs), h("span", { text: "Ver ecos de este libro" })) : null,
           h("button", { class: "btn chico", type: "button", onclick: () => { sel = null; pintarInspector(null); dibujar(); } }, h("span", { text: "Soltar foco" }))));
+    };
+    const vecinosDe = (n) => [...(adj.get(n.id) || [])].map((id) => byId.get(id)).filter(Boolean).slice(0, 12);
+    // la estrella central de una familia, cuando el mapa es de una sola (de ella salen los versos de cada libro)
+    const focoFam = () => { const l = N.filter((x) => x.pivote && LEMA_DE_NODO(x) != null); return l.length === 1 ? l[0] : null; };
+    const abrirFicha = (n, ya) => {
+      const x = byId.get(n.id) || n;
+      const fn = fichaNodo(x, { o, vecinos: vecinosDe, foco: focoFam(), abrir: (y) => {
+        const z = byId.get(y.id); if (z) { sel = z; camManual = true; pintarInspector(z); irA(z.x, z.y, Math.max(cam.k, 1.18)); }
+        abrirFicha(y, true);
+      } });
+      if (ya) reemplazar(fn); else abrirModal(fn);
     };
     let ultFisMs = 0;
     const despertar = (pasosExtra) => {
@@ -10209,7 +10433,8 @@
         if (!movido && dTot <= umbral) return;
         if (!movido) { movido = true; arrNodo = null; p0 = pt; return; }
         const dx = pt.x - p0.x, dy = pt.y - p0.y;
-        const dYaw = dx * 0.0085, dPit = dy * 0.0068;
+        // (29-nov-2026) en vertical la esfera gira hacia donde se la lleva: el sentido anterior confundía
+        const dYaw = dx * 0.0085, dPit = -dy * 0.0068;
         orb.yaw += dYaw;
         orb.pitch = Math.max(-1.22, Math.min(1.22, orb.pitch + dPit));
         orb.vy = Math.max(-0.14, Math.min(0.14, orb.vy * 0.4 + dYaw * 0.6));
@@ -10265,10 +10490,11 @@
         const pt = ptRel(ev);
         const tocado = arrNodo || hitTest(pt.x, pt.y, esTacto);
         if (tocado) {
-          sel = sel === tocado ? null : tocado;
+          sel = tocado;
           pintarInspector(sel);
-          if (sel) irA(sel.x, sel.y, Math.max(cam.k, 1.05));
-          else dibujar();
+          irA(sel.x, sel.y, Math.max(cam.k, 1.05));
+          // la ficha se abre pasado el toque, para que su propio clic no la cierre
+          if (ev.type === "pointerup") setTimeout(() => { if (canvas.isConnected) abrirFicha(tocado); }, 90);
         } else if (panOn || orbOn) {
           const ahora = performance.now();
           if (ahora - ultTap < 320) {
@@ -10504,7 +10730,7 @@
       h("div", { class: "panel-cab" },
         h("span", { class: "eyebrow", text: "Cartógrafo interactivo · red de conexiones" }),
         h("h1", { class: "texto", text: "Constelación del léxico" }),
-        h("p", { class: "q-lead", text: "Explora cómo se entrelazan las raíces griegas, los 27 libros, las referencias cruzadas y tus notas personales. Arrastra cualquier nodo, acerca la vista o toca una estrella para iluminar su red." })),
+        h("p", { class: "q-lead", text: "Sirve para ver cómo una familia de palabras recorre la Nueva Voluntad. Toca una estrella y se abre su ficha: la palabra, su familia, los versos donde aparece y los pasajes que se enlazan." })),
       guiaSeccion("constelacion"),
       h("div", { class: "cn-ctl" }, barraCapas, h("div", { class: "cn-fila" }, buscarIn), zonaPresets),
       zonaMapa)));
@@ -10889,7 +11115,7 @@
     { sec: "lectura", t: "Modo Contemplar", d: "Toca el ícono del ojo en la barra del capítulo para ocultar botones y leer con calma, como en una hoja impresa sin distracciones." },
     { sec: "lectura", t: "Marcadores en 12 colores", d: "Resalta versos por tema (promesas, fe, historia, preguntas…) y guarda notas propias: todo se reúne en tu Diario sincronizado." },
     { sec: "lectura", t: "Tarjetas HD para compartir", d: "Dentro de cualquier verso pulsa «Tarjeta HD» para generar una imagen nítida con el texto de BiEx y su griego originario." },
-    { sec: "lectura", t: "Compara con Jünemann", d: "El ícono del rollo junto al título del capítulo abre la perícopa en la traducción clásica de Jünemann para contrastarla al instante." },
+    { sec: "lectura", t: "Compara con Jünemann", d: "El ícono del rollo, encima del Faro mientras lees, abre la perícopa en la traducción clásica de Jünemann para contrastarla al instante." },
     // Análisis palabra por palabra
     { sec: "analisis", t: "Qué estás viendo aquí", d: "Cada tarjeta es una palabra del texto griego originario en su orden real. Toca cualquiera para ver su traducción literal, su raíz y dónde más aparece." },
     { sec: "analisis", t: "Colores que guían la lectura", d: "Los colores agrupan verbos, nombres y adjetivos. En «Color» y «Resaltar» puedes iluminar solo las acciones, los tiempos verbales o los casos." },
@@ -10901,7 +11127,7 @@
     { sec: "fuente-q", t: "¿Qué es la fuente Q?", d: "Mattáy y Lουκᾶς comparten más de 200 versos casi iguales que no están en Μᾶrκος. Muchos estudiosos llaman «Q» a esa posible colección compartida." },
     { sec: "fuente-q", t: "Colores de coincidencia", d: "En la comparativa, los tonos dorados muestran palabras griegas idénticas y en el mismo orden; así puedes ver por ti mismo el parecido real." },
     // Constelación del léxico
-    { sec: "constelacion", t: "Un mapa vivo de conexiones", d: "Cada estrella es una raíz griega, una palabra o un libro. Toca cualquiera para iluminar sus vínculos y leer abajo qué significa." },
+    { sec: "constelacion", t: "Un mapa vivo de conexiones", d: "Cada estrella es una raíz griega, una palabra o un libro. Toca cualquiera para abrir su ficha y ver cómo se enlaza." },
     { sec: "constelacion", t: "Cómo moverte sin esfuerzo", d: "Arrastra el mapa con un dedo o el ratón, acerca con dos dedos o con + y −, y cambia de capa arriba entre Léxico, Referencias y Tus notas." },
     { sec: "constelacion", t: "Busca en español o griego", d: "En el buscador de arriba puedes escribir una palabra en español, una transliteración (como «agape» o «logos») o un libro para centrarlo." },
     // Mesa sinóptica libre
@@ -11220,10 +11446,14 @@
       } else if (ad && ad.style.bottom) {
         ad.style.removeProperty("bottom");
       }
-      if (!this.btn || this.btn.hidden || !this.btn.isConnected) return;
+      if (!this.btn || !this.btn.isConnected) return;
+      const bh = document.querySelector("#vista .barra-hoja");
+      if (this.jnm) { this.jnm.hidden = !(bh && bh.__jnm); this.jnm.classList.toggle("en-pie", this.btn.classList.contains("en-pie") || enPieGlobal); }
       const minTop = Math.min(baseTop, medirBase([".adelante.vis"]));
       const bPx = Math.max(16, Math.min(vh - 96, Math.round(vh - minTop + 14)));
       this.btn.style.setProperty("--faro-b", "calc(" + bPx + "px + env(safe-area-inset-bottom, 0px))");
+      // sin pendientes no hay Faro y el de Jünemann ocupa su lugar
+      if (this.jnm) this.jnm.style.setProperty("--faro-b", "calc(" + (bPx + (this.btn.hidden ? 0 : 41)) + "px + env(safe-area-inset-bottom, 0px))");
     },
     enfocar(selector, mismaRuta) {
       if (!selector) return;
@@ -11327,12 +11557,19 @@
         onclick: () => this.abrir(),
       }, h("span", { class: "faro-nucleo", "aria-hidden": "true" }, h("i", { class: "faro-onda" })), cnt);
       this.btn = btn; this.cnt = cnt;
-      document.body.append(btn);
+      // (29-nov-2026) el ícono de Jünemann aparece encima del Faro mientras se lee (Lectura y Textual)
+      this.jnm = h("button", { type: "button", class: "jnm-fl bh-jnm", hidden: true, "aria-label": "Ver esta perícopa en la traducción de Jünemann", title: "La perícopa en Jünemann",
+        onclick: (e) => { e.stopPropagation(); const bh = document.querySelector("#vista .barra-hoja"); if (bh && bh.__jnm) bh.__jnm(); } }, svg(ICO.rollo));
+      document.body.append(btn, this.jnm);
+      const vista = document.getElementById("vista");
+      if (vista && "MutationObserver" in window) new MutationObserver(() => this.pronto()).observe(vista, { childList: true });
       window.addEventListener("resize", () => this.ubicar(), { passive: true });
       this.actualizar();
     },
+    pronto() { if (this.cuadro) return; this.cuadro = requestAnimationFrame(() => { this.cuadro = 0; this.ubicar(); }); },
     actualizar() {
       if (!this.btn) return;
+      this.pronto();
       const lista = this.pendientes();
       this.btn.hidden = lista.length === 0;
       if (lista.length) {
