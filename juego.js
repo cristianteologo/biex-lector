@@ -201,9 +201,13 @@
     sincronizarNov3d(l);
     if (l.length) {
       A.store.set("jg:avT", Math.max(ult, ...l.map((a) => a.t || 0)));
-      const nuevos = ult ? l.filter((a) => a.t > ult && (a.k === "liga" || a.k === "compania" || a.k === "mision" || a.k === "beneficio")) : [];
+      const nuevos = ult ? l.filter((a) => a.t > ult && (a.k === "liga" || a.k === "compania" || a.k === "mision" || a.k === "beneficio" || a.k === "misCierre")) : [];
       if (nuevos.length) setTimeout(() => { for (const a of nuevos.reverse()) { if (a.k === "liga" && a.nvNuevo > a.nv) celebracion(Object.assign({ tipo: "liga" }, a)); else if (NOVEDAD[a.k]) A.avisar(NOVEDAD[a.k](a)); } }, 1300);
     }
+    // M1b (BiEx, 29-nov-2026): la recuperación de recompensas se anuncia con su ventana épica, una vez en cada aparato y aunque
+    // ya se hubiera visto la novedad (antes solo quedaba en Novedades); sigue también en Novedades
+    const recV = Number(A.store.get("jg:recVisto", 0)) || 0, rec = l.find((a) => a.k === "recupera" && a.t > recV && Date.now() - a.t < 30 * 864e5);
+    if (rec) { A.store.set("jg:recVisto", rec.t); setTimeout(() => celebrarRecupera(rec), 1500); }
     if (yo.inv) A.store.set("jg:mio", yo.inv);
     if (yo.miSala && yo.miSala.c) {
       const ms = yo.miSala, cr = Number(ms.creadaEn) || 0, estVence = Number(ms.vence) || (cr ? cr + 7 * 864e5 : 0);
@@ -728,6 +732,15 @@ html[data-mov="no"] .jg-rp-m{transition:none}
 .av-foco-v{font:600 .8rem/1.2 var(--f-ui);color:var(--oro-vivo);font-variant-numeric:tabular-nums}
 .av-meta-r{font:400 .68rem/1.25 var(--f-ui);color:var(--tenue);font-variant-numeric:tabular-nums}
 .av-nota{margin:8px 0 0;text-align:center}
+.jg-rcp-cif{display:flex;justify-content:center;flex-wrap:wrap;gap:clamp(18px,7vw,44px);margin:4px 0 12px}
+.jg-rcp-cif p{margin:0;display:grid;justify-items:center;gap:2px}
+.jg-rcp-cif b{font:500 clamp(1.75rem,7.4vw,2.5rem)/1 var(--f-display);color:var(--oro-vivo);font-variant-numeric:tabular-nums;white-space:nowrap}
+.jg-rcp-cif small{font:400 .74rem/1.2 var(--f-ui);color:var(--tenue)}
+.jg-rcp-dr{display:inline-block;width:.62em;height:.62em;margin-left:.12em;vertical-align:.06em}.jg-rcp-dr svg{width:100%;height:100%;display:block}
+.jg-rcp-lluvia{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:90}
+.jg-rcp-lluvia[popover]{margin:0;border:0;padding:0;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:transparent;overflow:hidden}
+.jg-rcp-lluvia[popover]::backdrop{background:transparent}
+.jg-rcp-m{position:absolute;left:0;top:0;display:block;will-change:transform,opacity}.jg-rcp-m svg{display:block;width:100%;height:auto;filter:drop-shadow(0 3px 6px rgba(0,0,0,.45))}
 .lk-z{display:flex;align-items:center;gap:16px;margin:4px 0 12px}.lk-med{flex:none;width:104px;height:104px}.lk-med b{font-size:2.3rem}
 .lk-tx{min-width:0}.lk-t{margin:0 0 4px;font:500 1rem/1.4 var(--f-ui);color:var(--tinta)}.lk-h small{font-size:.68rem}
 @media (max-width:420px){.lk-z{flex-direction:column;text-align:center}}
@@ -10339,21 +10352,22 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   // filigrana giratoria (cero cruces/estrellas/rayos), emblema 3D holográfico levitante, emblema «HALLAZGO EXCEPCIONAL» y doble salva de chispas.
   function fanfarria(x) {
     return new Promise((listo) => {
-      if (sinAnim() || document.hidden || !document.body.animate || (x.tipo !== "piedra" && x.tipo !== "lauro" && x.tipo !== "raro")) return listo();
-      const esLauro = x.tipo === "lauro";
+      if (sinAnim() || document.hidden || !document.body.animate || (x.tipo !== "piedra" && x.tipo !== "lauro" && x.tipo !== "raro" && x.tipo !== "recupera")) return listo();
+      const esRec = x.tipo === "recupera", esLauro = x.tipo === "lauro" || esRec; // M1b: la recuperación, con la intensidad del lauro
       const esRaro = x.tipo === "raro";
       const dr = esRaro ? ((S.cfg && S.cfg.raros) || RAROS_C).find((z) => z[0] === x.id) : null;
       const col = x.tipo === "piedra" ? PIEDRAS[x.i][2] : dr && dr[1] === "aura" ? AURA_C[dr[0]] || "#f5c64e" : dr && dr[1] === "manto" ? (MANTO_C[dr[0]] || ["#f5c64e"])[0] : "#f5c64e";
       const dur = esLauro ? 2600 : esRaro ? 1900 : 1600;
-      const arte = x.tipo === "piedra"
+      const arte = esRec ? h("span", { style: "position:relative;display:block" }, dracma(), h("span", { class: "jg-lauro-holo" }))
+        : x.tipo === "piedra"
         ? h("span", { style: "position:relative;display:block" }, gema(x.i, true), h("span", { class: "jg-pd-holo" }))
         : dr
           ? A.svg(muestraAcc(dr[0], dr[1]), "0 0 48 48")
           : h("span", { style: "position:relative;display:block" }, lauro(), h("span", { class: "jg-lauro-holo" }));
       const fig = h("div", { class: "jg-fan-g" }, arte);
-      const crest = esLauro ? h("span", { class: "jg-fan-crest", text: "Hallazgo excepcional" }) : esRaro ? h("span", { class: "jg-fan-crest", text: "Accesorio raro" }) : null;
-      const rot = h("p", { class: "jg-fan-t", text: esLauro ? "¡Un lauro trenzado incorruptible!" : esRaro ? (dr ? dr[2] : "¡Accesorio raro!") : piedraNombre(x.i) });
-      const sub = esLauro ? h("p", { class: "jg-fan-sub", text: "El tesoro más raro de Escudriña · ×2 durante 30 min" }) : null;
+      const crest = esRec ? h("span", { class: "jg-fan-crest", text: "Recuperación de recompensas" }) : esLauro ? h("span", { class: "jg-fan-crest", text: "Hallazgo excepcional" }) : esRaro ? h("span", { class: "jg-fan-crest", text: "Accesorio raro" }) : null;
+      const rot = h("p", { class: "jg-fan-t", text: esRec ? "¡Recompensas recuperadas!" : esLauro ? "¡Un lauro trenzado incorruptible!" : esRaro ? (dr ? dr[2] : "¡Accesorio raro!") : piedraNombre(x.i) });
+      const sub = esRec ? h("p", { class: "jg-fan-sub", text: "+" + fmt(x.xp | 0) + " de experiencia · +" + fmt(x.dr | 0) + " dracmas" }) : esLauro ? h("p", { class: "jg-fan-sub", text: "El tesoro más raro de Escudriña · ×2 durante 30 min" }) : null;
       const ondas = [];
       const nOndas = esLauro ? 3 : esRaro ? 2 : 1;
       for (let k = 0; k < nOndas; k++) ondas.push(h("i", { class: "jg-fan-onda" }));
@@ -10485,6 +10499,55 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
         h("button", { class: "btn", type: "button", onclick: () => verTarjetaImagen({ tipo: x.tipo, x }) }, ico("imagen"), h("span", { text: "Imagen" }))))));
   }
 
+  // M1b (BiEx, 29-nov-2026: «una animación bien épica para emocionar»). Recuperación de recompensas: la fanfarria del lauro con la
+  // dracma, luego la ventana con las cifras que cuentan hasta lo devuelto y una lluvia de dracmas; «Recibir» lo celebra otra vez.
+  // Espera a que no haya otra ventana abierta y a que la pestaña esté a la vista. Solo transform y opacidad; nada con «Sin animaciones».
+  function celebrarRecupera(a, intento) {
+    const k = intento | 0;
+    if ((document.hidden || document.documentElement.classList.contains("con-modal")) && k < 40) return setTimeout(() => celebrarRecupera(a, k + 1), 1500);
+    const xp = a.xp | 0, dr = a.dr | 0, partes = [a.aj ? plural(a.aj | 0, "victoria de ajedrez", "victorias de ajedrez") : "", a.mis ? plural(a.mis | 0, "misión de minutos", "misiones de minutos") : ""].filter(Boolean);
+    sonar("lauro");
+    fanfarria({ tipo: "recupera", xp, dr }).then(() => {
+      const cXp = h("b", {}, "+0"), cDr = h("b", {}, "+0", h("span", { class: "jg-rcp-dr", "aria-hidden": "true" }, dracma()));
+      const arte = h("div", { class: "arte jg-lauro-modal" },
+        h("span", { class: "jg-lauro-halo", "aria-hidden": "true" }),
+        h("span", { class: "jg-lauro-tilt" }, h("span", { class: "jg-lauro-gema" }, dracma(), h("span", { class: "jg-lauro-holo", "aria-hidden": "true" }))),
+        h("span", { class: "jg-lauro-sombra", "aria-hidden": "true" }));
+      const boton = h("button", { class: "btn oro", type: "button" }, h("span", { text: "Recibir" }));
+      boton.onclick = () => {
+        boton.disabled = true; sonar("nivel"); vibrar([18, 40, 24, 40, 30]);
+        chispas(26, boton, ["aro", "polvo"]); lluviaDracmas(innerWidth < 600 ? 18 : 28);
+        if (xp) { pulsoMedidor(xp); pop(xp); }
+        setTimeout(() => A.cerrarModal(), sinAnim() ? 0 : 900);
+      };
+      A.abrirModal(() => A.cajaModal(A.cabModal("Recuperación de recompensas", "Escudriña"), h("div", { class: "jg-cel jg-rcp" },
+        arte, h("h3", { text: "¡Recompensas recuperadas!" }),
+        h("div", { class: "jg-rcp-cif" },
+          h("p", {}, cXp, h("small", { text: "de experiencia" })),
+          h("p", {}, cDr, h("small", { text: "dracmas" }))),
+        h("p", { text: "Por un fallo, " + (partes.join(" y ") || "algunas recompensas") + " no se te habían sumado. Ya están en tu cuenta: nadie pierde lo que gana leyendo. Gracias por tu paciencia." }),
+        h("div", { class: "jg-acciones" }, boton))));
+      setTimeout(() => {
+        contarRapido(cXp, xp, 1400, "+"); contarRapido(cDr, dr, 1100, "+");
+        if (!sinAnim()) { chispas(22, arte, ["aro", "gemas"], "#f5c64e"); chispas(18, arte, ["polvo"]); lluviaDracmas(innerWidth < 600 ? 16 : 24); }
+      }, 260);
+    });
+  }
+  // Lluvia de dracmas (vectoriales): caen con giro y se desvanecen; solo transform y opacidad, se retiran solas
+  function lluviaDracmas(n) {
+    if (sinAnim() || document.hidden || !document.body.animate) return;
+    const capa = h("div", { class: "jg-rcp-lluvia", "aria-hidden": "true" }), W = innerWidth, H = innerHeight;
+    let fin = 0;
+    for (let i = 0; i < n; i++) {
+      const t = 16 + Math.random() * 18, x0 = Math.random() * W, dx = (Math.random() - 0.5) * 120, dur = 1700 + Math.random() * 1300, d = Math.random() * 700, g = (Math.random() < 0.5 ? -1 : 1) * (180 + Math.random() * 360);
+      const m = h("span", { class: "jg-rcp-m", style: "width:" + t.toFixed(1) + "px" }, dracma());
+      capa.append(m); fin = Math.max(fin, dur + d);
+      m.animate([{ transform: "translate3d(" + x0.toFixed(0) + "px," + (-t * 2) + "px,0) rotate(0deg)", opacity: 0 }, { opacity: 1, offset: 0.1 }, { opacity: 1, offset: 0.78 },
+        { transform: "translate3d(" + (x0 + dx).toFixed(0) + "px," + (H + t) + "px,0) rotate(" + g.toFixed(0) + "deg)", opacity: 0 }], { duration: dur, delay: d, easing: "cubic-bezier(.32,.04,.64,1)", fill: "both" });
+    }
+    document.body.append(capa); elevarCapa(capa);
+    setTimeout(() => quitarCapa(capa), fin + 80);
+  }
   // ------------------------------------------------------------------ prueba del capítulo
   function tarjetaPrueba() {
     if (!R.prueba || !R.lib) return;
