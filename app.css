@@ -2795,11 +2795,11 @@ html[data-mov="no"] .cc-pop { transition: none; }
 
 /* ------------------------------------------------------------------ 22-nov-2026 (24.ª conversación) */
 /* AL6: el pie en dos partes hermanas (pie-a y pie-b) que se ven como una sola; entre ellas vive la píldora de la Sala (juego.js),
-   pegada al borde inferior mientras se lee y acomodada en su hueco, entre la cuenta atrás y los créditos, al llegar al final */
+   pegada al borde inferior mientras se lee. AP12b (BiEx, 28-nov-2026): sin hueco propio al final; la píldora se retira antes de
+   llegar al pie (como los demás flotantes, .en-pie) y su hueco quedaba vacío entre la cuenta atrás y los créditos */
 .pie.pie-a .in { padding-bottom: 0; }
 .pie.pie-b { margin-top: 0; border-top: 0; }
 .pie.pie-b .in { padding-top: 10px; }
-html.jg-con-sala .pie.pie-a .in { padding-bottom: 56px; }
 /* AL9: «Los 27 libros» por categorías (las del orden elegido); la última fila de cada categoría se reparte el ancho */
 .nav-libros.por-grupos { display: grid; gap: 16px; }
 .libs-g[hidden] { display: none; }
