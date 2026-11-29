@@ -91,6 +91,11 @@ jobs:
           (python3 -m http.server 8767 > /dev/null 2>&1 &)
           sleep 1
           node .github/pruebas/contrato.js http://127.0.0.1:8767/404.html
+      - name: Contrato de envío (todo lo que la página manda al servidor, esa ruta lo lee)
+        # M1 (BiEx, 29-nov-2026): el contrato de datos vigila lo que la página lee; este, lo que manda. Así se perdieron las
+        # victorias del ajedrez del 23 al 29-nov ({ rival, elo } frente a { figura, turnos, modo }). .github/contrato/envio.json
+        # se genera del código real del servidor con --servidor.
+        run: node .github/pruebas/envio.js
       - name: Lenguaje público (las reglas ya públicas, en todo texto de la página que no es traducción)
         # AO4 C (BiEx, 28-nov-2026): «verso», «Nueva Voluntad», a.H.D. y d.H.D., nunca «sorteo», ningún posesivo ante «poder»,
         # ningún «Maestro» en la interfaz y «originario», no «original», para el texto y los manuscritos.
