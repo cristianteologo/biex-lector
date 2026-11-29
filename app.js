@@ -2368,7 +2368,7 @@
       const tira = (cls, txt, et, dir) => h("span", { class: "kp-tira " + cls, dir: dir || null }, h("b", { class: "kp-dif", text: txt }), h("small", { text: et }));
       const el = h("a", { class: "herr kp-destacada", href: "#/paralelos/DEU/32/8" },
         h("h3", {}, "Textos en paralelo", h("span", { class: "kp-sello", text: "Nuevo" })),
-        h("p", { text: "El Texto Masorético, la Septuaginta, el Pentateuco samaritano y los rollos de Qumrā́n, verso por verso, con sus diferencias a la vista y el aparato de cada uno." }),
+        h("p", { text: "Toda la Antigua Voluntad en el Texto Masorético, la Septuaginta, el Pentateuco samaritano y los rollos de Qumrā́n, con Jünemann en español: perícopa por perícopa, el análisis de cada palabra y un aparato explicado." }),
         h("div", { class: "kp-tiras", "aria-hidden": "true" },
           tira("kp-he", "יִשְׂרָאֵל", "Masorético", "rtl"), tira("kp-gr", "θεοῦ", "Septuaginta"), tira("kp-sam", "ࠉࠔࠓࠀࠋ", "Samaritano", "rtl"), tira("kp-he", "אלוהים", "Qumrā́n", "rtl")),
         h("span", { class: "herr-ir rota" }, h("span", { class: "herr-tx" }, "Observa ", h("bdi", { lang: "he", dir: "rtl", text: "דְּבָרִים" }), " [Deuteronomio] 32:8"), svg(ICO.der)));
@@ -5036,7 +5036,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "3bb45c2d30", juego: "16686c173e", paralelos: "704c6c1a75", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "3bb45c2d30", juego: "16686c173e", paralelos: "0477537bbe", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -6941,7 +6941,7 @@
       const P = window.BiExParalelos; if (!P) throw new Error("paralelos");
       P.iniciar({ h, svg, ICO, store, cargar, vista, cargando, fallo, abrirModal, cajaModal, cabModal, cerrarModal, alTope, avisar,
         quieto: () => ap.mov === "no" || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches),
-        enRuta: () => /^#\/paralelos(\/|$)/.test(rutaVista || ""), AV_NOMBRES, LIBROS_REF });
+        enRuta: () => /^#\/paralelos(\/|$)/.test(rutaVista || ""), AV_NOMBRES, LIBROS_REF, libroDe });
       return P;
     }).catch((e) => { PRX = null; throw e; });
     PRX.then((P) => { if (/^#\/paralelos(\/|$)/.test(rutaVista || "")) return P.mostrar(partes); })
