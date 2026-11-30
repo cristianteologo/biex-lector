@@ -2361,6 +2361,31 @@
     // AF43 (BiEx, 21-nov-2026: «sí, esos cuatro»): Herramientas en cuatro categorías, cada una con su rótulo; una tarjeta impar
     // al final de su categoría ocupa el ancho completo, para que la distribución quede simétrica en dos columnas
     const idCat = (t) => "hc-" + t.normalize("NFD").replace(/[^a-z]/gi, "").toLowerCase();
+    // K (29-nov-2026): la tarjeta destacada de «Textos en paralelo»: cuatro tiras con la misma palabra en los cuatro textos se
+    // despliegan una vez por sesión al entrar en pantalla y el sello respira; todo se detiene fuera de la pantalla, con la
+    // pestaña oculta o con «Sin animaciones» (solo transform y opacity)
+    const tarjetaParalelos = () => {
+      const tira = (cls, txt, et, dir) => h("span", { class: "kp-tira " + cls, dir: dir || null }, h("b", { class: "kp-dif", text: txt }), h("small", { text: et }));
+      const el = h("a", { class: "herr kp-destacada", href: "#/paralelos/DEU/32/8" },
+        h("h3", {}, "Textos en paralelo", h("span", { class: "kp-sello", text: "Nuevo" })),
+        h("p", { text: "Toda la Antigua Voluntad en el Texto Masorético, la Septuaginta, el Pentateuco samaritano y los rollos de Qumrā́n, con Jünemann en español: perícopa por perícopa, el análisis de cada palabra y un aparato explicado." }),
+        h("div", { class: "kp-tiras", "aria-hidden": "true" },
+          tira("kp-he", "יִשְׂרָאֵל", "Masorético", "rtl"), tira("kp-gr", "θεοῦ", "Septuaginta"), tira("kp-sam", "ࠉࠔࠓࠀࠋ", "Samaritano", "rtl"), tira("kp-he", "אלוהים", "Qumrā́n", "rtl")),
+        h("span", { class: "herr-ir rota" }, h("span", { class: "herr-tx" }, "Observa ", h("bdi", { lang: "he", dir: "rtl", text: "דְּבָרִים" }), " [Deuteronomio] 32:8"), svg(ICO.der)));
+      const quieto = () => ap.mov === "no" || document.hidden;
+      let visto = false;
+      try { visto = sessionStorage.getItem("kp:visto") === "1"; } catch (e) { /* sin almacenamiento */ }
+      el.classList.add("kp-quieta");
+      if (!("IntersectionObserver" in window)) return el;
+      const io = new IntersectionObserver((es) => {
+        if (!el.isConnected) { io.disconnect(); return; }
+        const vis = es.some((x) => x.isIntersecting);
+        el.classList.toggle("kp-quieta", !vis || quieto());
+        if (vis && !visto && !quieto()) { visto = true; el.classList.add("kp-entra"); try { sessionStorage.setItem("kp:visto", "1"); } catch (e) { /* nada */ } }
+      }, { threshold: 0.35 });
+      requestAnimationFrame(() => io.observe(el));
+      return el;
+    };
     const cat = (t, ...els) => h("section", { class: "herr-cat", id: idCat(t), "aria-label": t }, h("p", { class: "rotulo herr-cat-t", text: t }), h("div", { class: "herramientas en-modal" }, els));
     // arriba, las cuatro categorías para ir directo a cada una (2 × 2 en teléfonos, una fila en pantallas anchas; sin desplazamiento lateral)
     const ir = (t) => { const s = document.getElementById(idCat(t)), c = s && s.closest(".m-cuerpo"); if (!c) return; const suave = !(ap.mov === "no" || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)); c.scrollBy({ top: s.getBoundingClientRect().top - c.getBoundingClientRect().top - 6, behavior: suave ? "smooth" : "auto" }); };
@@ -2384,6 +2409,7 @@
         hr(ICO.filtros, "Búsqueda morfológica", "Combina rasgos: los aoristos pasivos de un libro, los participios de un lema, los genitivos de un capítulo…", "Buscar", "#/buscar"),
         hr(ICO.texto, "Analizar texto griego", "Escribe o pega cualquier pasaje en griego y toca cada palabra: su lema, su morfología, su código Strong, su pronunciación y su raíz.", "Analizar un texto", "#/analizar")),
       cat("Historia del texto",
+        tarjetaParalelos(),
         item(ICO.manuscrito, "Manuscritos antiguos", "Cada verso en los papiros y códices más antiguos: qué dicen, en qué difieren y su transcripción letra por letra.", "ms", 3),
         hr(ICO.mapa, "Atlas bíblico", "Mapa interactivo del Mediterráneo y el Levante: los lugares de la vida de YēshŪ́aʿ, los viajes de Pαῦlος [Pablo] y las 7 convocaciones fuera [asambleas] de Ἀpοκάlυpsις.", "Explorar el mapa", "#/mapa"),
         hr(ICO.tiempo, "Línea del tiempo", "Los acontecimientos y la fecha en que se escribió cada libro, hasta la destrucción del templo en el año 70.", "Abrir", "#/cronologia"),
@@ -4653,12 +4679,12 @@
   // (las tres traducciones de BibliaTodo de Y7 ya no se enlazan: BiEx pidió no salir del sitio; ver cargarAV y textoAV)
   const LIBROS_REF = ["GEN", "EXO", "LEV", "NUM", "DEU", "JOS", "JDG", "RUT", "1SA", "2SA", "1KI", "2KI", "1CH", "2CH", "EZR", "NEH", "EST", "JOB", "PSA", "PRO", "ECC", "SNG", "ISA", "JER", "LAM", "EZK", "DAN", "HOS", "JOL", "AMO", "OBA", "JON", "MIC", "NAM", "HAB", "ZEP", "HAG", "ZEC", "MAL",
     "MAT", "MRK", "LUK", "JHN", "ACT", "ROM", "1CO", "2CO", "GAL", "EPH", "PHP", "COL", "1TH", "2TH", "1TI", "2TI", "TIT", "PHM", "HEB", "JAS", "1PE", "2PE", "1JN", "2JN", "3JN", "JUD", "REV"];
-  // Antigua Voluntad: el nombre original de cada libro (hebreo masorético) y el tradicional entre [ ], mientras BiEx fija sus
-  // transliteraciones (provisional, 13-nov-2026)
-  const AV_NOMBRES = [["בְּרֵאשִׁית", "Génesis"], ["שְׁמוֹת", "Éxodo"], ["וַיִּקְרָא", "Levítico"], ["בְּמִדְבַּר", "Números"], ["דְּבָרִים", "Deuteronomio"], ["יְהוֹשֻׁעַ", "Josué"], ["שֹׁפְטִים", "Jueces"], ["רוּת", "Rut"],
-    ["שְׁמוּאֵל א", "1 Samuel"], ["שְׁמוּאֵל ב", "2 Samuel"], ["מְלָכִים א", "1 Reyes"], ["מְלָכִים ב", "2 Reyes"], ["דִּבְרֵי הַיָּמִים א", "1 Crónicas"], ["דִּבְרֵי הַיָּמִים ב", "2 Crónicas"], ["עֶזְרָא", "Esdras"], ["נְחֶמְיָה", "Nehemías"], ["אֶסְתֵּר", "Ester"],
-    ["אִיּוֹב", "Job"], ["תְּהִלִּים", "Salmos"], ["מִשְׁלֵי", "Proverbios"], ["קֹהֶלֶת", "Eclesiastés"], ["שִׁיר הַשִּׁירִים", "Cantar de los Cantares"], ["יְשַׁעְיָהוּ", "Isaías"], ["יִרְמְיָהוּ", "Jeremías"], ["אֵיכָה", "Lamentaciones"], ["יְחֶזְקֵאל", "Ezequiel"],
-    ["דָּנִיֵּאל", "Daniel"], ["הוֹשֵׁעַ", "Oseas"], ["יוֹאֵל", "Joel"], ["עָמוֹס", "Amós"], ["עֹבַדְיָה", "Abdías"], ["יוֹנָה", "Jonás"], ["מִיכָה", "Miqueas"], ["נַחוּם", "Nahúm"], ["חֲבַקּוּק", "Habacuc"], ["צְפַנְיָה", "Sofonías"], ["חַגַּי", "Hageo"], ["זְכַרְיָה", "Zacarías"], ["מַלְאָכִי", "Malaquías"]];
+  // Antigua Voluntad: el nombre original de cada libro (hebreo masorético), el tradicional y (30-nov-2026, K) su transliteración
+  // con el Prompt B (las letras del Nombre en mayúscula y el pataḥ furtivo antes de la ʿayin), que BiEx afina
+  const AV_NOMBRES = [["בְּרֵאשִׁית", "Génesis", "Bᵉrēʾshî́ṯ"], ["שְׁמוֹת", "Éxodo", "Shᵉmṓṯ"], ["וַיִּקְרָא", "Levítico", "Vayyiqrā́ʾ"], ["בְּמִדְבַּר", "Números", "Bᵉmiḏbár"], ["דְּבָרִים", "Deuteronomio", "Dᵉḇārî́m"], ["יְהוֹשֻׁעַ", "Josué", "YᵉHŌshū́aʿ"], ["שֹׁפְטִים", "Jueces", "Shōfᵉṭî́m"], ["רוּת", "Rut", "Rū́ṯ"],
+    ["שְׁמוּאֵל א", "1 Samuel", "1 Shᵉmūʾḗl"], ["שְׁמוּאֵל ב", "2 Samuel", "2 Shᵉmūʾḗl"], ["מְלָכִים א", "1 Reyes", "1 Mᵉlāḵî́m"], ["מְלָכִים ב", "2 Reyes", "2 Mᵉlāḵî́m"], ["דִּבְרֵי הַיָּמִים א", "1 Crónicas", "1 Diḇrế hayyāmî́m"], ["דִּבְרֵי הַיָּמִים ב", "2 Crónicas", "2 Diḇrế hayyāmî́m"], ["עֶזְרָא", "Esdras", "ʿEzrā́ʾ"], ["נְחֶמְיָה", "Nehemías", "NᵉḥemYā́H"], ["אֶסְתֵּר", "Ester", "ʾEstḗr"],
+    ["אִיּוֹב", "Job", "ʾIyyṓḇ"], ["תְּהִלִּים", "Salmos", "Tᵉhillî́m"], ["מִשְׁלֵי", "Proverbios", "Mishlế"], ["קֹהֶלֶת", "Eclesiastés", "Qōhéleṯ"], ["שִׁיר הַשִּׁירִים", "Cantar de los Cantares", "Shî́r hashshîrî́m"], ["יְשַׁעְיָהוּ", "Isaías", "YᵉshaʿYā́HŪ"], ["יִרְמְיָהוּ", "Jeremías", "YirmᵉYā́HŪ"], ["אֵיכָה", "Lamentaciones", "ʾÊḵā́h"], ["יְחֶזְקֵאל", "Ezequiel", "Yᵉḥezqḗʾl"],
+    ["דָּנִיֵּאל", "Daniel", "Dāniyyḗʾl"], ["הוֹשֵׁעַ", "Oseas", "HŌshḗaʿ"], ["יוֹאֵל", "Joel", "YŌʾḗl"], ["עָמוֹס", "Amós", "ʿĀmṓs"], ["עֹבַדְיָה", "Abdías", "ʿŌḇaḏYā́H"], ["יוֹנָה", "Jonás", "Yōnā́h"], ["מִיכָה", "Miqueas", "Mîḵā́h"], ["נַחוּם", "Nahúm", "Naḥū́m"], ["חֲבַקּוּק", "Habacuc", "Ḥăḇaqqū́q"], ["צְפַנְיָה", "Sofonías", "ṪzᵉfanYā́H"], ["חַגַּי", "Hageo", "Ḥaggáy"], ["זְכַרְיָה", "Zacarías", "ZᵉḵarYā́H"], ["מַלְאָכִי", "Malaquías", "Malʾāḵî́"]];
   const CAT_REF = ["Citas de la Antigua Voluntad", "En la Antigua Voluntad", "En los otros relatos de la vida de YēshŪ́aʿ", "En la Nueva Voluntad"];
   const ORDEN_CAT_REF = [0, 2, 3, 1];
   const NIVELES_REF = [["1", "Principales"], ["2", "Relacionadas"], ["3", "Todas"]];
@@ -5010,7 +5036,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "3bb45c2d30", juego: "16686c173e", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "3bb45c2d30", juego: "16686c173e", paralelos: "86fc6f1d16", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -6903,6 +6929,23 @@
     E.falacias.items.forEach((x, i) => it.push({ t: x.t + (x.l ? " (" + x.l + ")" : ""), k: [x.d, x.e, x.c].join(" "), s: E.falacias.t, ruta: "#/falacias/f" + (i + 1) }));
     for (const ev of (CRONO && CRONO.eventos) || []) it.push({ t: ev.t, k: ev.d || "", s: "Línea del tiempo · " + ev.f, ruta: "#/cronologia", r: ev.r });
     return (SECC = it);
+  }
+  // K (29-nov-2026): Textos en paralelo. El Texto Masorético, la Septuaginta, el Pentateuco samaritano y los rollos de Qumrā́n,
+  // verso por verso; su código va en paralelos.js, que se descarga solo al abrir esta sección (datos en datos/paralelos/)
+  let PRX = null;
+  function vistaParalelos(partes) {
+    document.title = "Textos en paralelo · BiEx";
+    navActual("#/paralelos");
+    if (!window.BiExParalelos) vista().replaceChildren(h("div", { class: "in" }, cargando("Abriendo los textos en paralelo…")));
+    if (!PRX) PRX = cargarScript("paralelos").then(() => {
+      const P = window.BiExParalelos; if (!P) throw new Error("paralelos");
+      P.iniciar({ h, svg, ICO, store, cargar, vista, cargando, fallo, abrirModal, cajaModal, cabModal, cerrarModal, alTope, avisar,
+        quieto: () => ap.mov === "no" || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches),
+        enRuta: () => /^#\/paralelos(\/|$)/.test(rutaVista || ""), AV_NOMBRES, LIBROS_REF, libroDe });
+      return P;
+    }).catch((e) => { PRX = null; throw e; });
+    PRX.then((P) => { if (/^#\/paralelos(\/|$)/.test(rutaVista || "")) return P.mostrar(partes); })
+      .catch(() => vista().replaceChildren(h("div", { class: "in" }, fallo("No se pudo abrir esta sección."))));
   }
   async function vistaFuenteQ(foco) {
     document.title = "La fuente Q · BiEx";
@@ -12789,6 +12832,7 @@
     if (partes[0] === "app" || /^app\?/.test(partes[0])) { esc.libro = null; return vistaApp(partes[0].includes("?") ? partes[0].split("?")[1] : ""); }
     if (partes[0] === "escudrina") { esc.libro = null; return vistaJuego(partes.slice(1)); }
     if (partes[0] === "niveles") { esc.libro = null; return vistaNiveles(partes[1] || "", partes[2] || ""); }
+    if (partes[0] === "paralelos") { esc.libro = null; return vistaParalelos(partes.slice(1)); }
     const c = partes[0].toUpperCase();
     const cap = +partes[1] || 1;
     if (partes[2] === "o" && !prefs.lorg) { prefs.lorg = true; guardarPrefs(); } // «#/LIB/cap/o»: abre la lectura organizada
