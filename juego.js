@@ -213,6 +213,9 @@
     // ya se hubiera visto la novedad (antes solo quedaba en Novedades); sigue también en Novedades
     const recV = Number(A.store.get("jg:recVisto", 0)) || 0, rec = l.find((a) => a.k === "recupera" && a.t > recV && Date.now() - a.t < 30 * 864e5);
     if (rec) { A.store.set("jg:recVisto", rec.t); setTimeout(() => celebrarRecupera(rec), 1500); }
+    // M2: la cortesía semanal se recibe con «Recibir» (una vez en cada aparato); sigue también en Novedades
+    const cortV = Number(A.store.get("jg:cortVisto", 0)) || 0, cort = l.find((a) => a.k === "cortesia" && a.t > cortV && Date.now() - a.t < 14 * 864e5);
+    if (cort && !rec) { A.store.set("jg:cortVisto", cort.t); setTimeout(() => recibir([{ t: "Cortesía de la semana", d: "Por haber leído" + (cort.s ? " la semana del " + diaSemanaCorta(cort.s) : " la semana pasada") + ". Gracias por perseverar.", xp: 0, dr: cort.dr | 0, ico: "mision" }]), 2200); }
     if (yo.inv) A.store.set("jg:mio", yo.inv);
     if (yo.miSala && yo.miSala.c) {
       const ms = yo.miSala, cr = Number(ms.creadaEn) || 0, estVence = Number(ms.vence) || (cr ? cr + 7 * 864e5 : 0);
@@ -493,7 +496,9 @@
     p += '<path d="M20.5 40.5c2.2 1.3 4.8 1.3 7 0M22 41.5l-2.2 4M26 41.5l2.2 4" fill="none" stroke="var(--oro)" stroke-width="1.2" stroke-linecap="round"/>';
     return A.svg(p, "0 0 48 48");
   }
-  const dracma = () => A.svg('<circle cx="12" cy="12" r="9.2" fill="var(--oro-suave)" stroke="var(--oro)" stroke-width="1.4"/><circle cx="12" cy="12" r="6.8" fill="none" stroke="var(--oro)" stroke-width=".7" opacity=".6"/><path d="M12 7.6l3.9 8H8.1z" fill="none" stroke="var(--oro-vivo)" stroke-width="1.3" stroke-linejoin="round"/>');
+  // M2 (BiEx, 30-nov-2026): la dracma, un círculo dentro de un círculo (antes llevaba un triángulo, la Δ moderna, sin sustento en las
+  // monedas antiguas, que eran redondas): la unidad (ʾeḥā́ḏ) de Dios, y el círculo interior, el Hijo
+  const dracma = () => A.svg('<circle cx="12" cy="12" r="9.2" fill="var(--oro-suave)" stroke="var(--oro)" stroke-width="1.4"/><circle cx="12" cy="12" r="4.1" fill="none" stroke="var(--oro-vivo)" stroke-width="1.5"/>');
   function emblema(l, c, marco, foto) {
     const col = COLORES[c] || COLORES[0], heb = /[֐-׿]/.test(l || "");
     const fu = foto && /^[a-z0-9]{4,12}\.[0-9a-f]{10}$/.test(foto) ? API_ABS + "/foto/" + foto : "";
@@ -569,6 +574,8 @@
       reparto: [[523.25, 0, 0.5], [659.25, 0.12, 0.55], [783.99, 0.24, 0.6], [1046.5, 0.38, 0.9], [1567.98, 0.52, 1.1]],
       fragmento: [[880, 0, 0.35], [1318.5, 0.05, 0.5], [1760, 0.13, 0.6]],
       dracma: [[1975.5, 0, 0.18], [2637, 0.06, 0.22], [3951, 0.12, 0.3]],
+      // M2: el destello (fracción de dracma), un brillo de cristal breve
+      destello: [[2349.3, 0, 0.12], [3136, 0.045, 0.16], [4186, 0.09, 0.22]],
       // (15-nov-2026) la forja: dos golpes de yunque y un acorde que se abre
       forja: [[1396.9, 0, 0.22], [2793.8, 0.008, 0.16], [1396.9, 0.3, 0.24], [2793.8, 0.308, 0.18], [523.25, 0.6, 1.2], [783.99, 0.68, 1.3], [1046.5, 0.78, 1.5], [1567.98, 0.9, 1.4]],
       // PR #13 Ajedrez Bíblico: toques sutiles de piedra/madera, captura, jaque y victoria
@@ -3590,6 +3597,9 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     lanzamiento: (a) => "¡Escudriña abrió! " + (a.p ? "Conservaste el " + String(a.p).replace(".", ",") + " % de tu avance de práctica y, por inscribirte antes, recibiste " + a.h + " horas de experiencia doble." : "Por inscribirte antes recibiste " + a.h + " horas de experiencia doble."),
     micro: (a) => a.a + " confirmó su lugar en tu " + (a.g === 2 ? "segunda" : "tercera") + " generación" + (a.via ? " (llegó por " + a.via + ")" : "") + ": +" + a.min + " min de experiencia doble.",
     adoptados: (a) => (a.n === 1 ? "1 persona que llegó con lo que compartiste antes de tener cuenta ya está en tu árbol de la siembra." : fmt(a.n) + " personas que llegaron con lo que compartiste antes de tener cuenta ya están en tu árbol de la siembra."), propuesta: (a) => "Tu propuesta se hizo realidad: +" + a.h + " h de experiencia doble. ¡Gracias por construir Escudriña!",
+    // M2 (30-nov-2026): cortesía semanal y destellos de dracma
+    cortesia: (a) => "Cortesía de la semana" + (a.s ? " del " + diaSemanaCorta(a.s) : "") + ": +" + fmt(a.dr) + " dracmas por haber leído. Gracias por perseverar.",
+    destello: (a) => "Un destello al marcar un verso: +" + fmt(a.dr) + (a.dr === 1 ? " dracma." : " dracmas."),
     // M1 (29-nov-2026): recuperación única de recompensas y misiones que se cumplieron al cerrar el día
     recupera: (a) => "Recuperación de recompensas: por un fallo, " + [a.aj ? plural(a.aj | 0, "victoria de ajedrez", "victorias de ajedrez") : "", a.mis ? plural(a.mis | 0, "misión de minutos", "misiones de minutos") : ""].filter(Boolean).join(" y ") + " no se te habían sumado. Ya están en tu cuenta: +" + fmt(a.xp | 0) + " de experiencia y +" + fmt(a.dr | 0) + " dracmas. Gracias por tu paciencia.",
     misCierre: (a) => (a.n === 1 ? "Una misión" : (a.n | 0) + " misiones") + " de tu día anterior se cumplieron al cerrarlo" + (a.dia ? ", también el día completo" : "") + ": +" + fmt(a.xp | 0) + " de experiencia y +" + fmt(a.dr | 0) + " dracmas.",
@@ -3674,6 +3684,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     A.store.set("jg:nov3d", lista);
     return lista;
   }
+  function diaSemanaCorta(f) { try { return new Intl.DateTimeFormat("es", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(f + "T12:00:00Z")).replace(".", ""); } catch (e) { return f; } }
   function novedadLocal(k, d) {
     const ahora = Date.now();
     const item = Object.assign({ k, t: ahora }, d);
@@ -9856,9 +9867,20 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   }
   // ¿A este «Leído» le toca premio? El servidor lo decidió de antemano (S.yo.frag.pf y pd: versos marcados que faltan):
   // solo entonces se envía en el acto (para mostrarlo ya); si no, viaja con la tanda (tocar «Leído» no gasta peticiones)
-  function tocaPremio() {
+  function tocaPremio(boton) {
     const f = S.yo && S.yo.frag; R.ld = (R.ld || 0) + 1;
+    // M2 · destello: el servidor ya decidió en qué verso marcado llega y de cuántas décimas; se muestra aquí mismo, sin pedir nada
+    // (viaja con la tanda y el servidor lo suma al recibir ese verso)
+    if (f && f.pz > 0 && R.ld === f.pz && (f.za | 0) > 0) destello((f.za | 0) / 10, boton);
     return !!f && ((f.pf > 0 && R.ld >= f.pf) || (f.pd > 0 && R.ld >= f.pd));
+  }
+  function destello(x, desde) {
+    if (!(x > 0)) return;
+    premioPop(x === 1 ? "dracma · destello" : "dracmas · destello", x, "dr", 0);
+    const el = desde && desde.isConnected ? desde : document.querySelector(".jg-leido-b") || null;
+    if (el) chispas(8, el, ["polvo", "aro"], "#f5d77a");
+    vibrar([6, 22, 8]); setTimeout(() => sonar("destello"), 110);
+    novedadLocal("destello", { dr: x });
   }
   // el verso quedó marcado: número en oro, marca de leído en el lector y copia local de lo marcado
   function marcarLeidoV(v) {
@@ -9887,7 +9909,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     if (esRep) anotarRepaso(v);
     if (!quieto) { vibrar([12, 30, 16]); sonar("chispa"); }
     const p = R.pend.get(v);
-    if (p) { R.pend.delete(v); guardarPend(); R.hechos.add(v); acreditar(R.lib, R.cap, v, p[0], 3, true); marcarLeidoV(v); if (tocaPremio()) enviar(false); }
+    if (p) { R.pend.delete(v); guardarPend(); R.hechos.add(v); acreditar(R.lib, R.cap, v, p[0], 3, true); marcarLeidoV(v); if (tocaPremio(boton)) enviar(false); }
     else { R.quiere.add(v); const num = numeroDe(document.getElementById("v" + v)); if (num) num.classList.add("jg-quiere"); } // cuenta completo al cumplir su tiempo
     if (boton) chispas(10, boton, Math.random() < 0.5 ? ["polvo"] : ["aro"]);
     if (quieto) { /* la perícopa avisa una sola vez */ }
@@ -9911,17 +9933,23 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   const selladoHoy = (lc) => !!(S.yo && S.yo.hoy && Array.isArray(S.yo.hoy.ccL) && S.yo.hoy.ccL.includes(lc));
   function estadoCap() {
     const lc = R.lib + "." + R.cap, cf = cfDe(lc), ms = (S.cfg && S.cfg.msCap) || 850, K = lecturasK();
-    let total = 0, pal = 0, hechos = 0;
+    let total = 0, pal = 0, hechos = 0, espera = 0;
     for (let i = 0; i < R.pal.length; i++) {
       const w = R.pal[i] || 0, v = i + 1; if (!w) continue; total++; pal += w;
-      if (vecesCar(cf[i]) > K || yaLeido(v)) hechos++;
+      if (vecesCar(cf[i]) > K || yaLeido(v)) hechos++; else if (R.quiere.has(v)) espera++;
     }
-    const t = (R.tlc[lc] || 0) + (R.tl[lc] || 0), req = Math.round(pal * ms), falta = Math.max(0, total - hechos);
-    return { total, hechos, falta, pal, t, req, sellado: selladoHoy(lc), listo: total > 0 && !falta && t >= req && !selladoHoy(lc) };
+    // M2 (BiEx, 29-nov-2026): los versos tocados «Leído» que aún esperan sus segundos ya están marcados a mano (antes se contaban
+    // como «faltan por marcar» y, si quedaban fuera de la pantalla, nunca llegaban a contar); la prueba del sello los cuenta
+    const t = (R.tlc[lc] || 0) + (R.tl[lc] || 0), req = Math.round(pal * ms), falta = Math.max(0, total - hechos - espera);
+    const sello = !!(S.yo && S.yo.frag && "pz" in S.yo.frag); // el servidor ya tiene la prueba del sello (M2)
+    return { total, hechos, espera, falta, pal, t, req, sellado: selladoHoy(lc), sello, listo: total > 0 && !falta && !espera && t >= req && !selladoHoy(lc),
+      prueba: sello && total > 0 && !falta && !selladoHoy(lc) && !(!espera && t >= req) };
   }
   function finCapJuego() {
     clearTimeout(tFin); tFin = setTimeout(pintarFinCap, 120);
   }
+  // M2: al llegar el estado de la cuenta (p. ej., el primero tras abrir, o el capítulo marcado en otro aparato), el final se repinta
+  document.addEventListener("jg:yo", () => { if (R.lib) finCapJuego(); });
   function pintarFinCap() {
     const caja = document.querySelector(".hoja .fin-leido");
     if (!caja || !S.token || !R.lib || !R.pal.length) return;
@@ -9929,7 +9957,8 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     let firma;
     if (E.sellado) firma = "hecho";
     else if (E.listo) firma = "listo";
-    else firma = "falta:" + E.falta + ":" + Math.ceil(Math.max(0, E.req - E.t) / 60000) + ":" + E.pal;
+    else if (E.prueba) firma = "prueba:" + E.espera;
+    else firma = "falta:" + E.falta + ":" + E.espera + ":" + Math.ceil(Math.max(0, E.req - E.t) / 60000) + ":" + E.pal;
     if (caja.dataset.jg === firma) return;
     caja.dataset.jg = firma; caja.classList.add("jg-fin"); caja.classList.toggle("hecho", firma === "hecho");
     if (firma === "hecho") { caja._fin = null; return caja.replaceChildren(A.svg(ICO_JG.marca || ICO_JG.llama, "0 0 24 24"), h("span", { text: "Capítulo leído" })); }
@@ -9937,15 +9966,17 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     // volver a crear el botón (cada vez que se rehacía, se recalculaba el estilo de toda la página)
     let F = caja._fin && caja.contains(caja._fin.btn) ? caja._fin : null;
     if (!F) {
-      const btn = h("button", { class: "btn chico", type: "button", onclick: () => marcarCapitulo(btn) }, h("span"));
+      const btn = h("button", { class: "btn chico", type: "button", onclick: () => (estadoCap().prueba ? pruebaSello() : marcarCapitulo(btn)) }, h("span"));
       F = caja._fin = { btn, t: btn.firstChild, nota: h("p", { class: "jg-mini jg-fin-n" }) };
       caja.replaceChildren(btn, F.nota);
     }
-    F.btn.classList.toggle("oro", !!E.listo); F.btn.disabled = !E.listo;
-    const tb = "Marcar el capítulo como leído"; if (F.t.textContent !== tb) F.t.textContent = tb;
+    F.btn.classList.toggle("oro", !!(E.listo || E.prueba)); F.btn.disabled = !(E.listo || E.prueba);
+    const tb = E.prueba ? "Pasar la prueba y marcarlo como leído" : "Marcar el capítulo como leído"; if (F.t.textContent !== tb) F.t.textContent = tb;
     let nota;
     if (E.listo) nota = "Todas sus perícopas ya están marcadas a mano: márcalo como leído.";
-    else if (E.falta > 0) nota = "Se habilita cuando marques a mano todas sus perícopas (con el botón de cada perícopa o con «Leído» en cada verso): " + (E.falta === 1 ? "falta 1 verso" : "faltan " + E.falta + " versos") + " por marcar.";
+    else if (E.prueba) nota = "Todos sus versos están marcados a mano" + (E.espera ? " (" + (E.espera === 1 ? "1 esperaba" : E.espera + " esperaban") + " sus segundos de lectura)" : "") + ": responde su prueba y el capítulo queda marcado como leído. Si no sale, puedes repetirla con otras preguntas.";
+    else if (E.falta > 0) nota = "Se habilita cuando marques a mano todas sus perícopas (con el botón de cada perícopa o con «Leído» en cada verso): " + (E.falta === 1 ? "falta 1 verso" : "faltan " + E.falta + " versos") + " por marcar" + (E.espera ? " (otros " + E.espera + " ya están marcados y esperan sus segundos)" : "") + ".";
+    else if (E.espera > 0) nota = (E.espera === 1 ? "1 verso marcado espera" : E.espera + " versos marcados esperan") + " sus segundos de lectura: vuelve a leerlos con calma y el capítulo se habilita.";
     else nota = "Ya marcaste sus perícopas; se habilita con unos " + plural(Math.max(1, Math.ceil((E.req - E.t) / 60000)), "minuto", "minutos") + " más de lectura en este capítulo (0,85 s por palabra griega).";
     if (F.nota.textContent !== nota) F.nota.textContent = nota;
   }
@@ -10263,8 +10294,10 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   function contarRapido(el, hasta, ms, pre, pos) {
     if (!el) return;
     if (el._cnt) cancelAnimationFrame(el._cnt);
-    const fin = Math.max(0, Math.round(Number(hasta) || 0)), t0 = performance.now(); let ult = -1; // M1: una cifra en 0 se muestra 0 (antes contaba hasta 1)
-    const poner = (n) => { if (n !== ult) { ult = n; el.firstChild && el.firstChild.nodeType === 3 ? (el.firstChild.nodeValue = (pre || "") + fmt(n) + (pos || "")) : el.prepend((pre || "") + fmt(n) + (pos || "")); } };
+    // M2: las dracmas llevan un decimal: una cifra con décimas cuenta en décimas
+    const v0 = Math.max(0, Number(hasta) || 0), dq = Math.round(v0 * 10) % 10 ? 10 : 1;
+    const fin = Math.round(v0 * dq), t0 = performance.now(); let ult = -1; // M1: una cifra en 0 se muestra 0 (antes contaba hasta 1)
+    const poner = (n) => { if (n !== ult) { ult = n; const tx = (pre || "") + fmt(n / dq) + (pos || ""); el.firstChild && el.firstChild.nodeType === 3 ? (el.firstChild.nodeValue = tx) : el.prepend(tx); } };
     if (sinAnim() || document.hidden) { poner(fin); return; }
     const paso = (t) => { const k = Math.min(1, (t - t0) / ms), n = Math.round(fin * (1 - Math.pow(1 - k, 2.2))); poner(n); el._cnt = k < 1 ? requestAnimationFrame(paso) : 0; };
     poner(0); el._cnt = requestAnimationFrame(paso);
@@ -10630,8 +10663,25 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     fin.before(h("div", { class: "jg-prueba" }, lauro(), h("p", {}, h("b", { text: "Prueba del capítulo. " }), "Tres preguntas sobre lo que leíste hoy: 100 de experiencia por acierto y 150 más si aciertas todas."),
       h("button", { class: "btn oro chico", type: "button", onclick: () => abrirPrueba(lib, cap) }, h("span", { text: "Hacer la prueba" }))));
   }
-  async function abrirPrueba(lib, cap) {
-    const r = await pedir("/prueba/pedir", { metodo: "POST", cuerpo: { lib, cap } });
+  // M2 · prueba del sello: con todos los versos marcados a mano, marcar el capítulo pasando su prueba (repetible)
+  function pruebaSello() {
+    if (!R.lib) return;
+    const ya = new Set(), lc = R.lib + "." + R.cap, cf = cfDe(lc), K = lecturasK();
+    for (let i = 0; i < R.pal.length; i++) { const v = i + 1; if (R.pal[i] && !(vecesCar(cf[i]) > K || yaLeido(v)) && R.quiere.has(v)) ya.add(v); }
+    const enviarAntes = R.cola.length && !R.enviando ? enviar(false) : Promise.resolve();
+    enviarAntes.then(() => abrirPrueba(R.lib, R.cap, { sello: true, marcados: [...ya] }));
+  }
+  async function abrirPrueba(lib, cap, op) {
+    const sello = !!(op && op.sello);
+    const r = await pedir("/prueba/pedir", { metodo: "POST", cuerpo: sello ? { lib, cap, sello: true, marcados: op.marcados || [] } : { lib, cap } });
+    if (r.error && sello) {
+      A.avisar(r.error === "pericopas" ? "Primero marca a mano todos sus versos: " + (r.faltan === 1 ? "falta 1" : "faltan " + plural(r.faltan || 1, "verso", "versos")) + "."
+        : r.error === "ya_sellado" ? "Este capítulo ya quedó marcado como leído hoy."
+        : r.error === "intentos" ? "Por hoy ya no hay más intentos para este capítulo: mañana puedes volver a intentarlo."
+        : r.error === "sin_preguntas" ? "Este capítulo aún no tiene preguntas." : mensaje(r));
+      const c = document.querySelector(".hoja .fin-leido"); if (c) delete c.dataset.jg; finCapJuego();
+      return;
+    }
     if (r.error) {
       A.avisar(r.error === "ya_hecha" ? "Ya hiciste la prueba de este capítulo hoy" : r.error === "sin_preguntas" ? "Este capítulo aún no tiene preguntas" : r.error === "sin_capitulo" ? "Primero completa el capítulo (su lectura llega al servidor en unos segundos)" : mensaje(r));
       if (r.error === "ya_hecha") { quitarPrueba(); const e = espejo(); e.p = e.p.filter((k) => k !== lib + "." + cap); A.store.set("jg:hoy", e); }
@@ -10690,8 +10740,11 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       const preguntas = r.preguntas.map(tarjetaP);
       let pie;
       if (resultado) {
+        const sl = resultado.sello;
         pie = h("div", { class: "jg-qz-res jg-vid" }, medalla(),
-          h("p", { class: "jg-qz-xp", text: resultado.xp ? "+" + fmt(resultado.xp) + " de experiencia" : "Esta vez no hubo aciertos; la próxima saldrá mejor." }),
+          sl ? h("p", { class: "jg-qz-xp", text: sl.ok ? "¡Capítulo marcado como leído!" + (sl.xp ? " +" + fmt(sl.xp + (resultado.xp || 0)) + " de experiencia" : "") : "Hacían falta " + sl.necesarias + " aciertos: inténtalo de nuevo con otras preguntas." })
+            : h("p", { class: "jg-qz-xp", text: resultado.xp ? "+" + fmt(resultado.xp) + " de experiencia" : "Esta vez no hubo aciertos; la próxima saldrá mejor." }),
+          sl && !sl.ok ? h("button", { class: "btn oro", type: "button", onclick: () => { A.cerrarModal(); setTimeout(pruebaSello, 260); } }, h("span", { text: "Intentar con otras preguntas" })) : null,
           h("p", { class: "jg-mini", text: resultado.aciertos === n ? "¡Todas! Cada verso que respondiste bien quedó marcado como leído." : resultado.aciertos ? "Los versos que respondiste bien quedaron marcados como leídos." : "Vuelve a leer el capítulo con calma: los versos completos están arriba." }),
           resultado.cofre ? cofreBloque(resultado.cofre) : null,
           h("button", { class: "btn oro", type: "button", onclick: () => A.cerrarModal() }, h("span", { text: "Seguir leyendo" })));
@@ -10701,7 +10754,9 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
           const falta = 1600 * n - (Date.now() - inicio); if (falta > 0) await esperar(falta);
           const x = await pedir("/prueba/responder", { metodo: "POST", cuerpo: { id: r.id, r: resp } });
           if (x.error) { A.avisar(mensaje(x)); bt.classList.remove("enviando"); pintarListo(); return; }
-          resultado = x; actualizarYo(x.yo); quitarPrueba(); if (x.cofre) COFRE.pend = x.cofre; { const e2 = espejo(); e2.p = e2.p.filter((k) => k !== lib + "." + cap); A.store.set("jg:hoy", e2); }
+          resultado = x; actualizarYo(x.yo); if (!sello) quitarPrueba(); if (x.cofre) COFRE.pend = x.cofre; if (!sello) { const e2 = espejo(); e2.p = e2.p.filter((k) => k !== lib + "." + cap); A.store.set("jg:hoy", e2); }
+          if (sello && x.sello && x.sello.ok) { for (const v of x.cf || []) R.quiere.delete(v); if (R.lib === lib && R.cap === cap) { const c = document.querySelector(".hoja .fin-leido"); if (c) delete c.dataset.jg; } }
+          if (x.leido && x.leido.drD) destello(x.leido.drD, btnVer);
           // P20: cada pregunta bien respondida marca su verso como leído
           guardarMarcas(x);
           if ((x.cf || []).length) { if (A.marcarLeido) A.marcarLeido(lib, cap, x.cf); if (R.lib === lib && R.cap === cap) { for (const v of x.cf) LB.ok.add(lib + "." + cap + "." + v); pintarMarcados(); elegirLB(); finCapJuego(); } }
@@ -10719,10 +10774,10 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       const DIF_T = ["", "Dificultad I · Nivel inicial", "Dificultad II · Nivel intermedio", "Dificultad III · Nivel profundo"];
       return h("div", { class: "jg-qz" + (resultado ? " res" : "") }, h("div", { class: "jg-qz-fondo", "aria-hidden": "true" }, h("i"), h("i"), h("i")),
         dif >= 1 && dif <= 3 ? h("p", { class: "jg-qz-dif d" + dif, text: DIF_T[dif] }) : null,
-        h("p", { class: "jg-qz-intro", text: resultado ? "Así quedó tu prueba. Debajo de cada pregunta está su verso completo." : "Completa cada verso con la palabra que falta, tal como está en la Textual de BiEx." }), ...preguntas, pie);
+        h("p", { class: "jg-qz-intro", text: resultado ? "Así quedó tu prueba. Debajo de cada pregunta está su verso completo." : sello ? "Completa cada verso con la palabra que falta, tal como está en la Textual de BiEx. Con " + Math.ceil(0.6 * n) + " de " + n + " aciertos, el capítulo queda marcado como leído" + ((r.intento | 0) > 1 ? " (intento " + r.intento + ")." : ".") : "Completa cada verso con la palabra que falta, tal como está en la Textual de BiEx." }), ...preguntas, pie);
     };
     const DIF_SUB = ["", " · Dificultad I", " · Dificultad II", " · Dificultad III"][r.dificultad | 0] || "";
-    const vistaP = () => A.cajaModal(A.cabModal("Prueba del capítulo", nombreLibro(lib) + " " + cap + DIF_SUB), cuerpo());
+    const vistaP = () => A.cajaModal(A.cabModal(sello ? "Prueba para marcar el capítulo" : "Prueba del capítulo", nombreLibro(lib) + " " + cap + DIF_SUB), cuerpo());
     R.prueba = false;
     A.abrirModal(vistaP);
   }

@@ -38,7 +38,8 @@ export async function onRequest({ request, env }) {
   }
   // Prueba del capítulo (AF14 y AF26, 21-nov-2026): las preguntas salen de los archivos de ESTA publicación (env.ASSETS),
   // sin que el servidor del juego tenga que volver a pedirlas a bibliaexacta.pages.dev (esa vuelta fallaba en producción:
-  // «Algo no salió bien»). El cuerpo se rehace aquí: lo que mande el navegador en «filas» nunca llega al servidor.
+  // «Algo no salió bien»). El cuerpo se rehace aquí: lo que mande el navegador en «filas» nunca llega al servidor (M2: sí pasan la
+  // prueba del sello, «sello», y los versos marcados que esperaban sus segundos, «marcados»).
   const ruta = new URL(request.url).pathname.replace(/^\/api\/juego(?=\/|$)/, "");
   if (ruta === "/prueba/pedir" && request.method === "POST" && env.ASSETS) {
     let b = null; try { b = await request.clone().json(); } catch (e) { b = null; }
@@ -49,7 +50,7 @@ export async function onRequest({ request, env }) {
         const d = r.ok ? await r.json() : null, filas = d && d.c ? d.c[String(cap)] || [] : null;
         if (Array.isArray(filas)) {
           h.set("x-biex-filas", "1"); h.set("content-type", "application/json"); h.delete("content-length");
-          return env.JUEGO.fetch(new Request(request.url, { method: "POST", headers: h, body: JSON.stringify({ lib, cap, filas }), redirect: "manual" }));
+          return env.JUEGO.fetch(new Request(request.url, { method: "POST", headers: h, body: JSON.stringify({ lib, cap, filas, sello: b.sello === true || undefined, marcados: b.sello === true && Array.isArray(b.marcados) ? b.marcados.slice(0, 200) : undefined }), redirect: "manual" }));
         }
       } catch (e) { /* sin los archivos: el servidor del juego los busca por su cuenta */ }
     }
