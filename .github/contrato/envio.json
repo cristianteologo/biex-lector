@@ -126,7 +126,9 @@
  ],
  "/prueba/pedir": [
   "cap",
-  "lib"
+  "lib",
+  "marcados",
+  "sello"
  ],
  "/prueba/responder": [
   "id",
