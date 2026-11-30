@@ -8,7 +8,9 @@
   let X = null;
   const RAIZ = "datos/paralelos/";
   const D = { fuentes: null, indice: null, rollos: null, strong: null, tramos: new Map(), griego: new Map(), caps: new Map(), jnm: new Map() };
-  const PREF0 = { cols: "tm,lxx,sp,q,es", strong: "si", dif: "lec", esc: "cuad", rec: "ten", cot: "si", ap: "no", capas: "num,nv,letras", tl: "no" };
+  const PREF0 = { cols: "tm,lxx,sp,q,es", strong: "si", dif: "lec", esc: "cuad", rec: "ten", cot: "si", ap: "no", capas: "num,nv,letras", tl: "no",
+    morf: "no", enf: "no", dh: "no", avorden: "crono", avescr: "escritura" };
+  const TORA = ["GEN", "EXO", "LEV", "NUM", "DEU"];
   let P = Object.assign({}, PREF0);
   // el canon hebreo: tŌrā́H, Nᵉḇîʾîm y Kᵉṯūḇîm (la tŌrā́H con las letras del Nombre en mayúscula, regla del Prompt B)
   const CANON = [
@@ -33,6 +35,8 @@
     if (!document.getElementById("kp-estilo")) document.head.append(X.h("style", { id: "kp-estilo" }, CSS));
   }
   const guardar = () => { try { X.store.set("kp:pref", P); } catch (e) { /* sin almacenamiento */ } };
+  // (30-nov-2026) la Biblioteca también elige los textos: se relee lo guardado cada vez que se abre una vista
+  const releer = () => { try { P = Object.assign({}, PREF0, X.store.get("kp:pref", null) || {}); } catch (e) { /* sin almacenamiento */ } };
   const h = (...a) => X.h(...a);
   const nf = (n) => Number(n || 0).toLocaleString("es-CO");
   const pc = (x, dec) => (x == null ? "—" : (dec != null ? Number(x).toFixed(dec) : String(x)).replace(".", ",") + " %");
@@ -193,11 +197,15 @@
     if (!D.jnm.has(lib)) D.jnm.set(lib, X.cargar("datos/av/jnm/" + lib + ".json").catch((e) => { D.jnm.delete(lib); throw e; }));
     return D.jnm.get(lib);
   }
+  let DHP = null;
+  const hipotesis = () => DHP || (DHP = leer("dh/friedman.json").catch((e) => { DHP = null; throw e; }));
   const numTM = (t) => t[4] || (((t[1] || "").split("/").pop() || "").replace(/\s/g, "").match(/^\d+[a-z]?/) || [""])[0];
 
   // ------------------------------------------------------------------ entrada
   async function mostrar(partes) {
     const vis = X.vista();
+    releer();
+    if (partes[0] === "apocrifos") return mostrarObra(String(partes[1] || "").toUpperCase(), parseInt(partes[2], 10) || 0);
     try { await base(); } catch (e) { vis.replaceChildren(h("div", { class: "in" }, X.fallo("No se pudieron cargar los textos en paralelo."))); return; }
     if (!X.enRuta()) return;
     const lib = String(partes[0] || "").toUpperCase();
@@ -208,10 +216,52 @@
     document.title = nombreTexto(lib) + " " + c + " · Textos en paralelo · BiEx";
     vis.replaceChildren(h("div", { class: "in kp" }, X.cargando("Reuniendo los textos de " + nombreTexto(lib) + " " + c + "…")));
     let d, J = null;
-    try { [d, J] = await Promise.all([capitulo(lib, c), junemann(lib).catch(() => null)]); } catch (e) { vis.replaceChildren(h("div", { class: "in" }, X.fallo("No se pudo cargar este capítulo."))); return; }
+    let DH = null;
+    try { [d, J, DH] = await Promise.all([capitulo(lib, c), junemann(lib).catch(() => null), P.dh === "friedman" && TORA.includes(lib) ? hipotesis().catch(() => null) : null]); } catch (e) { vis.replaceChildren(h("div", { class: "in" }, X.fallo("No se pudo cargar este capítulo."))); return; }
+    d.dh = DH && DH.libros[lib] ? (DH.libros[lib][c] || {}) : null;
     if (!X.enRuta()) return;
     vis.replaceChildren(vistaCap(lib, c, d, J));
     if (v) requestAnimationFrame(() => { irVerso(v, true); requestAnimationFrame(() => requestAnimationFrame(() => irVerso(v, true, true))); }); else X.alTope();
+  }
+
+  // ------------------------------------------------------------------ literatura apócrifa y gnóstica (en construcción)
+  let CATAPO = null;
+  const catalogo = () => CATAPO || (CATAPO = X.cargar("datos/apocrifos/catalogo.json").catch((e) => { CATAPO = null; throw e; }));
+  async function mostrarObra(c, cap) {
+    const vis = X.vista();
+    let C;
+    try { C = await catalogo(); } catch (e) { vis.replaceChildren(h("div", { class: "in" }, X.fallo("No se pudo abrir el catálogo."))); return; }
+    if (!X.enRuta()) return;
+    let o = null, g = null;
+    for (const x of C.cats) for (const y of x.obras) if (y.c === c) { o = y; g = x; }
+    if (!o) {
+      document.title = "Literatura apócrifa y gnóstica · BiEx";
+      vis.replaceChildren(h("div", { class: "in kp kp-portada" },
+        h("header", { class: "kp-cab" }, h("span", { class: "eyebrow", text: "Biblioteca" }), h("h1", { class: "kp-h1", text: "Literatura apócrifa y gnóstica" }),
+          h("p", { class: "kp-lead", text: "Las obras antiguas que quedaron fuera del canon: su nombre, su fecha aproximada, sus manuscritos y, poco a poco, su texto base sin traducir." })),
+        X.panelApo(X.abrirModal)));
+      X.alTope(); return;
+    }
+    const lista = o.cl || [];
+    if (!lista.length) { vis.replaceChildren(h("div", { class: "in kp" }, h("p", { class: "kp-lead", text: "El texto base de esta obra está en construcción." }))); return; }
+    cap = lista.includes(cap) ? cap : lista[0];
+    document.title = o.es + " " + cap + " · BiEx";
+    vis.replaceChildren(h("div", { class: "in kp" }, X.cargando("Abriendo " + o.es + "…")));
+    let T;
+    try { T = await X.cargar("datos/apocrifos/textos/" + c + ".json"); } catch (e) { vis.replaceChildren(h("div", { class: "in" }, X.fallo("No se pudo cargar esta obra."))); return; }
+    if (!X.enRuta()) return;
+    const i = lista.indexOf(cap), ir = (k) => "#/apocrifos/" + c + "/" + k;
+    const flecha = (ico, et, k) => k ? h("a", { class: "kp-flecha", href: ir(k), "aria-label": et, title: et }, X.svg(ico)) : h("span", { class: "kp-flecha kp-flecha-no", "aria-hidden": "true" }, X.svg(ico));
+    const sCap = h("select", { class: "kp-sel", "aria-label": "Capítulo", onchange: (e) => { location.hash = ir(e.target.value); } }, lista.map((k) => h("option", { value: String(k), selected: k === cap ? true : null, text: "Capítulo " + k })));
+    vis.replaceChildren(h("div", { class: "in kp kp-obra" },
+      h("header", { class: "kp-cab kp-cab-cap" },
+        h("a", { class: "eyebrow kp-volver", href: "#/apocrifos", text: g.t }),
+        h("h1", { class: "kp-h1" }, o.or ? h("span", { class: "kp-obra-or", text: o.or }) : null, o.or ? h("span", { class: "kp-nl-t", text: " [" + o.es + "]" }) : o.es, " ", h("span", { class: "kp-h1-c", text: String(cap) })),
+        h("div", { class: "kp-nav kp-nav-obra" }, flecha(X.ICO.izq, "Capítulo anterior", lista[i - 1]), sCap, flecha(X.ICO.der, "Capítulo siguiente", lista[i + 1]))),
+      h("div", { class: "kp-banda", role: "note" }, h("span", { class: "kp-banda-sello", text: "En construcción" }), h("span", { class: "kp-banda-t", text: "Texto base " + (o.lengua.split(" (")[0]) + ", sin traducir · " + o.fecha + " · capítulos y versos de la edición; las perícopas se sumarán" })),
+      h("ol", { class: "kp-obra-v", lang: "grc" }, (T.caps[String(cap)] || []).map(([v, t]) => h("li", { value: String(v), id: "kp-v" + v }, h("span", { class: "kp-numv", "aria-hidden": "true", text: String(v) }), h("span", { class: "kp-obra-t", text: t })))),
+      h("footer", { class: "kp-pie" }, h("p", { text: T.fuente }))));
+    X.alTope();
   }
 
   // ------------------------------------------------------------------ estado de la revisión (lo que el público debe saber)
@@ -262,31 +312,33 @@
   }
 
   // ------------------------------------------------------------------ portada de la sección
+  // (BiEx, 30-nov-2026) portada serena: qué son los cinco textos (cada uno con su color), elegir el libro con el mismo formato de la
+  // Biblioteca y, plegado, cómo se revisan. Nada de listas interminables: cada cosa a su tiempo.
+  const DESC_TX = {
+    tm: "El texto hebreo que copiaron los masoretas; aquí, el Codex [Códice] Leningradensis (1008 d.H.D.), el manuscrito completo más antiguo.",
+    lxx: "La traducción griega hecha en Alejandría desde el s. III a.H.D.; la que citan casi siempre los escritos de la Nueva Voluntad.",
+    sp: "La tŌrā́H que conservaron los samaritanos, en su propia escritura; solo los cinco primeros libros.",
+    q: "Los rollos hallados junto al Yā́m hammélaḥ [mar Muerto]: mil años más antiguos que el Codex [Códice] Leningradensis.",
+    es: "La Septuaginta traducida al español por Jünemann (1928): una cita de otra traducción mientras BiEx traduce la Antigua Voluntad.",
+  };
   function portada() {
-    const I = D.indice.libros, M = D.fuentes.medida.total;
-    const cifras = [[nf(M.tm.palabras), "palabras hebreas"], [nf(M.lxx.palabras + (M.lxx.brenton || 0)), "palabras griegas"], [nf(Object.keys(D.rollos).length), "rollos y fragmentos"], [nf(M.q.versos), "versos con testimonio de los rollos"]];
+    const M = D.fuentes.medida.total;
+    const cifras = [[nf(M.tm.palabras), "palabras hebreas"], [nf(M.lxx.palabras + (M.lxx.brenton || 0)), "palabras griegas"], [nf(Object.keys(D.rollos).length), "rollos y fragmentos"], [nf(M.q.versos), "versos en los rollos"]];
     return h("div", { class: "in kp kp-portada" },
       h("header", { class: "kp-cab" },
         h("span", { class: "eyebrow", text: "Historia del texto" }),
         h("h1", { class: "kp-h1", text: "Textos en paralelo" }),
-        h("p", { class: "kp-lead", text: "Toda la Antigua Voluntad en sus testimonios más antiguos: el Texto Masorético, la Septuaginta, el Pentateuco samaritano y los rollos de Qumrā́n, con la Septuaginta en español de Jünemann, perícopa por perícopa y verso por verso. Sus diferencias a la vista, lo que se conserva separado de lo reconstruido, el análisis de cada palabra y un aparato que explica cada nota." }),
+        h("p", { class: "kp-lead", text: "Los textos más antiguos de la Antigua Voluntad, uno al lado del otro, verso por verso: lo que dicen igual, en qué difieren y qué se conserva de cada uno." }),
         h("ul", { class: "kp-cifras" }, cifras.map(([n, t]) => h("li", {}, h("b", { text: n }), h("span", { text: t })))),
         h("p", { class: "kp-guia-l" }, h("button", { type: "button", class: "kp-btn", onclick: () => guia() }, X.svg(X.ICO.guia || X.ICO.info), "Cómo leer esta página"))),
-      estado(null, false),
-      CANON.map(([heb, tl, tr, libs]) => h("section", { class: "kp-canon", "aria-label": tr },
-        h("h2", { class: "kp-canon-t" }, he(heb), " ", h("span", { class: "kp-tl", text: tl || TL(heb) }), " [" + tr + "]"),
-        h("div", { class: "kp-libros" }, libs.filter((l) => I[l]).map((lib) => {
-          const L = I[lib], m = (D.fuentes.medida.libros || {})[lib] || {};
-          const nq = Object.values(L.c).filter((x) => x.q && x.q.length).length;
-          return h("article", { class: "kp-libro" },
-            h("h3", { class: "kp-libro-t" }, nombreLibro(lib)),
-            h("p", { class: "kp-libro-s" }, L.caps + " capítulos" + (nq ? " · " + nq + " con rollos" : "") + (L.c[1] && L.c[1].sp ? " · con el Pentateuco samaritano" : "") + (m.lxx && m.lxx.brenton && !m.lxx.palabras ? " · griego de Brenton" : "")),
-            h("nav", { class: "kp-caps", "aria-label": "Capítulos de " + nombreTexto(lib) }, Array.from({ length: L.caps }, (_, i) => {
-              const q = (L.c[i + 1] || {}).q || [];
-              return h("a", { class: "kp-capn" + (q.length ? " kp-capn-q" : ""), href: "#/paralelos/" + lib + "/" + (i + 1), title: q.length ? "Con " + q.length + " rollo" + (q.length > 1 ? "s" : "") + " de Qumrā́n" : null, text: String(i + 1) });
-            })));
-        })))),
-      h("p", { class: "kp-nota" }, h("i", { class: "kp-punto" }), "Capítulo con testimonio de los rollos de Qumrā́n."),
+      h("section", { class: "kp-paso", "aria-label": "Los cinco textos" },
+        h("h2", { class: "kp-paso-t" }, h("span", { class: "kp-paso-n", text: "1" }), "Los cinco textos"),
+        h("ul", { class: "kp-cinco" }, ["tm", "lxx", "sp", "q", "es"].map((k) => h("li", { class: "kp-cinco-i kp-tx-" + k },
+          h("i", { class: "kp-pt kp-pt-" + k, "aria-hidden": "true" }), h("b", { text: NOMBRE_COL[k] }), h("span", { text: DESC_TX[k] }))))),
+      h("section", { class: "kp-paso", "aria-label": "Elige un libro" },
+        h("h2", { class: "kp-paso-t" }, h("span", { class: "kp-paso-n", text: "2" }), "Elige qué textos ver y un libro"),
+        X.panelAV(X.abrirModal)),
+      h("details", { class: "kp-paso kp-paso-d" }, h("summary", {}, h("span", { class: "kp-paso-n", text: "3" }), "Cómo se revisan estos textos"), estado(null, false)),
       pie());
   }
   function pie() {
@@ -305,17 +357,20 @@
     const sCap = h("select", { class: "kp-sel", "aria-label": "Capítulo", onchange: (e) => ir(lib, e.target.value) }, Array.from({ length: caps }, (_, i) => h("option", { value: String(i + 1), selected: i + 1 === c ? true : null, text: "Capítulo " + (i + 1) })));
     const flecha = (ico, et, k) => k ? h("a", { class: "kp-flecha", href: "#/paralelos/" + lib + "/" + k, "aria-label": et, title: et }, X.svg(ico)) : h("span", { class: "kp-flecha kp-flecha-no", "aria-hidden": "true" }, X.svg(ico));
     const tabla = h("div", { class: "kp-tabla" });
-    const ctx = { lib, c, d, J, tabla };
+    const bosq = h("nav", { class: "kp-bosq", "aria-label": "Bosquejo del capítulo: sus perícopas" });
+    const aviso = h("div", { class: "kp-aviso-tx", role: "note", hidden: true });
+    const ctx = { lib, c, d, J, tabla, bosq, aviso };
     const raiz = h("div", { class: "in kp kp-capv" + clasesPref(d) },
       h("header", { class: "kp-cab kp-cab-cap" },
         h("a", { class: "eyebrow kp-volver", href: "#/paralelos", text: "Textos en paralelo" }),
         h("h1", { class: "kp-h1" }, nombreLibro(lib), " ", h("span", { class: "kp-h1-c", text: String(c) })),
         h("p", { class: "kp-h1-he" }, he(hebreoLibro(lib))),
         h("div", { class: "kp-nav" }, flecha(X.ICO.izq, "Capítulo anterior", c > 1 ? c - 1 : 0), sLib, sCap, flecha(X.ICO.der, "Capítulo siguiente", c < caps ? c + 1 : 0))),
-      estado(lib, true),
       barraHerr(ctx, () => { raiz.className = "in kp kp-capv" + clasesPref(d); pintar(ctx); }),
-      leyenda(),
+      aviso, bosq,
+      leyenda(lib),
       tabla,
+      estado(lib, true),
       h("p", { class: "kp-cita-jnm", text: "Las líneas en español son una cita de otra traducción: la Septuaginta en español de Wilhelm [Guillermo] Jünemann Beckschäfer (1928, dominio público), en la numeración de las Biblias en español, mientras BiEx traduce la Antigua Voluntad." }),
       pie());
     ctx.raiz = raiz;
@@ -329,20 +384,22 @@
     return COLS.filter(([k]) => hay[k] && tiene("cols", k)).map((x) => x[0]);
   }
   const clasesPref = (d) => " kp-dif-" + P.dif + " kp-rec-" + P.rec + " kp-cot-" + P.cot + " kp-esc-" + P.esc + (P.strong === "si" ? " kp-con-strong" : "") +
+    (P.morf === "si" ? " kp-con-morf" : "") + (P.enf === "si" ? " kp-enf" : "") + (d.dh ? " kp-con-dh" : "") +
     ["nombres", "hapax", "letras"].map((k) => tiene("capas", k) ? " kp-capa-" + k : "").join("") + " kp-n" + Math.max(1, visibles(d).length);
 
   // barra de herramientas: los textos a la vista, plegar y desplegar, configuración y guía
+  // barra de herramientas (30-nov-2026, serena): arriba los cinco textos con su color; abajo, pocas herramientas, cada una con su ícono
   function barraHerr(ctx, alCambiar) {
-    const chip = (k) => h("button", { type: "button", class: "kp-chip", "aria-pressed": String(tiene("cols", k)), onclick: (e) => {
-      const s = new Set(String(P.cols).split(",")); if (s.has(k) && s.size === 1) return; alternar("cols", k);
-      e.currentTarget.setAttribute("aria-pressed", String(tiene("cols", k))); alCambiar(); } }, CORTO_COL[k]);
-    const hay = (k) => k === "es" || k === "tm" || k === "lxx" || (k === "sp" && Object.values(ctx.d.v).some((V) => V.sp)) || (k === "q" && Object.values(ctx.d.v).some((V) => V.q));
-    const plegar = (abrir) => { for (const s of ctx.tabla.querySelectorAll(".kp-per")) abrirPer(s, abrir); };
+    const conmutar = (k, et, ico, titulo, despues) => h("button", { type: "button", class: "kp-btn kp-btn-s kp-sw", "aria-pressed": String(P[k] === "si"), title: titulo,
+      onclick: (e) => { P[k] = P[k] === "si" ? "no" : "si"; guardar(); e.currentTarget.setAttribute("aria-pressed", String(P[k] === "si")); if (despues) despues(); else alCambiar(); } }, X.svg(ico), et);
+    const plegados = () => [...ctx.tabla.querySelectorAll(".kp-per-c")].every((x) => x.hidden);
+    const bPleg = h("button", { type: "button", class: "kp-btn kp-btn-s", onclick: () => { const abrir = plegados(); for (const s of ctx.tabla.querySelectorAll(".kp-per")) abrirPer(s, abrir); bPleg.lastChild.textContent = abrir ? "Plegar todo" : "Desplegar todo"; } }, X.svg(X.ICO.subir), h("span", { text: "Plegar todo" }));
     return h("div", { class: "kp-herr" },
-      h("div", { class: "kp-chips", role: "group", "aria-label": "Textos a la vista" }, h("span", { class: "kp-grupo-t", text: "Textos" }), ["tm", "lxx", "sp", "q", "es"].filter(hay).map(chip)),
+      X.elegirTextos(P, () => { releer(); alCambiar(); }),
       h("div", { class: "kp-herr-d" },
-        h("button", { type: "button", class: "kp-btn kp-btn-s", onclick: () => plegar(false) }, X.svg(X.ICO.subir), "Plegar perícopas"),
-        h("button", { type: "button", class: "kp-btn kp-btn-s", onclick: () => plegar(true) }, X.svg(X.ICO.bajar), "Desplegar"),
+        conmutar("morf", "Interlineal", X.ICO.lista, "Sobre cada palabra, su análisis (morfología) en colores y su número de Strong"),
+        conmutar("enf", "Enfoque", X.ICO.contemplar || X.ICO.libro, "Una perícopa a la vez: al abrir una, las demás se pliegan"),
+        bPleg,
         h("button", { type: "button", class: "kp-btn kp-btn-s", onclick: () => configuracion(alCambiar) }, X.svg(X.ICO.opciones), "Configuración"),
         h("button", { type: "button", class: "kp-btn kp-btn-s", onclick: () => guia() }, X.svg(X.ICO.guia || X.ICO.info), "Cómo leer")));
   }
@@ -358,6 +415,8 @@
     const cuerpo = h("div", { class: "kp-conf" },
       h("section", {}, h("h3", { class: "kp-fs-t", text: "Lectura" }),
         grupo("strong", "Números de Strong sobre cada palabra", [["si", "Ver"], ["no", "Ocultar"]], "El número del diccionario de Strong de cada palabra hebrea (H) y griega (G), para buscarla en cualquier léxico."),
+        grupo("morf", "Interlineal: el análisis sobre cada palabra", [["no", "Ocultar"], ["si", "Ver"]], "Arriba de cada palabra, su análisis en colores según su clase (verbo, sustantivo, preposición…): en el hebreo, los códigos de la Biblia hebrea morfológica de Open Scriptures (OSHB); en el griego, los de la Septuaginta, al estilo de Robinson. Debajo, el número de Strong."),
+        grupo("enf", "Enfoque", [["no", "Todas las perícopas"], ["si", "Una perícopa a la vez"]], "Para leer sin distracciones: al abrir una perícopa, las demás se pliegan."),
         grupo("ap", "Aparato de cada verso", [["no", "Cerrado"], ["si", "Abierto"]]),
         grupo("esc", "Escritura del hebreo", [["cuad", "Cuadrada"], ["ms", "Del manuscrito"]], "«Del manuscrito»: el Pentateuco samaritano en su alfabeto y los pasajes paleohebreos de los rollos en letra fenicia."),
         grupo("tl", "Transliteración en las fichas", [["no", "Solo en las fichas"], ["si", "También en «Palabras»"]])),
@@ -368,20 +427,29 @@
       h("section", {}, h("h3", { class: "kp-fs-t", text: "Capas de estudio" }),
         capa("num", "Numeración de los versos", "Cuando la Septuaginta o las Biblias en español numeran distinto que el hebreo, se indica al lado del verso."),
         capa("nv", "Citas en la Nueva Voluntad", "Los versos que la Nueva Voluntad cita expresamente, con el enlace a cada cita."),
-        capa("nombres", "El Nombre y los títulos de Dios", "Resalta el Nombre, YHVH (y su forma breve Yā́H), con un trazo dorado, y los títulos " + TITULOS.map(([x]) => tlHe(x, { mayuscula: true, terminoSuelto: true })).join(", ") + ", cada uno con su color: la alternancia entre el Nombre y el título ʾĔlōhî́m fue el primer indicio de la hipótesis documentaria (Jean Astruc, 1753 d.H.D.)."),
+        capa("nombres", "El Nombre y los títulos de Dios", "Resalta el Nombre, YHVH, y Yā́H, su forma abreviada, con un trazo dorado, y los títulos " + TITULOS.map(([x]) => tlHe(x, { mayuscula: true, terminoSuelto: true })).join(", ") + ", cada uno con su color: la alternancia entre el Nombre y el título ʾĔlōhî́m fue el primer indicio de la hipótesis documentaria (Jean Astruc, 1753 d.H.D.)."),
         capa("letras", "Letras y signos especiales del códice", "Letras grandes, pequeñas y suspendidas, puntos extraordinarios y la נ invertida que copiaron los escribas."),
         capa("hapax", "Palabras únicas (hapax)", "Lemas que aparecen una sola vez en toda la Antigua Voluntad."),
-        h("p", { class: "kp-conf-n", text: "La hipótesis documentaria (las fuentes J, E, P y D, a elegir entre la división de Driver y la de Friedman) se suma aquí cuando sus datos estén verificados." })),
+        grupo("dh", "Hipótesis documentaria (en la tŌrā́H)", [["no", "Sin marcar"], ["friedman", "Friedman"], ["driver", "Driver"]], "Cada fuente con su color y su forma, como en la Biblia Latinoamérica: J (Yahvista), E (Elohísta), P (Sacerdotal), R (Redactor) y las deuteronomistas. Friedman (1997), con la división de los versos partidos de Kimball; la de Driver (1891–1913) está en preparación.")),
       h("div", { class: "kp-conf-pie" }, h("button", { type: "button", class: "kp-btn", onclick: () => { P = Object.assign({}, PREF0); guardar(); alCambiar(); X.cerrarModal(); } }, "Restablecer")));
     X.abrirModal(() => X.cajaModal(X.cabModal("Configuración", "Textos en paralelo"), cuerpo));
   }
-  function leyenda() {
+  function leyenda(lib) {
     const it = (cls, t, txt) => h("li", {}, h("span", { class: "kp-mu " + cls, lang: "he", text: txt || "אבג" }), h("span", { text: t }));
-    return h("details", { class: "kp-ley-d" }, h("summary", {}, "Leyenda de las marcas"),
+    return h("details", { class: "kp-ley-d", open: P.dh !== "no" && TORA.includes(lib) ? true : null }, h("summary", {}, "Leyenda de las marcas"),
       h("ul", { class: "kp-ley", "aria-label": "Leyenda" },
         it("kp-k1", "ortografía (solo una letra de apoyo)"), it("kp-k2", "lectura distinta"), it("kp-k3", "de más"), it("kp-falta", "falta en otro texto"),
         it("kp-r", "reconstruido por el editor", "[אבג]"), h("li", {}, h("span", { class: "kp-traza", "aria-hidden": "true" }), h("span", { text: "trazo de una letra que no se puede leer" })),
-        it("kp-m-u", "letra dudosa"), it("kp-f16", "por cotejar"), it("kp-rev", "revisado uno por uno")));
+        it("kp-m-u", "letra dudosa"), it("kp-f16", "por cotejar"), it("kp-rev", "revisado uno por uno")),
+      P.morf === "si" || P.strong === "si" ? h("ul", { class: "kp-ley kp-ley-morf", "aria-label": "Colores del análisis" },
+        P.strong === "si" ? h("li", {}, h("span", { class: "kp-mu kp-sn-m", text: "H1234" }), h("span", { text: "número de Strong" })) : null,
+        P.morf === "si" ? [["V", "verbo"], ["N", "sustantivo"], ["A", "adjetivo"], ["P", "pronombre"], ["R", "preposición"], ["C", "conjunción"], ["T", "artículo o partícula"], ["D", "adverbio"]].map(([k, t]) => h("li", {}, h("span", { class: "kp-mu kp-mt kp-pos-" + k, text: k }), h("span", { text: t }))) : null) : null,
+      P.dh !== "no" && TORA.includes(lib) ? leyendaDH() : null);
+  }
+  const DH_FUENTES = [["J", "Yahvista: llama a Dios por su Nombre, YHVH"], ["E", "Elohísta: lo llama ʾĔlōhî́m"], ["P", "Sacerdotal"], ["R", "Redactor"], ["Dtr1", "Deuteronomista 1"], ["Dtr2", "Deuteronomista 2"], ["Dtn", "Código deuteronómico"], ["Otro", "Otros textos"]];
+  function leyendaDH() {
+    if (P.dh === "driver") return h("p", { class: "kp-dh-nota", role: "note", text: "La división de Driver está en preparación: mientras tanto, elige Friedman en la configuración." });
+    return h("div", { class: "kp-dh-ley" }, h("b", { text: "Fuentes según Friedman" }), h("ul", { class: "kp-ley" }, DH_FUENTES.map(([k, t]) => h("li", {}, h("span", { class: "kp-dh-ins kp-dh-" + k, text: k }), h("span", { text: t })))));
   }
 
   // ------------------------------------------------------------------ perícopas: los párrafos del códice (פ abierto, ס cerrado)
@@ -400,10 +468,20 @@
     const b = sec.querySelector(".kp-per-b"), cu = sec.querySelector(".kp-per-c");
     if (!b || !cu) return;
     cu.hidden = !abrir; b.setAttribute("aria-expanded", String(abrir));
+    const tabla = sec.parentNode;
+    if (abrir && P.enf === "si" && tabla) for (const o of tabla.querySelectorAll(".kp-per")) if (o !== sec) { const ob = o.querySelector(".kp-per-b"), oc = o.querySelector(".kp-per-c"); if (oc && !oc.hidden) { oc.hidden = true; ob.setAttribute("aria-expanded", "false"); } }
+    const bq = document.querySelector('.kp-bosq [data-per="' + sec.dataset.per + '"]');
+    if (bq) bq.setAttribute("aria-current", String(abrir));
   }
   function pintar(ctx) {
-    const { lib, c, d, tabla } = ctx, vis = visibles(d);
-    tabla.style.setProperty("--kp-n", String(vis.length));
+    const { lib, c, d, tabla } = ctx;
+    let vis = visibles(d);
+    // ningún texto elegido existe aquí (p. ej., solo el Samaritano fuera de la tŌrā́H): se avisa y se muestra el Masorético
+    const faltan = String(P.cols).split(",").filter((k) => k === "sp" ? !Object.values(d.v).some((V) => V.sp) : k === "q" ? !Object.values(d.v).some((V) => V.q) : false);
+    ctx.aviso.hidden = !faltan.length;
+    if (faltan.length) ctx.aviso.replaceChildren(X.svg(X.ICO.info), h("span", { text: (faltan.includes("sp") ? "El Pentateuco samaritano solo trae los cinco libros de la tŌrā́H. " : "") + (faltan.includes("q") ? "Los rollos de Qumrā́n no conservan nada de este capítulo. " : "") + (!vis.length && !tiene("cols", "es") ? "Por eso se muestra el Texto Masorético." : "") }));
+    if (!vis.length && !tiene("cols", "es")) vis = ["tm"];
+    tabla.style.setProperty("--kp-n", String(Math.max(1, vis.length)));
     const cab = h("div", { class: "kp-fila kp-fila-cab", "aria-hidden": "true" },
       h("div", { class: "kp-fv" }, h("span", { class: "kp-num", text: "v." }),
         vis.map((k) => h("span", { class: "kp-c kp-c-" + k + " kp-colcab" }, h("b", { text: NOMBRE_COL[k] }), h("small", { text: subtitulo(k, lib) }),
@@ -419,9 +497,18 @@
         he(inc, "kp-per-inc"),
         tipo ? h("small", { class: "kp-per-tipo" }, p.fin ? he(p.fin, "kp-per-m") : null, " " + tipo) : null,
         h("span", { class: "kp-per-fl", "aria-hidden": "true" }, X.svg(X.ICO.abajo)));
-      return h("section", { class: "kp-per", "aria-label": "Perícopa " + (n + 1) + ": versos " + p.a + " a " + p.z }, b, cuerpo);
+      b.querySelector(".kp-per-par").textContent = "§" + (n + 1);
+      return h("section", { class: "kp-per", "data-per": String(n + 1), "aria-label": "Perícopa " + (n + 1) + ": versos " + p.a + " a " + p.z }, b, cuerpo);
     });
-    tabla.replaceChildren(cab, ...secciones);
+    tabla.replaceChildren(...(vis.length ? [cab] : []), ...secciones);
+    // el bosquejo: las perícopas del capítulo como una tira proporcional; tocar una la abre y lleva a ella
+    const pers = pericopas(d);
+    ctx.bosq.replaceChildren(h("span", { class: "kp-bosq-t", text: "Bosquejo" }), h("div", { class: "kp-bosq-l" }, pers.map((p, n) => h("button", { type: "button", class: "kp-bosq-b", "data-per": String(n + 1), "aria-current": "false",
+      style: "flex-grow:" + Math.max(1, p.z - p.a + 1), title: "§" + (n + 1) + " · " + (p.a === p.z ? "verso " + p.a : "versos " + p.a + "–" + p.z),
+      onclick: () => { const sc = tabla.querySelector('.kp-per[data-per="' + (n + 1) + '"]'); if (sc) { abrirPer(sc, true); irVerso(p.a); } } },
+      h("b", { text: "§" + (n + 1) }), h("small", { text: p.a === p.z ? String(p.a) : p.a + "–" + p.z })))));
+    if (P.enf === "si") secciones.forEach((sc, i) => abrirPer(sc, i === 0));
+    else secciones.forEach((sc) => abrirPer(sc, true));
   }
   function subtitulo(k, lib) {
     const f = D.fuentes.fuentes[k], m = (D.fuentes.medida.libros || {})[lib] || {};
@@ -463,9 +550,20 @@
       })));
     }
     const es = tiene("cols", "es") ? espanol(ctx, v, V) : null;
+    const fdv = fuentesVerso(ctx, v);
+    // (30-nov-2026) un verso compartido por dos o más fuentes: la línea en español (traducción, no se puede partir palabra por
+    // palabra) queda en letra normal, con el filo en los colores de sus fuentes y sus siglas; el hebreo sí va palabra por palabra
+    if (es && fdv.length === 1) es.classList.add("kp-es-dh", "kp-dh-" + fdv[0]);
+    else if (es && fdv.length > 1) {
+      es.classList.add("kp-es-mixto");
+      es.style.setProperty("--kp-dh-a", "var(--kp-dh-" + ({ Dtr1: "D", Dtr2: "D", Dtn: "D", Otro: "O" }[fdv[0]] || fdv[0]) + ")");
+      es.style.setProperty("--kp-dh-b", "var(--kp-dh-" + ({ Dtr1: "D", Dtr2: "D", Dtn: "D", Otro: "O" }[fdv[1]] || fdv[1]) + ")");
+      es.querySelector(".kp-es-et").after(h("span", { class: "kp-es-mixto-et", title: "Verso compartido: el hebreo muestra, palabra por palabra, qué parte es de cada fuente" }, "verso compartido " + fdv.join(" + ") + " · "));
+    }
     const el = h("div", { class: "kp-fila", role: "group", "aria-label": "Verso " + v, id: "kp-v" + v, "data-v": v },
       h("div", { class: "kp-fv" },
-        h("div", { class: "kp-num" }, h("a", { href: "#/paralelos/" + lib + "/" + c + "/" + v, class: "kp-numv", "aria-label": "Verso " + v, text: String(v), onclick: (e) => { e.preventDefault(); history.replaceState(history.state, "", "#/paralelos/" + lib + "/" + c + "/" + v); irVerso(v); } })),
+        h("div", { class: "kp-num" }, h("a", { href: "#/paralelos/" + lib + "/" + c + "/" + v, class: "kp-numv", "aria-label": "Verso " + v, text: String(v), onclick: (e) => { e.preventDefault(); history.replaceState(history.state, "", "#/paralelos/" + lib + "/" + c + "/" + v); irVerso(v); } }),
+          fdv.length ? h("span", { class: "kp-dh-v", title: "Fuente según Friedman: " + fdv.join(" y ") }, fdv.map((f) => h("span", { class: "kp-dh-ins kp-dh-" + f, text: f }))) : null),
         vis.map((k) => cel[k]())),
       es,
       h("div", { class: "kp-vpie" }, btnAp, btnPal, insignias),
@@ -489,10 +587,19 @@
   // la palabra va en <ruby>: el número de Strong es su anotación (en <rt>, con el número en ::before, que no se selecciona ni se
   // copia) y la palabra se ensancha lo necesario para que los números nunca se encimen
   const sinLetra = (n) => String(n || "").replace(/[A-Za-z]$/, "");
+  // s: el número de Strong, o { s, m, gr } con el código morfológico (Interlineal): el código va arriba, en el color de su clase
   function pw(attrs, s, ...kids) {
-    return h("ruby", attrs, ...kids, s ? h("rt", { "data-s": s, "aria-hidden": "true" }) : null);
+    const o = s && typeof s === "object" ? s : { s };
+    const m = P.morf === "si" && o.m ? codMorf(o.m, o.gr) : null;
+    if (!o.s && !m) return h("ruby", attrs, ...kids);
+    return h("ruby", attrs, ...kids, h("rt", { "data-s": o.s || "", "data-m": m ? m[0] : null, class: m ? "kp-pos-" + m[1] : null, "aria-hidden": "true" }));
   }
-  // (BiEx, 30-nov-2026) YHVH y Yā́H son el Nombre; ʾĔlōhî́m, ʾḖl, Shaddáy, ʾĂḏōnā́y y ʿElyṓn son títulos (no nombres)
+  function codMorf(m, gr) {
+    if (gr) { const p = String(m).split("-")[0]; return [m, { V: "V", N: "N", A: "A", P: "P", R: "P", D: "P", PREP: "R", CONJ: "C", T: "T", ADV: "D", INJ: "D", PRT: "T" }[p] || "T"]; }
+    const c = String(m).replace(/^[HA]/, ""), ult = c.split("/").pop();
+    return [c, { V: "V", N: "N", A: "A", P: "P", R: "R", C: "C", T: "T", D: "D", S: "T" }[ult[0]] || "T"];
+  }
+  // (BiEx, 30-nov-2026) YHVH es el Nombre y Yā́H su forma abreviada; ʾĔlōhî́m, ʾḖl, Shaddáy, ʾĂḏōnā́y y ʿElyṓn son títulos (no nombres)
   const NOMBRES_DIOS = { 3068: "yhvh", 3069: "yhvh", 430: "elohim", 410: "el", 433: "elohim", 7706: "shadday", 136: "adonay", 3050: "yah", 5945: "elyon" };
   const TITULOS = [["אֱלֹהִים", "elohim"], ["אֵל", "el"], ["שַׁדַּי", "shadday"], ["אֲדֹנָי", "adonay"], ["עֶלְיוֹן", "elyon"]];
   function caja(ctx, v, V, src, etiqueta, hijos) {
@@ -507,8 +614,17 @@
     cj.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrirTarjetas(ctx, v, V, src); } });
     return cj;
   }
+  // la fuente de cada palabra según la hipótesis documentaria: palabras ortográficas contadas desde 1 (sin los signos de párrafo
+  // ni las lecturas del margen), como en los datos de Friedman y Kimball; 99 = hasta el final del verso
+  function fuenteDH(ctx, v) {
+    const x = ctx.d.dh && ctx.d.dh[v];
+    if (!x) return null;
+    return typeof x === "string" ? () => x : (w) => { const sg = x.find((g) => w >= g[1] && w <= g[2]); return sg ? sg[0] : x[x.length - 1][0]; };
+  }
+  const fuentesVerso = (ctx, v) => { const x = ctx.d.dh && ctx.d.dh[v]; return !x ? [] : typeof x === "string" ? [x] : [...new Set(x.map((g) => g[0]))]; };
   function tm(ctx, v, V, faltan) {
-    const hijos = [];
+    const hijos = [], fdh = fuenteDH(ctx, v);
+    let nw = 0;
     V.tm.forEach((t, i) => {
       const fl = t[3];
       if (fl & 256) {
@@ -523,8 +639,10 @@
       if (fl & 2048) cls.push("kp-hapax");
       if (fl & 4096) cls.push("kp-esp");
       if (nd) cls.push("kp-dios", "kp-dios-" + nd, nd === "yhvh" || nd === "yah" ? "kp-nombre" : "kp-titulo");
+      if (!(fl & 64)) nw++;
+      if (fdh) cls.push("kp-dh-" + fdh(nw));
       if (faltan[i]) cls.push("kp-falta");
-      hijos.push(pw({ class: cls.join(" "), "data-i": i, title: faltan[i] ? "Falta en: " + faltan[i].map((x) => NOMBRE_COL[x] || x).join(", ") : null }, num ? "H" + sinLetra(num) : null,
+      hijos.push(pw({ class: cls.join(" "), "data-i": i, title: faltan[i] ? "Falta en: " + faltan[i].map((x) => NOMBRE_COL[x] || x).join(", ") : null }, { s: num ? "H" + sinLetra(num) : null, m: t[2] },
         fl & 64 ? h("small", { class: "kp-qere-et", text: TL("קְרֵי") + " " }) : null, t[0]), fl & 128 ? "" : " ");
     });
     return caja(ctx, v, V, "tm", "Texto Masorético", hijos);
@@ -536,7 +654,7 @@
       const k = t[2], cls = ["kp-w"], ti = t[3], tt = ti >= 0 ? V.tm[ti] : null, num = tt ? numTM(tt) : "";
       if (k) cls.push("kp-k" + k);
       if (t[1] & 512) cls.push("kp-n6");
-      hijos.push(pw({ class: cls.join(" "), "data-i": i, title: k ? CLASE[k] : null }, num ? "H" + sinLetra(num) : null, P.esc === "ms" ? samaritano(t[0]) : t[0]), t[1] & 128 ? "" : " ");
+      hijos.push(pw({ class: cls.join(" "), "data-i": i, title: k ? CLASE[k] : null }, { s: num ? "H" + sinLetra(num) : null, m: tt ? tt[2] : null }, P.esc === "ms" ? samaritano(t[0]) : t[0]), t[1] & 128 ? "" : " ");
     });
     return caja(ctx, v, V, src, NOMBRE_COL[src], hijos);
   }
@@ -550,7 +668,7 @@
       return h("span", { class: "kp-bl" + (b.mas ? " kp-bl-mas" : "") + (b.br ? " kp-bl-br" : "") },
         b.r || b.br ? h("small", { class: "kp-bl-r", text: (b.mas ? "de más en la Septuaginta · " : b.br ? "Brenton (1851) · " : "Septuaginta ") + (b.r || "") }) : null,
         b.lag && b.lag.i ? h("span", { class: "kp-lag", title: "Posible laguna de la digitalización: lo trae Brenton (1851); por cotejar con el escaneo del impreso" }, "⟦" + b.lag.i + "⟧ ") : null,
-        b.p.map((t, i) => [pw({ class: "kp-w" + (t[1] & 16 ? " kp-f16" : "") + (t[1] & 8192 ? " kp-rev" : ""), "data-i": bi + "." + i }, t[2] ? "G" + sinLetra(t[2]) : null, t[0]), " "]),
+        b.p.map((t, i) => [pw({ class: "kp-w" + (t[1] & 16 ? " kp-f16" : "") + (t[1] & 8192 ? " kp-rev" : ""), "data-i": bi + "." + i }, { s: t[2] ? "G" + sinLetra(t[2]) : null, m: t[3], gr: true }, t[0]), " "]),
         b.lag && b.lag.f ? h("span", { class: "kp-lag", title: "Posible laguna de la digitalización: lo trae Brenton (1851)" }, " ⟦" + b.lag.f + "⟧") : null);
     });
     return caja(ctx, v, V, "lxx", "Septuaginta", hijos);
@@ -573,7 +691,7 @@
     const tt = ti >= 0 ? V.tm[ti] : null, num = tt ? numTM(tt) : "";
     const paleo = fl & 1024 && P.esc === "ms";
     const cls = "kp-w" + (k && k !== 9 ? " kp-k" + k : "") + (paleo ? " kp-paleo" : "");
-    const base = { "data-i": id, title: k ? CLASE[k] : null }, st = num ? "H" + sinLetra(num) : null;
+    const base = { "data-i": id, title: k ? CLASE[k] : null }, st = { s: num ? "H" + sinLetra(num) : null, m: tt ? tt[2] : null };
     const letra = (ch) => ch === "◌" ? h("span", { class: "kp-traza", title: "Trazo de una letra que no se puede identificar" }) : ch;
     if (!mas) return pw(Object.assign({ class: cls }, base), st, paleo ? fenicio(txt) : txt);
     const letras = Array.from(txt), ms = Array.from(mas);
@@ -952,11 +1070,17 @@
     const p = (...k) => h("p", {}, ...k);
     const dl = (pares) => h("dl", { class: "kp-gu-dl" }, pares.map(([a, b]) => [h("dt", {}, a), h("dd", {}, b)]));
     const cuerpo = h("div", { class: "kp-ff kp-gu" },
+      sec("vista", "La página de un vistazo",
+        p("Cada texto tiene su color, el mismo en todas partes: ", ["tm", "lxx", "sp", "q", "es"].map((k, i) => [i ? " · " : "", h("i", { class: "kp-pt kp-pt-" + k, "aria-hidden": "true" }), " " + CORTO_COL[k]]), ". Arriba eliges cuáles ver, en cualquier combinación (también desde la Biblioteca); si un texto no existe en el libro, la página lo dice."),
+        p(h("b", { text: "Bosquejo. " }), "La tira de § muestra las perícopas del capítulo y su tamaño: toca una para ir a ella. ", h("b", { text: "Enfoque: " }), "una perícopa a la vez, para leer sin distracciones. ", h("b", { text: "Interlineal: " }), "sobre cada palabra, su análisis en el color de su clase (verbo, sustantivo, preposición…) y su número de Strong; tocar la palabra abre su ficha completa.")),
+      sec("hipotesis", "La hipótesis documentaria",
+        p("Propone que la tŌrā́H se formó uniendo varias fuentes: J, que llama a Dios por su Nombre, YHVH; E, que lo llama ʾĔlōhî́m; P, la sacerdotal; D, la deuteronómica (con sus capas deuteronomistas), y R, la mano del redactor que las unió. Al elegirla en la configuración, cada palabra hebrea toma el color de su fuente, cada verso lleva su sigla y la línea en español cambia de forma (cursiva para E, versalitas para P, subrayado para R, negrita para las deuteronómicas), como en la Biblia Latinoamérica."),
+        p("La división es la de Richard Elliott Friedman (Who Wrote the Bible?, 2.ª ed., 1997); en los versos partidos entre dos fuentes, el punto exacto lo propuso Christopher V. Kimball, de forma provisional. Es una hipótesis académica, discutida y revisada desde los años setenta; aquí se muestra como herramienta de estudio, no como un hecho.")),
       sec("textos", "Los textos",
         p(h("b", { text: "Texto Masorético. " }), "El texto hebreo que copiaron con extremo cuidado los masoretas (escribas de los siglos VI al X d.H.D.), que añadieron las vocales, los acentos y las notas al margen. Aquí, según el ", "Codex [Códice] Leningradensis", " (1008 d.H.D.), el manuscrito completo más antiguo."),
         p(h("b", { text: "Septuaginta. " }), "La traducción griega hecha en Alejandría entre los siglos III y I a.H.D.; la que más citan los escritores de la Nueva Voluntad. A veces traduce un hebreo distinto del Masorético: por eso sus diferencias importan. Aquí, en la edición de Swete, que sigue el Codex [Códice] Vaticanus (siglo IV d.H.D.)."),
         p(h("b", { text: "Pentateuco samaritano. " }), "Los cinco primeros libros tal como los conservó la comunidad samaritana, en su propio alfabeto, derivado del hebreo antiguo. Tiene unas seis mil diferencias con el Masorético, casi todas de ortografía."),
-        p(h("b", { text: "Qumrā́n. " }), "Los rollos hallados entre 1947 y 1956 d.H.D. en cuevas del desierto de Yᵉhūḏā́h [Judá], a orillas del Yā́m hammélaḥ (", he("יָם הַמֶּלַח"), ") [mar de la Sal] [mar Muerto] (por eso se los llama también «rollos del mar Muerto»), copiados entre el siglo III a.H.D. y el I d.H.D.: mil años más antiguos que el códice de Leningrado. Son la prueba material más antigua del texto hebreo."),
+        p(h("b", { text: "Qumrā́n. " }), "Los rollos hallados entre 1947 y 1956 d.H.D. en cuevas del desierto de Yᵉhūḏā́h [Judá], a orillas del Yā́m hammélaḥ (", he("יָם הַמֶּלַח"), ") [mar de la Sal] [mar Muerto] (por eso se los llama también «rollos del mar Muerto»), copiados entre el siglo III a.H.D. y el I d.H.D.: mil años más antiguos que el Codex [Códice] Leningradensis. Son la prueba material más antigua del texto hebreo."),
         p(h("b", { text: "Jünemann. " }), "La Septuaginta traducida al español por Wilhelm [Guillermo] Jünemann Beckschäfer (1928 d.H.D.): una cita de otra traducción, para seguir el sentido mientras BiEx traduce la Antigua Voluntad.")),
       sec("diferencias", "Las diferencias",
         dl([[h("span", { class: "kp-mu kp-k1", lang: "he", text: "אבג" }), "Ortografía: la palabra es la misma y solo cambia una letra de apoyo (ו o י, que ayudan a leer las vocales). No cambia el sentido."],
@@ -977,14 +1101,14 @@
           [h("b", { text: "A, B, F, ℵ…" }), "Siglas de los códices griegos: A Alexandrinus (siglo V), B Vaticanus (siglo IV), F Ambrosianus (siglo V), ℵ Sinaiticus (siglo IV)…"],
           [h("b", { text: "B*, Bᵃᵇ, mg" }), "Lo que escribió primero el copista; un corrector posterior; al margen."],
           [T("כְּתִיב"), "Lo escrito en el texto del códice."], [T("קְרֵי"), "Lo que los escribas mandan leer, anotado al margen."],
-          [h("b", { text: "WLC, BHS, BHQ" }), "La transcripción de Westminster del códice de Leningrado y las dos ediciones impresas de Stuttgart (Biblia Hebraica Stuttgartensia y Quinta)."]])),
+          [h("b", { text: "WLC, BHS, BHQ" }), "La transcripción de Westminster del Codex [Códice] Leningradensis y las dos ediciones impresas de Stuttgart (Biblia Hebraica Stuttgartensia y Quinta)."]])),
       sec("perícopas", "Las perícopas",
         p("Las perícopas son los párrafos que ya trae el códice: un espacio que deja abierta la línea (párrafo abierto, ", T("פְּתוּחָה"), ", marcado ", he("פ"), ") o un espacio dentro de la línea (párrafo cerrado, ", T("סְתוּמָה"), ", marcado ", he("ס"), "). Son la división más antigua del texto, anterior a los capítulos (siglo XIII d.H.D.) y a los versos numerados (siglo XVI d.H.D.). Cada una lleva el signo § y sus primeras palabras en hebreo, como se nombraban antiguamente; se pliega y se despliega con un toque.")),
       sec("numeracion", "Por qué cambia la numeración de los versos",
         p("Los capítulos y los versos se numeraron mucho después de escritos los textos, y no todas las tradiciones cortaron igual. La Biblia hebrea cuenta como verso 1 el título de muchos salmos (las Biblias en español no lo numeran); termina Joel en el capítulo 4 y Malaquías en el 3; en Éxodo 7–8 y en otros pasajes corta los versos en otro lugar. La Septuaginta numera los salmos uno menos desde el 10 hasta el 147, reordena la segunda mitad de Jeremías y los capítulos finales de Éxodo, y tiene versos que el hebreo no tiene."),
         p("Aquí cada verso va en la numeración hebrea; al lado, si difiere, se indica cómo se numera en la Septuaginta y en las Biblias en español (según la tabla TVTMS de STEPBible). La línea de Jünemann se busca con la numeración española.")),
       sec("capas", "Las capas de estudio",
-        p(h("b", { text: "El Nombre y los títulos de Dios. " }), "YHVH (", he("יהוה"), ") es el Nombre propio de Dios, y Yā́H (", he("יָהּ"), ") su forma breve; ", TITULOS.map(([x], k) => [k ? (k === TITULOS.length - 1 ? " y " : ", ") : "", he(x), " (", h("i", { class: "kp-tl", text: tlHe(x, { mayuscula: true, terminoSuelto: true }) }), ")"]), " son títulos que lo describen, no nombres. En 1753 d.H.D. Jean Astruc observó que unos pasajes de Bᵉrēʾshî́ṯ [Génesis] llaman a Dios por su Nombre y otros por el título ʾĔlōhî́m: de ahí nació la hipótesis documentaria, que reparte el Pentateuco en fuentes (J, E, P y D). La capa subraya el Nombre con un trazo dorado y cada título con su propio color."),
+        p(h("b", { text: "El Nombre y los títulos de Dios. " }), "YHVH (", he("יהוה"), ") es el Nombre propio de Dios, y Yā́H (", he("יָהּ"), ") su forma abreviada (contracta), que aparece sobre todo en los cantos; ", TITULOS.map(([x], k) => [k ? (k === TITULOS.length - 1 ? " y " : ", ") : "", he(x), " (", h("i", { class: "kp-tl", text: tlHe(x, { mayuscula: true, terminoSuelto: true }) }), ")"]), " son títulos que lo describen, no nombres. En 1753 d.H.D. Jean Astruc observó que unos pasajes de Bᵉrēʾshî́ṯ [Génesis] llaman a Dios por su Nombre y otros por el título ʾĔlōhî́m: de ahí nació la hipótesis documentaria, que reparte el Pentateuco en fuentes (J, E, P y D). La capa subraya el Nombre con un trazo dorado y cada título con su propio color."),
         p(h("b", { text: "Números de Strong. " }), "El número de cada palabra en el diccionario de James Strong (1890 d.H.D.): H para el hebreo y el arameo, G para el griego. Se ocultan en la configuración."),
         p(h("b", { text: "Hapax. " }), "Palabras cuyo lema aparece una sola vez en toda la Antigua Voluntad: su sentido se deduce del contexto y de las lenguas hermanas.")),
       sec("revision", "La revisión y sus porcentajes",
@@ -1122,8 +1246,8 @@ html[data-mov="no"] .kp-per-fl { transition: none; }
 .kp-w:hover { background: color-mix(in srgb, var(--oro) 12%, transparent); }
 ruby.kp-w { ruby-position: over; ruby-align: center; white-space: nowrap; }
 .kp-w > rt { font: 500 .44em/1.1 var(--f-ui); color: var(--tenue); letter-spacing: .02em; direction: ltr; unicode-bidi: isolate; padding: 0 .25em; user-select: none; -webkit-user-select: none; pointer-events: none; }
-.kp-w > rt::before { content: attr(data-s); }
-.kp-capv:not(.kp-con-strong) .kp-w > rt { display: none; }
+.kp-w > rt::after { content: attr(data-s); color: var(--kp-sn); }
+.kp-capv:not(.kp-con-strong):not(.kp-con-morf) .kp-w > rt { display: none; } .kp-capv:not(.kp-con-strong) .kp-w > rt::after { content: none; }
 html.kp-selec body { -webkit-user-select: none; user-select: none; }
 html.kp-selec .kp-selact, html.kp-selec .kp-selact :not(rt) { -webkit-user-select: text; user-select: text; }
 .kp-c-sp .kp-w, .kp-c-q .kp-w { letter-spacing: .01em; }
@@ -1217,6 +1341,70 @@ html[data-mov="no"] .kp-foco::before { animation: none; opacity: 0; }
   .kp-herr { justify-content: center; } .kp-herr-d { justify-content: center; }
   .kp-per-b { padding: 12px 4px; }
 }
+
+/* ---------------------------------------------------------------- K2 (BiEx, 30-nov-2026): serenidad, color de cada texto e interlineal */
+.kp { --kp-sn: #8cc2ff; --kp-dh-J: #e0716c; --kp-dh-E: #6b9ee6; --kp-dh-P: #4fb58f; --kp-dh-R: #b88ad9; --kp-dh-D: #d9a24a; --kp-dh-O: #a3a7ab; }
+:root[data-theme="light"] .kp { --kp-sn: #1d5fb8; --kp-dh-J: #a8322d; --kp-dh-E: #2a5ea8; --kp-dh-P: #1e7a57; --kp-dh-R: #6f3d9a; --kp-dh-D: #8f5f0f; --kp-dh-O: #5d6266; }
+.kp-c-tm, .kp-cinco-i.kp-tx-tm { --kp-x: var(--kp-x-tm); } .kp-c-lxx { --kp-x: var(--kp-x-lxx); } .kp-c-sp { --kp-x: var(--kp-x-sp); } .kp-c-q { --kp-x: var(--kp-x-q); }
+.kp-fv > .kp-c-tm, .kp-fv > .kp-c-sp, .kp-fv > .kp-c-q { border-right: 3px solid color-mix(in srgb, var(--kp-x) 60%, transparent); padding-right: 10px; }
+.kp-fv > .kp-c-lxx { border-left: 3px solid color-mix(in srgb, var(--kp-x) 60%, transparent); padding-left: 10px; }
+.kp-fv > .kp-colcab { border: 0; padding-left: 22px; padding-right: 22px; }
+.kp-colcab b { display: inline-flex; align-items: center; gap: 8px; } .kp-colcab b::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--kp-x); flex: none; }
+.kp-colcab { border-bottom: 2px solid color-mix(in srgb, var(--kp-x) 55%, transparent) !important; padding-bottom: 8px; }
+.kp-es { border-left-color: color-mix(in srgb, var(--kp-x-es) 70%, transparent); border-left-width: 3px; }
+.kp-es-et { color: var(--kp-x-es); }
+.kp-herr { display: grid; justify-items: center; gap: 10px; }
+.kp-herr .kp-elige { margin: 0; }
+.kp-herr-d { justify-content: center; }
+.kp-sw[aria-pressed="true"] { border-color: var(--oro); background: color-mix(in srgb, var(--oro) 16%, var(--hoja-2)); }
+.kp-aviso-tx { display: flex; align-items: center; justify-content: center; gap: 8px; max-width: 760px; margin: 0 auto 10px; padding: 8px 12px; border-radius: 12px; border: 1px dashed color-mix(in srgb, var(--oro) 45%, var(--linea-2)); font: .82rem/1.45 var(--f-ui); color: var(--tinta-2); text-align: center; }
+.kp-aviso-tx svg { width: 18px; height: 18px; color: var(--oro); flex: none; }
+.kp-bosq { max-width: 1240px; margin: 0 auto 12px; display: grid; gap: 6px; justify-items: center; }
+.kp-bosq-t { font: 500 .66rem/1.2 var(--f-ui); letter-spacing: .14em; text-transform: uppercase; color: var(--oro); }
+.kp-bosq-l { display: flex; flex-wrap: wrap; gap: 4px; width: 100%; }
+.kp-bosq-b { flex: 1 1 52px; min-width: 52px; display: grid; gap: 1px; justify-items: center; padding: 6px 4px; border-radius: 10px; border: 1px solid var(--linea-2); background: var(--hoja); color: var(--tinta-2); cursor: pointer; }
+.kp-bosq-b b { font: 400 .95rem/1 var(--f-display); color: var(--oro); } .kp-bosq-b small { font: 500 .68rem/1.2 var(--f-ui); color: var(--tenue); }
+.kp-bosq-b[aria-current="true"] { border-color: color-mix(in srgb, var(--oro) 60%, var(--linea-2)); background: color-mix(in srgb, var(--oro) 10%, var(--hoja)); }
+.kp-bosq-b:focus-visible { outline: 2px solid var(--oro-vivo); outline-offset: 2px; }
+.kp-per-par { font-size: 1.05rem; min-width: 2.2em; }
+.kp-enf .kp-per-b[aria-expanded="false"] { opacity: .78; }
+.kp-con-morf .kp-txtc[lang="he"] { line-height: calc(3.2 * var(--lh)); } .kp-con-morf .kp-txtc[lang="grc"] { line-height: calc(3.2 * var(--lh)); }
+.kp-con-morf .kp-w > rt[data-m]::before { content: attr(data-m); display: block; margin: 0 auto 1px; width: max-content; padding: 0 .3em; border-radius: 3px; font-weight: 600; color: var(--kp-mc, var(--tenue)); background: color-mix(in srgb, var(--kp-mc, var(--tenue)) 15%, transparent); }
+.kp-pos-V { --kp-mc: var(--kp-c-v); } .kp-pos-N { --kp-mc: var(--kp-c-n); } .kp-pos-A { --kp-mc: var(--kp-c-a); } .kp-pos-P { --kp-mc: var(--kp-c-p); }
+.kp-pos-R { --kp-mc: var(--kp-c-r); } .kp-pos-C { --kp-mc: var(--kp-c-c); } .kp-pos-T { --kp-mc: var(--kp-c-t); } .kp-pos-D { --kp-mc: var(--kp-c-d); }
+.kp-ley .kp-mt { font: 600 .74rem/1.4 var(--f-ui); padding: 0 .4em; border-radius: 4px; color: var(--kp-mc); background: color-mix(in srgb, var(--kp-mc) 15%, transparent); }
+.kp-ley .kp-sn-m { font: 600 .74rem/1.4 var(--f-ui); color: var(--kp-sn); }
+.kp-ley-morf { margin-top: 8px; }
+.kp-dh-J { --kp-dh: var(--kp-dh-J); } .kp-dh-E { --kp-dh: var(--kp-dh-E); } .kp-dh-P { --kp-dh: var(--kp-dh-P); } .kp-dh-R { --kp-dh: var(--kp-dh-R); }
+.kp-dh-Dtr1, .kp-dh-Dtr2, .kp-dh-Dtn { --kp-dh: var(--kp-dh-D); } .kp-dh-Otro { --kp-dh: var(--kp-dh-O); }
+.kp-con-dh .kp-c-tm .kp-w[class*="kp-dh-"] { background: color-mix(in srgb, var(--kp-dh) 17%, transparent); box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--kp-dh) 70%, transparent); }
+.kp-dh-v { display: grid; gap: 3px; justify-items: center; }
+.kp-dh-ins { display: inline-grid; place-items: center; min-width: 1.9em; padding: 1px 4px; border-radius: 6px; font: 700 .64rem/1.3 var(--f-ui); letter-spacing: .02em; color: var(--tinta); background: color-mix(in srgb, var(--kp-dh) 24%, var(--hoja)); border: 1px solid color-mix(in srgb, var(--kp-dh) 70%, transparent); }
+.kp-es-dh { border-left-color: var(--kp-dh) !important; }
+.kp-es-mixto { border-left: 3px solid transparent !important; border-image: linear-gradient(var(--kp-dh-a) 50%, var(--kp-dh-b) 50%) 1; }
+.kp-es-mixto-et { font: 600 .66rem/1 var(--f-ui); letter-spacing: .04em; color: var(--tenue); margin-right: 6px; }
+.kp-es-dh.kp-dh-E { font-style: italic; } .kp-es-dh.kp-dh-P { font-variant: small-caps; letter-spacing: .01em; }
+.kp-es-dh.kp-dh-R { text-decoration: underline dotted color-mix(in srgb, var(--kp-dh) 70%, transparent); text-underline-offset: .3em; }
+.kp-es-dh.kp-dh-Dtr1, .kp-es-dh.kp-dh-Dtr2, .kp-es-dh.kp-dh-Dtn { font-weight: 600; }
+.kp-dh-ley { display: grid; justify-items: center; gap: 6px; margin-top: 10px; } .kp-dh-ley b { font: 600 .8rem/1.2 var(--f-ui); color: var(--tinta-2); }
+.kp-dh-nota { max-width: 640px; margin: 10px auto 0; text-align: center; font: .82rem/1.5 var(--f-ui); color: var(--tinta-2); }
+.kp-banda { padding: 8px 12px; gap: 6px 12px; margin-top: 18px; } .kp-banda-t { font-size: .78rem; }
+.kp-paso { max-width: 1080px; margin: 22px auto 0; padding: 18px 16px; border: 1px solid var(--linea-2); border-radius: var(--radio); background: color-mix(in srgb, var(--hoja) 70%, transparent); }
+.kp-paso-t, .kp-paso-d > summary { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 14px; font: 400 1.25rem/1.3 var(--f-display); text-align: center; }
+.kp-paso-d > summary { margin: 0; cursor: pointer; list-style: none; } .kp-paso-d > summary::-webkit-details-marker { display: none; }
+.kp-paso-d[open] > summary { margin-bottom: 14px; }
+.kp-paso-n { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--oro); color: var(--sobre-oro); font: 600 .85rem/1 var(--f-ui); flex: none; }
+.kp-cinco { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); gap: 10px; }
+.kp-cinco-i { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; align-items: baseline; padding: 12px; border-radius: 12px; border: 1px solid var(--linea-2); border-top: 3px solid var(--kp-x); background: var(--hoja); }
+.kp-cinco-i .kp-pt { align-self: center; } .kp-cinco-i b { font: 400 1.02rem/1.25 var(--f-display); } .kp-cinco-i span { grid-column: 1 / -1; font: .8rem/1.5 var(--f-ui); color: var(--tinta-2); }
+.kp-paso .bib-av { min-width: 0; } .kp-paso { min-width: 0; }
+@media (max-width: 420px) { .kp-paso { padding: 14px 8px; } }
+.kp-obra-or { overflow-wrap: anywhere; }
+.kp-nav-obra { grid-template-columns: 44px minmax(0, 1fr) 44px; max-width: 420px; margin-inline: auto; }
+.kp-obra-v { max-width: 860px; margin: 18px auto 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.kp-obra-v li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 10px; align-items: baseline; padding-bottom: 10px; border-bottom: 1px solid var(--linea-2); }
+.kp-obra-t { font-family: var(--f-griego); font-size: var(--kp-t-gr); line-height: calc(1.7 * var(--lh)); color: var(--tinta); overflow-wrap: anywhere; }
+@media (max-width: 1023px) { .kp-c::before { color: var(--kp-x, var(--tenue)); } .kp-fv > .kp-c-tm, .kp-fv > .kp-c-sp, .kp-fv > .kp-c-q, .kp-fv > .kp-c-lxx { border-width: 0 0 0 3px; border-style: solid; border-color: color-mix(in srgb, var(--kp-x) 60%, transparent); padding: 0 0 0 10px; } }
 `;
 
   window.BiExParalelos = { iniciar, mostrar };
