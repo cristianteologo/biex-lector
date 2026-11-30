@@ -38,11 +38,13 @@
   const pc = (x, dec) => (x == null ? "—" : (dec != null ? Number(x).toFixed(dec) : String(x)).replace(".", ",") + " %");
   const tiene = (lista, k) => String(P[lista] || "").split(",").includes(k);
   const alternar = (lista, k) => { const s = new Set(String(P[lista] || "").split(",").filter(Boolean)); if (s.has(k)) s.delete(k); else s.add(k); P[lista] = [...s].join(","); guardar(); };
+  // (BiEx, 30-nov-2026) el nombre del libro en su transliteración y luego el usual entre [ ]; el hebreo, aparte (encabezados)
   const nombreLibro = (c, corto) => {
     const i = X.LIBROS_REF.indexOf(c), n = X.AV_NOMBRES[i];
-    return n ? h("span", { class: "kp-nl" }, h("bdi", { lang: "he", dir: "rtl", class: "kp-he", text: n[0] }), corto ? null : " [" + n[1] + "]") : c;
+    return n ? h("span", { class: "kp-nl", title: n[0] }, n[2] || n[0], corto ? null : h("span", { class: "kp-nl-t", text: " [" + n[1] + "]" })) : c;
   };
-  const nombreTexto = (c) => { const i = X.LIBROS_REF.indexOf(c), n = X.AV_NOMBRES[i]; return n ? n[0] + " [" + n[1] + "]" : c; };
+  const nombreTexto = (c) => { const i = X.LIBROS_REF.indexOf(c), n = X.AV_NOMBRES[i]; return n ? (n[2] || n[0]) + " [" + n[1] + "]" : c; };
+  const hebreoLibro = (c) => { const i = X.LIBROS_REF.indexOf(c), n = X.AV_NOMBRES[i]; return n ? n[0] : ""; };
   const he = (t, cls) => h("bdi", { lang: "he", dir: "rtl", class: "kp-he" + (cls ? " " + cls : ""), text: t });
   const sinAcentos = (t) => String(t).normalize("NFD").replace(/[֑-ֽ֯׀׃]/g, "").normalize("NFC");
   // la sigla de un rollo: «4QDeut^j» → 4QDeut con la j volada
@@ -308,6 +310,7 @@
       h("header", { class: "kp-cab kp-cab-cap" },
         h("a", { class: "eyebrow kp-volver", href: "#/paralelos", text: "Textos en paralelo" }),
         h("h1", { class: "kp-h1" }, nombreLibro(lib), " ", h("span", { class: "kp-h1-c", text: String(c) })),
+        h("p", { class: "kp-h1-he" }, he(hebreoLibro(lib))),
         h("div", { class: "kp-nav" }, flecha(X.ICO.izq, "Capítulo anterior", c > 1 ? c - 1 : 0), sLib, sCap, flecha(X.ICO.der, "Capítulo siguiente", c < caps ? c + 1 : 0))),
       estado(lib, true),
       barraHerr(ctx, () => { raiz.className = "in kp kp-capv" + clasesPref(d); pintar(ctx); }),
@@ -365,7 +368,7 @@
       h("section", {}, h("h3", { class: "kp-fs-t", text: "Capas de estudio" }),
         capa("num", "Numeración de los versos", "Cuando la Septuaginta o las Biblias en español numeran distinto que el hebreo, se indica al lado del verso."),
         capa("nv", "Citas en la Nueva Voluntad", "Los versos que la Nueva Voluntad cita expresamente, con el enlace a cada cita."),
-        capa("nombres", "Nombres de Dios", "Resalta YHVH, " + ["אֱלֹהִים", "אֵל", "שַׁדַּי", "אֲדֹנָי"].map((x) => tlHe(x, { mayuscula: true, terminoSuelto: true })).join(", ") + " y Yā́H: su alternancia fue el primer indicio de la hipótesis documentaria (Jean Astruc, 1753 d.H.D.)."),
+        capa("nombres", "El Nombre y los títulos de Dios", "Resalta el Nombre, YHVH (y su forma breve Yā́H), con un trazo dorado, y los títulos " + TITULOS.map(([x]) => tlHe(x, { mayuscula: true, terminoSuelto: true })).join(", ") + ", cada uno con su color: la alternancia entre el Nombre y el título ʾĔlōhî́m fue el primer indicio de la hipótesis documentaria (Jean Astruc, 1753 d.H.D.)."),
         capa("letras", "Letras y signos especiales del códice", "Letras grandes, pequeñas y suspendidas, puntos extraordinarios y la נ invertida que copiaron los escribas."),
         capa("hapax", "Palabras únicas (hapax)", "Lemas que aparecen una sola vez en toda la Antigua Voluntad."),
         h("p", { class: "kp-conf-n", text: "La hipótesis documentaria (las fuentes J, E, P y D, a elegir entre la división de Driver y la de Friedman) se suma aquí cuando sus datos estén verificados." })),
@@ -489,7 +492,9 @@
   function pw(attrs, s, ...kids) {
     return h("ruby", attrs, ...kids, s ? h("rt", { "data-s": s, "aria-hidden": "true" }) : null);
   }
+  // (BiEx, 30-nov-2026) YHVH y Yā́H son el Nombre; ʾĔlōhî́m, ʾḖl, Shaddáy, ʾĂḏōnā́y y ʿElyṓn son títulos (no nombres)
   const NOMBRES_DIOS = { 3068: "yhvh", 3069: "yhvh", 430: "elohim", 410: "el", 433: "elohim", 7706: "shadday", 136: "adonay", 3050: "yah", 5945: "elyon" };
+  const TITULOS = [["אֱלֹהִים", "elohim"], ["אֵל", "el"], ["שַׁדַּי", "shadday"], ["אֲדֹנָי", "adonay"], ["עֶלְיוֹן", "elyon"]];
   function caja(ctx, v, V, src, etiqueta, hijos) {
     const cj = h("span", { class: "kp-txt", tabindex: "0", "data-src": src, "aria-label": NOMBRE_COL[src] + ", verso " + v + ": toca una palabra para su ficha; Intro para la lista de palabras" }, hijos);
     cj.addEventListener("click", (e) => {
@@ -517,7 +522,7 @@
       if (fl & 64) cls.push("kp-qere");
       if (fl & 2048) cls.push("kp-hapax");
       if (fl & 4096) cls.push("kp-esp");
-      if (nd) cls.push("kp-dios", "kp-dios-" + nd);
+      if (nd) cls.push("kp-dios", "kp-dios-" + nd, nd === "yhvh" || nd === "yah" ? "kp-nombre" : "kp-titulo");
       if (faltan[i]) cls.push("kp-falta");
       hijos.push(pw({ class: cls.join(" "), "data-i": i, title: faltan[i] ? "Falta en: " + faltan[i].map((x) => NOMBRE_COL[x] || x).join(", ") : null }, num ? "H" + sinLetra(num) : null,
         fl & 64 ? h("small", { class: "kp-qere-et", text: TL("קְרֵי") + " " }) : null, t[0]), fl & 128 ? "" : " ");
@@ -951,7 +956,7 @@
         p(h("b", { text: "Texto Masorético. " }), "El texto hebreo que copiaron con extremo cuidado los masoretas (escribas de los siglos VI al X d.H.D.), que añadieron las vocales, los acentos y las notas al margen. Aquí, según el ", "Codex [Códice] Leningradensis", " (1008 d.H.D.), el manuscrito completo más antiguo."),
         p(h("b", { text: "Septuaginta. " }), "La traducción griega hecha en Alejandría entre los siglos III y I a.H.D.; la que más citan los escritores de la Nueva Voluntad. A veces traduce un hebreo distinto del Masorético: por eso sus diferencias importan. Aquí, en la edición de Swete, que sigue el Codex [Códice] Vaticanus (siglo IV d.H.D.)."),
         p(h("b", { text: "Pentateuco samaritano. " }), "Los cinco primeros libros tal como los conservó la comunidad samaritana, en su propio alfabeto, derivado del hebreo antiguo. Tiene unas seis mil diferencias con el Masorético, casi todas de ortografía."),
-        p(h("b", { text: "Qumrā́n. " }), "Los rollos hallados entre 1947 y 1956 d.H.D. en cuevas del desierto de Judá, a orillas del ", he("יָם הַמֶּלַח"), " [mar de la Sal], copiados entre el siglo III a.H.D. y el I d.H.D.: mil años más antiguos que el códice de Leningrado. Son la prueba material más antigua del texto hebreo."),
+        p(h("b", { text: "Qumrā́n. " }), "Los rollos hallados entre 1947 y 1956 d.H.D. en cuevas del desierto de Yᵉhūḏā́h [Judá], a orillas del Yā́m hammélaḥ (", he("יָם הַמֶּלַח"), ") [mar de la Sal] [mar Muerto] (por eso se los llama también «rollos del mar Muerto»), copiados entre el siglo III a.H.D. y el I d.H.D.: mil años más antiguos que el códice de Leningrado. Son la prueba material más antigua del texto hebreo."),
         p(h("b", { text: "Jünemann. " }), "La Septuaginta traducida al español por Wilhelm [Guillermo] Jünemann Beckschäfer (1928 d.H.D.): una cita de otra traducción, para seguir el sentido mientras BiEx traduce la Antigua Voluntad.")),
       sec("diferencias", "Las diferencias",
         dl([[h("span", { class: "kp-mu kp-k1", lang: "he", text: "אבג" }), "Ortografía: la palabra es la misma y solo cambia una letra de apoyo (ו o י, que ayudan a leer las vocales). No cambia el sentido."],
@@ -979,7 +984,7 @@
         p("Los capítulos y los versos se numeraron mucho después de escritos los textos, y no todas las tradiciones cortaron igual. La Biblia hebrea cuenta como verso 1 el título de muchos salmos (las Biblias en español no lo numeran); termina Joel en el capítulo 4 y Malaquías en el 3; en Éxodo 7–8 y en otros pasajes corta los versos en otro lugar. La Septuaginta numera los salmos uno menos desde el 10 hasta el 147, reordena la segunda mitad de Jeremías y los capítulos finales de Éxodo, y tiene versos que el hebreo no tiene."),
         p("Aquí cada verso va en la numeración hebrea; al lado, si difiere, se indica cómo se numera en la Septuaginta y en las Biblias en español (según la tabla TVTMS de STEPBible). La línea de Jünemann se busca con la numeración española.")),
       sec("capas", "Las capas de estudio",
-        p(h("b", { text: "Nombres de Dios. " }), "En 1753 d.H.D. Jean Astruc observó que unos pasajes del Génesis llaman a Dios ", he("יהוה"), " (YHVH) y otros ", he("אֱלֹהִים"), " (", h("i", { class: "kp-tl", text: tlHe("אֱלֹהִים", { mayuscula: true, terminoSuelto: true }) }), "). De ahí nació la hipótesis documentaria, que reparte el Pentateuco en fuentes (J, E, P y D). La capa resalta cada nombre con su propio trazo."),
+        p(h("b", { text: "El Nombre y los títulos de Dios. " }), "YHVH (", he("יהוה"), ") es el Nombre propio de Dios, y Yā́H (", he("יָהּ"), ") su forma breve; ", TITULOS.map(([x], k) => [k ? (k === TITULOS.length - 1 ? " y " : ", ") : "", he(x), " (", h("i", { class: "kp-tl", text: tlHe(x, { mayuscula: true, terminoSuelto: true }) }), ")"]), " son títulos que lo describen, no nombres. En 1753 d.H.D. Jean Astruc observó que unos pasajes de Bᵉrēʾshî́ṯ [Génesis] llaman a Dios por su Nombre y otros por el título ʾĔlōhî́m: de ahí nació la hipótesis documentaria, que reparte el Pentateuco en fuentes (J, E, P y D). La capa subraya el Nombre con un trazo dorado y cada título con su propio color."),
         p(h("b", { text: "Números de Strong. " }), "El número de cada palabra en el diccionario de James Strong (1890 d.H.D.): H para el hebreo y el arameo, G para el griego. Se ocultan en la configuración."),
         p(h("b", { text: "Hapax. " }), "Palabras cuyo lema aparece una sola vez en toda la Antigua Voluntad: su sentido se deduce del contexto y de las lenguas hermanas.")),
       sec("revision", "La revisión y sus porcentajes",
@@ -1013,8 +1018,7 @@
           fila("Medida" + (lib ? " en " + nombreTexto(lib) : ""), ...med[k]()),
           fila("Revisado uno por uno", pc((M.a_mano || {})[k], 2) + " de las palabras" + ((M.revisadas || {})[k] ? " (" + nf(M.revisadas[k]) + ")" : "") + " · muestra aleatoria: " + nf(R.muestra.revisadas) + " de " + nf(R.muestra.palabras) + " palabras revisadas · tasa de error: " + (R.tasa_de_error == null ? "por medir" : pc(R.tasa_de_error))),
           f.foto ? fila("Fotos", enlace(f.foto.url, f.foto.nombre), " (" + f.foto.licencia + ")") : null,
-          k === "lxx" && lib && (f.escaneos || {})[lib] ? fila("Escaneo", "La página impresa p de este libro se abre en la hoja p + " + f.escaneos[lib].desfase + " del escaneo de Internet Archive (", enlace("https://archive.org/details/" + f.escaneos[lib].id, f.escaneos[lib].id), "), según el enlace que First1KGreek pone al comienzo del libro" + (f.escaneos[lib].deducido ? " (deducido del libro siguiente del mismo volumen)" : "") + ".") : null,
-          k === "lxx" ? fila("Rahlfs", f.rahlfs) : null,
+          k === "lxx" && lib && (f.escaneos || {})[lib] ? fila("Escaneo", "La página impresa p de este libro se abre en la imagen n = p + " + f.escaneos[lib].desfase + " del escaneo de Internet Archive (", enlace("https://archive.org/details/" + f.escaneos[lib].id, f.escaneos[lib].id), "). Comprobado imagen por imagen con los números de página que Internet Archive leyó en el escaneo: el desfase es el mismo en todo el volumen.") : null,
           k === "lxx" ? fila("Siglas del aparato", h("ul", { class: "kp-ff-clave" }, f.clave.map(([a, b]) => h("li", {}, h("b", { text: a }), " " + b)))) : null,
           k === "q" ? fila("Signos", h("ul", { class: "kp-ff-clave" }, Object.entries(f.mascara).map(([a, b]) => h("li", {}, h("span", { class: a === "r" ? "kp-r" : a === "." ? "" : "kp-m-" + a, lang: "he", text: a === "r" ? "[א]" : "א" }), " " + b)))) : null));
     };
@@ -1154,6 +1158,10 @@ html.kp-selec .kp-selact, html.kp-selec .kp-selact :not(rt) { -webkit-user-selec
 .kp-capa-hapax .kp-hapax { text-decoration: underline wavy color-mix(in srgb, var(--rara, #3568d4) 70%, transparent); text-underline-offset: .4em; }
 .kp-capa-letras .kp-esp { color: var(--oro-vivo); }
 .kp-capa-nombres .kp-dios { border-radius: 4px; box-shadow: inset 0 -2px 0 var(--kp-d, var(--oro)); }
+.kp-capa-nombres .kp-nombre { box-shadow: inset 0 -3px 0 var(--kp-d); background: color-mix(in srgb, var(--oro) 12%, transparent); }
+.kp-capa-nombres .kp-titulo { box-shadow: inset 0 -1.5px 0 var(--kp-d); }
+.kp-nl-t { color: var(--tenue); font-weight: 400; }
+.kp-h1-he { margin: 2px 0 0; font-size: 1.05rem; color: var(--tenue); }
 .kp-dios-yhvh { --kp-d: #d4a640; } .kp-dios-yah { --kp-d: #d4a640; } .kp-dios-elohim { --kp-d: #6f9fd8; } .kp-dios-el { --kp-d: #5fb3a5; } .kp-dios-shadday { --kp-d: #c07ad0; } .kp-dios-adonay { --kp-d: #d98a5c; } .kp-dios-elyon { --kp-d: #8fbf8a; }
 .kp-es { margin: 0 6px 4px 52px; padding: 6px 12px; border-left: 2px solid var(--linea); font-family: var(--f-texto); font-size: var(--t-verso); line-height: calc(1.6 * var(--lh)); color: var(--tinta-2); }
 .kp-es-et { display: inline-block; font: 600 .66rem/1 var(--f-ui); letter-spacing: .06em; text-transform: uppercase; color: var(--tenue); margin-right: 8px; vertical-align: .12em; }
