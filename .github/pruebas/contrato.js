@@ -7,7 +7,7 @@
 // lea un dato nuevo del servidor lo rehace con el código real del servidor; si no tiene acceso, lo pide (no se adivina).
 const fs = require("fs"), path = require("path"), acorn = require("acorn"), walk = require("acorn-walk");
 const RAIZ = path.resolve(__dirname, "..", ".."), DIR = path.join(RAIZ, ".github", "contrato");
-const PAGINA = ["app.js", "juego.js", "busqueda.js", "intro.js", "intro-cargador.js", "sw.js"];
+const PAGINA = ["app.js", "juego.js", "busqueda.js", "paralelos.js", "intro.js", "intro-cargador.js", "sw.js"];
 const camel = (s) => s.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase());
 const SQL = /\bSELECT\s+([\s\S]+?)\s+FROM\b/i;
 function analizar(src, archivo, modulo, def, lee) {

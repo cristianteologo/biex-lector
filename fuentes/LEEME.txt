@@ -13,7 +13,12 @@ renombrado; se distribuye con la misma licencia.
 
 biex-texto*.woff2, biex-titular*.woff2 y biex-interfaz.woff2 (9-nov-2026): subconjuntos renombrados («BiEx Texto», «BiEx Titular», «BiEx Interfaz») de Gentium Book Plus (SIL), Cormorant Garamond y Jost, con licencia SIL Open Font License 1.1 (OFL-Gentium.txt, OFL-CormorantGaramond.txt, OFL-Jost.txt). Un solo archivo por estilo con todas las letras que usa BiEx, para que las tildes combinables queden sobre su letra (YēshŪ́aʿ, YÔḥānā́n).
 
-Letras propias de títulos, rótulos y lectura opcional (borrador del 29-nov-2026, aún sin uso en la página), cada una en dos archivos: el latín con los signos de las transliteraciones y el griego aparte (-griego), que la página descarga solo cuando un texto lo usa.
+Letras propias de títulos, rótulos y lectura opcional (29-nov-2026), cada una en dos archivos: el latín con los signos de las transliteraciones y el griego aparte (-griego), que la página descarga solo cuando un texto lo usa.
 - biex-calamo*.woff2 («BiEx Cálamo») y biex-calamo-suave*.woff2 («BiEx Cálamo Suave», el mismo dibujo con el borde más suave): mayúsculas, cifras y signos derivados de Cinzel (The Cinzel Project Authors); minúsculas de Fondamento (Astigmatic); griego de Alegreya (The Alegreya Project Authors) y de EB Garamond (The EB Garamond Project Authors), con trazo y bordes propios. Licencia SIL Open Font License 1.1 (OFL-Cinzel.txt, OFL-Fondamento.txt, OFL-Alegreya.txt, OFL-EBGaramond.txt).
 - biex-tinta*.woff2 («BiEx Tinta»), letra de mano alzada: latín derivado de Kalam (Indian Type Foundry) y griego de Playpen Sans (The Playpen Sans Project Authors), con trazo y espaciado propios. Licencia SIL Open Font License 1.1 (OFL-Kalam.txt, OFL-PlaypenSans.txt).
 Por ser versiones modificadas llevan otro nombre, como pide la licencia.
+
+kp-hebreo.woff2, kp-samaritano.woff2 y kp-fenicio.woff2 (29-nov-2026, Textos en paralelo): subconjuntos de Noto Serif
+Hebrew (instancia de peso 400, con los acentos de la cantilación), Noto Sans Samaritan y Noto Sans Phoenician (Copyright
+2022 The Noto Project Authors), con licencia SIL Open Font License 1.1 (OFL-NotoSerifHebrew.txt, OFL-NotoSansSamaritan.txt
+y OFL-NotoSansPhoenician.txt). Se cargan solo cuando la página muestra esas letras.

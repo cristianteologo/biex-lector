@@ -67,7 +67,7 @@ function revisar(hojas, fallos, avisos) {
 // Las hojas: los .css del repositorio y las que los scripts escriben como texto
 const hojas = cp.execFileSync("git", ["ls-files", "-z", "*.css"], { cwd: RAIZ, encoding: "utf8" }).split("\0").filter(Boolean).map((f) => ({ archivo: f, linea: 1, css: leer(f) }));
 const fallos = [], avisos = new Set(); let enScripts = 0, juego = null;
-for (const f of ["app.js", "juego.js", "busqueda.js", "intro.js", "intro-cargador.js"]) {
+for (const f of ["app.js", "juego.js", "busqueda.js", "paralelos.js", "intro.js", "intro-cargador.js"]) {
   const src = leer(f);
   walk.full(acorn.parse(src, { ecmaVersion: "latest", locations: true }), (n) => {
     if (n.type === "VariableDeclarator" && f === "juego.js" && n.id.name === "CSS" && n.init && n.init.type === "TemplateLiteral") juego = { archivo: f, linea: n.init.loc.start.line, css: n.init.quasis.map((q) => q.value.cooked).join("0") };
