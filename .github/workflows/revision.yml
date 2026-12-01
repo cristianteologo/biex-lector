@@ -2,7 +2,7 @@
 # antes de poder aprobarla: sintaxis de los scripts, datos JSON válidos, sello de versiones y de la política de seguridad al día
 # (python3 wix/sellar.py no debe cambiar nada), una prueba de humo en el navegador (sin errores de consola ni desplazamiento
 # lateral, en teléfono y en escritorio), el contrato de datos, el lenguaje público, los archivos propios, los nombres sin
-# declarar, el CSS, Atrás exacto, las pantallas, la calidad (404, alta definición y accesibilidad) y los archivos
+# declarar, el CSS, Atrás exacto, las pantallas, las proporciones, la calidad (404, alta definición y accesibilidad) y los archivos
 # protegidos. No usa secretos. Los trabajos van en paralelo y «revision» (el que exige la regla de la rama) solo pasa si todos pasaron.
 name: Revisión
 on:
@@ -151,6 +151,28 @@ jobs:
           sleep 1
           node .github/pruebas/pantallas.js http://127.0.0.1:8766/index.html
 
+  proporciones:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        ancho: [412, 1280]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Proporciones (griego frente a la letra base, botones, etiquetas y títulos; 9 tamaños de letra)
+        # BiEx (11-nov-2026, auditoría M9; hecha prueba el 1-dic-2026): nada desproporcionado entre lo que va junto. Primero la autoprueba
+        # (pone a propósito lo desproporcionado y comprueba que la prueba lo ve) y luego el repaso de cada vista y ventana.
+        env:
+          ANCHOS: ${{ matrix.ancho }}
+        run: |
+          npm i --no-save --no-audit --no-fund playwright@1 > /dev/null 2>&1
+          npx playwright install --with-deps chromium > /dev/null 2>&1
+          (python3 -m http.server 8766 > /dev/null 2>&1 &)
+          sleep 1
+          AUTOPRUEBA=1 node .github/pruebas/proporciones.js http://127.0.0.1:8766/index.html
+          node .github/pruebas/proporciones.js http://127.0.0.1:8766/index.html
+
   calidad:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -167,7 +189,7 @@ jobs:
 
   # El que exige la regla de la rama. «always()»: si se saltara por un fallo anterior, GitHub lo daría por bueno.
   revision:
-    needs: [protegidos, base, atras, pantallas, calidad]
+    needs: [protegidos, base, atras, pantallas, proporciones, calidad]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
