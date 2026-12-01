@@ -2630,7 +2630,7 @@
   }
   const EJ_CAPS = [["JHN", 1], ["MRK", 1], ["MRK", 4], ["MRK", 5], ["MRK", 10], ["1PE", 1], ["ROM", 8], ["HEB", 11], ["JUD", 1], ["EPH", 2], ["REV", 1], ["MAT", 5], ["COL", 1], ["JAS", 1], ["1JN", 4], ["PHP", 2]];
   const EJ_MS = [["MRK", 1, 1], ["JHN", 1, 1], ["JHN", 18, 31], ["MAT", 1, 1], ["ROM", 8, 1], ["HEB", 1, 1], ["1PE", 1, 3], ["LUK", 1, 1], ["REV", 1, 1], ["PHP", 2, 6], ["1CO", 13, 4], ["MRK", 16, 8]];
-  const EJ_BQ = ["cuando calmó la tormenta", "la mujer que tocó su manto", "los cinco panes y los dos peces", "caminó sobre el mar", "la ofrenda de la viuda", "el grano de mostaza", "dejen que los niños vengan", "el sembrador salió a sembrar", "amarás a tu prójimo", "no quedará piedra sobre piedra", "vino nuevo en odres viejos", "la higuera sin fruto"];
+  const EJ_BQ = ["cuando calmó la tormenta", "la mujer que tocó su manto", "los cinco panes y los dos peces", "caminó sobre el mar", "la ofrenda de la viuda", "el grano de mostaza", "dejen que los niños vengan", "el sembrador salió a sembrar", "amarás a tu prójimo", "el buen samaritano", "vino nuevo en odres viejos", "la higuera sin fruto"];
   const EJ_PREG = ["¿Qué es el texto base?", "¿Qué significan los corchetes?", "¿Qué pasó en el año 70?", "¿Cómo veo los manuscritos?", "¿Qué es un lema?", "¿Qué es un aoristo?", "¿Cómo comparto un verso?", "¿En qué orden están los libros?", "¿Qué significan los colores del texto?", "¿Cómo sigo donde me quedé?"];
   let herrEstado = null;
   function abrirHerramientas() {
@@ -5651,7 +5651,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "3bb45c2d30", juego: "85305b4a44", paralelos: "4f264a0303", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "b079e5e890", juego: "85305b4a44", paralelos: "4f264a0303", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -5883,7 +5883,7 @@
       grupos);
   }
   let turnoBq = 0;
-  async function pintarResultados(q, cont, estado, elegir) {
+  async function pintarResultados(q, cont, estado, elegir, alc) {
     const yo = ++turnoBq;
     q = String(q || "").trim();
     if (!q) { estado.textContent = ""; cont.replaceChildren(inicioBusqueda(elegir)); return; }
@@ -5894,40 +5894,64 @@
     cont.classList.remove("esperando");
     let secc = []; try { secc = await seccionesBiex(); } catch (e) { /* sin estudios */ }
     if (yo !== turnoBq) return;
-    const ctxCompleto = { ...X.ctx, secciones: secc };
+    const ctxCompleto = { ...X.ctx, secciones: secc, literal: !!(alc && alc.literal), librosSel: alc && alc.soloLibros && alc.libs && alc.libs.size ? alc.libs : null };
     const r = X.BQ.buscar(X.R, q, ctxCompleto);
     const comp = X.BQ.comparar ? X.BQ.comparar(X.R, q, ctxCompleto) : null;
     const grupos = [];
     const grupo = (tit, ...kids) => h("section", { class: "bq-g" }, h("h3", {}, tit), kids);
     const abrirRes = (ruta) => (e) => { recordarBusqueda(q, ruta); };
-    // P17 (BiEx, 11-nov-2026; 22-nov): una tarjeta responde al clic en toda su superficie, no solo en su título; los enlaces
-    // y botones de dentro (citas, «Leer», «Analizar») siguen haciendo lo suyo y seleccionar texto no abre nada
+    // P17 + C5: una tarjeta responde al clic y a Enter en toda su superficie; los enlaces y botones internos siguen actuando por sí mismos
     const tarjetaEntera = (el, principal) => {
       el.classList.add("tarj-clic");
-      el.addEventListener("click", (e) => { if (e.target.closest("a, button, input, select, textarea") || String(getSelection && getSelection() || "").trim()) return; principal.click(); });
+      if (el.tagName !== "A" && el.tagName !== "BUTTON" && !el.hasAttribute("tabindex")) el.tabIndex = 0;
+      el.addEventListener("click", (e) => { if (e.target.closest("a, button, input, select, textarea, .cmp-alc") || String(getSelection && getSelection() || "").trim()) return; principal.click(); });
+      el.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.target.closest("a, button, input, select, textarea, .cmp-alc")) { e.preventDefault(); principal.click(); } });
       return el;
     };
-    // (29-nov-2026) cada texto de los resultados se copia ahí mismo, con su cita y su enlace (el mismo formato del verso en la
-    // lectura). El botón va junto al enlace, nunca dentro. La semilla se calcula al pintar: al tocar, la copia sale sin espera
     const invBq = Promise.resolve((store.get("jg:t", null) && store.get("jg:mio", null)) || semilla()).catch(() => null);
     let codBq = null; invBq.then((x) => { codBq = x; });
-    const botonCopiar = (nombre, armar, hh0, esVerso) => {
+    const botonCopiar = (nombre, armar, hh0, esVerso, alcVerso) => {
       const b = h("button", { type: "button", class: "bq-cop", title: "Copiar", "aria-label": "Copiar " + nombre }, svg(ICO.copiar));
       let reloj = 0;
+      const marcar = () => {
+        b.replaceChildren(svg(ICO.marca)); b.classList.add("bq-cop-hecho"); clearTimeout(reloj);
+        reloj = setTimeout(() => { b.replaceChildren(svg(ICO.copiar)); b.classList.remove("bq-cop-hecho"); }, 1600);
+      };
       b.addEventListener("click", async (ev) => {
         ev.preventDefault(); ev.stopPropagation();
+        if (alcVerso) {
+          const info = alcVerso();
+          if (!info || !info.dato) { avisar("El texto aún se está cargando"); return; }
+          const fila = b.closest(".bq-fila");
+          const prev = fila && fila.querySelector(".cmp-alc");
+          if (prev) { prev.remove(); return; }
+          for (const otra of cont.querySelectorAll(".cmp-alc")) otra.remove();
+          const ops = info.capVs && info.capVs.length ? tramosDe(info.capVs, info.v).filter((x) => x[0] !== "capitulo") : [["verso", "Verso " + info.v, [info.dato]]];
+          if (ops.length > 1 && fila) {
+            fila.append(elegirTramo("Copiar", ICO.copiar, ops, async (que, vs) => {
+              await copiarTramo(info.b, info.c, vs, que);
+              marcar();
+            }));
+            return;
+          }
+          await copiarTramo(info.b, info.c, [info.dato], "verso");
+          marcar();
+          return;
+        }
         const cita = armar(); if (!cita) { avisar("El texto aún se está cargando"); return; }
         try {
           await navigator.clipboard.writeText(cita + "\n" + enlaceCon(hh0, codBq));
-          b.replaceChildren(svg(ICO.marca)); b.classList.add("bq-cop-hecho"); clearTimeout(reloj);
-          reloj = setTimeout(() => { b.replaceChildren(svg(ICO.copiar)); b.classList.remove("bq-cop-hecho"); }, 1600);
+          marcar();
           avisar(esVerso ? "Verso copiado con cita y enlace" : "Texto copiado con su enlace");
           try { if (esVerso && window.BiExJuego && BiExJuego.compartido) BiExJuego.compartido(hh0); } catch (e) { /* sin juego */ }
         } catch (e) { avisar("No se pudo copiar; mantén pulsado el texto para seleccionarlo"); }
       });
       return b;
     };
-    const citaVersos = (vs, ref) => { const t = vs.map((x) => textoPlano((txtVersoL(x).textContent || "").replace(/\s+/g, " ").trim())).join(" "); return t ? "«" + t + "»\n— " + ref + " · Biblia Exacta" : ""; };
+    const citaVersos = (vs, ref, b, cap) => {
+      const t = vs.map((x) => b && cap ? textoVerso(x, b, cap) : textoPlano((txtVersoL(x).textContent || "").replace(/\s+/g, " ").trim())).join(" ");
+      return t ? "«" + t + "»\n— " + ref + " · Biblia Exacta" : "";
+    };
     // respuesta de ayuda
     if (r.ayuda.length) grupos.push(grupo("Respuesta", r.ayuda.map(({ it }) => h("div", { class: "res-ayuda" }, h("h4", { text: it.p }), h("p", { text: it.r }), accionAyuda(it.a, elegir)))));
     // síntesis comparativa y dseológica automática de BiEx
@@ -5935,10 +5959,11 @@
       const pintarCitaComp = (d) => {
         const [lib, c, v] = X.R.versos[d], b = libroDe(lib), ruta = "#/" + lib + "/" + c + "/l/" + v;
         const tx = h("span", { text: "…" }), ref = (b ? nombreLibro(b) : lib) + " " + c + ":" + v;
-        let dato = null;
-        lectura(lib).then((Lc) => { const L = (Lc.caps[c] || []).find((y) => y.v === v); dato = L || null; tx.replaceChildren(L ? txtVersoL(L) : ""); }).catch(() => { tx.textContent = ""; });
-        return h("div", { class: "bq-fila" }, h("a", { class: "rc-cita", href: ruta, onclick: abrirRes(ruta) }, h("b", { text: ref }), tx),
-          botonCopiar(ref, () => dato && citaVersos([dato], ref), ruta, true));
+        let dato = null, capVs = null;
+        lectura(lib).then((Lc) => { capVs = Lc.caps[c] || []; const L = capVs.find((y) => y.v === v); dato = L || null; tx.replaceChildren(L ? txtVersoL(L) : ""); }).catch(() => { tx.textContent = ""; });
+        const en = h("a", { class: "rc-cita", href: ruta, onclick: abrirRes(ruta) }, h("b", { text: ref }), tx);
+        return tarjetaEntera(h("div", { class: "bq-fila" }, en,
+          botonCopiar(ref, null, ruta, true, () => ({ b, c, v, dato, capVs }))), en);
       };
       const cols = (comp.polos || []).map((p) => h("div", { class: "rc-col" },
         h("div", { class: "rc-col-cab" }, h("b", { text: p.titulo }), h("small", { text: fmt(p.total) + (p.total === 1 ? " verso" : " versos") })),
@@ -5973,9 +5998,8 @@
         h("div", { class: "rc-cab" }, h("b", { text: refC }),
           h("span", { class: "rc-acc" }, v ? botonCopiar(refC, () => {
             if (!datos.length) return "";
-            // un tramo largo se muestra recortado: la cita copiada nombra solo los versos que lleva
             const fin = datos[datos.length - 1].v;
-            return citaVersos(datos, nombreLibro(b) + " " + cap + ":" + datos[0].v + (fin > datos[0].v ? "-" + fin : ""));
+            return citaVersos(datos, nombreLibro(b) + " " + cap + ":" + datos[0].v + (fin > datos[0].v ? "-" + fin : ""), b, cap);
           }, ruta, true) : null, leer, h("a", { class: "btn chico", href: "#/" + b.c + "/" + cap + "/a" + (v ? "/" + v : "") }, svg(ICO.lupa), "Analizar"))),
         snip), leer)));
     }
@@ -5998,9 +6022,10 @@
     const ts = new Set(X.BQ.terminosEs(q)), hallS = ts.size ? X.BQ.puntuarListas(q, secc, ["t", "k"]).filter((x) => x.n / ts.size >= (ts.size > 2 ? 0.6 : 1)).slice(0, 6) : [];
     if (hallS.length) grupos.push(grupo("En los textos de BiEx", h("div", { class: "res-secc" }, hallS.map(({ it }) => {
       const pal = it.k.split(/(?<=[.!?»])\s+/).find((f) => X.BQ.terminosEs(f).some((t2) => ts.has(t2))) || it.k;
-      return h("div", { class: "bq-fila" }, h("a", { class: "res-sec", href: it.ruta, onclick: abrirRes(it.ruta) }, h("span", { class: "rs-s", text: it.s }), h("b", { text: it.t }),
-        h("span", { class: "rs-tx" }, resaltar(h("span", { text: pal.length > 220 ? pal.slice(0, 217) + "…" : pal }), new Set(X.BQ.terminosEs(q)), X.BQ))),
-        botonCopiar(it.t, () => "«" + textoPlano(pal) + "»\n— " + it.t + " · Biblia Exacta", it.ruta, false));
+      const en = h("a", { class: "res-sec", href: it.ruta, onclick: abrirRes(it.ruta) }, h("span", { class: "rs-s", text: it.s }), h("b", { text: it.t }),
+        h("span", { class: "rs-tx" }, resaltar(h("span", { text: pal.length > 220 ? pal.slice(0, 217) + "…" : pal }), new Set(X.BQ.terminosEs(q)), X.BQ)));
+      return tarjetaEntera(h("div", { class: "bq-fila" }, en,
+        botonCopiar(it.t, () => "«" + textoPlano(pal) + "»\n— " + it.t + " · Biblia Exacta", it.ruta, false)), en);
     }))));
     // palabras griegas
     const lemas = lemasDeConsulta(r, q, X);
@@ -6022,10 +6047,11 @@
         ol.append(...lote.map((x) => {
           const [lib, c, v] = X.R.versos[x.d], b = libroDe(lib), ruta = "#/" + lib + "/" + c + "/l/" + v;
           const tx = h("span", { class: "rv-tx" }, h("span", { class: "cargando-mini", text: "…" })), ref = nombreLibro(b) + " " + c + ":" + v;
-          let dato = null;
-          lectura(lib).then((Lc) => { const L = (Lc.caps[c] || []).find((y) => y.v === v); dato = L || null; tx.replaceChildren(L ? resaltar(h("span", { class: "vt" }, txtVersoL(L)), terminos, X.BQ) : ""); }).catch(() => { tx.textContent = ""; });
-          return h("li", { class: "bq-fila" }, h("a", { class: "res-verso", href: ruta, onclick: abrirRes(ruta) }, h("span", { class: "rv-ref", text: ref }), tx),
-            botonCopiar(ref, () => dato && citaVersos([dato], ref), ruta, true));
+          let dato = null, capVs = null;
+          lectura(lib).then((Lc) => { capVs = Lc.caps[c] || []; const L = capVs.find((y) => y.v === v); dato = L || null; tx.replaceChildren(L ? resaltar(h("span", { class: "vt" }, txtVersoL(L)), terminos, X.BQ) : ""); }).catch(() => { tx.textContent = ""; });
+          const en = h("a", { class: "res-verso", href: ruta, onclick: abrirRes(ruta) }, h("span", { class: "rv-ref", text: ref }), tx);
+          return tarjetaEntera(h("li", { class: "bq-fila" }, en,
+            botonCopiar(ref, null, ruta, true, () => ({ b, c, v, dato, capVs }))), en);
         }));
         mas.hidden = n >= Math.min(lista.length, 60);
       };
@@ -6047,7 +6073,63 @@
         const res = h("div", { class: "bq-res" });
         const estado = h("p", { class: "bq-estado", role: "status" });
         let t = 0;
-        const buscarYa = () => pintarResultados(st.q, res, estado, elegir);
+        const alc = { soloLibros: false, libs: new Set(), literal: false };
+        const buscarYa = () => pintarResultados(st.q, res, estado, elegir, alc);
+        const alcRes = h("span", { class: "bq-alc-res", text: "Todo · con conceptos" });
+        const alcLibs = h("div", { class: "bq-alc-libs", hidden: true });
+        const syncAlc = () => {
+          const p = [];
+          if (alc.soloLibros) p.push(alc.libs.size ? alc.libs.size + (alc.libs.size === 1 ? " libro" : " libros") : "Elige libros");
+          else p.push("Todo");
+          p.push(alc.literal ? "solo literal" : "con conceptos");
+          alcRes.textContent = p.join(" · ");
+        };
+        let libsCargadas = false;
+        const cargarLibs = async () => {
+          if (libsCargadas) return;
+          libsCargadas = true;
+          try {
+            const X = await prepararBuscador();
+            alcLibs.replaceChildren(...(X.ctx.libros || []).map((b) => h("button", {
+              type: "button", class: "bq-alc-lib", "aria-pressed": alc.libs.has(b.c) ? "true" : "false",
+              text: b.t || b.n,
+              onclick: (e) => {
+                const on = !alc.libs.has(b.c);
+                if (on) alc.libs.add(b.c); else alc.libs.delete(b.c);
+                e.currentTarget.setAttribute("aria-pressed", String(on));
+                syncAlc();
+                if (st.q.trim()) buscarYa();
+              },
+            })));
+          } catch (e) { libsCargadas = false; }
+        };
+        const segAmbito = h("div", { class: "seg-mini", role: "group", "aria-label": "Ámbito de búsqueda" },
+          [["todo", "Todo"], ["libros", "Solo libros elegidos"]].map(([k, t]) => h("button", {
+            type: "button", "data-k": k, "aria-pressed": (k === "todo" ? !alc.soloLibros : alc.soloLibros) ? "true" : "false", text: t,
+            onclick: () => {
+              alc.soloLibros = k === "libros";
+              for (const b of segAmbito.children) b.setAttribute("aria-pressed", b.dataset.k === k ? "true" : "false");
+              alcLibs.hidden = !alc.soloLibros;
+              if (alc.soloLibros) cargarLibs();
+              syncAlc();
+              if (st.q.trim()) buscarYa();
+            },
+          })));
+        const segModo = h("div", { class: "seg-mini", role: "group", "aria-label": "Modo de coincidencia" },
+          [["conceptos", "Con conceptos"], ["literal", "Literal"]].map(([k, t]) => h("button", {
+            type: "button", "data-k": k, "aria-pressed": (k === "literal" ? alc.literal : !alc.literal) ? "true" : "false", text: t,
+            onclick: () => {
+              alc.literal = k === "literal";
+              for (const b of segModo.children) b.setAttribute("aria-pressed", b.dataset.k === k ? "true" : "false");
+              syncAlc();
+              if (st.q.trim()) buscarYa();
+            },
+          })));
+        const alcDet = h("details", { class: "bq-alc" },
+          h("summary", {}, h("span", { text: "Delimitar búsqueda" }), alcRes),
+          h("div", { class: "bq-alc-pan" },
+            h("div", { class: "bq-alc-modos" }, segAmbito, segModo),
+            alcLibs));
         const borrar = h("button", { class: "btn-icono bq-borrar", type: "button", "aria-label": "Borrar la búsqueda", title: "Borrar", hidden: !st.q, onclick: () => { elegir(""); inp.focus(); } }, svg(ICO.cerrar));
         function elegir(x) { inp.value = st.q = x; borrar.hidden = !x; buscarYa(); }
         inp.addEventListener("input", () => { st.q = inp.value; borrar.hidden = !inp.value; clearTimeout(t); t = setTimeout(buscarYa, 160); });
@@ -6056,7 +6138,7 @@
           else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); cerrarModal(); } // Esc siempre sale del buscador
         });
         st.inp = inp;
-        st.bq = h("div", { class: "bq" }, h("label", { class: "bq-campo" }, svg(ICO.buscar), inp, borrar, h("span", { class: "bq-linea", "aria-hidden": "true" })), estado, res);
+        st.bq = h("div", { class: "bq" }, h("label", { class: "bq-campo" }, svg(ICO.buscar), inp, borrar, h("span", { class: "bq-linea", "aria-hidden": "true" })), alcDet, estado, res);
         buscarYa();
       }
       return cajaModal(cabModal("Buscar", "Escenas, nombres, citas, palabras, griego o preguntas"),
