@@ -719,7 +719,7 @@
 @keyframes co-aura-plena{0%,100%{transform:scale(.94);opacity:.72}26%{transform:scale(1.1);opacity:1}54%{transform:scale(.97);opacity:.78}79%{transform:scale(1.07);opacity:.95}}
 @keyframes co-cesta-destello{0%,16%{opacity:0;transform:translate3d(-34%,0,0) scale(.92)}26%{opacity:.78;transform:translate3d(8%,-2%,0) scale(1.02)}38%,100%{opacity:0;transform:translate3d(40%,0,0) scale(.96)}}
 @keyframes co-mota-sube{0%{opacity:0;transform:translate3d(0,6px,0) scale(.5)}18%{opacity:.88;transform:translate3d(3px,-10px,0) scale(1)}75%{opacity:.42;transform:translate3d(-4px,-34px,0) scale(.8)}100%{opacity:0;transform:translate3d(2px,-46px,0) scale(.4)}}
-.co-cesta-esc.anim-fuera .co-cesta-aura,.co-cesta-esc.anim-fuera .co-cesta-sombra,.co-cesta-esc.anim-fuera .co-cesta-cuerpo,.co-cesta-esc.anim-fuera .co-cesta-luz,.co-cesta-esc.anim-fuera .co-cesta-motas i{animation-play-state:paused!important}
+.co-cesta-esc.jg-pausa-vis .co-cesta-aura,.co-cesta-esc.jg-pausa-vis .co-cesta-sombra,.co-cesta-esc.jg-pausa-vis .co-cesta-cuerpo,.co-cesta-esc.jg-pausa-vis .co-cesta-luz,.co-cesta-esc.jg-pausa-vis .co-cesta-motas i{animation-play-state:paused!important}
 .co-txt{margin:0;max-width:560px;font-size:.9rem;line-height:1.5}
 .co-est{margin:0;font-size:.82rem;color:var(--tinta-2);font-variant-numeric:tabular-nums}
 .co-med-esc{position:relative;display:grid;place-items:center;padding:6px 0 2px;isolation:isolate}
