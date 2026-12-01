@@ -2978,6 +2978,9 @@
   function abrirLibros() {
     if (!D) return;
     const b = esc.libro ? libroDe(esc.libro) : null;
+    // K2b (BiEx, 30-nov-2026): al entrar, siempre los 27 libros; los datos de las otras dos pestañas se traen ya, para que
+    // cambiar de pestaña no pase por «Abriendo…» ni corra nada de lugar (era el sobresalto de la Biblioteca)
+    BIB.tab = "nv"; avLibros().catch(() => {}); catApo().catch(() => {});
     // P11 (BiEx, 11-nov-2026): lupa interna que filtra los libros por el nombre o las letras que se escriban (también con
     // letras latinas para las transliteraciones con letras griegas)
     const GL = { α: "a", β: "b", γ: "g", δ: "d", ε: "e", ζ: "z", η: "e", θ: "th", ι: "i", κ: "k", λ: "l", μ: "m", ν: "n", ξ: "x", ο: "o", π: "p", ρ: "r", σ: "s", ς: "s", τ: "t", υ: "u", φ: "f", χ: "j", ψ: "ps", ω: "o" };
@@ -2997,32 +3000,44 @@
       h("button", { type: "button", class: "libs-acc-btn", onclick: () => irDesdeModal("#/constelacion" + (b ? "?capa=refs&libro=" + b.c : ""), { reabrir: true }) }, svg(ICO.constelacion), h("span", { text: "Constelación" })),
       h("button", { type: "button", class: "libs-acc-btn", onclick: () => irDesdeModal("#/mapa", { reabrir: true }) }, svg(ICO.mapa), h("span", { text: "Atlas bíblico" })),
       h("button", { type: "button", class: "libs-acc-btn", onclick: () => irDesdeModal("#/raices/repaso", { reabrir: true }) }, svg(ICO.tarjetas), h("span", { text: "Repaso · 1 min" })));
-    // (BiEx, 30-nov-2026) dos botones perlados despliegan, con este mismo formato, los 39 libros de la Antigua Voluntad en sus
-    // textos en paralelo y la literatura apócrifa y gnóstica (en construcción); lo desplegado se recuerda al volver
-    // (BiEx, 30-nov-2026, 14:15) al desplegar los 39 libros (o el catálogo) la ventana cambia con ellos: su título deja de decir
-    // «Los 27 libros» y la lista de la Nueva Voluntad se aparta hasta que se pliegue; solo un despliegue a la vez
+    // (BiEx, 30-nov-2026) la Biblioteca también abre, con este mismo formato, los 39 libros de la Antigua Voluntad en sus textos
+    // en paralelo y la literatura apócrifa y gnóstica (en construcción); al cambiar, el título de la ventana cambia con ellos.
+    // K2b (BiEx, 30-nov-2026: «los tamaños de los botones nuevos en el ícono de la Biblioteca son algo grandes y llaman mucho la
+    // atención»): en vez de los dos botones perlados, tres pestañas contenidas; la elegida se recuerda al volver con Atrás.
     abrirModal(() => {
       const titEl = h("b"), subEl = h("small");
-      const nt = [h("label", { class: "libs-lupa-c" }, svg(ICO.buscar), lupa), h("div", { class: "nav-libros todos por-grupos" }, grupos, nada)];
+      const paneles = { nv: h("div", { class: "bib-nv" }, h("label", { class: "libs-lupa-c" }, svg(ICO.buscar), lupa), h("div", { class: "nav-libros todos por-grupos" }, grupos, nada)) };
+      const cont = h("div", { class: "bib-cont" });
+      // el título es siempre «Biblioteca» y el subtítulo dice qué se ve en una sola línea: la cabecera nunca cambia de alto al
+      // cambiar de pestaña (antes el título pasaba de «Los 27 libros» a «Literatura apócrifa y gnóstica» y empujaba todo 14 px)
+      titEl.textContent = "Biblioteca";
       const ajustar = () => {
-        const [t, st] = BIB.av ? ["Los 39 libros", "Antigua Voluntad · textos en paralelo · elige un libro"] : BIB.apo ? ["Literatura apócrifa y gnóstica", "En construcción · elige una obra"]
-          : ["Los 27 libros", b ? "Estás en " + nombreLibro(b) + " " + esc.cap + " · elige un libro" : "Elige un libro y luego su capítulo"];
-        titEl.textContent = t; subEl.textContent = st;
-        for (const x of nt) x.hidden = BIB.av || BIB.apo;
+        const st = BIB.tab === "av" ? "Antigua Voluntad · 39 libros · textos en paralelo" : BIB.tab === "apo" ? "Literatura apócrifa y gnóstica · en construcción"
+          : "Nueva Voluntad · 27 libros · " + (b ? "estás en " + nombreLibro(b) + " " + esc.cap : "elige un libro y su capítulo");
+        subEl.textContent = st; subEl.title = st;
       };
-      const desp = {};
-      const perlas = h("div", { class: "bib-perlas" },
-        desplegable("av", "Textos en paralelo · Antigua Voluntad", "Los 39 libros en el Masorético, la Septuaginta, el Samaritano, Qumrā́n y Jünemann", ["tm", "lxx", "sp", "q", "es"], () => panelAV(empujar), desp, ajustar),
-        desplegable("apo", "Literatura apócrifa y gnóstica", "Más de cien obras por categorías, con sus fechas y su texto base · en construcción", null, () => panelApo(empujar), desp, ajustar));
-      ajustar();
-      const cab = cabModal(titEl, "·");
+      const tabs = h("div", { class: "seg bib-tabs", role: "group", "aria-label": "Qué libros ver" }, [["nv", "Nueva Voluntad", "27 libros"], ["av", "Antigua Voluntad", "39 libros"], ["apo", "Apócrifos y gnósticos", "en construcción"]].map(([k, t, sub]) =>
+        h("button", { type: "button", "data-k": k, "aria-pressed": String(BIB.tab === k), onclick: () => poner(k) }, h("span", { text: t }), h("small", { text: sub }))));
+      // la pestaña nueva ocupa al menos el alto de la anterior mientras llegan sus datos (nada se encoge ni salta)
+      const poner = (k) => {
+        const alto = cont.offsetHeight;
+        BIB.tab = k;
+        if (!paneles[k]) paneles[k] = k === "av" ? panelAV(empujar) : panelApo(empujar, true);
+        const p = paneles[k];
+        if (p.listo && p.querySelector(".cargando")) { cont.style.minHeight = alto + "px"; p.listo.finally(() => { cont.style.minHeight = ""; }); }
+        cont.replaceChildren(p);
+        for (const x of tabs.children) x.setAttribute("aria-pressed", String(x.dataset.k === k));
+        ajustar();
+      };
+      poner(BIB.tab);
+      const cab = cabModal(titEl, "·"); cab.classList.add("bib-cab");
       const sm = cab.querySelector(".m-tit small"); if (sm) sm.replaceWith(subEl);
       // (14-nov-2026) la lupa y la lista van juntas en el cuerpo de la ventana: la lista no es el pie (se montaba sobre la lupa)
-      return cajaModal(cab, [accLib, perlas, ...nt]);
+      return cajaModal(cab, [accLib, tabs, cont]);
     });
   }
   // ------------------------------------------------------------------ Biblioteca: Antigua Voluntad y literatura apócrifa
-  const BIB = { av: false, apo: false };
+  const BIB = { tab: "nv" };
   let LIBAV = null, CATAPO = null;
   const avLibros = () => LIBAV || (LIBAV = cargar("datos/paralelos/libros.json").catch((e) => { LIBAV = null; throw e; }));
   const catApo = () => CATAPO || (CATAPO = cargar("datos/apocrifos/catalogo.json").catch((e) => { CATAPO = null; throw e; }));
@@ -3031,29 +3046,6 @@
   const KP0 = { cols: "tm,lxx,sp,q,es", avorden: "crono", avescr: "escritura" };
   const kpPref = () => { let x = null; try { x = store.get("kp:pref", null); } catch (e) { /* sin almacenamiento */ } return Object.assign({}, KP0, x || {}); };
   const guardarKp = (P) => { try { store.set("kp:pref", P); } catch (e) { /* sin almacenamiento */ } };
-  function desplegable(k, titulo, sub, puntos, panel, grupo, alCambiar) {
-    let cuerpo = null;
-    const caja = h("div", { class: "bib-desp", hidden: !BIB[k] });
-    const poner = (abierto) => {
-      BIB[k] = abierto; b.setAttribute("aria-expanded", String(abierto));
-      if (abierto && !cuerpo) { cuerpo = panel(); caja.append(cuerpo); }
-      caja.hidden = !abierto;
-    };
-    const b = h("button", { type: "button", class: "bib-perla", "aria-expanded": String(!!BIB[k]), onclick: () => {
-      const abrir = !BIB[k];
-      if (abrir && grupo) for (const o of Object.keys(grupo)) if (o !== k && BIB[o]) grupo[o](false);
-      poner(abrir);
-      if (abrir) { caja.classList.remove("bib-entra"); void caja.offsetWidth; caja.classList.add("bib-entra"); }
-      if (alCambiar) alCambiar();
-    } },
-      h("span", { class: "bib-perla-luz", "aria-hidden": "true" }),
-      h("span", { class: "bib-perla-t" }, h("b", { text: titulo }), h("small", { text: sub })),
-      puntos ? h("span", { class: "bib-perla-p", "aria-hidden": "true" }, puntos.map((x) => h("i", { class: "kp-pt kp-pt-" + x }))) : null,
-      h("span", { class: "bib-perla-fl", "aria-hidden": "true" }, svg(ICO.abajo)));
-    if (BIB[k]) { cuerpo = panel(); caja.append(cuerpo); }
-    if (grupo) grupo[k] = poner;
-    return h("div", { class: "bib-perla-c" }, b, caja);
-  }
   function elegirTextos(P, alCambiar) {
     const sel = () => new Set(String(P.cols).split(",").filter(Boolean));
     return h("div", { class: "kp-elige", role: "group", "aria-label": "Textos a la vista" },
@@ -3065,7 +3057,7 @@
   // los 39 libros con el formato de los 27: cuatro órdenes (el de escritura, según la tradición o según la crítica académica)
   function panelAV(abrirPaso) {
     const caja = h("div", { class: "bib-av" }, h("p", { class: "cargando", text: "Abriendo los 39 libros…" }));
-    avLibros().then((A) => pintarAV(caja, A, abrirPaso)).catch(() => caja.replaceChildren(h("p", { class: "nota-ui", text: "No se pudieron abrir los libros. Revisa tu conexión." })));
+    caja.listo = avLibros().then((A) => pintarAV(caja, A, abrirPaso)).catch(() => caja.replaceChildren(h("p", { class: "nota-ui", text: "No se pudieron abrir los libros. Revisa tu conexión." })));
     return caja;
   }
   function pintarAV(caja, A, abrirPaso) {
@@ -3084,35 +3076,61 @@
       h("div", { class: "nav-libros todos por-grupos" }, A.grupos[k].map(([t, sub, cs]) => h("section", { class: "libs-g", "aria-label": t },
         h("h3", { class: "libs-gt" }, h("span", {}, protegerMay(t)), sub ? h("small", { text: sub }) : null), h("div", { class: "libs", role: "group", "aria-label": t }, cs.map(chip))))));
   }
-  function vistaLibroAV(c, A) {
+  // K2b (BiEx, 30-nov-2026: «el mismo formato de capítulos y versos»): como en los 27 libros, tocar un capítulo muestra sus versos
+  // para elegir también el verso (Textos en paralelo abre en ese verso) y el botón dorado lee el capítulo entero
+  let AVIND = null;
+  const avIndice = () => AVIND || (AVIND = cargar("datos/paralelos/indice.json").catch((e) => { AVIND = null; throw e; }));
+  function vistaLibroAV(c, A, cap, I) {
     const L = A.libros[c], qc = new Set(L.qc || []);
+    avIndice().catch(() => {});
     const fila = (t, v) => v ? h("p", { class: "bib-dato" }, h("b", { text: t + ": " }), v) : null;
-    return () => cajaModal(cabModal(L.tl + " [" + L.n + "]", L.caps + (L.caps === 1 ? " capítulo" : " capítulos") + " · Textos en paralelo"),
+    const ir = (r) => irDesdeModal(r);
+    const nv = cap && I && I.libros[c] && I.libros[c].c[String(cap)] ? I.libros[c].c[String(cap)].n | 0 : 0;
+    const caps = h("div", { class: "caps bib-caps", role: "group", "aria-label": "Capítulos de " + L.tl }, Array.from({ length: L.caps }, (_, i) => {
+      const n = i + 1, r = "#/paralelos/" + c + "/" + n;
+      return h("a", { class: "cap" + (qc.has(n) ? " bib-cap-q" : ""), href: r, "aria-current": n === cap ? "true" : "false", title: "Capítulo " + n + (qc.has(n) ? " · con rollos de Qumrā́n" : ""),
+        onclick: (e) => { e.preventDefault(); if (n === cap) return; avIndice().then((J) => empujar(vistaLibroAV(c, A, n, J))).catch(() => ir(r)); } }, String(n));
+    }));
+    const versos = nv ? h("div", { class: "teselas", role: "group", "aria-label": "Versos del capítulo " + cap }, Array.from({ length: nv }, (_, i) =>
+      h("button", { type: "button", class: "tesela n-x", title: cap + ":" + (i + 1), "aria-label": "Verso " + (i + 1), onclick: () => ir("#/paralelos/" + c + "/" + cap + "/" + (i + 1)) }, String(i + 1)))) : null;
+    return () => cajaModal(cabModal(L.tl + " [" + L.n + "]", cap ? "Capítulo " + cap + " de " + L.caps + " · Textos en paralelo" : L.caps + (L.caps === 1 ? " capítulo" : " capítulos") + " · Textos en paralelo"),
       h("div", { class: "bib-libro" },
         h("p", { class: "bib-he", lang: "he", dir: "rtl", text: L.he }),
-        fila("Narra", L.narra), fila("Escrito, según la tradición", L.et), fila("Escrito, según la crítica académica", L.ea),
-        h("p", { class: "bib-tags" }, L.sp ? h("span", { class: "bib-tag", text: "con el Pentateuco samaritano" }) : null,
-          L.q ? h("span", { class: "bib-tag" }, h("i", { class: "kp-pt kp-pt-q", "aria-hidden": "true" }), L.q + (L.q === 1 ? " capítulo" : " capítulos") + " con rollos de Qumrā́n") : null),
-        h("p", { class: "rotulo", text: "Capítulos" }),
-        h("div", { class: "caps bib-caps", role: "group", "aria-label": "Capítulos de " + L.tl }, Array.from({ length: L.caps }, (_, i) => {
-          const r = "#/paralelos/" + c + "/" + (i + 1);
-          return h("a", { class: "cap" + (qc.has(i + 1) ? " bib-cap-q" : ""), href: r, title: "Capítulo " + (i + 1) + (qc.has(i + 1) ? " · con rollos de Qumrā́n" : ""), onclick: (e) => { e.preventDefault(); irDesdeModal(r); } }, String(i + 1));
-        })),
-        qc.size ? h("p", { class: "nota-ui bib-nota" }, h("i", { class: "kp-pt kp-pt-q", "aria-hidden": "true" }), "Capítulo con texto de los rollos de Qumrā́n.") : null));
+        cap ? null : [fila("Narra", L.narra), fila("Escrito, según la tradición", L.et), fila("Escrito, según la crítica académica", L.ea),
+          h("p", { class: "bib-tags" }, L.sp ? h("span", { class: "bib-tag", text: "con el Pentateuco samaritano" }) : null,
+            L.q ? h("span", { class: "bib-tag" }, h("i", { class: "kp-pt kp-pt-q", "aria-hidden": "true" }), L.q + (L.q === 1 ? " capítulo" : " capítulos") + " con rollos de Qumrā́n") : null)],
+        h("p", { class: "rotulo", text: "Capítulos" }), caps,
+        qc.size ? h("p", { class: "nota-ui bib-nota" }, h("i", { class: "kp-pt kp-pt-q", "aria-hidden": "true" }), "Capítulo con texto de los rollos de Qumrā́n.") : null,
+        versos ? [h("p", { class: "rotulo", text: "Versos del capítulo " + cap }), versos,
+          h("div", { class: "nav-ir" }, h("button", { class: "btn oro", type: "button", onclick: () => ir("#/paralelos/" + c + "/" + cap) }, h("span", { text: "Leer el capítulo " + cap + " en paralelo" })))] : null));
   }
   // la literatura apócrifa y gnóstica: catálogo por categorías (en construcción) y el texto base de las obras que ya lo tienen
-  function panelApo(abrirPaso) {
+  // conIndice (K2b, BiEx 30-nov-2026): dentro de la ventana de la Biblioteca, abajo a la derecha, el índice de esta lista larga
+  function panelApo(abrirPaso, conIndice) {
     const caja = h("div", { class: "bib-apo" }, h("p", { class: "cargando", text: "Abriendo el catálogo…" }));
-    catApo().then((C) => caja.replaceChildren(
+    caja.listo = catApo().then((C) => caja.replaceChildren(
       h("div", { class: "bib-obra-aviso", role: "note" }, h("span", { class: "bib-sello", text: C.estado }), h("p", { text: C.nota })),
-      h("div", { class: "nav-libros todos por-grupos" }, C.cats.map((g) => h("section", { class: "libs-g", "aria-label": g.t },
+      h("div", { class: "nav-libros todos por-grupos" }, C.cats.map((g) => h("section", { class: "libs-g", "aria-label": g.t, "data-g": g.k },
         h("h3", { class: "libs-gt" }, h("span", {}, protegerMay(g.t)), h("small", { text: g.sub })),
         h("p", { class: "bib-cat-d", text: g.d }),
         h("div", { class: "libs", role: "group", "aria-label": g.t }, g.obras.map((o) => h("button", { type: "button", class: "lib-chip" + (o.caps ? " bib-con-texto" : ""), title: (o.or ? o.or + " " : "") + "[" + o.es + "]", onclick: () => abrirPaso(vistaObra(o, g)) },
           h("span", { class: "lt", text: o.or || o.es }), h("span", { class: "ln", text: (o.or ? "«" + o.es + "» · " : "") + o.fecha }))))))),
-      h("p", { class: "nota-ui bib-nota" }, h("i", { class: "bib-pt-texto", "aria-hidden": "true" }), "Obra con su texto base ya disponible.")))
+      h("p", { class: "nota-ui bib-nota" }, h("i", { class: "bib-pt-texto", "aria-hidden": "true" }), "Obra con su texto base ya disponible."),
+      conIndice ? indiceGrupos(caja, C.cats.map((g) => [g.k, g.t, g.obras.length])) : null))
       .catch(() => caja.replaceChildren(h("p", { class: "nota-ui", text: "No se pudo abrir el catálogo. Revisa tu conexión." })));
     return caja;
+  }
+  // El índice de una lista larga por grupos: un botón fijo abajo a la derecha de la ventana (se queda a la vista mientras se
+  // recorre la lista) que despliega los grupos; al tocar uno, la lista va a su comienzo. Se cierra al elegir, con × o con Esc.
+  function indiceGrupos(caja, grupos) {
+    const ir = (k) => { cerrar(); const el = caja.querySelector('.libs-g[data-g="' + k + '"]'); if (el) el.scrollIntoView({ block: "start", behavior: ap.mov === "no" || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) ? "auto" : "smooth" }); };
+    const lista = h("div", { class: "bib-ind-l", hidden: true, role: "group", "aria-label": "Grupos de la lista" },
+      grupos.map(([k, t, n]) => h("button", { type: "button", class: "bib-ind-i", onclick: () => ir(k) }, h("span", {}, t), h("small", { text: String(n) }))));
+    const btn = h("button", { type: "button", class: "bib-ind-b", "aria-expanded": "false", "aria-label": "Índice: ir a un grupo de la lista", title: "Ir a un grupo",
+      onclick: () => (lista.hidden ? abrir() : cerrar()) }, svg(ICO.lista));
+    const abrir = () => { lista.hidden = false; btn.setAttribute("aria-expanded", "true"); btn.replaceChildren(svg(ICO.cerrar)); const p = lista.querySelector("button"); if (p) p.focus(); };
+    const cerrar = () => { lista.hidden = true; btn.setAttribute("aria-expanded", "false"); btn.replaceChildren(svg(ICO.lista)); };
+    return h("div", { class: "bib-ind", onkeydown: (e) => { if (e.key === "Escape" && !lista.hidden) { e.stopPropagation(); cerrar(); btn.focus(); } } }, h("div", { class: "bib-ind-in" }, lista, btn));
   }
   function vistaObra(o, g) {
     const fila = (t, v) => v ? h("p", { class: "bib-dato" }, h("b", { text: t + ": " }), v) : null;
@@ -5250,7 +5268,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "3bb45c2d30", juego: "6e15059ca1", paralelos: "cd471c493a", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "3bb45c2d30", juego: "62704aec6f", paralelos: "cd471c493a", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
