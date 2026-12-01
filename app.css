@@ -3780,6 +3780,39 @@ html.con-modal .hero .acciones > .btn,
 .fv-cmp-col p { margin: 0; font: 400 .91rem/1.55 var(--f-texto); color: var(--tinta); }
 .fv-cmp-col p.gr { font-size: .96rem; color: var(--oro-vivo); }
 
+/* C4 · Opciones del texto por verso o perícopa dentro del menú del verso (.fv-opc) */
+.fv-opc {
+  border: 1px solid color-mix(in srgb, var(--oro) 22%, var(--linea-2));
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--hoja-2) 68%, transparent);
+  overflow: hidden;
+}
+.fv-opc > summary {
+  list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 13px; font: 600 .76rem/1.2 var(--f-ui); letter-spacing: .09em; text-transform: uppercase;
+  color: var(--oro-vivo); user-select: none; min-height: 36px;
+}
+.fv-opc > summary::-webkit-details-marker { display: none; }
+.fv-opc > summary span { display: inline-flex; align-items: center; gap: 8px; }
+.fv-opc > summary svg { width: 15px; height: 15px; flex: none; }
+.fv-opc > summary small { font: 400 .72rem/1 var(--f-ui); letter-spacing: .02em; text-transform: none; color: var(--tenue); }
+.fv-opc-c { padding: 0 13px 13px; display: grid; gap: 10px; }
+.fv-opc-f { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
+.fv-opc-l { font: 500 .76rem/1.2 var(--f-ui); color: var(--tinta-2); }
+.fv-opc-g { display: flex; flex-wrap: wrap; gap: 5px; }
+.fv-opc-b {
+  min-height: 28px; min-width: 34px; padding: 4px 10px; border-radius: 999px;
+  border: 1px solid var(--linea-2); background: var(--hoja); color: var(--tinta-2);
+  font: 500 .75rem/1.15 var(--f-ui); cursor: pointer; transition: border-color .15s, background-color .15s, color .15s;
+}
+.fv-opc-b[aria-pressed="true"] {
+  border-color: var(--oro); background: color-mix(in srgb, var(--oro) 16%, var(--hoja)); color: var(--oro-vivo);
+}
+:root[data-theme="light"] .fv-opc-b[aria-pressed="true"] { color: var(--oro); }
+.fv-opc-acc { display: flex; flex-wrap: wrap; gap: 7px; padding-top: 2px; }
+.fv-opc-nota { margin: 0; font-size: .76rem; line-height: 1.48; color: var(--tenue); }
+.fv-opc-nota a { color: var(--oro); text-decoration: underline; text-underline-offset: 2px; }
+
 /* PR #16 · Diagnóstico y reparación limpia de caché en #/app */
 .app-diag { display: grid; gap: 9px; margin-top: 10px; }
 .app-diag-est { font: 500 .8rem/1.4 var(--f-ui); color: var(--tinta-2); margin: 0; }

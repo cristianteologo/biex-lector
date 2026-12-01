@@ -554,15 +554,33 @@
     return f;
   }
   let corForzado = null;
+  let opcForzado = null;
+  const claveOpcV = (c, cap, v) => (c && cap && v != null ? c + "." + cap + "." + v : "");
+  let opcVMapa = (() => { const g = store.get("opcV", null); return g && typeof g === "object" ? g : {}; })();
+  const opcDeVerso = (ref) => (ref && opcVMapa && opcVMapa[ref] ? opcVMapa[ref] : null);
+  function guardarOpcVersos(refs, val) {
+    if (!opcVMapa || typeof opcVMapa !== "object") opcVMapa = {};
+    const limpio = { lorg: !!val.lorg, cor: val.cor || "primera", par: val.par !== false, ang: val.ang !== false, sup: val.sup !== false };
+    for (const r of refs) if (r) opcVMapa[r] = { lorg: limpio.lorg, cor: limpio.cor, par: limpio.par, ang: limpio.ang, sup: limpio.sup };
+    store.set("opcV", opcVMapa);
+  }
+  function borrarOpcVersos(refs) {
+    if (!opcVMapa || typeof opcVMapa !== "object") return;
+    for (const r of refs) if (r) delete opcVMapa[r];
+    store.set("opcV", opcVMapa);
+  }
   const kCor = () => (prefs.lorg ? "corOrg" : "cor");
-  const corAct = () => corForzado || (prefs.lorg ? (prefs.corOrg || "primera") : prefs.cor);
+  const corAct = () => corForzado || (opcForzado && opcForzado.cor) || (prefs.lorg ? (prefs.corOrg || "primera") : prefs.cor);
   function oculto(b) {
     if (b & F.OCU) return true;
     const cor = corAct();
     if ((b & F.COR) && !(b & F.SIG) && (cor === "base" || (cor === "primera" && (b & F.ALT)) || (cor === "dos" && (b & F.ALT2)))) return true;
-    if ((b & F.PAR) && prefs.par === false) return true;
-    if ((b & F.ANG) && prefs.ang === false) return true;
-    if ((b & F.SUP) && prefs.sup === false) return true;
+    const par = opcForzado && opcForzado.par != null ? opcForzado.par : prefs.par;
+    const ang = opcForzado && opcForzado.ang != null ? opcForzado.ang : prefs.ang;
+    const sup = opcForzado && opcForzado.sup != null ? opcForzado.sup : prefs.sup;
+    if ((b & F.PAR) && par === false) return true;
+    if ((b & F.ANG) && ang === false) return true;
+    if ((b & F.SUP) && sup === false) return true;
     return false;
   }
   const CLASES = [[F.M, "tm"], [F.C, "tc"], [F.IT, "it"], [F.NG, "ng"], [F.COR, "tk"], [F.HE, "he"], [F.AN, "ta"], [F.SEL, "pal-sel"], [F.RA, "rara-t"], [F.RL, "rara-l"]];
@@ -603,15 +621,29 @@
     vaciar();
     return frag;
   }
-  // Lectura organizada: los versos de texto base con el orden reorganizado (o, om, oc) cuando existe
-  const txtVerso = (L, sel) => (prefs.lorg && L.o ? textoLectura(L.o, !!L.g, { m: L.om, c: L.oc, x: L.ox, s: L.os, r: L.or, rl: true, g: L.g, n: L.n, v: L.v, sel }) : textoLectura(L.t, !!L.g, sel || prefs.lorg ? Object.assign({}, L, { sel, rl: !!prefs.lorg }) : L));
+  // Lectura organizada: los versos de texto base con el orden reorganizado (o, om, oc) cuando existe;
+  // C3 + C4: si el verso (o su perícopa) tiene opciones propias guardadas, las aplica tanto en pantalla como al copiar/compartir
+  const txtVerso = (L, sel, ref) => {
+    const kRef = ref || (esc.libro && esc.cap && L && L.v != null ? claveOpcV(esc.libro, esc.cap, L.v) : "");
+    const ov = opcDeVerso(kRef);
+    const usarLorg = ov ? !!ov.lorg : !!prefs.lorg;
+    const prev = opcForzado;
+    if (ov) opcForzado = ov;
+    try {
+      return usarLorg && L.o
+        ? textoLectura(L.o, !!L.g, { m: L.om, c: L.oc, x: L.ox, s: L.os, r: L.or, rl: true, g: L.g, n: L.n, v: L.v, sel })
+        : textoLectura(L.t, !!L.g, sel || usarLorg ? Object.assign({}, L, { sel, rl: usarLorg }) : L);
+    } finally {
+      opcForzado = prev;
+    }
+  };
   // AL8 (BiEx, 22-nov-2026, 18:53): fuera del capítulo (Escudriña, la cesta, el buscador, las citas, los marcadores, las referencias,
   // la línea del tiempo, los niveles…) el verso va siempre en el formato de la Lectura, la más inteligible; la Textual queda para
   // quien la elige al leer el capítulo
   const txtVersoL = (L, sel) => (L.o ? textoLectura(L.o, !!L.g, { m: L.om, c: L.oc, x: L.ox, s: L.os, r: L.or, rl: true, g: L.g, n: L.n, v: L.v, sel }) : textoLectura(L.t, !!L.g, Object.assign({}, L, { sel, rl: true })));
-  const crudoVerso = (L) => String((prefs.lorg && L.o ? L.o : L.t) || "");
+  const crudoVerso = (L, ref) => { const ov = opcDeVerso(ref || (esc.libro && esc.cap && L && L.v != null ? claveOpcV(esc.libro, esc.cap, L.v) : "")); const u = ov ? !!ov.lorg : !!prefs.lorg; return String((u && L.o ? L.o : L.t) || ""); };
   // el texto del verso dentro de su propio contenedor, con el mapa de caracteres (para la palabra tocada)
-  const vtx = (L) => { const fr = txtVerso(L), sp = h("span", { class: "vtx" }, fr); sp.__mapa = fr.mapa; return sp; };
+  const vtx = (L, ref) => { const fr = txtVerso(L, null, ref), sp = h("span", { class: "vtx" }, fr); sp.__mapa = fr.mapa; return sp; };
   // Qué tramo del texto del verso corresponde a cada palabra griega: las traducciones de las palabras se buscan en orden
   // (el texto base es su suma; en la lectura organizada, una pospositiva movida se halla buscando desde el comienzo).
   // En los textos del autor solo vale una coincidencia única (no hay alineación palabra por palabra).
@@ -2091,13 +2123,14 @@
   // la miniatura cita y que el lector abre en su primer verso.
   const citaTramo = (b, cap, vs, que) => nombreLibro(b) + " " + cap + (que === "capitulo" ? "" : ":" + (vs.length > 1 ? vs[0].v + "–" + vs[vs.length - 1].v : vs[0].v));
   const rutaTramo = (b, cap, vs, que) => "#/" + b.c + "/" + cap + (que === "capitulo" ? "" : "/l/" + vs[0].v + (vs.length > 1 ? "-" + vs[vs.length - 1].v : ""));
-  const textoVerso = (x) => textoPlano((txtVerso(x).textContent || "").replace(/\s+/g, " ").trim());
-  const textoTramo = (vs) => (vs.length === 1 ? textoVerso(vs[0]) : vs.map((x) => x.v + " " + textoVerso(x)).join("\n"));
+  // C3: al copiar o compartir un verso/perícopa se respetan las opciones del texto activas (generales o guardadas para ese verso/perícopa)
+  const textoVerso = (x, b, cap) => textoPlano((txtVerso(x, null, b && cap ? claveOpcV(b.c, cap, x.v) : "").textContent || "").replace(/\s+/g, " ").trim());
+  const textoTramo = (vs, b, cap) => (vs.length === 1 ? textoVerso(vs[0], b, cap) : vs.map((x) => x.v + " " + textoVerso(x, b, cap)).join("\n"));
   const avisoTramo = { verso: "Verso copiado con cita y enlace", pericopa: "Perícopa copiada con cita y enlace", capitulo: "Capítulo copiado con cita y enlace" };
   function compartidoJuego(b, cap, vs) { try { if (window.BiExJuego && BiExJuego.compartido) BiExJuego.compartido("#/" + b.c + "/" + cap + "/l/" + vs[0].v); } catch (e) { /* sin juego */ } }
   async function copiarTramo(b, cap, vs, que) {
     if (!vs || !vs.length) return;
-    const txt = textoTramo(vs), url = await enlaceCompartir(rutaTramo(b, cap, vs, que));
+    const txt = textoTramo(vs, b, cap), url = await enlaceCompartir(rutaTramo(b, cap, vs, que));
     try { await navigator.clipboard.writeText((vs.length === 1 ? "«" + txt + "»" : txt) + "\n— " + citaTramo(b, cap, vs, que) + " · Biblia Exacta\n" + url); avisar(avisoTramo[que] || avisoTramo.verso); compartidoJuego(b, cap, vs); }
     catch (e) { compartirTramo(b, cap, vs, que); }
   }
@@ -2106,7 +2139,7 @@
   function compartirTramo(b, cap, vs, que) {
     if (!vs || !vs.length) return;
     let txt = "léelo palabra por palabra del griego";
-    if (que !== "capitulo") { const l = textoTramo(vs).split("\n"); txt = l[0]; for (let i = 1; i < l.length && txt.length + l[i].length < 700; i++) txt += "\n" + l[i]; if (txt.split("\n").length < l.length) txt += " …"; }
+    if (que !== "capitulo") { const l = textoTramo(vs, b, cap).split("\n"); txt = l[0]; for (let i = 1; i < l.length && txt.length + l[i].length < 700; i++) txt += "\n" + l[i]; if (txt.split("\n").length < l.length) txt += " …"; }
     return compartir(citaTramo(b, cap, vs, que), txt, rutaTramo(b, cap, vs, que));
   }
   // Los tres alcances del verso v: él solo, su perícopa (los mismos inicios que la lectura) y el capítulo
@@ -5383,9 +5416,10 @@
         [panIr, h("div", { class: "fv" },
           avisoAnadido(b, cap, ctx.v, anadido(b.c, cap, ctx.v), true),
           L ? h("div", { class: "chip-estado n-" + L.n }, h("i"), estadoEt(L.n) + (L.n === "base" ? " · " + L.k + " % de las palabras ya traducidas" : "")) : null,
-          L ? h("p", { class: "fv-es" + (anadido(b.c, cap, ctx.v) ? " an-ventana" : "") }, txtVerso(L)) : null,
           L ? (() => {
-            // N1 (BiEx, 30-nov-2026): «Copiar con enlace» del verso, de su perícopa o del capítulo (se elige ahí mismo)
+            const refV = claveOpcV(b.c, cap, ctx.v);
+            const fvEs = h("p", { class: "fv-es" + (anadido(b.c, cap, ctx.v) ? " an-ventana" : "") }, txtVerso(L, null, refV));
+            // N1 (BiEx, 30-nov-2026) + C3: «Copiar con enlace» del verso, perícopa o capítulo respetando opciones activas del texto
             const cop = h("button", { type: "button", class: "fv-rap-b pri", "aria-expanded": "false", onclick: () => {
               const ya = rap.querySelector(".cmp-alc"); if (ya) { ya.remove(); cop.setAttribute("aria-expanded", "false"); return; }
               const el = elegirTramo("Copiar con enlace", ICO.copiar, tramosDe(versos, ctx.v), (que, vs) => copiarTramo(b, cap, vs, que), () => { cop.setAttribute("aria-expanded", "false"); cop.focus(); });
@@ -5396,7 +5430,65 @@
             const sino = h("button", { type: "button", class: "fv-rap-b", onclick: () => irDesdeModal("#/sinopsis/" + b.c + "." + cap + "." + ctx.v, { reabrir: true }) }, svg(ICO.sinopsis), h("span", { text: "Sinopsis" }));
             const rap = h("div", { class: "fv-rap" },
               h("div", { class: "fv-rap-acc" }, cop, nota, tarj, sino));
-            return rap;
+            // C4: opciones del texto por verso o perícopa desde el menú del verso + nota sobre caché e instalación
+            const trs = tramosDe(versos, ctx.v);
+            const peri = trs.find((t) => t[0] === "pericopa") || null;
+            const refsPeri = peri ? peri[2].map((x) => claveOpcV(b.c, cap, x.v)) : [refV];
+            const baseOpc = () => {
+              const g = opcDeVerso(refV);
+              return g ? { lorg: !!g.lorg, cor: g.cor || "primera", par: g.par !== false, ang: g.ang !== false, sup: g.sup !== false }
+                : { lorg: !!prefs.lorg, cor: prefs.lorg ? (prefs.corOrg || "primera") : (prefs.cor || "todo"), par: prefs.par !== false, ang: prefs.ang !== false, sup: prefs.sup !== false };
+            };
+            const cur = baseOpc();
+            const estTag = h("small", { text: opcDeVerso(refV) ? "Guardado aquí" : "Usando generales" });
+            const pintarPreview = () => {
+              const prev = opcForzado;
+              opcForzado = cur;
+              try {
+                const nodo = cur.lorg && L.o
+                  ? textoLectura(L.o, !!L.g, { m: L.om, c: L.oc, x: L.ox, s: L.os, r: L.or, rl: true, g: L.g, n: L.n, v: L.v })
+                  : textoLectura(L.t, !!L.g, Object.assign({}, L, { rl: !!cur.lorg }));
+                fvEs.replaceChildren(nodo);
+              } finally { opcForzado = prev; }
+            };
+            const seg = (et, k, ops) => {
+              const bs = ops.map(([val, tx]) => h("button", { type: "button", class: "fv-opc-b", "aria-pressed": String(cur[k] === val), onclick: () => {
+                cur[k] = val; bs.forEach((x, j) => x.setAttribute("aria-pressed", String(ops[j][0] === val))); pintarPreview();
+              } }, tx));
+              return h("div", { class: "fv-opc-f" }, h("span", { class: "fv-opc-l", text: et }), h("div", { class: "fv-opc-g", role: "group", "aria-label": et }, bs));
+            };
+            const tgs = [["par", "( )"], ["ang", "< >"], ["sup", "ᵃ*"]].map(([k, tx]) => {
+              const bt = h("button", { type: "button", class: "fv-opc-b", "aria-pressed": String(!!cur[k]), onclick: () => {
+                cur[k] = !cur[k]; bt.setAttribute("aria-pressed", String(!!cur[k])); pintarPreview();
+              } }, tx);
+              return bt;
+            });
+            const btnReset = h("button", { type: "button", class: "btn chico", hidden: !opcDeVerso(refV), onclick: () => {
+              borrarOpcVersos(refsPeri.length > 1 && refsPeri.some((r) => opcDeVerso(r)) ? refsPeri : [refV]);
+              Object.assign(cur, baseOpc());
+              estTag.textContent = "Usando generales"; btnReset.hidden = true;
+              fvEs.replaceChildren(txtVerso(L, null, refV)); refrescarVista();
+              avisar("Opciones generales restablecidas aquí");
+            } }, "Usar generales");
+            const guardar = (refs, et) => {
+              guardarOpcVersos(refs, cur);
+              estTag.textContent = "Guardado aquí"; btnReset.hidden = false;
+              fvEs.replaceChildren(txtVerso(L, null, refV)); refrescarVista();
+              avisar(et);
+            };
+            const detOpc = h("details", { class: "fv-opc" },
+              h("summary", {}, h("span", {}, svg(ICO.letra), "Opciones del texto aquí"), estTag),
+              h("div", { class: "fv-opc-c" },
+                seg("Orden", "lorg", [[true, "Lectura"], [false, "Textual"]]),
+                seg("Corchetes [ ]", "cor", [["base", "Solo base"], ["primera", "1.ª"], ["dos", "2"], ["todo", "Todos"]]),
+                h("div", { class: "fv-opc-f" }, h("span", { class: "fv-opc-l", text: "Marcas" }), h("div", { class: "fv-opc-g", role: "group", "aria-label": "Marcas del texto" }, tgs)),
+                h("div", { class: "fv-opc-acc" },
+                  h("button", { type: "button", class: "btn chico oro", onclick: () => guardar([refV], "Opciones guardadas para este verso") }, "Guardar en este verso"),
+                  peri ? h("button", { type: "button", class: "btn chico", onclick: () => guardar(refsPeri, "Opciones guardadas para la " + peri[1].toLowerCase()) }, "Guardar en " + peri[1].toLowerCase()) : null,
+                  btnReset),
+                h("p", { class: "nota-ui fv-opc-nota" }, "Estas opciones por verso o perícopa se guardan en este navegador: si borras la caché o los datos del sitio, se perderán. Para conservarlas mejor y leer sin conexión, ",
+                  h("a", { href: "#/app", onclick: (e) => { e.preventDefault(); irDesdeModal("#/app", { reabrir: true }); } }, "instala BiEx como aplicación"), ".")));
+            return [fvEs, rap, detOpc];
           })() : null,
           L ? (() => {
             const cmpBody = h("div", { class: "fv-cmp-cuerpo" }, h("p", { class: "nota-ui", text: "Cargando comparación…" }));
