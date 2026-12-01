@@ -3771,6 +3771,28 @@ html.con-modal .hero .acciones > .btn,
 :root[data-theme="light"] .mp-costa-halo { stroke: rgba(255, 255, 255, .58); }
 .mp-tierra { fill: url(#mpGradTierra); stroke: rgba(220, 184, 112, .52); stroke-linejoin: round; }
 :root[data-theme="light"] .mp-tierra { fill: url(#mpGradTierraClaro); stroke: rgba(126, 92, 32, .56); }
+/* G · Relieve topográfico en vectores del Atlas (5 bandas hipsométricas + sombreado del noroeste) */
+.mp-rel-wrap { pointer-events: none; opacity: 0; transition: opacity .26s ease; }
+.mp-rel-wrap.mp-rel-listo { opacity: 1; }
+.mp-rel-b, .mp-rel-s { stroke: none; pointer-events: none; }
+.mp-rel-depresion { fill: #122429; fill-opacity: .66; }
+.mp-rel-colinas { fill: #2b2317; fill-opacity: .50; }
+.mp-rel-montes { fill: #3b2f1d; fill-opacity: .56; }
+.mp-rel-sierras { fill: #4f3e26; fill-opacity: .62; }
+.mp-rel-cumbres { fill: #6c5534; fill-opacity: .70; }
+.mp-rel-sombra1 { fill: #070503; fill-opacity: .22; }
+.mp-rel-sombra2 { fill: #040302; fill-opacity: .34; }
+.mp-rel-luz { fill: #efd9a4; fill-opacity: .12; }
+:root[data-theme="light"] .mp-rel-depresion { fill: #b8ccb6; fill-opacity: .44; }
+:root[data-theme="light"] .mp-rel-colinas { fill: #dac7a2; fill-opacity: .46; }
+:root[data-theme="light"] .mp-rel-montes { fill: #cab080; fill-opacity: .50; }
+:root[data-theme="light"] .mp-rel-sierras { fill: #b49360; fill-opacity: .54; }
+:root[data-theme="light"] .mp-rel-cumbres { fill: #9b7745; fill-opacity: .58; }
+:root[data-theme="light"] .mp-rel-sombra1 { fill: #4a3519; fill-opacity: .13; }
+:root[data-theme="light"] .mp-rel-sombra2 { fill: #36240e; fill-opacity: .22; }
+:root[data-theme="light"] .mp-rel-luz { fill: #fffaf0; fill-opacity: .32; }
+.mp-rel-cred { margin: 2px 2px 0; font: 400 .74rem/1.35 var(--f-ui); color: var(--tenue); text-align: right; }
+.mp-rel-cred[hidden] { display: none; }
 .mp-agua-in { fill: #0d1c2c; stroke: rgba(132, 186, 228, .42); }
 :root[data-theme="light"] .mp-agua-in { fill: #bfd4e4; stroke: rgba(66, 104, 138, .5); }
 .mp-rio { fill: none; stroke: rgba(116, 176, 224, .46); stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
