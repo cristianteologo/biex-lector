@@ -4970,16 +4970,53 @@
     // palabras del texto base con sus diferencias
     const porPos = new Map();
     vars.forEach((x, k) => { if (x[0] === "add") { const p = "a" + x[1][0]; (porPos.get(p) || porPos.set(p, []).get(p)).push(k); } else for (const p of x[1]) (porPos.get(p) || porPos.set(p, []).get(p)).push(k); });
-    const tarjetas = [];
-    // al tocar: la palabra late en dorado y las diferencias que le corresponden se encienden con un barrido de luz
+    const tarjetas = [], elsPorK = new Map(), leyBtns = [];
+    let tipoFiltro = "";
+    const regEl = (ks, el) => { for (const j of ks) (elsPorK.get(j) || elsPorK.set(j, []).get(j)).push(el); };
+    const limpiarLey = () => { tipoFiltro = ""; for (const b2 of leyBtns) b2.setAttribute("aria-pressed", "false"); };
+    // P19 · al tocar una palabra/signo arriba, ilumina su color sinestésico y desplaza a sus diferencias;
+    // al tocar una diferencia abajo, ilumina y desplaza a las palabras correspondientes del texto base
     const marcar = (ks, el) => {
+      limpiarLey();
       for (const t of tarjetas) { const si = ks.includes(+t.dataset.k); t.classList.toggle("sel", si); t.classList.remove("pulso"); if (si) { void t.offsetWidth; t.classList.add("pulso"); } }
       for (const x of $$(".ms-texto .toca", cuerpo)) x.classList.remove("toca", "activa");
       if (el) { void el.offsetWidth; el.classList.add("toca", "activa"); }
       const t = tarjetas.find((x) => ks.includes(+x.dataset.k)); if (t) t.scrollIntoView({ block: "nearest", behavior: "smooth" });
     };
+    const marcarDesdeVar = (k) => {
+      limpiarLey();
+      for (const t of tarjetas) { const si = +t.dataset.k === k; t.classList.toggle("sel", si); t.classList.remove("pulso"); if (si) { void t.offsetWidth; t.classList.add("pulso"); } }
+      for (const x of $$(".ms-texto .toca", cuerpo)) x.classList.remove("toca", "activa");
+      const els = elsPorK.get(k) || [];
+      for (const el of els) { void el.offsetWidth; el.classList.add("toca", "activa"); }
+      if (els[0]) els[0].scrollIntoView({ block: "center", behavior: "smooth" });
+    };
+    const filtrarTipo = (tipo) => {
+      const activar = tipoFiltro !== tipo;
+      limpiarLey();
+      for (const x of $$(".ms-texto .toca", cuerpo)) x.classList.remove("toca", "activa");
+      if (!activar) {
+        for (const t of tarjetas) t.classList.remove("sel", "pulso");
+        return;
+      }
+      tipoFiltro = tipo;
+      for (const b2 of leyBtns) b2.setAttribute("aria-pressed", String(b2.dataset.tipo === tipo));
+      let primero = null;
+      vars.forEach((x, k) => {
+        if (x[0] !== tipo) return;
+        for (const el of elsPorK.get(k) || []) { void el.offsetWidth; el.classList.add("toca", "activa"); if (!primero) primero = el; }
+      });
+      let primeraT = null;
+      for (const t of tarjetas) {
+        const si = t.classList.contains("v-" + tipo);
+        t.classList.toggle("sel", si); t.classList.remove("pulso");
+        if (si) { void t.offsetWidth; t.classList.add("pulso"); if (!primeraT) primeraT = t; }
+      }
+      if (primeraT) primeraT.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      else if (primero) primero.scrollIntoView({ block: "center", behavior: "smooth" });
+    };
     const texto = h("div", { class: "ms-texto" });
-    const adds = (p) => { const ks = porPos.get("a" + p); if (ks) { const b2 = h("button", { type: "button", class: "ms-add", title: "Aquí algún manuscrito añade algo", "aria-label": "Aquí algún manuscrito añade algo", onclick: () => marcar(ks, b2) }, signo("add", false)); texto.append(b2); } };
+    const adds = (p) => { const ks = porPos.get("a" + p); if (ks) { const b2 = h("button", { type: "button", class: "ms-add", title: "Aquí algún manuscrito añade algo", "aria-label": "Aquí algún manuscrito añade algo", onclick: () => marcar(ks, b2) }, signo("add", false)); regEl(ks, b2); texto.append(b2); } };
     adds(-1);
     // cada palabra con su traducción debajo (la del texto base), para ver de qué parte del verso se habla
     toks.forEach((t, k) => {
@@ -4989,22 +5026,26 @@
       const partes = [h("span", { class: "ms-g", lang: "grc" }, spanGk(T.F[t[0]]), punt(t[4]) ? punt(t[4]) : ""), h("span", { class: "ms-tr" + (trd ? "" : " sin"), text: trd || "·" })];
       const el = ks ? h("button", { type: "button", class: "ms-w ms-u " + tipos.map((x) => "v-" + x).join(" "), "aria-label": T.F[t[0]] + (trd ? " (" + trd + ")" : "") + ": ver sus diferencias", onclick: () => marcar(ks, el) }, partes)
         : h("span", { class: "ms-w ms-u" + (t[6] & 1 ? " fuera-na" : "") }, partes);
+      if (ks) regEl(ks, el);
       texto.append(el);
       adds(k);
     });
-    // testigos en el tiempo
+    // testigos en el tiempo (P19: cada sigla en el eje temporal abre e ilumina su manuscrito abajo)
     const pres = X.w.map((w) => ({ t: Tg.testigos[w[0]], cob: w[1], txt: w[2] })).filter((x) => x.t);
     const min = 100, max = 500;
-    const eje = h("div", { class: "ms-eje", "aria-hidden": "true" },
+    const eje = h("div", { class: "ms-eje", role: "group", "aria-label": "Manuscritos en el tiempo" },
       // marcas en los límites de cada siglo y, debajo de cada tramo, el siglo con sus años (Y8)
-      [100, 200, 300, 400, 500].map((a) => h("span", { class: "ms-marca", style: "left:" + ((a - min) / (max - min) * 100) + "%" })),
-      [[100, "II"], [200, "III"], [300, "IV"], [400, "V"]].map(([a, r]) => h("span", { class: "ms-sg", style: "left:" + ((a + 50 - min) / (max - min) * 100) + "%" }, h("b", { text: "s. " + r }), h("small", { text: (a + 1) + "–" + (a + 100) }))),
-      pres.map((x) => h("span", { class: "ms-punto" + (x.cob ? "" : " sin"), style: "left:" + (((x.t.a + x.t.z) / 2 - min) / (max - min) * 100).toFixed(1) + "%", title: x.t.s + " · " + (x.t.n || "") + " · " + sigloMs(x.t) + (aniosMs(x.t) ? " (" + aniosMs(x.t) + ")" : ""), text: x.t.s })));
+      [100, 200, 300, 400, 500].map((a) => h("span", { class: "ms-marca", "aria-hidden": "true", style: "left:" + ((a - min) / (max - min) * 100) + "%" })),
+      [[100, "II"], [200, "III"], [300, "IV"], [400, "V"]].map(([a, r]) => h("span", { class: "ms-sg", "aria-hidden": "true", style: "left:" + ((a + 50 - min) / (max - min) * 100) + "%" }, h("b", { text: "s. " + r }), h("small", { text: (a + 1) + "–" + (a + 100) }))),
+      pres.map((x) => h("button", { type: "button", class: "ms-punto" + (x.cob ? "" : " sin"), style: "left:" + (((x.t.a + x.t.z) / 2 - min) / (max - min) * 100).toFixed(1) + "%", title: x.t.s + " · " + (x.t.n || "") + " · " + sigloMs(x.t) + (aniosMs(x.t) ? " (" + aniosMs(x.t) + ")" : ""), "aria-label": "Ir al manuscrito " + (x.t.n || x.t.s) + (x.t.f ? ", " + sigloMs(x.t) : ""), onclick: (e) => irAlMs(e.currentTarget, x.t.id) }, x.t.s)));
     // diferencias
     const lista = h("div", { class: "ms-vars" }, vars.length ? vars.map((x, k) => {
       const ids = ordenarTestigos(Tg, x[3]);
-      const t = h("div", { class: "ms-var v-" + x[0], "data-k": k },
-        h("div", { class: "mv-tipo", text: TIPO_MS[x[0]] || x[0] }),
+      const tienePal = (elsPorK.get(k) || []).length > 0;
+      const t = h("div", { class: "ms-var v-" + x[0], "data-k": k, onclick: (e) => { if (!tienePal || (e.target && e.target.closest && e.target.closest("button, a"))) return; marcarDesdeVar(k); } },
+        h("div", { class: "mv-cab" },
+          h("div", { class: "mv-tipo" }, h("i", { class: "mv-dot", "aria-hidden": "true" }), h("span", { text: TIPO_MS[x[0]] || x[0] })),
+          tienePal ? h("button", { type: "button", class: "mv-ir-tx", "aria-label": "Ver en el texto base", onclick: () => marcarDesdeVar(k) }, "Ver en el texto ↑") : null),
         h("div", { class: "mv-ap", lang: "grc" }, lineaAparato(x, toks, Tg)), h("p", { class: "mv-fr" }, frasePlana(x, toks)),
         // AA23 (BiEx, 14-nov-2026): cada sigla lleva a su manuscrito de abajo, que se abre y brilla
         h("div", { class: "mv-tes" }, ids.map((id) => { const tg = Tg.porId.get(idBase(id)) || {}; return h("button", { type: "button", class: "chip ms-ir", title: (tg.n || "") + (tg.f ? " · " + sigloMs(tg) : "") + (aniosMs(tg) ? " (" + aniosMs(tg) + ")" : "") + (/\*$/.test(id) ? " · primera mano" : /c$/.test(id) ? " · corrección posterior" : ""), "aria-label": "Ir al manuscrito " + (tg.n || siglaDe(Tg, id)), onclick: (e) => irAlMs(e.currentTarget, id) }, h("b", { text: siglaDe(Tg, id) }), tg.f ? h("small", { text: sigloMs(tg) }) : null); })));
@@ -5046,6 +5087,14 @@
       h("button", { type: "button", "data-k": "cont", "aria-pressed": String(!sep), title: "Como en el manuscrito: letras seguidas, sin espacios entre palabras", onclick: () => ponerSep(false) }, "Escritura continua"),
       h("button", { type: "button", "data-k": "sep", "aria-pressed": String(sep), title: "Con un espacio entre las palabras, más fácil de leer", onclick: () => ponerSep(true) }, "Palabras separadas"));
     const abrirTodos = h("button", { class: "btn chico", type: "button", onclick: () => { const todos = [...filas.children].every((d) => d.open); for (const d of filas.children) d.open = !todos; abrirTodos.textContent = todos ? "Abrir todos" : "Cerrar todos"; } }, "Abrir todos");
+    // P19: leyenda sinestésica interactiva por color (tocar un tipo ilumina sus palabras y diferencias)
+    const tiposPresentes = new Set(vars.map((x) => x[0]));
+    const btnLey = (tipo, cls, cont2, etiq) => {
+      if (!tiposPresentes.has(tipo)) return null;
+      const b2 = h("button", { type: "button", class: "ms-ley-b " + cls, "data-tipo": tipo, "aria-pressed": "false", title: "Iluminar diferencias de tipo «" + etiq + "»", onclick: () => filtrarTipo(tipo) }, cont2);
+      leyBtns.push(b2);
+      return b2;
+    };
     // ediciones impresas
     const sinEd = toks.map((t, k) => [t, k]).filter(([t]) => t[6]);
     const eds = sinEd.length ? h("div", { class: "bloque" }, h("h4", { text: "En las ediciones impresas del griego" }),
@@ -5055,10 +5104,14 @@
       // AC22 (BiEx, 15-nov-2026): textos de la introducción y del porcentaje, tal como los pidió
       h("p", { class: "ms-intro" }, "Así se lee este verso en los manuscritos griegos más antiguos que se conservan, frente al texto base (edición crítica): cada diferencia va con su notación de aparato crítico y, debajo, explicada. ",
         resumen.length + (resumen.length === 1 ? " manuscrito lo conserva" : " manuscritos lo conservan") + (vars.length ? "; " + vars.length + (vars.length === 1 ? " diferencia." : " diferencias.") : "; coinciden con el texto base.")),
-      h("div", { class: "bloque" }, h("h4", { text: "En el tiempo" }), eje),
-      h("div", { class: "bloque" }, h("h4", { text: "El texto base" + (vars.length ? " · toca una palabra marcada" : "") }), texto,
-        vars.length ? h("p", { class: "nota-ui ms-ley" }, h("span", { class: "ms-w v-om", text: "omitida" }), " ", h("span", { class: "ms-w v-sust", text: "cambiada" }), " ", h("span", { class: "ms-w v-orden", text: "de otro orden" }), " ", h("span", { class: "ms-add" }, signo("add", false)), " añadido",
-          vars.some((x) => String(x[2] || "").includes(DESC)) ? [" ", h("span", { class: "ms-desc", text: DESC }), " letra que no se puede identificar"] : null) : null),
+      h("div", { class: "bloque" }, h("h4", { text: "En el tiempo · toca una sigla para ir al manuscrito" }), eje),
+      h("div", { class: "bloque" }, h("h4", { text: "El texto base" + (vars.length ? " · toca una palabra o un color" : "") }), texto,
+        vars.length ? h("div", { class: "nota-ui ms-ley", role: "group", "aria-label": "Colores por tipo de diferencia" },
+          btnLey("om", "v-om", h("span", { class: "ms-w v-om", text: "omitida" }), "omitida"),
+          btnLey("sust", "v-sust", h("span", { class: "ms-w v-sust", text: "cambiada" }), "cambiada"),
+          btnLey("orden", "v-orden", h("span", { class: "ms-w v-orden", text: "de otro orden" }), "de otro orden"),
+          btnLey("add", "v-add", [h("span", { class: "ms-add-s" }, signo("add", false)), " añadido"], "añadido"),
+          vars.some((x) => String(x[2] || "").includes(DESC)) ? h("span", { class: "ms-ley-desc" }, h("span", { class: "ms-desc", text: DESC }), " letra que no se puede identificar") : null) : null),
       h("div", { class: "bloque" }, h("h4", { text: "Diferencias · aparato crítico" }), lista, vars.length ? leyendaSignos() : null),
       h("div", { class: "bloque" }, h("h4", {}, "Cada manuscrito"),
         // X4: qué significa el porcentaje de cada manuscrito
