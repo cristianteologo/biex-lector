@@ -2034,7 +2034,50 @@
     if (/^#\/[1-3A-Z]{3}\//.test(hh)) return compartir(t.split(" · ")[0] + " · Biblia Exacta", "léelo palabra por palabra del griego", hh);
     return compartir(t && !/^BiEx\b/.test(t) ? t + " · Biblia Exacta" : "Biblia Exacta", DESC_SECCION, hh === "#/" || hh === "#" ? "" : hh);
   }
-  const cabPanel = (ceja, ...resto) => h("div", { class: "panel-cab" }, ceja, ...resto);
+  // M10 + O48 / AC26: sellos vectoriales 3× por área, separadores caligráficos simétricos y anclas de color (TDAH-friendly)
+  const AREA_DE = (txt, hh) => {
+    const t = String(txt || "").toLowerCase(), h0 = String(hh || location.hash || "").toLowerCase();
+    if (/paralel|antigua voluntad|sin[oó]ptic/.test(t) || /paralel|sinopsis/.test(h0)) return "paralelos";
+    if (/concordancia|ra[ií]c|analiz|gramat|constelaci|l[eé]xico|griego/.test(t) || /lema|raices|analizar|buscar|constelacion/.test(h0)) return "lexico";
+    if (/geograf|atlas|l[ií]nea del tiempo|ranking|historia|fecha|c\. 7/.test(t) || /mapa|cronologia|ranking|fechas/.test(h0)) return "atlas";
+    if (/estudio|marcador|diario|escudri|juego|app/.test(t) || /marcadores|escudrina/.test(h0)) return "estudio";
+    return "lectura";
+  };
+  const SELLO_ICO = {
+    // Motivos geométricos limpios (sin cruces, sin estrellas de 4/5 puntas, sin rayos solares)
+    lectura: '<circle cx="12" cy="12" r="10.4" fill="none" stroke="currentColor" stroke-width=".85" opacity=".48"/><circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width=".6" opacity=".32"/><path d="M8.4 8.2c1.4-.5 2.7-.2 3.6.7.9-.9 2.2-1.2 3.6-.7v7.5c-1.4-.5-2.7-.2-3.6.7-.9-.9-2.2-1.2-3.6-.7z" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linejoin="round"/><path d="M12 8.9v7.4" stroke="currentColor" stroke-width=".95"/>',
+    lexico: '<circle cx="12" cy="12" r="10.4" fill="none" stroke="currentColor" stroke-width=".85" opacity=".48"/><circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width=".6" opacity=".32"/><polygon points="12,6.4 16.8,12 12,17.6 7.2,12" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.1" fill="currentColor" opacity=".88"/>',
+    paralelos: '<circle cx="12" cy="12" r="10.4" fill="none" stroke="currentColor" stroke-width=".85" opacity=".48"/><circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width=".6" opacity=".32"/><path d="M8 7.6v8.8M12 7.6v8.8M16 7.6v8.8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><path d="M6.8 10.2h10.4M6.8 13.8h10.4" stroke="currentColor" stroke-width=".65" opacity=".45"/>',
+    atlas: '<circle cx="12" cy="12" r="10.4" fill="none" stroke="currentColor" stroke-width=".85" opacity=".48"/><circle cx="12" cy="12" r="5.6" fill="none" stroke="currentColor" stroke-width=".95"/><ellipse cx="12" cy="12" rx="2.7" ry="5.6" fill="none" stroke="currentColor" stroke-width=".85"/><path d="M6.6 12h10.8" stroke="currentColor" stroke-width=".85"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/>',
+    estudio: '<circle cx="12" cy="12" r="10.4" fill="none" stroke="currentColor" stroke-width=".85" opacity=".48"/><circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width=".6" opacity=".32"/><path d="M12 6.8c2.6 1.8 4 4.1 3.7 6.8-.3 2-1.8 3.3-3.7 3.8-1.9-.5-3.4-1.8-3.7-3.8-.3-2.7 1.1-5 3.7-6.8z" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/><circle cx="12" cy="12.2" r="1.4" fill="currentColor" opacity=".85"/>',
+  };
+  function selloAreaSVG(area) {
+    const s = h("span", { class: "art-sello", "aria-hidden": "true" });
+    s.append(svg(SELLO_ICO[area] || SELLO_ICO.lectura, "0 0 24 24"));
+    return s;
+  }
+  function ornamentoSeccionSVG(area) {
+    const d = h("div", { class: "art-filigrana", "data-area": area || null, "aria-hidden": "true" });
+    d.append(svg(
+      '<path d="M4 8h102M154 8h102" stroke="currentColor" stroke-width=".85" stroke-linecap="round" opacity=".36"/>'
+      + '<path d="M46 8h58M156 8h58" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" opacity=".62"/>'
+      + '<circle cx="109" cy="8" r="1.25" fill="currentColor" opacity=".75"/>'
+      + '<circle cx="151" cy="8" r="1.25" fill="currentColor" opacity=".75"/>'
+      + '<path d="M113 8c2.4-2.4 5.4-2.8 8.2 0-2.8 2.8-5.8 2.4-8.2 0z" fill="currentColor" opacity=".46"/>'
+      + '<path d="M147 8c-2.4-2.4-5.4-2.8-8.2 0 2.8 2.8 5.8 2.4 8.2 0z" fill="currentColor" opacity=".46"/>'
+      + '<polygon points="130,2.4 136.2,8 130,13.6 123.8,8" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linejoin="round"/>'
+      + '<polygon points="130,5.2 132.8,8 130,10.8 127.2,8" fill="currentColor" opacity=".88"/>',
+      "0 0 260 16"
+    ));
+    return d;
+  }
+  const cabPanel = (ceja, ...resto) => {
+    const area = AREA_DE(ceja && ceja.textContent);
+    return h("div", { class: "panel-cab", "data-area": area },
+      h("div", { class: "art-ceja-w" }, selloAreaSVG(area), ceja),
+      ...resto,
+      ornamentoSeccionSVG(area));
+  };
   async function compartir(titulo, texto, hh) {
     const hh0 = hh, juego = () => { try { if (window.BiExJuego && BiExJuego.compartido) BiExJuego.compartido(hh0); } catch (e) { /* sin juego */ } };
     const url = await enlaceCompartir(hh);
@@ -2461,7 +2504,7 @@
         h("div", { class: "c" }, h("b", { text: fmt(D.lemas) }), h("span", { text: "lemas distintos" })),
         h("div", { class: "c" }, h("b", { text: fmt(D.legibles) }), h("span", { text: "versos que ya se pueden leer" })))),
       h("section", { class: "seccion", id: "libros" }, h("div", { class: "in" },
-        h("div", { class: "seccion-cab" }, h("span", { class: "eyebrow", text: "La biblioteca" }), h("h2", { text: "Los 27 libros de la Nueva Voluntad" }), h("div", { class: "filete" }),
+        h("div", { class: "seccion-cab" }, h("span", { class: "eyebrow", text: "La biblioteca" }), h("h2", { text: "Los 27 libros de la Nueva Voluntad" }), ornamentoSeccionSVG("lectura"),
           h("p", { text: "Cada tramo de la franja es un libro, a la medida de sus palabras; el oro sube con las palabras ya traducidas en el texto base. Desliza el dedo o el puntero por la franja para ver el nombre de cada libro y suelta para abrirlo." })),
         h("div", { class: "orden-libros" }, h("span", { class: "rotulo", text: "Orden" }), selOrden, textoOrden),
         panorama,
@@ -2560,10 +2603,13 @@
       }
       return el;
     };
-    const cat = (t, ...els) => h("section", { class: "herr-cat", id: idCat(t), "aria-label": t }, h("p", { class: "rotulo herr-cat-t", text: t }), h("div", { class: "herramientas en-modal" }, els));
+    const AREA_CAT = { "Leer y guardar": "lectura", "El griego a fondo": "lexico", "Historia del texto": "atlas", "Juego y app": "estudio" };
+    const cat = (t, ...els) => h("section", { class: "herr-cat", id: idCat(t), "data-area": AREA_CAT[t] || "lectura", "aria-label": t },
+      h("p", { class: "rotulo herr-cat-t" }, h("i", { class: "art-pto", "aria-hidden": "true" }), h("span", { text: t })),
+      h("div", { class: "herramientas en-modal" }, els));
     // arriba, las cuatro categorías para ir directo a cada una (2 × 2 en teléfonos, una fila en pantallas anchas; sin desplazamiento lateral)
     const ir = (t) => { const s = document.getElementById(idCat(t)), c = s && s.closest(".m-cuerpo"); if (!c) return; const suave = !(ap.mov === "no" || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)); c.scrollBy({ top: s.getBoundingClientRect().top - c.getBoundingClientRect().top - 6, behavior: suave ? "smooth" : "auto" }); };
-    const saltos = h("nav", { class: "herr-saltos", "aria-label": "Categorías de Herramientas" }, ["Leer y guardar", "El griego a fondo", "Historia del texto", "Juego y app"].map((t) => h("button", { type: "button", class: "herr-salto", onclick: () => ir(t), text: t })));
+    const saltos = h("nav", { class: "herr-saltos", "aria-label": "Categorías de Herramientas" }, ["Leer y guardar", "El griego a fondo", "Historia del texto", "Juego y app"].map((t) => h("button", { type: "button", class: "herr-salto", "data-area": AREA_CAT[t] || "lectura", onclick: () => ir(t) }, h("i", { class: "art-pto", "aria-hidden": "true" }), h("span", { text: t }))));
     abrirModal(() => {
       const caja = cajaModal(cabModal("Herramientas", "Leer, analizar, comparar"), [saltos,
         cat("Leer y guardar",
@@ -5358,7 +5404,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "3bb45c2d30", juego: "4bd8bf315b", paralelos: "4f264a0303", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "3bb45c2d30", juego: "57d8ce7816", paralelos: "4f264a0303", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];

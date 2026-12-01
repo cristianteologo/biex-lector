@@ -2313,6 +2313,15 @@ html[data-mov="no"] .cf-halo,html[data-mov="no"] .cf-aura2,html[data-mov="no"] .
 .jg-fan-onda{position:absolute;left:50%;top:45%;width:min(54vw,240px);aspect-ratio:1;margin:calc(min(54vw,240px) / -2) 0 0 calc(min(54vw,240px) / -2);border-radius:50%;border:2px solid color-mix(in srgb,var(--c) 82%,#fff4d0);box-shadow:0 0 24px color-mix(in srgb,var(--c) 68%,transparent),inset 0 0 18px color-mix(in srgb,var(--c) 40%,transparent);opacity:0;pointer-events:none;will-change:transform,opacity}
 .jg-fan-corona{position:absolute;left:50%;top:45%;width:min(66vw,300px);aspect-ratio:1;margin:calc(min(66vw,300px) / -2) 0 0 calc(min(66vw,300px) / -2);border-radius:50%;border:1.5px dashed rgba(255,232,158,.62);box-shadow:0 0 28px -6px rgba(245,198,78,.58);opacity:0;pointer-events:none;will-change:transform,opacity}
 .jg-fan-corona.b{width:min(50vw,224px);margin:calc(min(50vw,224px) / -2) 0 0 calc(min(50vw,224px) / -2);border-style:solid;border-color:rgba(255,244,204,.46) transparent rgba(164,224,255,.46) transparent}
+/* AC12 + AC26: arcos de luz dorada 3× para hallazgos raros (solo transform y opacity) */
+.jg-arc-luz{position:absolute;left:50%;top:45%;width:min(78vw,340px);aspect-ratio:1;margin:calc(min(78vw,340px) / -2) 0 0 calc(min(78vw,340px) / -2);color:color-mix(in srgb,var(--c,#f5c64e) 76%,#fff4d0);opacity:0;pointer-events:none;will-change:transform,opacity}
+.jg-arc-luz svg{width:100%;height:100%;display:block;filter:drop-shadow(0 0 12px color-mix(in srgb,var(--c,#f5c64e) 55%,transparent))}
+.ap-vitrina li.raro{overflow:hidden}
+.ap-vitrina li.raro::after{content:"";position:absolute;inset:-40% -60%;pointer-events:none;background:linear-gradient(115deg,transparent 42%,rgba(255,236,178,.15) 50%,transparent 58%);transform:translate3d(-65%,0,0);animation:jg-arc-sh 6.8s ease-in-out infinite;will-change:transform,opacity}
+@keyframes jg-arc-sh{0%,72%{transform:translate3d(-65%,0,0);opacity:0}84%{opacity:1}100%{transform:translate3d(65%,0,0);opacity:0}}
+.jg-pausa-vis .ap-vitrina li.raro::after,html.con-modal .ap-vitrina li.raro::after,html.oculto .ap-vitrina li.raro::after{animation-play-state:paused}
+html[data-mov="no"] .ap-vitrina li.raro::after{animation:none;opacity:0}
+@media (prefers-reduced-motion:reduce){.ap-vitrina li.raro::after{animation:none;opacity:0}}
 .jg-fan-crest{position:relative;z-index:2;padding:5px 14px;border-radius:999px;font:700 .68rem/1 var(--f-ui);letter-spacing:.22em;text-transform:uppercase;color:#fff6d6;background:linear-gradient(90deg,rgba(20,14,5,.86),rgba(138,94,18,.52),rgba(20,14,5,.86));border:1px solid rgba(255,226,136,.72);box-shadow:0 0 22px -4px rgba(245,198,78,.72);will-change:transform,opacity}
 .jg-fan-g{position:relative;z-index:2;width:min(36vw,156px);will-change:transform,opacity;transform-style:preserve-3d}.jg-fan-g svg{display:block;width:100%;height:auto;filter:drop-shadow(0 12px 24px rgba(0,0,0,.62))}
 .jg-fan.epico .jg-fan-g{width:min(44vw,186px)}
@@ -10666,14 +10675,31 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       for (let k = 0; k < nOndas; k++) ondas.push(h("i", { class: "jg-fan-onda" }));
       const corA = esLauro ? h("i", { class: "jg-fan-corona" }) : null;
       const corB = esLauro ? h("i", { class: "jg-fan-corona b" }) : null;
+      const arcLuz = h("span", { class: "jg-arc-luz", "aria-hidden": "true" }, A.svg(
+        '<path d="M36 100a64 64 0 0 1 64-64" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity=".82"/>'
+        + '<path d="M164 100a64 64 0 0 1-64 64" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity=".82"/>'
+        + '<path d="M52 100a48 48 0 0 1 48-48" fill="none" stroke="currentColor" stroke-width=".95" stroke-linecap="round" opacity=".48"/>'
+        + '<path d="M148 100a48 48 0 0 1-48 48" fill="none" stroke="currentColor" stroke-width=".95" stroke-linecap="round" opacity=".48"/>'
+        + '<polygon points="100,28 103.2,36 100,44 96.8,36" fill="currentColor" opacity=".85"/>'
+        + '<polygon points="100,156 103.2,164 100,172 96.8,164" fill="currentColor" opacity=".85"/>'
+        + '<polygon points="28,100 36,96.8 44,100 36,103.2" fill="currentColor" opacity=".68"/>'
+        + '<polygon points="156,100 164,96.8 172,100 164,103.2" fill="currentColor" opacity=".68"/>',
+        "0 0 200 200"
+      ));
       const capa = h("div", { class: "jg-fan" + (esLauro ? " epico" : ""), "aria-hidden": "true", style: "--c:" + col },
-        h("i", { class: "jg-fan-v" }), h("i", { class: "jg-fan-l" }), ...ondas, corA, corB, crest, fig, rot, sub);
+        h("i", { class: "jg-fan-v" }), h("i", { class: "jg-fan-l" }), arcLuz, ...ondas, corA, corB, crest, fig, rot, sub);
       document.body.append(capa);
       elevarCapa(capa);
       vibrar(esLauro ? [24, 48, 36, 56, 48, 64, 120] : [30, 60, 30, 60, 90]);
       const fx = { duration: dur, easing: "ease-in-out", fill: "both" };
       capa.querySelector(".jg-fan-v").animate([{ opacity: 0 }, { opacity: 1, offset: 0.14 }, { opacity: 1, offset: 0.84 }, { opacity: 0 }], fx);
       capa.querySelector(".jg-fan-l").animate([{ opacity: 0, transform: "scale(.55)" }, { opacity: 1, transform: "scale(1.08)", offset: 0.28 }, { opacity: 0.82, transform: "scale(.98)", offset: 0.78 }, { opacity: 0, transform: "scale(1.2)" }], fx);
+      arcLuz.animate([
+        { opacity: 0, transform: "scale(.48) rotate(-28deg)" },
+        { opacity: esLauro ? 0.94 : 0.78, transform: "scale(1) rotate(18deg)", offset: 0.28 },
+        { opacity: esLauro ? 0.8 : 0.62, transform: "scale(1.06) rotate(72deg)", offset: 0.8 },
+        { opacity: 0, transform: "scale(1.24) rotate(110deg)" },
+      ], { duration: dur, easing: "cubic-bezier(.22,.78,.28,1)", fill: "both" });
       ondas.forEach((od, k) => {
         od.animate([
           { opacity: 0, transform: "scale(.22)" },
