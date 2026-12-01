@@ -1200,7 +1200,8 @@ html[data-mov="no"] .ap-vida{display:none}
 .jg-ciu svg{width:18px;height:18px}
 .jg-fila .n{min-width:0}
 .jg-nivel{flex-wrap:wrap}
-.jg-yo .jg-nombre{overflow-wrap:anywhere}
+.jg-yo .jg-pid{min-width:0;container-type:inline-size}
+.jg-yo .jg-nombre{font-size:clamp(.88rem,calc(100cqi / var(--ap-ch,10) * 1.56),1.38rem);line-height:1.18;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal;word-break:normal}
 .jg-form{display:grid;grid-template-columns:minmax(0,1fr) 9.2em;gap:8px;align-items:stretch}
 .jg-adm-clave{position:relative;display:grid;min-width:0}.jg-adm-clave input{padding-right:46px;min-width:0}
 .jg-adm-ojo{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;display:grid;place-items:center;border:0;border-radius:10px;background:none;color:var(--tenue);cursor:pointer}
@@ -1345,7 +1346,7 @@ html.jg-con-muelle .jg-pop{bottom:calc(196px + env(safe-area-inset-bottom,0px))!
 .jg-fila svg{width:34px;height:34px;display:block}
 .jg-fila .jg-ciu svg{width:18px;height:18px}
 .jg-fila .n{display:grid;gap:1px;min-width:0;font:400 .92rem/1.25 var(--f-ui);color:var(--tinta)}
-.jg-fila .n b{font-weight:500;overflow-wrap:anywhere}
+.jg-fila .n b{display:block;max-width:100%;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal;word-break:normal}
 .jg-fila .n small{display:block;font-size:.72rem;line-height:1.3;color:var(--tenue);overflow-wrap:anywhere;text-wrap:pretty}
 .jg-fila .x{display:grid;justify-items:end;gap:1px;font:600 .92rem/1 var(--f-ui);font-variant-numeric:tabular-nums;color:var(--oro-vivo);white-space:nowrap;text-align:right}
 .jg-fila .x small{font:500 .58rem/1 var(--f-ui);letter-spacing:.08em;text-transform:uppercase;color:var(--tenue)}
@@ -1726,7 +1727,7 @@ html.oculto .jg-sala-p i.on::after{animation-play-state:paused}
 .jg-hoy-t{color:var(--oro-vivo);font-weight:600}
 @media (prefers-reduced-motion:reduce){.jg-yo .jg-emb::before,.jg-yo>.jg-mota{animation:none}}
 html[data-mov="no"] .jg-yo .jg-emb::before,html[data-mov="no"] .jg-yo>.jg-mota{animation:none}
-.jg-yo .jg-perfil{grid-template-columns:auto 1fr auto}
+.jg-yo .jg-perfil{grid-template-columns:auto minmax(0,1fr) auto}
 .jg-pid{min-width:0;align-self:center}
 .jg-chips-yo{justify-content:center;margin:10px 0 14px}
 .jg-yo .jg-perfil{align-items:center}
@@ -2475,8 +2476,8 @@ html[data-mov="no"] .jg-pd-gema,html[data-mov="no"] .jg-pd-sombra,html[data-mov=
 @keyframes jp-gira{to{transform:rotate(360deg)}}
 .jg-jp-emb{position:relative;z-index:1;width:74px;height:74px;display:grid;place-items:center;filter:drop-shadow(0 8px 18px color-mix(in srgb,var(--et,var(--oro)) 32%,rgba(0,0,0,.6)))}
 .jg-jp-emb .jg-e{width:70px;height:70px;font-size:1.95rem}
-.jg-jp-id{position:relative;z-index:1;min-width:0;display:grid;gap:3px}
-.jg-jp-id h3{margin:0;font:600 1.5rem/1.1 var(--f-display);color:var(--tinta);letter-spacing:.02em;overflow-wrap:anywhere}
+.jg-jp-id{position:relative;z-index:1;min-width:0;width:100%;container-type:inline-size;display:grid;gap:3px}
+.jg-jp-id h3{margin:0;font:600 clamp(.94rem,calc(100cqi / var(--ap-ch,10) * 1.58),1.48rem)/1.14 var(--f-display);color:var(--tinta);letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal;word-break:normal}
 .jg-jp-id .jg-mini{margin:0;color:var(--tinta-2)}
 .jg-jp-hero .jg-chips{position:relative;z-index:1;justify-content:center;margin:0}
 .jg-jp-track{position:relative;z-index:1;width:100%;display:grid;gap:6px;margin-top:4px;padding-top:10px;border-top:1px solid color-mix(in srgb,var(--et,var(--oro)) 22%,var(--linea-2))}
@@ -2939,7 +2940,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
 .jg-jp-emb{width:50px;height:50px}
 .jg-jp-emb .jg-e{width:48px;height:48px;font-size:1.4rem}
 .jg-jp-id{gap:2px}
-.jg-jp-id h3{font-size:1.24rem;line-height:1.12}
+.jg-jp-id h3{font-size:clamp(.92rem,calc(100cqi / var(--ap-ch,10) * 1.54),1.24rem);line-height:1.14}
 .jg-jp-id .jg-mini{font-size:.76rem;line-height:1.28}
 .jg-jp-hero .jg-chips{justify-content:flex-start;gap:4px;margin-top:4px}
 .jg-jp-hero .jg-chip{font-size:.7rem;padding:3px 7px}
@@ -3442,7 +3443,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     const t = tarjeta(null, null, h("div", { class: "jg-perfil" },
       h("a", { class: "jg-emb", href: "#/escudrina/cuenta", "aria-label": "Editar tu emblema y tu apodo", title: "Editar" }, emblema(l, c, marcoVisible(y), y.foto ? y.inv + "." + y.foto : ""),
         h("span", { class: "jg-lapiz", "aria-hidden": "true" }, A.svg('<path d="M4 20l1.2-4.6L15.8 4.8a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M13.6 7l3.4 3.4" fill="none" stroke="currentColor" stroke-width="1.9"/>'))),
-      h("div", { class: "jg-pid" }, h("p", { class: "jg-nombre", text: y.apodo }), h("div", { class: "jg-rango", text: y.rangoNombre + " · nivel " + y.nivel })),
+      h("div", { class: "jg-pid" }, h("p", { class: "jg-nombre", style: "--ap-ch:" + Math.max(8, String(y.apodo || "").length), title: y.apodo, text: y.apodo }), h("div", { class: "jg-rango", text: y.rangoNombre + " · nivel " + y.nivel })),
       h("div", { class: "jg-nv", title: "Tu nivel" }, h("b", { text: String(y.nivel) }), h("small", { text: "nivel" }))),
       // los distintivos van en su propia fila, centrados: ya no chocan con el sello del nivel (simetría, BiEx 10-nov-2026)
       chips.length ? h("div", { class: "jg-chips jg-chips-yo" }, chips) : null,
@@ -9996,9 +9997,17 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     else if (LB.pie) LB.pie.hidden = true;
     const sp = document.querySelector(".jg-sala-p"), alza = sp ? Math.round(sp.offsetHeight + 10) + "px" : "0px";
     if (LB.pb) {
-      // vista continua: la perícopa entera, cuando su final se ve y todos sus versos por marcar ya tienen su tiempo
+      // vista continua y modo Contemplar: ofrecer «Perícopa leída» cuando su final está a la vista (en Contemplar, en ambas disposiciones y con margen amplio)
+      const enCont = document.documentElement.classList.contains("contemplar");
       let ver = false;
-      if (!fila && pe && pe.ok) { const rf = pe.fin.getBoundingClientRect(), T = topeFijo(); ver = rf.bottom > T + 20 && rf.bottom < innerHeight - 70; }
+      if (pe && pe.ok) {
+        if (enCont) {
+          ver = true;
+        } else if (!fila) {
+          const rf = pe.fin.getBoundingClientRect(), T = topeFijo();
+          ver = rf.bottom > T + 20 && rf.bottom < innerHeight - 70;
+        }
+      }
       LB.pb.classList.toggle("fuera", !ver); LB.pb.tabIndex = ver && !LB.enPie ? 0 : -1;
       if (ver) { LB.pb.querySelector("small").textContent = "versos " + pe.a + "–" + pe.b; LB.pb.setAttribute("aria-label", "Marcar como leída la perícopa, versos " + pe.a + " a " + pe.b); LB.pb.style.setProperty("--jg-lb-alza", alza); }
     }
@@ -12526,7 +12535,7 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
             h("span", { class: "jg-jp-aro b", "aria-hidden": "true" }),
             h("span", { class: "jg-jp-emb" }, emblema(l, c, j.marco, j.foto))),
           h("div", { class: "jg-jp-id" },
-            h("h3", { text: j.apodo || ap }),
+            h("h3", { style: "--ap-ch:" + Math.max(8, String(j.apodo || ap || "").length), title: j.apodo || ap, text: j.apodo || ap }),
             h("p", { class: "jg-mini", text: (j.rangoNombre || "Lector") + " · nivel " + fmt(j.nivel | 0) + (lugar ? " · " + lugar : "") }),
             h("div", { class: "jg-chips" }, chips))),
         h("div", { class: "jg-jp-track" },

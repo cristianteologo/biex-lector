@@ -461,9 +461,39 @@
     // visión del color (BiEx, 13-nov-2026): rv = protanopía y deuteranopía, az = tritanopía, mono = acromatopsia
     if (ap.dal) r.setAttribute("data-dal", ap.dal); else r.removeAttribute("data-dal");
     if (ap.guia === "si") r.setAttribute("data-guia", "si"); else r.removeAttribute("data-guia");
+    if (typeof actualizarGuiaLectura === "function") actualizarGuiaLectura();
     if (typeof MET !== "undefined" && MET) MET.despertar();
     if (typeof ajustarBarra === "function") requestAnimationFrame(ajustarBarra);
   }
+  let guiaActEl = null, guiaRaf = 0;
+  function marcarGuiaEl(el) {
+    if (guiaActEl === el) return;
+    if (guiaActEl) guiaActEl.classList.remove("guia-act");
+    guiaActEl = el && el.isConnected ? el : null;
+    if (guiaActEl) guiaActEl.classList.add("guia-act");
+  }
+  function actualizarGuiaLectura() {
+    if (ap.guia !== "si") { marcarGuiaEl(null); return; }
+    const els = document.querySelectorAll("#vista .lectura .vl, #vista .continuo .vs");
+    if (!els.length) { marcarGuiaEl(null); return; }
+    const obj = window.innerHeight * 0.4;
+    let mejor = null, dist = 1e9;
+    for (const el of els) {
+      const r = el.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > window.innerHeight) continue;
+      const d = obj >= r.top && obj <= r.bottom ? 0 : Math.min(Math.abs(r.top - obj), Math.abs(r.bottom - obj));
+      if (d < dist) { dist = d; mejor = el; if (d === 0) break; }
+    }
+    marcarGuiaEl(mejor);
+  }
+  const pedirGuiaLectura = () => { if (ap.guia !== "si" || guiaRaf) return; guiaRaf = requestAnimationFrame(() => { guiaRaf = 0; actualizarGuiaLectura(); }); };
+  document.addEventListener("biex:verso-activo", (e) => {
+    if (ap.guia !== "si") return;
+    const v = e.detail && e.detail.v;
+    marcarGuiaEl(v ? document.getElementById("v" + v) : null);
+  });
+  window.addEventListener("scroll", pedirGuiaLectura, { passive: true });
+  window.addEventListener("hashchange", () => setTimeout(pedirGuiaLectura, 160));
   aplicarAp();
   const temaActual = () => document.documentElement.getAttribute("data-theme") || "dark";
   function ponerTema(t) { document.documentElement.setAttribute("data-theme", t); store.set("tema", t); }
@@ -3601,6 +3631,7 @@
         if (A && A.fin) actual = null;
       });
       if (f && versos.length && todos.indexOf(versos[versos.length - 1]) < todos.length - 1) parrafos.push(salto(todos.length - 1 - todos.indexOf(versos[versos.length - 1])));
+      if (ap.guia === "si") requestAnimationFrame(pedirGuiaLectura);
       return [cab, obra, avisoFiltro, h("div", { class: "continuo" }, parrafos), finCap(b, cap, "l")];
     }
     const filas = [];
@@ -3612,6 +3643,7 @@
       filas.push(filaVerso(x, k));
     });
     if (f && versos.length && todos.indexOf(versos[versos.length - 1]) < todos.length - 1) filas.push(salto(todos.length - 1 - todos.indexOf(versos[versos.length - 1])));
+    if (ap.guia === "si") requestAnimationFrame(pedirGuiaLectura);
     return [cab, obra, avisoFiltro, h("div", { class: "lectura" }, filas), finCap(b, cap, "l")];
     function filaVerso(x, k) {
       const A = anadido(b.c, cap, x.v);
@@ -4112,13 +4144,40 @@
     }) || conNota.find((x) => !(x.c === c && x.cap === cap && x.v === v));
     return otro || null;
   }
-  // En la ventana del verso: elegir un tema de color (8 de la casa + 4 libres), escribir nota y saltar al siguiente verso con nota
-  function bloqueEstudio(b, cap, v, alIrVerso) {
+  // En la ventana del verso: elegir un tema de color (8 de la casa + 4 libres) para el verso o toda su perícopa, escribir nota y saltar al siguiente verso con nota
+  function bloqueEstudio(b, cap, v, alIrVerso, versos) {
     const x = MK.get(b.c, cap, v) || {};
+    const listaV = Array.isArray(versos) && versos.length ? versos : (esc.versos || []);
+    let pa = v, pz = v;
+    if (listaV.length) {
+      const ini = iniciosPericopa(listaV);
+      for (const it of listaV) { if (it.v <= v && ini.has(it.v)) pa = it.v; }
+      for (const it of listaV) { if (it.v > v && ini.has(it.v)) break; if (it.v >= v) pz = it.v; }
+    }
+    const periVs = pa < pz ? listaV.filter((it) => it.v >= pa && it.v <= pz).map((it) => it.v) : [];
+    let enPeri = false;
     const temas = h("div", { class: "mk-temas", role: "radiogroup", "aria-label": "Marcar el verso con un tema" });
-    const pintarTemas = (sel) => { for (const bt of temas.children) bt.setAttribute("aria-checked", String(bt.dataset.k === sel)); };
+    const colorActivo = () => {
+      if (!enPeri || !periVs.length) return (MK.get(b.c, cap, v) || {}).col || null;
+      const c0 = (MK.get(b.c, cap, periVs[0]) || {}).col || null;
+      return c0 && periVs.every((vv) => (MK.get(b.c, cap, vv) || {}).col === c0) ? c0 : null;
+    };
+    const pintarTemas = () => { const sel = colorActivo(); for (const bt of temas.children) bt.setAttribute("aria-checked", String(bt.dataset.k === sel)); };
+    let btnV = null, btnP = null;
+    const alc = periVs.length > 1 ? h("div", { class: "mk-alc", role: "group", "aria-label": "Alcance de la marca de color" },
+      btnV = h("button", { type: "button", "aria-pressed": "true", onclick: () => { enPeri = false; btnV.setAttribute("aria-pressed", "true"); btnP.setAttribute("aria-pressed", "false"); temas.setAttribute("aria-label", "Marcar el verso con un tema"); pintarTemas(); } }, "Verso " + v),
+      btnP = h("button", { type: "button", "aria-pressed": "false", onclick: () => { enPeri = true; btnV.setAttribute("aria-pressed", "false"); btnP.setAttribute("aria-pressed", "true"); temas.setAttribute("aria-label", "Marcar la perícopa " + pa + "–" + pz + " con un tema"); pintarTemas(); } }, "Perícopa " + pa + "–" + pz)) : null;
     temas.append(...MK.temas().map(([k, n]) => h("button", { type: "button", class: "mk-tema mk-" + k, role: "radio", "data-k": k, "aria-checked": String(x.col === k),
-      onclick: () => { const ya = (MK.get(b.c, cap, v) || {}).col === k; MK.poner(b.c, cap, v, { col: ya ? null : k }); pintarTemas(ya ? null : k); avisar(ya ? "Marca quitada" : "Marcado: " + n); } },
+      onclick: () => {
+        if (enPeri && periVs.length) {
+          const ya = colorActivo() === k;
+          for (const vv of periVs) MK.poner(b.c, cap, vv, { col: ya ? null : k });
+          pintarTemas();
+          avisar(ya ? "Marca quitada de la perícopa " + pa + "–" + pz : "Perícopa " + pa + "–" + pz + " marcada: " + n);
+          return;
+        }
+        const ya = (MK.get(b.c, cap, v) || {}).col === k; MK.poner(b.c, cap, v, { col: ya ? null : k }); pintarTemas(); avisar(ya ? "Marca quitada" : "Marcado: " + n);
+      } },
       h("i", { "aria-hidden": "true" }), h("span", { text: n }))));
     const nota = h("textarea", { class: "mk-nota", rows: "3", maxlength: "4000", spellcheck: "true", placeholder: "Tu nota de estudio sobre este verso…", "aria-label": "Nota de estudio del verso " + cap + ":" + v });
     nota.value = x.nota || "";
@@ -4142,7 +4201,7 @@
     return h("div", { class: "bloque mk-bloque" },
       h("h4", {}, svg(ICO.marcador), h("span", { text: "Tu estudio" }),
         h("span", { class: "mk-cab-acc" }, btnSig, btnPers, h("a", { class: "mk-ir", href: "#/marcadores", text: "Mis marcadores" }))),
-      temas, nota,
+      alc, temas, nota,
       h("p", { class: "nota-ui" }, ...avisoGuarda()));
   }
   // Página «Mis marcadores»: filtrar por tema, buscar en las notas, ir al verso, exportar e importar
@@ -5624,7 +5683,7 @@
               return h("div", { class: "fv-cg" }, h("p", { class: "fv-cg-t" }, svg(ICO.copiar), h("span", { text: "Copiar el griego" })), h("div", { class: "fv-cg-op", style: "--n:" + ops.length }, ops));
             })()),
           bloqueRefs(b, cap, ctx.v, vaANota),
-          bloqueEstudio(b, cap, ctx.v, irAVerso),
+          bloqueEstudio(b, cap, ctx.v, irAVerso, versos),
           h("div", { class: "bloque" }, h("h4", { text: "En los manuscritos antiguos" }), resumenManuscritos({ b, cap, v: ctx.v }, () => empujar(vistaManuscritos(ctx)))),
           enlaceFuenteQ(b.c, cap, ctx.v))],
         h("div", { class: "m-pie" },
@@ -5655,7 +5714,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "b079e5e890", juego: "85305b4a44", paralelos: "4f264a0303", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "b079e5e890", juego: "4cd3f1e5d9", paralelos: "4f264a0303", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -7059,12 +7118,12 @@
   const AMBIENTE_B40 = (() => {
     const MAX_VOL = 0.35;
     const ESCENAS = {
-      galilea: { nombre: "Orilla de Galilea", desc: "Evangelios y Hechos · re dórico cálido", notas: [146.83, 220.0, 293.66, 329.63, 349.23, 440.0, 523.25], bordon: [146.83, 220.0, 293.66], lp: 600, aire: 360, cad: 3.4, lfo: 0.062 },
+      galilea: { nombre: "Orilla de Gālī́l [Galilea]", desc: "Relatos de YēshŪ́aʿ y Prάc̅ṣεις [Hechos] · re dórico cálido", notas: [146.83, 220.0, 293.66, 329.63, 349.23, 440.0, 523.25], bordon: [146.83, 220.0, 293.66], lp: 600, aire: 360, cad: 3.4, lfo: 0.062 },
       cartas: { nombre: "Taller de pergamino", desc: "Cartas y estudio · mi eólico sereno", notas: [164.81, 246.94, 329.63, 369.99, 392.0, 493.88, 587.33], bordon: [164.81, 246.94, 329.63], lp: 540, aire: 480, cad: 4.1, lfo: 0.055 },
-      patmos: { nombre: "Isla de Patmos", desc: "Revelación · do solemne y cristalino", notas: [130.81, 196.0, 261.63, 277.18, 311.13, 392.0, 466.16], bordon: [130.81, 196.0, 261.63], lp: 480, aire: 280, cad: 4.6, lfo: 0.048 },
+      patmos: { nombre: "Isla de Pάτmος [Patmos]", desc: "Ἀpοκάlυpsις [Revelación] · do solemne y cristalino", notas: [130.81, 196.0, 261.63, 277.18, 311.13, 392.0, 466.16], bordon: [130.81, 196.0, 261.63], lp: 480, aire: 280, cad: 4.6, lfo: 0.048 },
       santuario: { nombre: "Silencio vivo", desc: "Contemplar y portada · la lidio luminoso", notas: [110.0, 164.81, 220.0, 246.94, 277.18, 311.13, 329.63, 440.0], bordon: [110.0, 164.81, 220.0], lp: 450, aire: 310, cad: 5.1, lfo: 0.045 },
       escudrina: { nombre: "Vigilia en Escudriña", desc: "Juego y compañía · sol mixolidio cálido", notas: [196.0, 293.66, 392.0, 440.0, 493.88, 587.33, 698.46], bordon: [196.0, 293.66, 392.0], lp: 640, aire: 420, cad: 3.2, lfo: 0.068 },
-      atlas: { nombre: "Caminos del Mediterráneo", desc: "Atlas, paralelos y cronología · fa lidio", notas: [174.61, 261.63, 349.23, 392.0, 440.0, 523.25, 659.25], bordon: [174.61, 261.63, 349.23], lp: 620, aire: 390, cad: 3.8, lfo: 0.058 },
+      atlas: { nombre: "Sendas del Mediterráneo", desc: "Atlas, paralelos y orden χrοnοlόgικο · fa lidio", notas: [174.61, 261.63, 349.23, 392.0, 440.0, 523.25, 659.25], bordon: [174.61, 261.63, 349.23], lp: 620, aire: 390, cad: 3.8, lfo: 0.058 },
     };
     const EV_LIBS = new Set(["MAT", "MRK", "LUK", "JHN", "ACT"]);
     const cargarEst = () => {
@@ -9674,6 +9733,7 @@
     document.documentElement.classList.toggle("contemplar", on);
     if (on) { inmersivo(false); contPalRuta = ""; pedirMedirCont(); setTimeout(pedirMedirCont, 320); }
     for (const b of document.querySelectorAll(".btn-cont")) b.setAttribute("aria-pressed", String(on));
+    try { window.dispatchEvent(new Event("resize")); } catch (e) { /* nada */ }
     if (typeof AMBIENTE_B40 !== "undefined" && AMBIENTE_B40.contexto) AMBIENTE_B40.contexto(location.hash || "#/");
     if (!silencioso) avisar(on ? "Modo Contemplar: solo el texto sagrado · Esc o toca abajo para salir" : "Saliste del modo Contemplar");
   }
