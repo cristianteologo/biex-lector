@@ -3264,6 +3264,9 @@ html[data-letra="dislexia"] :is(.hero-tit h1, .seccion-cab h2, .panel h1, .panel
   transition: transform .2s cubic-bezier(.2, .8, .2, 1), opacity .2s ease, bottom .24s cubic-bezier(.2, .8, .2, 1);
   will-change: transform, opacity;
 }
+html.jg-con-muelle .faro-btn, html.jg-con-muelle .jnm-fl {
+  bottom: max(var(--faro-b, 16px), calc(92px + env(safe-area-inset-bottom, 0px)));
+}
 .faro-btn::after, .jnm-fl::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; }
 .faro-btn[hidden], .jnm-fl[hidden] { display: none !important; }
 .faro-btn:hover, .faro-btn:focus-visible, .jnm-fl:hover, .jnm-fl:focus-visible { opacity: 1; transform: scale(1.09); border-color: var(--oro-vivo); }
