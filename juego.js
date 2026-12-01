@@ -2847,8 +2847,7 @@ html[data-mov="no"] .jg-jp-hero::before,html[data-mov="no"] .jg-jp-hero::after,h
 .jg-mm-cta{display:inline-flex;width:auto;justify-self:center;margin:10px auto 6px}
 .jg-mm-bl{margin:12px 0 0!important}
 .jg-mis-z{display:grid}
-.jg-aviso-foco{display:inline-flex;align-items:center;gap:6px;width:fit-content;margin:-2px 0 2px;padding:4px 11px;border-radius:999px;font:600 .72rem/1.15 var(--f-ui);letter-spacing:.03em;color:var(--oro-vivo);border:1px solid color-mix(in srgb,var(--oro-vivo) 58%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--oro) 22%,var(--hoja-2)),color-mix(in srgb,var(--oro) 9%,var(--hoja)));box-shadow:0 0 18px -6px color-mix(in srgb,var(--oro-vivo) 72%,transparent)}
-.jg-aviso-foco{position:absolute;top:0;right:14px;z-index:2;margin:0;max-width:calc(100% - 28px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transform:translateY(-50%)}.jg-aviso-foco>span{overflow:hidden;text-overflow:ellipsis}
+.jg-aviso-foco{display:inline-flex;align-items:center;justify-self:center;gap:6px;width:fit-content;max-width:100%;margin:0 auto;padding:4px 12px;border-radius:999px;font:600 .72rem/1.15 var(--f-ui);letter-spacing:.03em;color:var(--oro-vivo);border:1px solid color-mix(in srgb,var(--oro-vivo) 58%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--oro) 22%,var(--hoja-2)),color-mix(in srgb,var(--oro) 9%,var(--hoja)));box-shadow:0 0 18px -6px color-mix(in srgb,var(--oro-vivo) 72%,transparent)}.jg-aviso-foco>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .jg-aviso-foco i{width:6px;height:6px;border-radius:50%;background:var(--oro-vivo);box-shadow:0 0 8px var(--oro-vivo);flex:none}
 :root[data-theme="light"] .jg-aviso-foco{color:#78530c;border-color:rgba(154,112,26,.55);background:linear-gradient(180deg,rgba(232,188,82,.24),rgba(232,188,82,.09))}
 .jg-fila.jg-fila-jug{cursor:pointer;transition:background-color .16s ease,box-shadow .16s ease}
@@ -3984,10 +3983,8 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       hecho = true;
       for (const prev of document.querySelectorAll(".jg .jg-aviso-foco")) prev.remove();
       if (texto) {
-        // (sobre el borde superior de la tarjeta, fuera del flujo: antes entraba bajo el título y empujaba 35 px todo lo de abajo)
         const pill = h("span", { class: "jg-aviso-foco", role: "status" }, h("i", { "aria-hidden": "true" }), h("span", { text: texto }));
-        if (getComputedStyle(z).position === "static") z.style.position = "relative";
-        z.append(pill);
+        z.prepend(pill);
       }
       const r = z.getBoundingClientRect();
       if (ir && (r.top > innerHeight * 0.8 || r.bottom < 80)) z.scrollIntoView({ block: "center", behavior: tarde && !sinAnim() ? "smooth" : "instant" });
@@ -4107,7 +4104,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     const salaInv = (() => { const ps = A.store.get("jg:salaInv", null); return ps && ps.c && !SL.cod ? h("div", { class: "jg-aviso" }, "Te invitaron a la sala de lectura ", h("b", { text: ps.c }), ". ", h("a", { href: "#/escudrina/sala/" + ps.c, text: "Entrar" })) : null; })();
     let partes;
     if (sec === "tesoro") partes = [tarjetaPapiros(y), tarjetaHallazgos(y), tarjetaLecturas(y), tarjetaPotencias(y)].filter(Boolean);
-    else if (sec === "mundo") partes = [tarjetaColoso(false), tarjetaQuienLee(), h("div", { class: "jg-dos" }, tarjetaLiga(y), tarjetaMision(y)), tarjetaClasificacion(y), tarjetaAjedrez(false)];
+    else if (sec === "mundo") partes = [tarjetaColoso(false), h("div", { class: "jg-dos" }, tarjetaLiga(y), tarjetaMision(y)), tarjetaQuienLee(), tarjetaClasificacion(y), tarjetaAjedrez(false)];
     else if (sec === "juntos") partes = [A.guiaSeccion ? A.guiaSeccion("juntos") : null, salaInv, tarjetaSalasAbiertas(), h("div", { class: "jg-dos" }, tarjetaSala(y), tarjetaCompania(y)), tarjetaCampana(y)];
     else if (sec === "mas") partes = [y.asegurado ? null : tarjetaAsegurar(false),
       tarjeta("Tu cuenta", ico("persona"), h("p", { text: "Tu emblema, tu apodo, tus formas de entrar y tus preferencias." }),
