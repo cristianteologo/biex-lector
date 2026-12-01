@@ -910,7 +910,7 @@ mark { background: var(--oro-suave); color: inherit; border-bottom: 1.5px solid 
 .ms-sg { position: absolute; top: calc(100% + 7px); transform: translateX(-50%); display: grid; justify-items: center; gap: 2px; font-family: var(--f-ui); white-space: nowrap; color: var(--tenue); }
 .ms-sg b { font-weight: 500; font-size: .7rem; letter-spacing: .02em; }
 .ms-sg small { font-size: .6rem; opacity: .82; font-variant-numeric: tabular-nums; }
-.ms-punto { position: absolute; bottom: 5px; transform: translateX(-50%); min-height: 24px; padding: 3px 8px; border: 1px solid transparent; border-radius: 999px; background: var(--oro); color: var(--sobre-oro); font-family: var(--f-griego); font-size: .82rem; line-height: 1.1; white-space: nowrap; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.ms-punto { position: absolute; bottom: 5px; transform: translateX(-50%); min-width: 28px; min-height: 24px; padding: 3px 8px; text-align: center; border: 1px solid transparent; border-radius: 999px; background: var(--oro); color: var(--sobre-oro); font-family: var(--f-griego); font-size: .82rem; line-height: 1.1; white-space: nowrap; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
 .ms-punto:hover, .ms-punto:focus-visible { border-color: var(--tinta); box-shadow: 0 0 0 2px color-mix(in srgb, var(--oro) 45%, transparent); }
 .ms-punto:nth-child(even) { bottom: 34px; }
 .ms-punto.sin { background: var(--hoja-3); color: var(--tenue); text-decoration: line-through; }
