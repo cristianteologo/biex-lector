@@ -2269,12 +2269,33 @@ html[data-mov="no"] .jg-mm-dot::after{animation:none;display:none}
 .jg-cambio b{color:var(--oro-vivo);font-variant-numeric:tabular-nums}
 .cf-raiz{display:grid;justify-items:center;gap:10px;margin:6px 0 14px}
 .cf-tit{margin:0;color:var(--oro-vivo);letter-spacing:.08em;text-transform:uppercase;font-weight:600}
-.cf{position:relative;width:min(220px,62vw);aspect-ratio:160/140;display:grid;place-items:center}
-.cf-svg{position:relative;width:100%;height:100%;overflow:visible;transform-box:fill-box;transform-origin:50% 90%}
-.cf-halo{position:absolute;inset:-18% -10% -6%;border-radius:50%;background:radial-gradient(circle at 50% 52%,color-mix(in srgb,var(--cf) 46%,transparent),transparent 62%);opacity:.35;pointer-events:none}
-.cf-col{position:absolute;left:28%;right:28%;bottom:52%;height:120%;transform-origin:50% 100%;opacity:0;pointer-events:none;
-  background:linear-gradient(0deg,color-mix(in srgb,var(--cf) 70%,#fff),color-mix(in srgb,var(--cf) 28%,transparent) 55%,transparent);border-radius:50% 50% 12px 12px/30% 30% 12px 12px;filter:blur(6px)}
-.cf.n0 .cf-col{display:none}
+.cf{position:relative;width:min(228px,64vw);aspect-ratio:180/156;display:grid;place-items:center;isolation:isolate}
+.cf-esc{position:relative;width:100%;height:100%;transform-origin:50% 88%;will-change:transform}
+.cf-cuerpo-w,.cf-tapa-w,.cf-luz-w{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.cf-cuerpo-w svg,.cf-tapa-w svg{display:block;width:100%;height:100%;overflow:visible}
+.cf-tapa-w{transform-origin:14% 46%;will-change:transform}
+.cf-luz-w{left:16%;right:16%;top:37%;height:16%;width:auto;border-radius:50%;background:radial-gradient(closest-side,#fffdf0,color-mix(in srgb,var(--cf) 82%,#ffe29a) 48%,transparent 78%);opacity:0;mix-blend-mode:screen;will-change:transform,opacity}
+.cf-halo{position:absolute;inset:-20% -14% -8%;z-index:-2;border-radius:50%;background:radial-gradient(circle at 50% 54%,color-mix(in srgb,var(--cf) 44%,transparent),transparent 64%);opacity:.34;pointer-events:none;will-change:transform,opacity}
+.cf.cf-n0 .cf-halo{opacity:.24}
+.cf.cf-n2 .cf-halo{opacity:.44}
+.cf.cf-n3 .cf-halo{opacity:.58;animation:cf-respira 5.2s ease-in-out infinite}
+.cf.cf-n4 .cf-halo{opacity:.72;animation:cf-respira 4.2s ease-in-out infinite}
+.cf-aura2{position:absolute;inset:-24% -18% -10%;z-index:-3;border-radius:50%;pointer-events:none;opacity:0;will-change:transform,opacity}
+.cf.cf-n3 .cf-aura2{background:radial-gradient(closest-side,rgba(255,222,126,.34),rgba(218,154,48,.12) 56%,transparent 78%);opacity:.65;animation:cf-respira2 6.8s ease-in-out infinite}
+.cf.cf-n4 .cf-aura2{background:conic-gradient(from 40deg,rgba(255,224,132,.36),rgba(136,226,255,.3),rgba(232,148,255,.32),rgba(255,146,174,.3),rgba(255,224,132,.36));-webkit-mask-image:radial-gradient(closest-side,#000 32%,transparent 76%);mask-image:radial-gradient(closest-side,#000 32%,transparent 76%);opacity:.68;animation:cf-giro 12s linear infinite}
+.cf-brillo{position:absolute;inset:14% 12% 16%;border-radius:20px;pointer-events:none;mix-blend-mode:color-dodge;opacity:0;background:linear-gradient(112deg,transparent 26%,rgba(255,248,220,.48) 49%,rgba(255,214,128,.24) 58%,transparent 74%);transform:translate3d(-32%,0,0);will-change:transform,opacity}
+.cf.cf-n2 .cf-brillo,.cf.cf-n3 .cf-brillo,.cf.cf-n4 .cf-brillo{animation:cf-destello 7.4s cubic-bezier(.4,0,.2,1) 1.1s infinite}
+.cf-col{position:absolute;left:24%;right:24%;bottom:50%;height:124%;z-index:-1;transform-origin:50% 100%;opacity:0;pointer-events:none;
+  background:linear-gradient(0deg,color-mix(in srgb,var(--cf) 76%,#fff),color-mix(in srgb,var(--cf) 30%,transparent) 55%,transparent);border-radius:50% 50% 14px 14px/30% 30% 14px 14px;filter:blur(6px)}
+.cf.cf-n0 .cf-col{display:none}
+.cf-onda,.cf-onda2{position:absolute;left:50%;top:48%;width:72px;height:72px;margin:-36px 0 0 -36px;border-radius:50%;border:2px solid color-mix(in srgb,var(--cf) 82%,#fff4d0);pointer-events:none;opacity:0;transform:scale(.36);will-change:transform,opacity}
+.cf-onda2{border-width:1.4px;border-color:rgba(164,228,255,.78)}
+@keyframes cf-respira{0%,100%{transform:scale(.94);opacity:.54}50%{transform:scale(1.09);opacity:.92}}
+@keyframes cf-respira2{0%,100%{transform:scale(1);opacity:.44}50%{transform:scale(1.14);opacity:.82}}
+@keyframes cf-giro{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes cf-destello{0%,20%{opacity:0;transform:translate3d(-32%,0,0)}32%{opacity:.82;transform:translate3d(6%,0,0)}44%,100%{opacity:0;transform:translate3d(38%,0,0)}}
+html[data-mov="no"] .cf-halo,html[data-mov="no"] .cf-aura2,html[data-mov="no"] .cf-brillo{animation:none!important}
+@media (prefers-reduced-motion:reduce){.cf-halo,.cf-aura2,.cf-brillo{animation:none!important}}
 .cf-info{display:grid;justify-items:center;gap:4px;text-align:center}
 .cf-info p{margin:0}
 .cf-n{font:500 1.05rem/1.2 var(--f-display);letter-spacing:.06em;color:var(--oro-vivo)}
@@ -10955,62 +10976,135 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   // nivel y sus dracmas y las abona en el acto: abrirlo es verlo (si la ventana se cierra sin abrirlo, un aviso lo dice).
   // Cada nivel con su cita para leer en BiEx; su animación crece con el nivel (solo transformaciones y opacidad).
   const COFRES = [
-    { n: "Cofre de barro", m: ["#d48a5a", "#7d3c20", "#5f2c16", "#f0b48c"], c: ["2CO", 4, 7], est: ["polvo"], col: "#e0a27a" },
-    { n: "Cofre de bronce", m: ["#e0a865", "#7a4a22", "#55331a", "#f6cf98"], c: ["MAT", 13, 44], est: ["polvo", "brasas"], col: "#f0b46a" },
-    { n: "Cofre de plata", m: ["#f6f8fb", "#8e98a4", "#66707c", "#ffffff"], c: ["MAT", 13, 52], est: ["aro", "filo"], col: "#e8eef6" },
-    { n: "Cofre de oro", m: ["#ffe596", "#b07a1c", "#7f540f", "#fff4cc"], c: ["1PE", 1, 7], est: ["estela", "aro", "brasas"], col: "#f5c64e" },
-    { n: "Cofre de bloques preciosos", m: ["#fff0b8", "#b8821f", "#7a520e", "#fff8e0"], c: ["REV", 21, 19, 20], est: ["gemas", "estela", "aro", "filo"], col: "#f5c64e" },
+    // 0: barro cocido artesanal y hierro envejecido
+    { n: "Cofre de barro", m: ["#b96d44", "#6b341c", "#3e1c0e", "#d89c72", "#624634", "#3b261a"], c: ["2CO", 4, 7], est: ["polvo"], col: "#d99a70" },
+    // 1: madera noble de nogal y bronce bruñido
+    { n: "Cofre de bronce", m: ["#8b562c", "#42240f", "#241206", "#f4ca88", "#c4883e", "#6d4214"], c: ["MAT", 13, 44], est: ["polvo", "brasas"], col: "#e8a85a" },
+    // 2: ébano pulido y plata especular con zafiro
+    { n: "Cofre de plata", m: ["#3a4350", "#181d25", "#0c0f14", "#ffffff", "#bcc8d6", "#5e6a78"], c: ["MAT", 13, 52], est: ["aro", "filo"], col: "#dce6f4" },
+    // 3: oro bruñido labrado con cabujón ámbar
+    { n: "Cofre de oro", m: ["#d89d34", "#7e4f0e", "#3d2304", "#fff6d0", "#f2c356", "#8c5910"], c: ["1PE", 1, 7], est: ["estela", "aro", "brasas"], col: "#f5c64e" },
+    // 4: relicario de obsidiana, oro puro y bloques preciosos del fundamento
+    { n: "Cofre de bloques preciosos", m: ["#2a221c", "#110d0a", "#070504", "#fff9dc", "#f7cc62", "#8e5c10"], c: ["REV", 21, 19, 20], est: ["gemas", "estela", "aro", "filo"], col: "#ffd46b" },
   ];
   const COFRE = { pend: null };
-  function cofreSVG(k) {
-    const C = COFRES[k].m, u = "cf" + Math.random().toString(36).slice(2, 7);
-    const gemas = k === 4 ? PIEDRAS.slice(0, 8).map((p, i) => '<ellipse cx="' + (34 + i * 13) + '" cy="' + (i % 2 ? 107 : 77) + '" rx="3.6" ry="2.8" fill="' + p[2] + '" stroke="#fff6d8" stroke-width=".8"/>').join("") : "";
-    const remaches = [30, 130].map((x) => '<circle cx="' + x + '" cy="77" r="1.8" fill="' + C[3] + '"/><circle cx="' + x + '" cy="107" r="1.8" fill="' + C[3] + '"/>').join("");
-    const esq = (x, y, sx, sy) => '<path d="M' + x + " " + (y + 12 * sy) + "V" + y + "H" + (x + 12 * sx) + '" fill="none" stroke="' + C[3] + '" stroke-width="3" stroke-linecap="round"/>';
-    return '<defs><linearGradient id="' + u + 'c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + C[0] + '"/><stop offset="1" stop-color="' + C[1] + '"/></linearGradient>' +
-      '<linearGradient id="' + u + 't" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + C[3] + '"/><stop offset=".55" stop-color="' + C[0] + '"/><stop offset="1" stop-color="' + C[1] + '"/></linearGradient>' +
-      '<radialGradient id="' + u + 'l" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fffbe8"/><stop offset=".5" stop-color="#ffe7a0" stop-opacity=".8"/><stop offset="1" stop-color="#ffd76a" stop-opacity="0"/></radialGradient></defs>' +
-      '<ellipse cx="80" cy="126" rx="58" ry="6" fill="#000" opacity=".35"/>' +
-      '<g class="cf-cuerpo"><rect x="20" y="62" width="120" height="60" rx="8" fill="url(#' + u + 'c)" stroke="' + C[2] + '" stroke-width="1.5"/>' +
-      '<rect x="20" y="73" width="120" height="7" fill="' + C[2] + '" opacity=".8"/><rect x="20" y="103" width="120" height="7" fill="' + C[2] + '" opacity=".8"/>' + remaches + gemas +
-      esq(24, 118, 1, -1) + esq(136, 118, -1, -1) + '</g>' +
-      '<ellipse class="cf-luz" cx="80" cy="62" rx="56" ry="11" fill="url(#' + u + 'l)" opacity="0"/>' +
-      '<g class="cf-tapa"><path d="M20 64V50Q20 30 80 27Q140 30 140 50V64Z" fill="url(#' + u + 't)" stroke="' + C[2] + '" stroke-width="1.5"/>' +
-      '<path d="M22 46Q80 36 138 46" fill="none" stroke="' + C[2] + '" stroke-width="5" opacity=".75"/>' + esq(24, 54, 1, -1) + esq(136, 54, -1, -1) +
-      (k === 4 ? '<ellipse cx="80" cy="38" rx="5" ry="3.6" fill="' + PIEDRAS[9][2] + '" stroke="#fff6d8" stroke-width=".9"/>' : "") +
-      '<circle cx="80" cy="64" r="9" fill="' + C[3] + '" stroke="' + C[2] + '" stroke-width="1.5"/><circle cx="80" cy="62.6" r="2.2" fill="' + C[2] + '"/><path d="M78.8 63.6h2.4l-.6 4h-1.2z" fill="' + C[2] + '"/></g>';
+  function cofreCuerpoSVG(k) {
+    const C = COFRES[k].m, u = "cfc" + k + "_" + Math.random().toString(36).slice(2, 6);
+    const rem = (x, y) => '<circle cx="' + x + '" cy="' + y + '" r="2.2" fill="#180d04" opacity=".6"/><circle cx="' + x + '" cy="' + y + '" r="1.5" fill="url(#' + u + 'met)"/><circle cx="' + (x - 0.5) + '" cy="' + (y - 0.5) + '" r=".5" fill="#fff" opacity=".75"/>';
+    const remaches = [34, 62, 118, 146].map((x) => rem(x, 86) + rem(x, 121)).join("");
+    // paneles hundidos en relieve (más ricos desde nivel 1)
+    const paneles = k >= 1
+      ? '<rect x="34" y="92" width="48" height="23" rx="3" fill="#000" fill-opacity=".22" stroke="' + C[4] + '" stroke-opacity="' + (k >= 3 ? ".55" : ".32") + '" stroke-width=".8"/>' +
+        '<rect x="98" y="92" width="48" height="23" rx="3" fill="#000" fill-opacity=".22" stroke="' + C[4] + '" stroke-opacity="' + (k >= 3 ? ".55" : ".32") + '" stroke-width=".8"/>'
+      : '<path d="M36 96H144M36 112H144" stroke="#2a1106" stroke-opacity=".28" stroke-width="1"/>';
+    // filigrana en los paneles (oro y bloques preciosos)
+    const filigrana = k >= 3
+      ? '<path d="M40 103.5Q58 95 76 103.5Q58 112 40 103.5ZM104 103.5Q122 95 140 103.5Q122 112 104 103.5Z" fill="none" stroke="' + C[3] + '" stroke-opacity=".42" stroke-width=".85"/>'
+      : "";
+    // gemas del fundamento facetadas engastadas en oro para el nivel 4
+    const gemas = k === 4
+      ? PIEDRAS.slice(0, 8).map((p, i) => {
+          const gx = 37 + (i % 4) * 14 + (i >= 4 ? 50 : 0), gy = 103.5;
+          return '<circle cx="' + gx + '" cy="' + gy + '" r="4.6" fill="url(#' + u + 'met)" stroke="#2b1704" stroke-width=".6"/>' +
+            '<ellipse cx="' + gx + '" cy="' + gy + '" rx="3.4" ry="3.1" fill="' + p[2] + '" stroke="#fff8de" stroke-width=".55"/>' +
+            '<ellipse cx="' + (gx - 1) + '" cy="' + (gy - 1) + '" rx="1.1" ry=".7" fill="#fff" opacity=".82"/>';
+        }).join("")
+      : "";
+    // patas y zócalo arquitectónico
+    const zocalo = '<path d="M22 132H158L154 140H136L133 135H47L44 140H26Z" fill="url(#' + u + 'met)" stroke="' + C[2] + '" stroke-width="1"/>';
+    return '<defs>' +
+      '<linearGradient id="' + u + 'c" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + C[0] + '"/><stop offset=".55" stop-color="' + C[1] + '"/><stop offset="1" stop-color="' + C[2] + '"/></linearGradient>' +
+      '<linearGradient id="' + u + 's" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".42"/><stop offset=".16" stop-color="#000" stop-opacity="0"/><stop offset=".5" stop-color="#fff6dc" stop-opacity=".1"/><stop offset=".84" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".46"/></linearGradient>' +
+      '<linearGradient id="' + u + 'met" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + C[3] + '"/><stop offset=".42" stop-color="' + C[4] + '"/><stop offset="1" stop-color="' + C[5] + '"/></linearGradient>' +
+      '<radialGradient id="' + u + 'sh" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000" stop-opacity=".62"/><stop offset=".7" stop-color="#000" stop-opacity=".24"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs>' +
+      '<ellipse cx="90" cy="142" rx="68" ry="8.5" fill="url(#' + u + 'sh)"/>' +
+      zocalo +
+      // cuerpo principal con bisel 3D y sombreado de volumen
+      '<path d="M24 72H156L153 133H27Z" fill="url(#' + u + 'c)" stroke="' + C[2] + '" stroke-width="1.4"/>' +
+      '<path d="M24 72H156L153 133H27Z" fill="url(#' + u + 's)"/>' +
+      // zunchos metálicos horizontales y bandas verticales
+      '<rect x="24" y="81" width="132" height="9" fill="url(#' + u + 'met)" stroke="' + C[2] + '" stroke-width=".8"/>' +
+      '<rect x="26" y="117" width="128" height="9" fill="url(#' + u + 'met)" stroke="' + C[2] + '" stroke-width=".8"/>' +
+      '<rect x="44" y="72" width="8" height="61" fill="url(#' + u + 'met)" opacity=".92" stroke="' + C[2] + '" stroke-width=".7"/>' +
+      '<rect x="128" y="72" width="8" height="61" fill="url(#' + u + 'met)" opacity=".92" stroke="' + C[2] + '" stroke-width=".7"/>' +
+      paneles + filigrana + gemas + remaches +
+      // esquineras metálicas inferiores
+      '<path d="M26 116V133H43M154 116V133H137" fill="none" stroke="' + C[3] + '" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<line x1="25" y1="73" x2="155" y2="73" stroke="#000" stroke-opacity=".5" stroke-width="2"/>';
+  }
+  function cofreTapaSVG(k) {
+    const C = COFRES[k].m, u = "cft" + k + "_" + Math.random().toString(36).slice(2, 6);
+    const rem = (x, y) => '<circle cx="' + x + '" cy="' + y + '" r="1.5" fill="' + C[3] + '"/>';
+    // cerradura esculpida que evoluciona por nivel: círculo (0), escudo (1), octágono+zafiro (2), escudo imperial+ámbar (3), relicario+rubí (4)
+    const gemaCol = k === 2 ? "#5bb6ff" : k === 3 ? "#ffb940" : k === 4 ? "#f03d62" : "";
+    const cerradura = k === 0
+      ? '<circle cx="90" cy="72" r="9.5" fill="url(#' + u + 'met)" stroke="' + C[2] + '" stroke-width="1.3"/><circle cx="90" cy="70.5" r="2.1" fill="' + C[2] + '"/><path d="M88.9 71.5h2.2l-.6 4.2h-1z" fill="' + C[2] + '"/>'
+      : '<path d="M90 59L102 64V76Q102 84 90 88Q78 84 78 76V64Z" fill="url(#' + u + 'met)" stroke="' + C[2] + '" stroke-width="1.3"/>' +
+        '<path d="M90 61.5L99.5 65.5V75.2Q99.5 81.5 90 85Q80.5 81.5 80.5 75.2V65.5Z" fill="#18100a" stroke="' + C[3] + '" stroke-opacity=".55" stroke-width=".7"/>' +
+        (gemaCol
+          ? '<ellipse cx="90" cy="73" rx="4.8" ry="5.6" fill="' + gemaCol + '" stroke="' + C[3] + '" stroke-width=".9"/><ellipse cx="88.5" cy="70.8" rx="1.6" ry="1.1" transform="rotate(-25 88.5 70.8)" fill="#fff" opacity=".85"/>'
+          : '<circle cx="90" cy="71" r="2.2" fill="' + C[3] + '"/><path d="M88.8 72.2h2.4l-.6 5h-1.2z" fill="' + C[3] + '"/>');
+    // remate superior / cresta para oro (3) y bloques preciosos (4)
+    const cresta = k >= 3
+      ? '<path d="M62 34Q90 22 118 34Q90 30 62 34Z" fill="url(#' + u + 'met)" stroke="' + C[2] + '" stroke-width=".9"/>' +
+        (k === 4 ? '<ellipse cx="90" cy="30" rx="6.2" ry="4.4" fill="' + PIEDRAS[11][2] + '" stroke="#fff8de" stroke-width="1"/><ellipse cx="88.2" cy="28.6" rx="1.9" ry="1" fill="#fff" opacity=".88"/>' : '<circle cx="90" cy="29.5" r="3.4" fill="' + C[3] + '" stroke="' + C[2] + '" stroke-width=".8"/>')
+      : "";
+    return '<defs>' +
+      '<linearGradient id="' + u + 't" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + C[3] + '"/><stop offset=".26" stop-color="' + C[0] + '"/><stop offset=".75" stop-color="' + C[1] + '"/><stop offset="1" stop-color="' + C[2] + '"/></linearGradient>' +
+      '<linearGradient id="' + u + 'met" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + C[3] + '"/><stop offset=".45" stop-color="' + C[4] + '"/><stop offset="1" stop-color="' + C[5] + '"/></linearGradient>' +
+      '<linearGradient id="' + u + 'v" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".4"/><stop offset=".2" stop-color="#000" stop-opacity="0"/><stop offset=".48" stop-color="#fff8de" stop-opacity=".18"/><stop offset=".8" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".44"/></linearGradient></defs>' +
+      cresta +
+      // bóveda arqueada de la tapa
+      '<path d="M22 72V55Q22 33 90 31Q158 33 158 55V72Z" fill="url(#' + u + 't)" stroke="' + C[2] + '" stroke-width="1.4"/>' +
+      '<path d="M22 72V55Q22 33 90 31Q158 33 158 55V72Z" fill="url(#' + u + 'v)"/>' +
+      // reflejo especular superior de la bóveda
+      '<path d="M32 48Q90 35 148 48" fill="none" stroke="#fff8e0" stroke-opacity="' + (k >= 2 ? ".44" : ".24") + '" stroke-width="1.6" stroke-linecap="round"/>' +
+      // bandas metálicas arqueadas y borde inferior de la tapa
+      '<path d="M44 37V72H52V35.5Z M128 35.5V72H136V37Z" fill="url(#' + u + 'met)" stroke="' + C[2] + '" stroke-width=".7"/>' +
+      '<rect x="21" y="65" width="138" height="8" rx="2" fill="url(#' + u + 'met)" stroke="' + C[2] + '" stroke-width=".9"/>' +
+      '<line x1="25" y1="66.6" x2="155" y2="66.6" stroke="#fff8de" stroke-opacity=".42" stroke-width=".7"/>' +
+      rem(32, 69) + rem(64, 69) + rem(116, 69) + rem(148, 69) +
+      cerradura;
   }
   function cofreBloque(cf) {
     const k = Math.max(0, Math.min(4, cf.n | 0)), D = COFRES[k];
-    const fig = A.svg(cofreSVG(k), "0 0 160 140"); fig.setAttribute("class", "cf-svg"); fig.setAttribute("aria-hidden", "true");
+    const cuerpoW = h("div", { class: "cf-cuerpo-w", "aria-hidden": "true" }, A.svg(cofreCuerpoSVG(k), "0 0 180 156"));
+    const luzW = h("div", { class: "cf-luz-w", "aria-hidden": "true" });
+    const tapaW = h("div", { class: "cf-tapa-w", "aria-hidden": "true" }, A.svg(cofreTapaSVG(k), "0 0 180 156"));
+    const esc = h("div", { class: "cf-esc" }, cuerpoW, luzW, tapaW);
     const col = h("i", { class: "cf-col", "aria-hidden": "true" }), halo = h("i", { class: "cf-halo", "aria-hidden": "true" });
+    const aura2 = h("i", { class: "cf-aura2", "aria-hidden": "true" }), brillo = h("i", { class: "cf-brillo", "aria-hidden": "true" });
+    const onda = h("i", { class: "cf-onda", "aria-hidden": "true" }), onda2 = k >= 4 ? h("i", { class: "cf-onda2", "aria-hidden": "true" }) : null;
     const cifra = h("b", { class: "cf-dr", text: "+0" });
     const ref = D.c[0] ? A.nombreLibro(D.c[0]) + " " + D.c[1] + ":" + D.c[2] + (D.c[3] ? "-" + D.c[3] : "") : "";
     const info = h("div", { class: "cf-info", hidden: true }, h("p", { class: "cf-n", text: D.n }), h("p", {}, cifra, " dracmas"),
       ref ? h("button", { class: "ap-cita", type: "button", onclick: () => verCita(D.c[0], D.c[1], D.c[2], D.c[3] || D.c[2]) }, h("i", { class: "ap-lumbre", "aria-hidden": "true" }), ref) : null);
-    const caja = h("div", { class: "cf n" + k, style: "--cf:" + D.col }, halo, col, fig);
+    const caja = h("div", { class: "cf cf-n" + k, style: "--cf:" + D.col }, aura2, halo, col, esc, brillo, onda, onda2);
     const btn = h("button", { class: "btn oro chico cf-abrir", type: "button", onclick: () => abrir() }, h("span", { text: "Abrir el cofre" }));
-    const raiz = h("div", { class: "cf-raiz" }, h("p", { class: "jg-mini cf-tit", text: "¡Ganaste un cofre!" }), caja, btn, info);
-    if (!sinAnim() && fig.animate) fig.animate([{ transform: "translateY(0)" }, { transform: "translateY(-4px)" }, { transform: "translateY(0)" }], { duration: 2600, iterations: Infinity, easing: "ease-in-out" });
+    const raiz = h("div", { class: "cf-raiz", style: "--cf-c:" + D.col }, h("p", { class: "jg-mini cf-tit", text: "¡Ganaste un cofre!" }), caja, btn, info);
+    if (!sinAnim() && esc.animate) esc.animate([{ transform: "translate3d(0,0,0)" }, { transform: "translate3d(0,-" + (3 + k * 0.6) + "px,0)" }, { transform: "translate3d(0,0,0)" }], { duration: 2800 - k * 140, iterations: Infinity, easing: "ease-in-out" });
     let abierto = false;
     async function abrir() {
       if (abierto) return; abierto = true; COFRE.pend = null; btn.remove();
       vibrar([[12], [12, 30, 12], [16, 40, 16], [20, 40, 20, 40, 30], [30, 50, 30, 50, 60]][k]);
-      const tapa = fig.querySelector(".cf-tapa"), luz = fig.querySelector(".cf-luz");
-      if (!sinAnim() && fig.animate) {
-        fig.getAnimations().forEach((a) => a.cancel());
-        const g = 2 + k * 1.2;
-        for (let i = 0; i <= k; i++) await fig.animate([{ transform: "rotate(0)" }, { transform: "rotate(-" + g + "deg)" }, { transform: "rotate(" + g + "deg)" }, { transform: "rotate(-" + g * 0.6 + "deg)" }, { transform: "rotate(0)" }], { duration: 380 - k * 30, easing: "ease-in-out" }).finished.catch(() => {});
-        tapa.style.transformOrigin = "22px 62px"; tapa.style.transformBox = "view-box";
-        tapa.animate([{ transform: "translate(0,0) rotate(0)" }, { transform: "translate(0,-14px) rotate(-26deg)" }, { transform: "translate(0,-10px) rotate(-20deg)" }], { duration: 420, easing: "cubic-bezier(.2,1.4,.4,1)", fill: "forwards" });
-        luz.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, fill: "forwards" });
-        halo.animate([{ opacity: 0.35, transform: "scale(.8)" }, { opacity: 1, transform: "scale(1.15)" }, { opacity: 0.7, transform: "scale(1)" }], { duration: 900, fill: "forwards", easing: "ease-out" });
-        if (k >= 1) col.animate([{ opacity: 0, transform: "scaleY(.1)" }, { opacity: 1, transform: "scaleY(1)" }, { opacity: 0.55, transform: "scaleY(1)" }], { duration: 900 + k * 200, fill: "forwards", easing: "ease-out" });
-        if (k >= 3) { const fl = h("div", { class: "cf-flash", "aria-hidden": "true" }); document.body.append(fl); fl.animate([{ opacity: 0 }, { opacity: k === 4 ? 0.7 : 0.45 }, { opacity: 0 }], { duration: 650, easing: "ease-out" }).finished.then(() => fl.remove(), () => fl.remove()); }
-        chispas(8 + k * 8, caja, D.est, D.col);
+      if (!sinAnim() && esc.animate) {
+        esc.getAnimations().forEach((a) => a.cancel());
+        const g = 2 + k * 1.15;
+        for (let i = 0; i <= k; i++) await esc.animate([{ transform: "rotate(0)" }, { transform: "rotate(-" + g + "deg)" }, { transform: "rotate(" + g + "deg)" }, { transform: "rotate(-" + (g * 0.55) + "deg)" }, { transform: "rotate(0)" }], { duration: 360 - k * 28, easing: "ease-in-out" }).finished.catch(() => {});
+        tapaW.animate([{ transform: "translate3d(0,0,0) rotate(0)" }, { transform: "translate3d(0,-14px,0) rotate(-28deg)" }, { transform: "translate3d(0,-10px,0) rotate(-21deg)" }], { duration: 440, easing: "cubic-bezier(.2,1.35,.4,1)", fill: "forwards" });
+        luzW.animate([{ opacity: 0, transform: "scale(.7)" }, { opacity: 1, transform: "scale(1.12)" }, { opacity: 0.85, transform: "scale(1)" }], { duration: 420, fill: "forwards", easing: "ease-out" });
+        halo.animate([{ opacity: 0.35, transform: "scale(.82)" }, { opacity: 1, transform: "scale(" + (1.1 + k * 0.06) + ")" }, { opacity: 0.72, transform: "scale(1)" }], { duration: 920, fill: "forwards", easing: "ease-out" });
+        if (k >= 1) col.animate([{ opacity: 0, transform: "scaleY(.1)" }, { opacity: 1, transform: "scaleY(1)" }, { opacity: 0.58, transform: "scaleY(1)" }], { duration: 900 + k * 200, fill: "forwards", easing: "ease-out" });
+        if (k >= 2) onda.animate([{ opacity: 0.9, transform: "scale(.38)" }, { opacity: 0, transform: "scale(" + (2.2 + k * 0.35) + ")" }], { duration: 860 + k * 110, easing: "cubic-bezier(.18,.78,.24,1)", fill: "forwards" });
+        if (onda2) onda2.animate([{ opacity: 0.85, transform: "scale(.38)" }, { opacity: 0, transform: "scale(3.6)" }], { duration: 1180, delay: 140, easing: "cubic-bezier(.18,.78,.24,1)", fill: "forwards" });
+        if (k >= 3) { const fl = h("div", { class: "cf-flash", "aria-hidden": "true" }); document.body.append(fl); fl.animate([{ opacity: 0 }, { opacity: k === 4 ? 0.72 : 0.44 }, { opacity: 0 }], { duration: 680, easing: "ease-out" }).finished.then(() => fl.remove(), () => fl.remove()); }
+        chispas(8 + k * 9, caja, D.est, D.col);
         if (k >= 2) lluviaCofre(caja, k);
         sonar(k >= 4 ? "hallazgo" : k >= 3 ? "nivel" : "chispa");
         await esperar(380);
+      } else {
+        tapaW.style.transform = "translate3d(0,-10px,0) rotate(-21deg)";
+        luzW.style.opacity = "0.85";
       }
       info.hidden = false; info.scrollIntoView({ block: "nearest", behavior: sinAnim() ? "auto" : "smooth" });
       if (!sinAnim() && info.animate) info.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "translateY(0)" }], { duration: 360, easing: "ease-out" });
