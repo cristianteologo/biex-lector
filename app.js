@@ -1952,9 +1952,16 @@
   const cargandoModal = (tit) => () => cajaModal(cabModal(tit || "Cargando"), h("p", { class: "cargando", text: "Abriendo el análisis…" }));
 
   // ------------------------------------------------------------------ compartir
-  // Dentro del sitio oficial los enlaces llevan al sitio oficial (que abre el lector en ese punto), no al alojamiento del lector
+  // N1 (BiEx, 30-nov-2026: «si todo lleva directamente a pages sería mejor»): todo lo que se copia o se comparte abre en
+  // bibliaexacta.pages.dev, también desde el sitio oficial (antes llevaba al sitio oficial, regla de octubre que nació cuando el
+  // lector mostraba un usuario de GitHub en su dirección). El enlace es una ruta, /s/<ruta>?i=<código>, porque los buscadores y
+  // las aplicaciones no leen lo que va después de «#»: la función de Pages functions/s/[[ruta]].js sirve la vista previa con la
+  // miniatura de la sección y lleva a #/escudrina/i/<código>/<ruta>, donde se guarda la invitación de quien compartió.
   const OFICIAL = "https://bibliaexacta.wixsite.com/biex/";
-  const enlacePublico = (hh) => (EMBED ? OFICIAL + "nueva-voluntad?lector=" + encodeURIComponent(String(hh || "").replace(/^#?\/?/, "")).replace(/%2F/g, "/") : location.href.split("#")[0] + hh);
+  const SITIO = "https://bibliaexacta.pages.dev";
+  // de «#/MAT/5/l/3» a «MAT/5/l/3», cada tramo codificado una sola vez
+  const rutaEnlace = (hh) => String(hh || "").replace(/^#?\/?/, "").split("/").filter((x) => x !== "").map((x) => { let d = x; try { d = decodeURIComponent(x); } catch (e) { /* tal cual */ } return encodeURIComponent(d); }).join("/");
+  const enlaceCon = (hh, cod) => SITIO + "/s/" + rutaEnlace(hh) + (cod && /^[a-z0-9]{4,12}$/.test(cod) ? "?i=" + cod : "");
   const textoPlano = (t) => String(t || "").replace(/[⟪⟫]/g, "").replace(/\*\*?/g, "");
   // Semilla (BiEx, 9-nov-2026: «todo compartir sale con un código único de quien comparte»): quien aún no juega comparte con
   // un código de 10 letras que sale de un secreto guardado solo en este dispositivo; si después crea su cuenta, todo lo que
@@ -1968,26 +1975,68 @@
       return Array.from(b.slice(0, 10), (x) => AB[x % AB.length]).join("");
     } catch (e) { return null; }
   }
-  // La página que se ve, con la invitación de quien comparte: un verso o un capítulo van con su cita; lo demás, con el enlace
-  // propio (/e/<código>, con su vista previa); sin cuenta, con la semilla del dispositivo
+  // N1: todo enlace que se copia o se comparte lleva el código de quien comparte (su invitación, o sin cuenta la semilla del aparato)
+  const codigoMio = async () => { const c = (store.get("jg:t", null) && store.get("jg:mio", null)) || (await semilla()); return c && /^[a-z0-9]{4,12}$/.test(c) ? c : ""; };
+  const enlaceCompartir = async (hh) => enlaceCon(hh, await codigoMio());
+  // sin esperar (la copia del navegador y los archivos de Markdown): la semilla se calcula una sola vez, al primer uso o en reposo
+  let SEM_C = "";
+  const codigoSync = () => { const c = store.get("jg:t", null) && store.get("jg:mio", null); if (c) return c; if (!SEM_C) semilla().then((x) => { SEM_C = x || SEM_C; }).catch(() => {}); return SEM_C; };
+  const enlacePublico = (hh) => enlaceCon(hh, "");
+  // N1 (punto 2): lo que se ve, con su enlace directo y su miniatura (antes, fuera de un capítulo, todo llevaba al juego)
+  const DESC_SECCION = "La Nueva Voluntad traducida palabra por palabra del griego, en el orden de los acontecimientos, y Escudriña, su juego para leerla juntos.";
   async function compartirPagina() {
-    const hh = location.hash || "#/";
-    if (/^#\/[A-Z0-9]{3}\//.test(hh)) return compartir(String(document.title || "").split(" · ")[0] + " · Biblia Exacta", "léelo palabra por palabra del griego", hh);
-    const inv = (store.get("jg:t", null) && store.get("jg:mio", null)) || (await semilla());
-    const url = "https://bibliaexacta.pages.dev" + (inv && /^[a-z0-9]{4,12}$/.test(inv) ? "/e/" + inv : "/");
-    const texto = "La Nueva Voluntad traducida palabra por palabra del griego, en el orden de los acontecimientos, y Escudriña, su juego para leerla juntos.";
-    try { if (navigator.share) { await navigator.share({ title: "Biblia Exacta", text: texto, url }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
-    try { await navigator.clipboard.writeText("Biblia Exacta — " + texto + "\n" + url); avisar("Enlace con tu invitación copiado"); }
-    catch (e) { avisar("No se pudo copiar; el enlace es " + url); }
+    const hh = location.hash || "#/", t = String(document.title || "").replace(/\s*·\s*BiEx$/, "").trim();
+    if (/^#\/[1-3A-Z]{3}\//.test(hh)) return compartir(t.split(" · ")[0] + " · Biblia Exacta", "léelo palabra por palabra del griego", hh);
+    return compartir(t && !/^BiEx\b/.test(t) ? t + " · Biblia Exacta" : "Biblia Exacta", DESC_SECCION, hh === "#/" || hh === "#" ? "" : hh);
   }
+  // El ícono de compartir de cada sección que se puede enlazar (va junto a su ceja, arriba a la derecha)
+  const btnCompartirSec = () => h("button", { type: "button", class: "btn-icono cmp-sec", "aria-label": "Compartir esta sección con tu enlace", title: "Compartir esta sección", onclick: () => compartirPagina() }, svg(ICO.compartir));
+  const cabPanel = (ceja, ...resto) => h("div", { class: "panel-cab cmp-con" }, h("div", { class: "cmp-fila" }, ceja, btnCompartirSec()), ...resto);
   async function compartir(titulo, texto, hh) {
     const hh0 = hh, juego = () => { try { if (window.BiExJuego && BiExJuego.compartido) BiExJuego.compartido(hh0); } catch (e) { /* sin juego */ } };
-    const inv = (store.get("jg:t", null) && store.get("jg:mio", null)) || (await semilla());
-    if (inv && /^[a-z0-9]{4,12}$/.test(inv) && /^#\/[A-Z0-9]{3}\//.test(hh || "")) hh = "#/escudrina/i/" + inv + "/" + hh.slice(2);
-    const url = enlacePublico(hh);
+    const url = await enlaceCompartir(hh);
     try { if (navigator.share) { await navigator.share({ title: titulo, text: titulo + " — " + texto, url }); juego(); return; } } catch (e) { if (e && e.name === "AbortError") return; }
-    try { await navigator.clipboard.writeText(titulo + " — " + texto + "\n" + url); avisar("Verso y enlace copiados"); juego(); }
+    try { await navigator.clipboard.writeText(titulo + " — " + texto + "\n" + url); avisar("Texto y enlace copiados"); juego(); }
     catch (e) { avisar("No se pudo copiar; el enlace es " + url); }
+  }
+  // N1 (punto 1): un verso, su perícopa o el capítulo, con su texto de BiEx, su cita y el enlace con la invitación. vs: los versos
+  // del tramo (con su texto); que: "verso", "pericopa" o "capitulo". El enlace de un tramo lleva su rango (/s/MAT/5/l/3-12), que
+  // la miniatura cita y que el lector abre en su primer verso.
+  const citaTramo = (b, cap, vs, que) => nombreLibro(b) + " " + cap + (que === "capitulo" ? "" : ":" + (vs.length > 1 ? vs[0].v + "–" + vs[vs.length - 1].v : vs[0].v));
+  const rutaTramo = (b, cap, vs, que) => "#/" + b.c + "/" + cap + (que === "capitulo" ? "" : "/l/" + vs[0].v + (vs.length > 1 ? "-" + vs[vs.length - 1].v : ""));
+  const textoVerso = (x) => textoPlano((txtVerso(x).textContent || "").replace(/\s+/g, " ").trim());
+  const textoTramo = (vs) => (vs.length === 1 ? textoVerso(vs[0]) : vs.map((x) => x.v + " " + textoVerso(x)).join("\n"));
+  const avisoTramo = { verso: "Verso copiado con cita y enlace", pericopa: "Perícopa copiada con cita y enlace", capitulo: "Capítulo copiado con cita y enlace" };
+  function compartidoJuego(b, cap, vs) { try { if (window.BiExJuego && BiExJuego.compartido) BiExJuego.compartido("#/" + b.c + "/" + cap + "/l/" + vs[0].v); } catch (e) { /* sin juego */ } }
+  async function copiarTramo(b, cap, vs, que) {
+    if (!vs || !vs.length) return;
+    const txt = textoTramo(vs), url = await enlaceCompartir(rutaTramo(b, cap, vs, que));
+    try { await navigator.clipboard.writeText((vs.length === 1 ? "«" + txt + "»" : txt) + "\n— " + citaTramo(b, cap, vs, que) + " · Biblia Exacta\n" + url); avisar(avisoTramo[que] || avisoTramo.verso); compartidoJuego(b, cap, vs); }
+    catch (e) { compartirTramo(b, cap, vs, que); }
+  }
+  // al compartir, el texto viaja con el enlace: un tramo largo se corta en un verso entero (las aplicaciones recortan los mensajes
+  // largos) y el capítulo va solo con su cita
+  function compartirTramo(b, cap, vs, que) {
+    if (!vs || !vs.length) return;
+    let txt = "léelo palabra por palabra del griego";
+    if (que !== "capitulo") { const l = textoTramo(vs).split("\n"); txt = l[0]; for (let i = 1; i < l.length && txt.length + l[i].length < 700; i++) txt += "\n" + l[i]; if (txt.split("\n").length < l.length) txt += " …"; }
+    return compartir(citaTramo(b, cap, vs, que), txt, rutaTramo(b, cap, vs, que));
+  }
+  // Los tres alcances del verso v: él solo, su perícopa (los mismos inicios que la lectura) y el capítulo
+  function tramosDe(versos, v) {
+    const ini = versos.length ? iniciosPericopa(versos) : new Set(); let a = v, z = v;
+    for (const x of versos) if (x.v <= v && ini.has(x.v)) a = x.v;
+    for (const x of versos) { if (x.v > v && ini.has(x.v)) break; if (x.v >= v) z = x.v; }
+    const en = (d, hs) => versos.filter((x) => x.v >= d && x.v <= hs);
+    return [["verso", "Verso " + v, en(v, v)], a !== z ? ["pericopa", "Perícopa " + a + "–" + z, en(a, z)] : null, ["capitulo", "Capítulo", versos.slice()]].filter((x) => x && x[2].length);
+  }
+  // Elegir el alcance (verso, perícopa o capítulo) en el lugar del botón que lo pidió; se cierra al elegir, con × o con Esc
+  function elegirTramo(etiqueta, icono, ops, alElegir, alCerrar) {
+    const cerrar = () => { caja.remove(); if (alCerrar) alCerrar(); };
+    const caja = h("div", { class: "cmp-alc", role: "group", "aria-label": etiqueta, onkeydown: (e) => { if (e.key === "Escape") { e.stopPropagation(); cerrar(); } } },
+      h("p", { class: "cmp-alc-t" }, h("i", { "aria-hidden": "true" }), h("span", {}, svg(icono), etiqueta), h("button", { type: "button", class: "cmp-alc-x", "aria-label": "Cerrar", onclick: cerrar }, svg(ICO.cerrar))),
+      h("div", { class: "fv-cg-op cmp-alc-op", style: "--n:" + ops.length }, ops.map(([que, t, vs]) => h("button", { type: "button", class: "fv-cg-b", onclick: () => { cerrar(); alElegir(que, vs); } }, t))));
+    return caja;
   }
 
   // ------------------------------------------------------------------ lectura y apariencia
@@ -2114,7 +2163,7 @@
     const libros = h("button", { class: "btn-icono btn-libros", type: "button", "aria-label": "Libros: ir de inmediato a cualquier libro y capítulo", title: "Libros", onclick: () => abrirLibros() }, svg(ICO.libros));
     const juego = h("button", { class: "btn-icono btn-juego", type: "button", "aria-label": "Escudriña, el juego de Biblia Exacta", title: "Escudriña · el juego", onclick: () => { location.hash = "#/escudrina"; } }, svg(ICO.juego));
     // P32 (BiEx, 11-nov-2026): compartir siempre a la mano (también en la app instalada), con el código de quien comparte
-    const comp = h("button", { class: "btn-icono btn-comp", type: "button", "aria-label": "Compartir Biblia Exacta con tu enlace de invitación", title: "Compartir", onclick: () => compartirPagina() }, svg(ICO.compartir));
+    const comp = h("button", { class: "btn-icono btn-comp", type: "button", "aria-label": "Compartir lo que ves con tu enlace de invitación", title: "Compartir", onclick: () => compartirPagina() }, svg(ICO.compartir));
     const herr = h("button", { class: "btn-icono btn-herr", type: "button", "aria-label": "Herramientas: lectura, análisis, buscador, manuscritos, línea del tiempo, concordancia y guía", title: "Herramientas", onclick: () => abrirHerramientas() }, svg(ICO.rejilla));
     const extra = EMBED ? [
       h("button", { class: "btn-icono", type: "button", "aria-label": "Cerrar el lector", title: "Cerrar el lector", onclick: () => { try { window.parent.postMessage({ biex: "cerrar" }, "*"); } catch (e) { /* ignorar */ } } }, svg(ICO.cerrar)),
@@ -2604,21 +2653,7 @@
         onclick: () => { const ya = (MK.get(b.c, cap, vAct) || {}).col === k; MK.poner(b.c, cap, vAct, { col: ya ? null : k }); pintarPal(); avisar(ya ? "Marca quitada" : "Marcado: " + nom); cerrarPal(); } })),
         h("button", { type: "button", class: "vq-nota-b", title: "Escribir nota de estudio", onclick: () => { const vv = vAct; ocultar(); abrirVerso(b, cap, vv, false, null, true); } }, "Nota"));
     };
-    btnCop.addEventListener("click", async () => {
-      const x = porV.get(vAct); if (!x) return;
-      const txt = textoPlano((txtVerso(x).textContent || "").replace(/\s+/g, " ").trim());
-      const hh0 = "#/" + b.c + "/" + cap + "/l/" + x.v;
-      let hh = hh0;
-      const inv = (store.get("jg:t", null) && store.get("jg:mio", null)) || (await semilla());
-      if (inv && /^[a-z0-9]{4,12}$/.test(inv)) hh = "#/escudrina/i/" + inv + "/" + hh0.slice(2);
-      const url = enlacePublico(hh);
-      const salida = "«" + txt + "»\n— " + nombreLibro(b) + " " + cap + ":" + x.v + " · Biblia Exacta\n" + url;
-      try {
-        await navigator.clipboard.writeText(salida);
-        avisar("Verso copiado con cita y enlace");
-        try { if (window.BiExJuego && BiExJuego.compartido) BiExJuego.compartido(hh0); } catch (er) { /* sin juego */ }
-      } catch (e) { compartir(nombreLibro(b) + " " + cap + ":" + x.v, txt, hh0); }
-    });
+    btnCop.addEventListener("click", () => { const x = porV.get(vAct); if (x) copiarTramo(b, cap, [x], "verso"); });
     btnMk.addEventListener("click", () => {
       palAb = !palAb;
       if (palAb) { pintarPal(); pal.hidden = false; btnMk.setAttribute("aria-expanded", "true"); }
@@ -5122,24 +5157,21 @@
                 for (const bt of $$(".modal[open] .mk-tema")) bt.setAttribute("aria-checked", String(!ya && bt.dataset.k === k));
                 avisar(ya ? "Marca quitada" : "Marcado: " + nom);
               } }));
-            const cop = h("button", { type: "button", class: "fv-rap-b pri", onclick: async () => {
-              const txt = textoPlano((txtVerso(L).textContent || "").replace(/\s+/g, " ").trim());
-              const hh0 = "#/" + b.c + "/" + cap + "/l/" + ctx.v;
-              let hh = hh0;
-              const inv = (store.get("jg:t", null) && store.get("jg:mio", null)) || (await semilla());
-              if (inv && /^[a-z0-9]{4,12}$/.test(inv)) hh = "#/escudrina/i/" + inv + "/" + hh0.slice(2);
-              const salida = "«" + txt + "»\n— " + nombreLibro(b) + " " + cap + ":" + ctx.v + " · Biblia Exacta\n" + enlacePublico(hh);
-              try { await navigator.clipboard.writeText(salida); avisar("Verso copiado con cita y enlace"); try { if (window.BiExJuego && BiExJuego.compartido) BiExJuego.compartido(hh0); } catch (e) { /* sin juego */ } }
-              catch (e) { compartir(nombreLibro(b) + " " + cap + ":" + ctx.v, txt, hh0); }
+            // N1 (BiEx, 30-nov-2026): «Copiar con enlace» del verso, de su perícopa o del capítulo (se elige ahí mismo)
+            const cop = h("button", { type: "button", class: "fv-rap-b pri", "aria-expanded": "false", onclick: () => {
+              const ya = rap.querySelector(".cmp-alc"); if (ya) { ya.remove(); cop.setAttribute("aria-expanded", "false"); return; }
+              const el = elegirTramo("Copiar con enlace", ICO.copiar, tramosDe(versos, ctx.v), (que, vs) => copiarTramo(b, cap, vs, que), () => { cop.setAttribute("aria-expanded", "false"); cop.focus(); });
+              rap.insertBefore(el, rap.children[1] || null); cop.setAttribute("aria-expanded", "true"); el.querySelector(".fv-cg-b").focus();
             } }, svg(ICO.copiar), h("span", { text: "Copiar con enlace" }));
             const nota = h("button", { type: "button", class: "fv-rap-b", onclick: irANotaEnModal }, svg(ICO.nota), h("span", { text: "Nota de estudio" }));
             const tarj = h("button", { type: "button", class: "fv-rap-b", onclick: () => empujar(vistaTarjetaVerso({ b, cap, v: ctx.v, L, toks: ctx.toks })) }, svg(ICO.tarjeta), h("span", { text: "Tarjeta HD" }));
             const sino = h("button", { type: "button", class: "fv-rap-b", onclick: () => irDesdeModal("#/sinopsis/" + b.c + "." + cap + "." + ctx.v, { reabrir: true }) }, svg(ICO.sinopsis), h("span", { text: "Sinopsis" }));
-            return h("div", { class: "fv-rap" },
+            const rap = h("div", { class: "fv-rap" },
               h("div", { class: "fv-rap-acc" }, cop, nota, tarj, sino),
               h("div", { class: "fv-rap-col-c" },
                 h("div", { class: "fv-rap-et" }, h("span", { text: "Marcar verso" }), etAct),
                 h("div", { class: "fv-rap-col", role: "group", "aria-label": "Marcar con color" }, dots)));
+            return rap;
           })() : null,
           L ? (() => {
             const cmpBody = h("div", { class: "fv-cmp-cuerpo" }, h("p", { class: "nota-ui", text: "Cargando comparación…" }));
@@ -5221,7 +5253,13 @@
             onclick: () => {
               if (!si && window.BiExJuego && window.BiExJuego.marcarVerso && window.BiExJuego.marcarVerso(b.c, cap, ctx.v)) { reemplazar(vistaVerso(ctx)); return; }
               LEI.marcar(b.c, cap, [ctx.v], !si); marcarLeidoDom(b.c, cap, [ctx.v], !si); reemplazar(vistaVerso(ctx)); avisar(si ? "Marca de leído quitada" : "Verso marcado como leído"); } }, svg(ICO.leido), si ? "Leído" : "Marcar como leído"); })(),
-          L ? h("button", { class: "btn chico", type: "button", onclick: () => compartir(nombreLibro(b) + " " + cap + ":" + ctx.v, textoPlano(L.t), "#/" + b.c + "/" + cap + "/l/" + ctx.v) }, svg(ICO.compartir), "Compartir") : null,
+          // N1: «Compartir» con las mismas tres opciones, que se abren encima del pie de la ventana
+          L ? h("button", { class: "btn chico", type: "button", "aria-expanded": "false", onclick: (ev) => {
+            const bt = ev.currentTarget, pie = bt.parentNode, ya = pie.querySelector(".cmp-alc");
+            if (ya) { ya.remove(); bt.setAttribute("aria-expanded", "false"); return; }
+            const el = elegirTramo("Compartir", ICO.compartir, tramosDe(versos, ctx.v), (que, vs) => compartirTramo(b, cap, vs, que), () => { bt.setAttribute("aria-expanded", "false"); bt.focus(); });
+            pie.prepend(el); bt.setAttribute("aria-expanded", "true"); el.querySelector(".fv-cg-b").focus();
+          } }, svg(ICO.compartir), "Compartir") : null,
           // (BiEx, 13-nov-2026) sin el botón gris «Manuscritos»: basta el dorado «Ver los manuscritos» de su sección
           h("a", { class: "btn chico oro", href: "#/" + b.c + "/" + cap + "/a/" + ctx.v }, svg(ICO.lupa), "Analizar el capítulo")));
     };
@@ -5230,7 +5268,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "3bb45c2d30", juego: "a60f05bc4d", paralelos: "cb001d19b5", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "3bb45c2d30", juego: "62704aec6f", paralelos: "cd471c493a", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -5293,6 +5331,7 @@
     if (!JGX) JGX = cargarScript("juego").then(() => {
       const J = window.BiExJuego; if (!J) throw new Error("juego");
       J.iniciar({ h, svg, ICO, avisar, store, abrirModal, cajaModal, cabModal, cerrarModal, irDesdeModal, reemplazarModal: (fn) => reemplazar(fn), nube: NUBE_DAT,
+        enlaceCompartir, btnCompartirSec, // N1: enlaces con miniatura e invitación, y el ícono de compartir de cada sección
         fechaHoraJerusalen,
         notificar: (tag, tit, cue, ruta, cat) => BIEX_NOTIF.enviar(tag, tit, cue, ruta, cat),
         ubicarFaro: () => FARO.ubicar(),
@@ -5495,9 +5534,8 @@
       b.addEventListener("click", async (ev) => {
         ev.preventDefault(); ev.stopPropagation();
         const cita = armar(); if (!cita) { avisar("El texto aún se está cargando"); return; }
-        const hh = esVerso && codBq && /^[a-z0-9]{4,12}$/.test(codBq) ? "#/escudrina/i/" + codBq + "/" + hh0.slice(2) : hh0;
         try {
-          await navigator.clipboard.writeText(cita + "\n" + enlacePublico(hh));
+          await navigator.clipboard.writeText(cita + "\n" + enlaceCon(hh0, codBq));
           b.replaceChildren(svg(ICO.marca)); b.classList.add("bq-cop-hecho"); clearTimeout(reloj);
           reloj = setTimeout(() => { b.replaceChildren(svg(ICO.copiar)); b.classList.remove("bq-cop-hecho"); }, 1600);
           avisar(esVerso ? "Verso copiado con cita y enlace" : "Texto copiado con su enlace");
@@ -5683,7 +5721,7 @@
     const vistos = store.get("lemasVistos", []).filter((x) => x >= 0 && x < T.L.length).slice(0, 12);
     vista().replaceChildren(h("div", { class: "in" }, h("section", { class: "panel" },
       barraVolver(),
-      h("div", { class: "panel-cab" }, h("span", { class: "eyebrow", text: "Concordancia" }), h("h1", { text: "Elige una palabra griega" }),
+      cabPanel( h("span", { class: "eyebrow", text: "Concordancia" }), h("h1", { text: "Elige una palabra griega" }),
         h("p", { class: "nota-ui", text: "Cada lema (la forma de diccionario) reúne todas sus formas y apariciones en la Nueva Voluntad. Escríbelo en griego, con letras latinas, por su traducción o por su código Strong (G3056)." })),
       h("div", { class: "cc-buscar" }, svg(ICO.buscar), entrada),
       vistos.length ? h("div", { class: "cc-vistos" }, h("span", { class: "rotulo", text: "Vistos hace poco" }), h("div", { class: "chips" }, vistos.map((li) => h("a", { class: "chip", lang: "grc", href: "#/lema/" + li, text: T.L[li] })))) : null,
@@ -5745,7 +5783,7 @@
     vista().replaceChildren(h("div", { class: "in" }, h("section", { class: "panel" },
       h("div", { class: "barra-volver" }, h("button", { class: "btn chico", type: "button", onclick: volverAtras }, svg(ICO.atras), "Volver"),
         h("a", { class: "btn chico", href: "#/lema" }, svg(ICO.buscar), "Otra palabra")),
-      h("div", { class: "panel-cab" }, h("span", { class: "eyebrow", text: "Concordancia del lema" }),
+      cabPanel( h("span", { class: "eyebrow", text: "Concordancia del lema" }),
         h("h1", { lang: "grc" }, T.L[li], h("small", { text: T.LT[li] })), lineaPron(lemaCorto(li)),
         h("p", { class: "nota-ui", text: fmt(T.LN[li]) + " apariciones en " + pares.length + (pares.length === 1 ? " libro" : " libros") + ", en " + par.length + (par.length === 1 ? " forma" : " formas") + " distintas." }),
         trads.length ? h("div", { class: "chips" }, trads.map(([x, n]) => h("span", { class: "chip", title: fmt(n) + (n === 1 ? " vez" : " veces") }, T.TR[x], h("small", { class: "chip-n", text: fmt(n) })))) : null),
@@ -6686,7 +6724,7 @@
     const previo = decodificar(location.hash.split("?")[1] || ""); if (previo) entrada.value = previo;
     vista().replaceChildren(h("div", { class: "in" }, h("section", { class: "panel" },
       barraVolver(),
-      h("div", { class: "panel-cab" }, h("span", { class: "eyebrow", text: "Diccionario de raíces" }), h("h1", { text: "Las palabras por su raíz" }),
+      cabPanel( h("span", { class: "eyebrow", text: "Diccionario de raíces" }), h("h1", { text: "Las palabras por su raíz" }),
         h("p", { class: "nota-ui", text: "Cada raíz reúne las palabras de la Nueva Voluntad que la comparten: sus prefijos visibles, su formación, su origen y cómo se traduce cada una según su morfología y su contexto. Busca en griego, con letras latinas, por su traducción o por su código Strong." }),
         h("div", { style: "margin-top:12px;display:flex;flex-wrap:wrap;gap:9px;align-items:center" },
           h("a", { class: "btn chico oro", href: "#/raices/repaso" }, svg(ICO.tarjetas), h("span", { text: "Repaso diario · 1 min" })))),
@@ -6719,7 +6757,7 @@
     vista().replaceChildren(h("div", { class: "in" }, h("section", { class: "panel" },
       h("div", { class: "barra-volver" }, h("button", { class: "btn chico", type: "button", onclick: volverAtras }, svg(ICO.atras), "Volver"),
         h("a", { class: "btn chico", href: "#/raices" }, svg(ICO.raiz), "Todas las raíces")),
-      h("div", { class: "panel-cab" }, h("span", { class: "eyebrow", text: "Diccionario de raíces" }),
+      cabPanel( h("span", { class: "eyebrow", text: "Diccionario de raíces" }),
         h("h1", { lang: "grc" }, lemaCorto(r), h("small", { text: tlCorta(r) })), lineaPron(lemaCorto(r)),
         h("p", { class: "nota-ui", text: fam.length > 1 ? fmt(fam.length) + " palabras de la Nueva Voluntad comparten esta raíz; juntas aparecen " + fmt(total) + " veces." : "Es la única palabra de su raíz en la Nueva Voluntad: aparece " + fmt(total) + (total === 1 ? " vez." : " veces.") })),
       h("div", { class: "columnas" },
@@ -6797,7 +6835,7 @@
     const ejemplo = async () => { try { const toks = await versoTokens("JHN", "1", 1); area.value = toks.map((t) => T.F[t[0]] + (t[4] || "")).join(" "); analizar(); } catch (e) { /* ignorar */ } };
     vista().replaceChildren(h("div", { class: "in" }, h("section", { class: "panel" },
       barraVolver(),
-      h("div", { class: "panel-cab" }, h("span", { class: "eyebrow", text: "Analizador" }), h("h1", { text: "Analizar texto griego" }),
+      cabPanel( h("span", { class: "eyebrow", text: "Analizador" }), h("h1", { text: "Analizar texto griego" }),
         h("p", { class: "nota-ui", text: "Escribe o pega cualquier pasaje en griego. Cada palabra muestra todos sus análisis posibles en la Nueva Voluntad: su lema, su morfología, su código Strong, cómo se traduce y su raíz." })),
       h("div", { class: "tarjeta an-entrada" }, area, h("div", { class: "m-pie" }, h("button", { class: "btn chico oro", type: "button", onclick: analizar }, svg(ICO.lupa), "Analizar"), h("button", { class: "btn chico", type: "button", onclick: ejemplo }, svg(ICO.libro), "Probar con un verso"), h("button", { class: "btn chico", type: "button", onclick: () => { area.value = ""; analizar(); area.focus(); } }, "Borrar"))),
       h("div", { class: "columnas an-cols" }, h("div", { class: "tarjeta" }, resumen, salida), ficha),
@@ -6815,7 +6853,7 @@
     try { await tablas(); } catch (e) { vista().replaceChildren(fallo("No se pudieron cargar los datos.")); return; }
     vista().replaceChildren(h("div", { class: "in" }, h("section", { class: "panel" },
       barraVolver(),
-      h("div", { class: "panel-cab" }, h("span", { class: "eyebrow", text: "Búsqueda avanzada" }), h("h1", { class: "texto", text: "Buscar por rasgos gramaticales" }),
+      cabPanel( h("span", { class: "eyebrow", text: "Búsqueda avanzada" }), h("h1", { class: "texto", text: "Buscar por rasgos gramaticales" }),
         h("p", { class: "nota-ui" }, "¿Buscas un verso, una escena, un nombre o una palabra? ", h("button", { class: "enlace", type: "button", onclick: () => abrirBusqueda(""), text: "Abre el buscador" }), ".")),
       buscadorMorfologico())));
   }
@@ -6987,7 +7025,7 @@
     const seg = h("div", { class: "seg tl-seg", role: "group", "aria-label": "Qué mostrar" }, [["todo", "Todo"], ["hechos", "Acontecimientos"], ["escritos", "Escritura de los libros"]].map(([k, t]) => h("button", { type: "button", "aria-pressed": String(ver === k), onclick: () => { store.set("cronoVer", k); vistaCronologia(foco); } }, t)));
     vista().replaceChildren(h("div", { class: "in" }, h("section", { class: "panel" },
       barraVolver(),
-      h("div", { class: "panel-cab" }, h("span", { class: "eyebrow", text: "Nueva Voluntad · c. 7 " + ERA_A + " – 70 " + ERA_D }), h("h1", { class: "texto", text: "Línea del tiempo" }),
+      cabPanel( h("span", { class: "eyebrow", text: "Nueva Voluntad · c. 7 " + ERA_A + " – 70 " + ERA_D }), h("h1", { class: "texto", text: "Línea del tiempo" }),
         h("p", { class: "nota-ui tl-intro", text: "Lo que narra la Nueva Voluntad y cuándo se escribió cada libro. Todos se escribieron antes del año 70, cuando ῾Hrṓmē [Roma] destruyó Yᵉrūshāláyim [Jerusalén] y su templo, tal como se había anunciado: el propio texto da las claves para entender lo que anuncia, y la historia lo confirma." })),
       guiaSeccion("cronologia"),
       h("div", { class: "tl-conj", "data-sec": "Vista general" }, mapa, info,
@@ -7053,7 +7091,7 @@
         p ? h("p", { class: "rk-p", text: p }) : null));
     vista().replaceChildren(h("div", { class: "in" }, h("section", { class: "panel estudio rk" },
       barraVolver(),
-      h("div", { class: "panel-cab" }, h("span", { class: "eyebrow", text: "Ranking de BiEx" }),
+      cabPanel( h("span", { class: "eyebrow", text: "Ranking de BiEx" }),
         h("h1", { class: "texto", text: "Las 16 ediciones bíblicas menos mal traducidas al español" }),
         h("p", { class: "est-sub", text: "En el orden del ranking: ninguna es exacta, pero estas son las que menos deficientemente resisten la comparación con los textos más antiguos." })), // AC2 (BiEx, 15-nov-2026)
       h("ol", { class: "rk-lista" }, RANKING.map(item)),
@@ -7101,7 +7139,7 @@
     }
     vista().replaceChildren(h("div", { class: "in" }, h("section", { class: "panel estudio est-" + k },
       barraVolver(),
-      h("div", { class: "panel-cab" }, h("span", { class: "eyebrow", text: "Estudios BiEx" }), h("h1", { class: "texto", text: pg.t }), pg.s ? h("p", { class: "est-sub", text: pg.s }) : null, nav,
+      cabPanel( h("span", { class: "eyebrow", text: "Estudios BiEx" }), h("h1", { class: "texto", text: pg.t }), pg.s ? h("p", { class: "est-sub", text: pg.s }) : null, nav,
         h("button", { class: "btn chico est-exp", type: "button", onclick: async () => { try { const r = await mdEstudio(k); await mdEntregar(r.nombre, r.texto); } catch (e) { avisar("No se pudo preparar la nota"); } } }, svg(ICO.descargar), h("span", { text: "Exportar a Obsidian (.md)" }))),
       pg.intro ? h("p", { class: "est-intro", text: pg.intro }) : null,
       cuerpo)));
@@ -7136,7 +7174,7 @@
       P.iniciar({ h, svg, ICO, store, cargar, vista, cargando, fallo, abrirModal, cajaModal, cabModal, cerrarModal, alTope, avisar,
         quieto: () => ap.mov === "no" || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches),
         enRuta: () => /^#\/(paralelos|apocrifos)(\/|$)/.test(rutaVista || ""), AV_NOMBRES, LIBROS_REF, libroDe, irDesdeModal, empujar,
-        panelAV, panelApo, elegirTextos, kpPref, guardarKp });
+        panelAV, panelApo, elegirTextos, kpPref, guardarKp, btnCompartirSec });
       return P;
     }).catch((e) => { PRX = null; throw e; });
     PRX.then((P) => { if (/^#\/(paralelos|apocrifos)(\/|$)/.test(rutaVista || "")) return P.mostrar(partes); })
@@ -7401,7 +7439,7 @@
     const indice = [["q-problema", "El problema"], ["q-sinopsis", "Sinopsis"], ["q-orden", "El orden"], ["q-favor", "A favor"], ["q-contra", "En contra"], ["q-hip", "Hipótesis"], ["q-cont", "Qué contendría"], ["q-hist", "Historia"]];
     vista().replaceChildren(h("div", { class: "in" }, h("section", { class: "panel q-pag" },
       barraVolver(),
-      h("div", { class: "panel-cab" }, h("span", { class: "eyebrow", text: "Mattáy, Μᾶrκος y Lουκᾶς · el problema sinóptico" }), h("h1", { class: "texto", text: "La fuente Q" }),
+      cabPanel( h("span", { class: "eyebrow", text: "Mattáy, Μᾶrκος y Lουκᾶς · el problema sinóptico" }), h("h1", { class: "texto", text: "La fuente Q" }),
         pars(X.lead, "q-lead"), h("p", { class: "q-aviso" }, X.aviso),
         h("nav", { class: "q-indice", "aria-label": "En esta página" }, indice.map(([id, t]) => h("button", { type: "button", class: "q-chip", onclick: () => ir(id) }, t)))),
       guiaSeccion("fuente-q"),
@@ -7450,7 +7488,7 @@
     const cuerpo = h("div", { class: "niv-cuerpo" });
     vista().replaceChildren(h("div", { class: "in" }, h("section", { class: "panel" },
       barraVolver(),
-      h("div", { class: "panel-cab" }, h("span", { class: "eyebrow", text: "Avance de la traducción" }), h("h1", { class: "texto", text: "Explorar por nivel" }),
+      cabPanel( h("span", { class: "eyebrow", text: "Avance de la traducción" }), h("h1", { class: "texto", text: "Explorar por nivel" }),
         h("p", { class: "nota-ui", text: "Elige un nivel para ver sus versos en toda la Nueva Voluntad. Ningún verso se da por terminado: la traducción sigue siempre abierta a ajustes." })),
       tarjetas, cuerpo)));
     if (!nivel || !tot[nivel]) { if (nivel) cuerpo.replaceChildren(h("p", { class: "vacio", text: "Todavía no hay versos en el nivel «" + estadoEt(nivel) + "». Aparecerán aquí a medida que avance la traducción." })); return; }
@@ -8634,17 +8672,7 @@
             pintarMkPan(); actualizarBtnMk();
             avisar(ya ? "Marca quitada" : (b.t || b.n) + " " + esc.cap + ":" + x.v + " · " + nom);
           } })));
-      const bCop = h("button", { type: "button", class: "fv-rap-b pri", onclick: async () => {
-        const txt = textoPlano((txtVerso(x).textContent || "").replace(/\s+/g, " ").trim());
-        const hh0 = "#/" + b.c + "/" + esc.cap + "/l/" + x.v;
-        let hh = hh0;
-        const inv = (store.get("jg:t", null) && store.get("jg:mio", null)) || (await semilla());
-        if (inv && /^[a-z0-9]{4,12}$/.test(inv)) hh = "#/escudrina/i/" + inv + "/" + hh0.slice(2);
-        const salida = "«" + txt + "»\n— " + nombreLibro(b) + " " + esc.cap + ":" + x.v + " · Biblia Exacta\n" + enlacePublico(hh);
-        try { await navigator.clipboard.writeText(salida); avisar("Verso copiado con cita y enlace"); try { if (window.BiExJuego && BiExJuego.compartido) BiExJuego.compartido(hh0); } catch (er) { /* sin juego */ } }
-        catch (e) { compartir(nombreLibro(b) + " " + esc.cap + ":" + x.v, txt, hh0); }
-        alternarMk(false);
-      } }, svg(ICO.copiar), h("span", { text: "Copiar" }));
+      const bCop = h("button", { type: "button", class: "fv-rap-b pri", onclick: () => { copiarTramo(b, esc.cap, [x], "verso"); alternarMk(false); } }, svg(ICO.copiar), h("span", { text: "Copiar" }));
       const bNota = h("button", { type: "button", class: "fv-rap-b", onclick: () => {
         const vv = x.v; alternarMk(false); abrirVerso(b, esc.cap, vv, false, null, true);
       } }, svg(ICO.nota), h("span", { text: "Nota" }));
@@ -9133,7 +9161,7 @@
     };
     const pLec = panelLectura(); if (pLec) pLec.dataset.sec = "Tu lectura";
     vista().replaceChildren(h("div", { class: "in" }, h("section", { class: "panel planes" },
-      h("div", { class: "panel-cab" }, h("span", { class: "eyebrow", text: "Leer con constancia" }), h("h1", { class: "texto", text: "Planes de lectura" }),
+      cabPanel( h("span", { class: "eyebrow", text: "Leer con constancia" }), h("h1", { class: "texto", text: "Planes de lectura" }),
         h("p", { class: "est-sub", text: "Elige un plan, aprende un dato clave cada día y avanza a tu ritmo sin castigos. Con cuenta de Escudriña tu avance viaja en la nube y puedes sumarte al ranking en vivo." }),
         insigniaNubePlan()),
       pLec,
@@ -9210,7 +9238,7 @@
           h("label", { class: "pl-rk-opt" }, chkRk, h("span", { text: "Aparecer en el ranking" }))),
         rkZona);
       vista().replaceChildren(h("div", { class: "in" }, h("section", { class: "panel planes" },
-        h("div", { class: "panel-cab" }, h("a", { class: "eyebrow", href: "#/planes", text: "‹ Planes de lectura" }), h("h1", { class: "texto", text: pl.t }), h("p", { class: "est-sub", text: pl.d() }),
+        cabPanel( h("a", { class: "eyebrow", href: "#/planes", text: "‹ Planes de lectura" }), h("h1", { class: "texto", text: pl.t }), h("p", { class: "est-sub", text: pl.d() }),
           insigniaNubePlan(),
           h("div", { class: "pl-cab" }, anilloPlan(hs.size / dias.length), h("span", { text: hs.size + " de " + dias.length + " lecturas" }),
             act ? [h("span", { class: "chip activo", text: "Plan activo" }), h("button", { class: "btn chico", type: "button", onclick: (ev) => {
@@ -9266,7 +9294,8 @@
   }
   async function mdCopiar(texto) { try { await navigator.clipboard.writeText(texto); avisar("Copiado: pégalo en una nota de Obsidian"); } catch (e) { avisar("No se pudo copiar en este navegador"); } }
   // los enlaces de las notas llevan siempre al sitio oficial (nunca al alojamiento)
-  const mdEnlace = (hh) => OFICIAL + "nueva-voluntad?lector=" + encodeURIComponent(String(hh || "").replace(/^#?\/?/, "")).replace(/%2F/g, "/");
+  // N1: también los enlaces de los archivos de Markdown y de la copia del navegador abren en bibliaexacta.pages.dev con el código
+  const mdEnlace = (hh) => enlaceCon(hh, codigoSync());
   async function mdCapitulo(c, cap, conGriego) {
     const b = libroDe(c), L = await lectura(c), vs = (L.caps[cap] || []);
     let gr = null;
@@ -10996,7 +11025,7 @@
 
     vista().replaceChildren(h("div", { class: "in" }, h("section", { class: "panel cn-pag" },
       barraVolver(),
-      h("div", { class: "panel-cab" },
+      cabPanel(
         h("span", { class: "eyebrow", text: "Cartógrafo interactivo · red de conexiones" }),
         h("h1", { class: "texto", text: "Constelación del léxico" }),
         h("p", { class: "q-lead", text: "Sirve para ver cómo una familia de palabras recorre la Nueva Voluntad. Toca una estrella y se abre su ficha: la palabra, su familia, los versos donde aparece y los pasajes que se enlazan." })),
@@ -11135,7 +11164,7 @@
     };
     vista().replaceChildren(h("div", { class: "in" }, h("section", { class: "panel sn-pag" },
       barraVolver(),
-      h("div", { class: "panel-cab" },
+      cabPanel(
         h("span", { class: "eyebrow", text: "Comparación griega palabra por palabra" }),
         h("h1", { class: "texto", text: "Mesa sinóptica libre" }),
         h("p", { class: "q-lead", text: "Elige dos versos cualesquiera de la Nueva Voluntad: los lemas compartidos brillan en oro y las raíces comunes en azul. Toca cualquier palabra o ficha para iluminarla en ambos pasajes." })),
@@ -12771,7 +12800,7 @@
     const leidosTot = ATLAS_LUGARES.filter(lugarLeido).length;
     vista().replaceChildren(h("div", { class: "in" }, h("section", { class: "panel mp-pag" },
       barraVolver(),
-      h("div", { class: "panel-cab" },
+      cabPanel(
         h("span", { class: "eyebrow", text: "Geografía de la Nueva Voluntad" }),
         h("h1", { text: "Atlas bíblico interactivo" }),
         h("p", { class: "nota-ui", text: `Recorre ${ATLAS_LUGARES.length} enclaves históricos del Levante y el Mediterráneo con las transliteraciones de BiEx. Has visitado en tu lectura ${leidosTot} de ${ATLAS_LUGARES.length} lugares.` })),
@@ -12991,7 +13020,7 @@
       h("div", { class: "barra-volver" },
         h("button", { class: "btn chico", type: "button", onclick: volverAtras }, svg(ICO.atras), "Volver"),
         h("a", { class: "btn chico", href: "#/raices" }, svg(ICO.raiz), "Todas las raíces")),
-      h("div", { class: "panel-cab" },
+      cabPanel(
         h("span", { class: "eyebrow", text: "Repaso espaciado · 1 min al día" }),
         h("h1", { text: "Tarjetas de raíces griegas" }),
         h("p", { class: "nota-ui", text: "Rondas breves de 6 raíces reales de la Nueva Voluntad. Memoriza la raíz y reconoce de golpe toda su familia de palabras." })),
@@ -13024,8 +13053,18 @@
     if (partes[0] === "guia") return sobrePagina(() => abrirGuia(+partes[1] || 0));
     if (partes[0] === "escudrina" && partes[1] === "i" && /^[a-z0-9]{4,12}$/i.test(partes[2] || "")) {
       const cod = partes[2].toLowerCase();
-      if (!store.get("jg:t", null)) { const pr = store.get("jg:inv", null); if (!(pr && pr.c && Date.now() - (pr.t || 0) < 30 * 864e5)) store.set("jg:inv", { c: cod, t: Date.now() }); }
-      if (partes.length > 3) { const d = "#/" + partes.slice(3).join("/"); ponerHash(d); if (!store.get("jg:t", null)) setTimeout(() => cargarJuego().then((J) => J.franja(cod)).catch(() => {}), 1500); return mostrarRuta(d); }
+      // N1 (BiEx, 30-nov-2026): la primera invitación que llega a este aparato vale para siempre (antes, 30 días); el juego la
+      // confirma con el servidor (huella anónima del aparato) y cuenta la apertura una sola vez por enlace
+      if (!store.get("jg:t", null)) { const pr = store.get("jg:inv", null); if (!(pr && pr.c)) store.set("jg:inv", { c: cod, t: Date.now() }); }
+      // «inicio»: un enlace compartido desde la portada (/s/?i=…) vuelve a la portada
+      if (partes.length > 3) {
+        const resto = partes[3] === "inicio" ? [] : partes.slice(3), d = "#/" + resto.join("/");
+        ponerHash(d);
+        // la sección por la que entró (para la lista del equipo): «lectura», «mapa», «escudrina-coloso»…
+        const sec = /^[1-3A-Z]{3}$/.test(resto[0] || "") ? "lectura" : resto[0] === "escudrina" && resto[1] ? "escudrina-" + resto[1] : resto[0] || "inicio";
+        if (!store.get("jg:t", null)) setTimeout(() => cargarJuego().then((J) => (J.visita ? J.visita(cod, sec) : null)).then(() => cargarJuego()).then((J) => J.franja(cod)).catch(() => {}), 1500);
+        return mostrarRuta(d);
+      }
     }
     const esLibroRuta = !!(D && libroDe(String(partes[0] || "").toUpperCase()));
     document.documentElement.classList.toggle("en-cap", esLibroRuta);
@@ -13064,7 +13103,7 @@
     const cap = +partes[1] || 1;
     if (partes[2] === "o" && !prefs.lorg) { prefs.lorg = true; guardarPrefs(); } // «#/LIB/cap/o»: abre la lectura organizada
     const modo = partes[2] === "a" ? "a" : "l";
-    const v = partes[3] != null ? +partes[3] : null;
+    const v = partes[3] != null ? (/^\d+-\d+$/.test(partes[3]) ? +partes[3].split("-")[0] : +partes[3]) : null; // N1: «3-12» (un tramo compartido) abre en su primer verso
     const i = partes[4] == null ? null : partes[4] === "m" ? "m" : +partes[4];
     return vistaLibro(c, cap, modo, v, i);
   }
