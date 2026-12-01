@@ -32,27 +32,11 @@ const LIM = {
   // título: respecto del texto base; renglones máximos
   // (los rótulos en mayúsculas o con mucha separación de letras —las «cejas»— pueden ser menores que el texto, pero no de menos de 9 px)
   tituloBase: [1.0, 5.0], tituloRenglones: 4, tituloMin: 9,
+  // M9 (simetría, barras, rejillas y ritmo vertical): margen lateral máximo de contenedores centrados, desfase vertical en barras y hueco máximo entre tarjetas
+  simetriaPx: 5, barraCentro: 5, huecoMax: 120,
 };
-// Casos conocidos que no bloquean (⚠), con su motivo. Quien corrija uno lo quita de aquí. (1-dic-2026: los de «botón diminuto» y la
-// fila desigual son de tamaño 1 (la letra más chica); app.css y app.js tenían propuestas abiertas, así que no se tocaron al crear la prueba.)
-const CONOCIDOS = [
-  { que: /^botón diminuto · .*(aj-panel > summary|est-fuentes > summary|cred-pleg > summary)$/,
-    motivo: "los plegables «Fuentes», «Créditos» y los del panel del ajedrez miden menos de 24 px de alto con la letra más chica: darles zona de toque (relleno vertical) sin cambiar su aspecto" },
-  { que: /^botón diminuto · .*(button\.bh-tit|button\.mm-btn)$/,
-    motivo: "los botones del título y del filtro de la barra de la hoja miden 22 px de alto en tamaño 1; la barra ya tiene altura: hacerlos llenarla" },
-  { que: /^botón diminuto · .*(contexto > button|button\.cc-info|button\.m-tit-btn|button\.mk-ir|button\.fp-pron-i)$/,
-    motivo: "botones de ventana y de cifras de 16 a 23 px en tamaño 1: ampliar la zona de toque a 24 px (relleno o ::after)" },
-  { que: /^fila desigual · .*bh-franja$/,
-    motivo: "en la barra de la hoja, a 1280 px y con los tamaños 1 a 3, un botón mide 25 px y otro 30: igualar alturas" },
-  { que: /^griego grande · .*est-resp$/,
-    motivo: "en «Falacias» la respuesta en griego se ve hasta un 33 % más alta que la letra base del renglón (límite 30 %): bajar un punto la letra del griego de .est-resp" },
-  { que: /^chip alto · .*button\.q-chip$/,
-    motivo: "los chips de la fuente Q miden de 42 a 49 px de alto (zona de toque) con letra de 10 a 12 px, unas 4 veces la letra (las demás etiquetas, de 1,3 a 3,4): bajar el alto visible y dejar la zona de toque con ::after, o subir la letra" },
-  { que: /^fila desigual · .*app-botones$/,
-    motivo: "en «Instalar» el botón principal mide 43 px y el de «Borrar la copia» 35 px, lado a lado (a 1280 px): igualarlos o anotar aquí que es a propósito" },
-  { que: /^título invertido · .*q-visor-cab > h3$/,
-    motivo: "en la fuente Q el h3 del visor (21.7 px) es 1 px mayor que los h2 de la página: igualar o bajar el h3" },
-];
+// Casos conocidos que no bloquean (⚠), con su motivo. Quien corrija uno lo quita de aquí. (1-dic-2026: vaciado tras #95.)
+const CONOCIDOS = [];
 
 function medir([raizSel, LIM]) {
   const W = document.documentElement.clientWidth, hall = [], datos = [];
@@ -181,8 +165,170 @@ function medir([raizSel, LIM]) {
     const mayor = Math.max(...porNivel[niveles[i - 1]].map((x) => x[0])), menor = Math.min(...porNivel[niveles[i - 1]].map((x) => x[0]));
     for (const [f, e] of porNivel[niveles[i]]) if (f > mayor + 0.5) mal("título invertido · " + cadena(e), "título de nivel " + niveles[i] + " más grande (" + f.toFixed(1) + " px) que los de nivel " + niveles[i - 1] + " (" + mayor.toFixed(1) + " px) · " + cadena(e));
   }
+  // 5) M9 · Simetría lateral de contenedores principales centrados
+  const conts = raizSel
+    ? (raiz.matches("dialog.modal[open]") ? [raiz] : [...raiz.querySelectorAll("[data-sim-centro]")].filter(visible))
+    : [...document.querySelectorAll("header.barra > .in, #vista > .in, #vista > .libro > .in, .jg-muelle")].filter(visible);
+  for (const el of conts) {
+    const r = el.getBoundingClientRect();
+    if (r.width >= W - 4 || r.width < 120) continue;
+    const izq = r.left, der = W - r.right, d = Math.abs(izq - der);
+    datos.push({ tipo: "simetria", d: +d.toFixed(1), en: cadena(el) });
+    if (d > LIM.simetriaPx) mal("simetría lateral · " + cadena(el), "asimetría lateral de " + d.toFixed(1) + " px (izq " + izq.toFixed(1) + ", der " + der.toFixed(1) + ") · " + cadena(el));
+  }
+  // 6) M9 · Alineación óptica y cero solapes en barras
+  const barras = raizSel
+    ? [...raiz.querySelectorAll(".m-cab, .ms-elegir, .seg-ms, [data-sim-barra]")].filter(visible)
+    : [...document.querySelectorAll("header.barra, .barra-hoja, .bh-franja, .jg-muelle, .acciones, .jg-acciones, .app-botones")].filter(visible);
+  for (const bar of barras) {
+    const br = bar.getBoundingClientRect();
+    const items = [...bar.children].filter((e) => visible(e) && !/absolute|fixed/.test(getComputedStyle(e).position));
+    const fBar = [];
+    for (const el of items) {
+      const r = el.getBoundingClientRect(), cy = r.top + r.height / 2;
+      const f = fBar.find((x) => Math.min(r.bottom, x.bot) - Math.max(r.top, x.top) > 4);
+      if (f) { f.els.push({ el, r, cy }); f.top = Math.min(f.top, r.top); f.bot = Math.max(f.bot, r.bottom); }
+      else fBar.push({ top: r.top, bot: r.bottom, els: [{ el, r, cy }] });
+    }
+    for (const f of fBar) {
+      if (f.els.length < 2) continue;
+      const cys = f.els.map((x) => x.cy), difCy = Math.max(...cys) - Math.min(...cys);
+      datos.push({ tipo: "barra", d: +difCy.toFixed(1), en: cadena(bar) });
+      if (difCy > LIM.barraCentro) mal("barra desalineada · " + cadena(bar), "alineación vertical desfasada " + difCy.toFixed(1) + " px en barra · " + cadena(bar));
+      const ord = f.els.slice().sort((a, b) => a.r.left - b.r.left);
+      for (let i = 1; i < ord.length; i++) {
+        const ovX = ord[i - 1].r.right - ord[i].r.left;
+        const ovY = Math.min(ord[i - 1].r.bottom, ord[i].r.bottom) - Math.max(ord[i - 1].r.top, ord[i].r.top);
+        if (ovX > 2 && ovY > 4) mal("solape en barra · " + cadena(bar), "solape en barra de " + ovX.toFixed(1) + "×" + ovY.toFixed(1) + " px (" + nombre(ord[i - 1].el) + " / " + nombre(ord[i].el) + ") · " + cadena(bar));
+      }
+    }
+    if (bar.matches("header.barra, .barra-hoja, .m-cab, .jg-muelle")) {
+      for (const el of items) {
+        const r = el.getBoundingClientRect();
+        if (r.top < br.top - 3 || r.bottom > br.bottom + 3) mal("desborde en barra · " + cadena(el), "elemento sobresale verticalmente de su barra · " + cadena(el));
+      }
+    }
+  }
+  // 7) M9 · Equilibrio de rejillas (cero solapes entre celdas en flujo normal)
+  const grids = [...raiz.querySelectorAll("*")].filter((e) => {
+    if (!visible(e)) return false;
+    const cs = getComputedStyle(e);
+    if (cs.display !== "grid" && cs.display !== "inline-grid") return false;
+    return (cs.gridTemplateColumns || "").trim().split(/\s+/).filter((x) => x && x !== "none").length >= 2;
+  });
+  for (const g of grids) {
+    const hs = [...g.children].filter((e) => visible(e) && !/absolute|fixed/.test(getComputedStyle(e).position));
+    if (hs.length < 2) continue;
+    const rs = hs.map((el) => ({ el, r: el.getBoundingClientRect() }));
+    let choco = false;
+    for (let i = 0; i < rs.length && !choco; i++) for (let j = i + 1; j < rs.length && !choco; j++) {
+      const a = rs[i].r, b = rs[j].r;
+      const ovX = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+      const ovY = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+      if (ovX > 2 && ovY > 2) {
+        mal("solape en rejilla · " + cadena(g), "celdas solapadas en rejilla (" + ovX.toFixed(1) + "×" + ovY.toFixed(1) + " px) · " + cadena(g));
+        choco = true;
+      }
+    }
+  }
+  // 8) M9 · Ritmo vertical (cero solapes verticales involuntarios ni huecos excesivos entre bloques hermanos)
+  const flujos = raizSel
+    ? [...raiz.querySelectorAll(".m-cuerpo, [data-sim-flujo]")].filter(visible)
+    : [...raiz.querySelectorAll(".panel, .jg, .est-secs")].filter(visible);
+  for (const fl of flujos) {
+    const cs = getComputedStyle(fl);
+    if (cs.display === "grid" && (cs.gridTemplateColumns || "").trim().split(/\s+/).length >= 2) continue;
+    if (cs.display === "flex" && cs.flexDirection === "row") continue;
+    const hs = [...fl.children].filter((e) => visible(e) && !/absolute|fixed|sticky/.test(getComputedStyle(e).position));
+    for (let i = 1; i < hs.length; i++) {
+      const gap = hs[i].getBoundingClientRect().top - hs[i - 1].getBoundingClientRect().bottom;
+      if (gap < -3) mal("solape vertical · " + cadena(hs[i]), "solape vertical de " + (-gap).toFixed(1) + " px tras " + nombre(hs[i - 1]) + " · " + cadena(hs[i]));
+      else if (gap > LIM.huecoMax) mal("hueco vertical · " + cadena(hs[i]), "hueco vertical excesivo de " + Math.round(gap) + " px tras " + nombre(hs[i - 1]) + " · " + cadena(hs[i]));
+    }
+  }
   return { hall, datos };
 }
+
+// Datos simulados locales de Escudriña (fieles al contrato del servidor; cero llamadas a internet)
+const JUEGO_YO = {
+  apodo: "LectorPrueba", inv: "abc123", nv: 7, nivel: 7, rangoNombre: "Brote", xp: 1420, xpNivel: 220, xpSig: 600, dr: 48.5,
+  pers: 12, persMejor: 19, desc: 2, renMed: 1, dob: 3600e3, asegurado: true, emb: { l: "α", c: 2 }, vc: 420, vt: 420,
+  hoy: { f: "2026-12-01", v: 14, m: 18, c: 1, xp: 180 },
+  mis: [{ id: "m1", t: "Lee 10 versos", p: 10, n: 10, hecha: true, xp: 80, dr: 1 }, { id: "m2", t: "Lee 15 minutos", p: 12, n: 15, hecha: false, xp: 100, dr: 1.5 }],
+  piedras: [1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0], lauros: 1, frag: { c: 24, meta: 70 }, lk: { k: 1, v: 420, tot: 7957 },
+  liga: { r: 2, nom: "Zafiro", pos: 4, tot: 20, xp: 520 },
+  mision: { titulo: "Μᾶrκος", p: 14200, meta: 25000, pers: 312, fin: Date.now() + 864e5 * 3 },
+  avisos: [{ id: "a1", t: Date.now() - 1800e3, k: "verso", txt: "Hallaste 0,3 dracmas" }],
+  invi: { unidos: 2, conf: 1 },
+};
+const JUEGO_PODER = {
+  dr: 48.5,
+  piedras: [1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0],
+  av: {
+    poder: 340, pts: 2, tot: 8, sem: "2026-W48", precioPunto: 40,
+    ef: { ve: 2, cf: 2, ju: 1, pl: 1, di: 1, sa: 1 },
+    fr: { ag: { p: 4, n: 1, a: 0, b: 10 }, go: { p: 2, n: 0, a: 0, b: 10 }, pl: { p: 1, n: 0, a: 0, b: 10 }, lo: { p: 0, n: 0, a: 0, b: 10 }, be: { p: 0, n: 0, a: 0, b: 10 }, bo: { p: 0, n: 0, a: 0, b: 10 }, cf: { p: 0, n: 0, a: 0, b: 10 }, ma: { p: 0, n: 0, a: 0, b: 10 }, do: { p: 0, n: 0, a: 0, b: 10 } },
+    eq: { cinta: 1, peto: 1, calzado: 0, escudo: 1, celada: 0, espada: 1 },
+    acc: { aura: "aura-oro" },
+    inv: ["aura-oro"],
+  },
+  def: {
+    ptsNivel: 2,
+    atrib: [
+      ["ve", "Veracidad", "Más experiencia en versos nuevos"],
+      ["cf", "Confiabilidad", "Más hallazgos de dracmas"],
+      ["ju", "Justicia", "Más experiencia en pruebas"],
+      ["pl", "Placidez", "Más tiempo de bonos"],
+      ["di", "Dicho", "Más daño contra El Coloso"],
+      ["sa", "Salvífico", "Más frutos de cosecha"],
+    ],
+    fruto: [
+      ["ag", "Benevolencia", "Leyendo en compañía", "Bono en salas", ["GAL", 5, 22, 23]],
+      ["go", "Gozo", "Completando capítulos", "Bono diario", ["GAL", 5, 22, 23]],
+      ["pl", "Placidez", "Lectura constante", "Bono de calma", ["GAL", 5, 22, 23]],
+      ["lo", "Longanimidad", "Perseverancia", "Bono de racha", ["GAL", 5, 22, 23]],
+      ["be", "Benignidad", "Compartiendo", "Bono de siembra", ["GAL", 5, 22, 23]],
+      ["bo", "Bondad", "Misión mundial", "Bono mundial", ["GAL", 5, 22, 23]],
+      ["cf", "Confiabilidad", "Pruebas acertadas", "Bono de aciertos", ["GAL", 5, 22, 23]],
+      ["ma", "Mansedumbre", "Repasos", "Bono de repaso", ["GAL", 5, 22, 23]],
+      ["do", "Dominio propio", "Metas semanales", "Bono semanal", ["GAL", 5, 22, 23]],
+    ],
+    piezas: [
+      ["cinta", "Cinta", "ve"], ["peto", "Peto", "ju"], ["calzado", "Calzado", "pl"],
+      ["escudo", "Escudo", "cf"], ["celada", "Celada", "sa"], ["espada", "Espada", "di"],
+    ],
+    grados: ["Lino", "Bronce", "Plata", "Oro", "Bloque precioso"],
+    forja: [null, { dr: 20, cantos: 0 }, { dr: 50, cantos: 1 }, { dr: 110, cantos: 2 }, { dr: 220, cantos: 4 }],
+    ranuras: ["aura", "manto", "corona", "sello"],
+    acc: [
+      ["aura-oro", "aura", "Aura de oro", 80, ""],
+      ["aura-zafiro", "aura", "Aura de zafiro", 120, ""],
+      ["manto-lino", "manto", "Manto de lino", 90, ""],
+      ["corona-olivo", "corona", "Lauro trenzado de olivo", 110, ""],
+      ["sello-lampara", "sello", "Sello de la lámpara", 95, ""],
+    ],
+    uso: [["descanso", "Descanso", 30, "Cubre un día sin lectura"], ["renuevo", "Renuevo", 80, "Recupera una perseverancia"]],
+  },
+};
+function juegoMock(url) {
+  const path = url.replace(/^.*\/api\/juego/, "").split("?")[0];
+  if (path === "/config") return { abierto: true, orden: ["MAT", "MRK", "LUK", "JHN", "ACT", "ROM"], micro: { 2: 15, 3: 5 }, rangos: [{ id: 1, n: "Semilla" }, { id: 2, n: "Brote" }] };
+  if (path === "/yo") return { yo: JUEGO_YO };
+  if (path === "/coloso") return { estado: "activo", nombre: "El Coloso de la Tradición", vida: 64000, vidaMax: 100000, cargas: 3, cargasMax: 5, fase: 2, brecha: "muro", fin: Date.now() + 864e5 * 4, top: [{ a: "Ana", d: 1200, e: "α1" }] };
+  if (path === "/salas") return { salas: [{ c: "AB12CD", nombre: "Estudio nocturno", lc: "MRK.2", anf: "Esteban", emb: "β2", n: 3, conectados: 3 }] };
+  if (path === "/presentes") return { total: 7, libros: { MAT: 2, MRK: 3, JHN: 2 }, caps: { "MRK.2": 3 }, lectores: [{ a: "Esteban", e: "β2", nv: 8, l: "MRK.2" }] };
+  if (path === "/clasificacion") return { lista: [{ p: 1, a: "Ana", nv: 9, xp: 2400, e: "α1", pa: "CO" }, { p: 2, a: "LectorPrueba", nv: 7, xp: 1420, e: "α2", pa: "CO", yo: true }], yo: { p: 2 } };
+  if (path === "/prestigio") return { lista: [{ p: 1, ciu: "Bogotá", pa: "CO", xp: 18500, n: 12 }] };
+  if (path === "/vivo") return { total: 7, hoy: 42 };
+  if (path === "/poder") return JUEGO_PODER;
+  if (path === "/arbol") return { raiz: { propia: true, a: "LectorPrueba", d: 2, dc: 1, c: "abc123" }, gens: [[1, 2, 1]], nodos: [{ c: "n1", p: "abc123", k: 1, a: "Pedro", ok: 1, d: 1, h: 0, nv: 3 }] };
+  if (path === "/arbol/vivo") return { activos: [] };
+  if (path === "/campana") return { total: 120, meta: 500 };
+  if (path === "/campana/mia") return { aperturas: 5, inscritos: 2 };
+  if (path === "/designacion") return { lista: [] };
+  return { ok: true };
+}
+const RUTAS_JUEGO = ["#/escudrina", "#/escudrina/mundo", "#/escudrina/tesoro", "#/escudrina/arbol", "#/escudrina/juntos", "#/escudrina/mas"];
 
 // Autoprueba (AUTOPRUEBA=1): se pone a propósito lo desproporcionado y se comprueba que la prueba lo ve; si no lo ve, la prueba no sirve.
 async function autoprueba() {
@@ -197,13 +343,18 @@ async function autoprueba() {
       <button type="button" style="display:block;width:90px;height:34px"></button>
       <div><button type="button" style="height:30px;font:14px sans-serif">Uno</button><button type="button" style="height:44px;font:14px sans-serif">Dos</button></div>
       <span class="x-chip" style="display:inline-block;font:12px/60px sans-serif;height:60px;padding:0 10px">Etiqueta</span>
-      <h2 style="font-size:20px;margin:0">Nivel dos</h2><h3 style="font-size:30px;margin:0">Nivel tres mayor</h3><h4 style="font-size:7px;text-transform:none;margin:0">Diminuto</h4>`;
+      <h2 style="font-size:20px;margin:0">Nivel dos</h2><h3 style="font-size:30px;margin:0">Nivel tres mayor</h3><h4 style="font-size:7px;text-transform:none;margin:0">Diminuto</h4>
+      <div data-sim-centro style="width:200px;height:30px;margin-left:80px">Desplazado</div>
+      <div data-sim-barra style="display:flex;align-items:flex-start;height:60px"><button type="button" style="height:26px">A</button><button type="button" style="height:26px;margin-top:12px;margin-left:-10px">B</button></div>
+      <div style="display:grid;grid-template-columns:100px 100px"><div style="width:120px;height:30px">G1</div><div style="width:100px;height:30px">G2</div></div>
+      <div data-sim-flujo><div style="height:30px">V1</div><div style="height:30px;margin-top:-12px">V2</div><div style="height:30px;margin-top:150px">V3</div></div>`;
     document.querySelector("#vista").prepend(c);
   });
   await p.evaluate(() => document.fonts && document.fonts.ready);
   const r = await p.evaluate(medir, ["#ap-prueba", LIM]); await b.close();
   const esperadas = ["griego más grande", "botón desmedido", "botón diminuto", "botón de solo ícono no cuadrado", "botones o etiquetas de una fila con alturas distintas",
-    "etiqueta con alto fuera de medida", "título de nivel 3 más grande", "título de solo"];
+    "etiqueta con alto fuera de medida", "título de nivel 3 más grande", "título de solo",
+    "asimetría lateral", "alineación vertical desfasada", "solape en barra", "celdas solapadas en rejilla", "solape vertical", "hueco vertical excesivo"];
   let faltan = 0;
   for (const e of esperadas) { const ok = r.hall.some((x) => x.m.includes(e)); if (!ok) faltan++; console.log((ok ? "✓ ve: " : "✗ NO ve: ") + e); }
   console.log(faltan ? "✗ autoprueba: " + faltan + " caso(s) que la prueba no detecta" : "✓ autoprueba: la prueba detecta los " + esperadas.length + " casos puestos a propósito");
@@ -218,46 +369,65 @@ else (async () => {
     for (const { k, m } of lista) { if (!hallazgos.has(k)) hallazgos.set(k, { m, en: [] }); hallazgos.get(k).en.push(donde); }
   };
   const pasar = async ([w, h, movil]) => {
-    for (const tam of TAMS) {
-      const ctx = await b.newContext({ viewport: { width: w, height: h }, isMobile: movil, hasTouch: movil, reducedMotion: "reduce" });
-      await ctx.addInitScript((tam) => {
+    const correr = async (tema, tam, soloEscudrina) => {
+      const ctx = await b.newContext({ viewport: { width: w, height: h }, isMobile: movil, hasTouch: movil, reducedMotion: "reduce", bypassCSP: !!soloEscudrina });
+      if (soloEscudrina) await ctx.route("**/api/juego/**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(juegoMock(r.request().url())) }));
+      await ctx.addInitScript(([tam, tema, yo]) => {
         try {
           localStorage.setItem("biex:intro:visto", "1");
           localStorage.setItem("biex:ap", JSON.stringify({ tam, v: 9, rst: 1, letra: "clara", inter: "normal", mov: "no" }));
-          localStorage.setItem("biex:tema", JSON.stringify("dark"));
+          localStorage.setItem("biex:tema", JSON.stringify(tema));
+          if (yo) {
+            localStorage.setItem("biex:jg:t", JSON.stringify("tok-prueba"));
+            localStorage.setItem("biex:jg:yo", JSON.stringify(yo));
+            localStorage.setItem("biex:jg:guia", "1");
+          }
         } catch (e) {}
-      }, tam);
-      const p = await ctx.newPage(); const et = w + " px · tamaño " + tam;
+      }, [tam, tema, soloEscudrina ? JUEGO_YO : null]);
+      const p = await ctx.newPage(); const et = w + " px · " + (tema === "light" ? "Pergamino" : "oscuro") + " · tamaño " + tam;
       p.on("pageerror", (e) => anotar(et, [{ k: "error de la página · " + e.message, m: "error de la página · " + e.message }]));
-      await p.goto(URL + "#/"); await p.waitForSelector("#vista > *");
+      await p.goto(URL + (soloEscudrina ? "#/escudrina" : "#/")); await p.waitForSelector("#vista > *");
       const puesto = await p.evaluate(() => document.documentElement.dataset.tam);
       if (puesto !== String(tam)) throw new Error("la preferencia no se aplicó: " + puesto + " en " + et);
       const asentar = async () => {
-        await p.waitForFunction(() => !document.querySelector("#vista .cargando") && !document.documentElement.classList.contains("volviendo"), null, { timeout: 8000 }).catch(() => {});
+        await p.waitForFunction(() => !document.querySelector("#vista .cargando") && !document.documentElement.classList.contains("volviendo"), null, { timeout: 6000 }).catch(() => {});
         await p.evaluate(() => document.fonts && document.fonts.ready).catch(() => {});
-        await p.waitForTimeout(450);
+        await p.waitForTimeout(350);
       };
       const registrar = (donde, r) => { anotar(donde, r.hall); if (EXPLORAR) for (const d of r.datos) todos.push({ donde, ...d }); };
-      for (const r of RUTAS) {
+      const listaRutas = soloEscudrina ? RUTAS_JUEGO : RUTAS;
+      for (const r of listaRutas) {
         await p.evaluate((r) => { location.hash = r; }, r); await asentar();
         registrar(et + " " + r, await p.evaluate(medir, [null, LIM]).catch((e) => ({ hall: [{ k: "no se pudo medir " + r, m: "no se pudo medir " + r + ": " + e.message }], datos: [] })));
       }
-      const ventana = async (nom, ruta, abrir) => {
-        await p.evaluate((r) => { location.hash = r; }, ruta); await asentar();
-        if (!(await p.evaluate(abrir))) { anotar(et, [{ k: "no se pudo abrir la ventana · " + nom, m: "no se pudo abrir la ventana · " + nom }]); return; }
-        await p.waitForSelector("dialog.modal[open]", { timeout: 4000 }).catch(() => {}); await p.waitForTimeout(600);
-        if (!(await p.$("dialog.modal[open]"))) { anotar(et, [{ k: "no se pudo abrir la ventana · " + nom, m: "no se pudo abrir la ventana · " + nom }]); return; }
-        await p.evaluate(() => document.fonts && document.fonts.ready).catch(() => {});
-        registrar(et + " ventana " + nom, await p.evaluate(medir, ["dialog.modal[open]", LIM]));
-        await p.keyboard.press("Escape"); await p.waitForTimeout(350);
-      };
-      const clic = (sel) => `(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return false; e.click(); return true; })()`;
-      await ventana("Libros", "#/MRK/2", clic(".btn-libros"));
-      await ventana("verso", "#/EPH/2", clic("#vista .vl, #vista .vs"));
-      await ventana("palabra", "#/EPH/2/a", clic("#vista .av .pal"));
-      await ventana("Aa", "#/MRK/3", clic(".btn-aa"));
-      await ventana("buscar", "#/MRK/4", clic(".btn-buscar"));
+      if (!soloEscudrina) {
+        const ventana = async (nom, ruta, abrir) => {
+          await p.evaluate((r) => { location.hash = r; }, ruta); await asentar();
+          if (abrir && !(await p.evaluate(abrir))) { anotar(et, [{ k: "no se pudo abrir la ventana · " + nom, m: "no se pudo abrir la ventana · " + nom }]); return; }
+          await p.waitForSelector("dialog.modal[open]", { timeout: 4000 }).catch(() => {}); await p.waitForTimeout(500);
+          if (!(await p.$("dialog.modal[open]"))) { anotar(et, [{ k: "no se pudo abrir la ventana · " + nom, m: "no se pudo abrir la ventana · " + nom }]); return; }
+          await p.evaluate(() => document.fonts && document.fonts.ready).catch(() => {});
+          registrar(et + " ventana " + nom, await p.evaluate(medir, ["dialog.modal[open]", LIM]));
+          await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+        };
+        const clic = (sel) => `(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return false; e.click(); return true; })()`;
+        await ventana("Libros", "#/MRK/2", clic(".btn-libros"));
+        await ventana("verso", "#/EPH/2", clic("#vista .vl, #vista .vs"));
+        await ventana("palabra", "#/EPH/2/a", clic("#vista .av .pal"));
+        await ventana("Manuscritos", "#/2CO/1/l/24/m", null);
+        await ventana("Aa", "#/MRK/3", clic(".btn-aa"));
+        await ventana("buscar", "#/MRK/4", clic(".btn-buscar"));
+      }
       await ctx.close();
+    };
+    for (const tam of TAMS) await correr("dark", tam, false);
+    const tamsExtra = TAMS.filter((t) => [1, 9].includes(t));
+    for (const tam of (tamsExtra.length ? tamsExtra : TAMS.slice(0, 1))) {
+      if (!process.env.RUTAS) {
+        await correr("light", tam, false);
+        await correr("dark", tam, true);
+        await correr("light", tam, true);
+      }
     }
     console.log("· " + w + " px repasado");
   };
