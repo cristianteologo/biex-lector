@@ -3118,7 +3118,7 @@
         h("h3", { class: "libs-gt" }, h("span", {}, protegerMay(g.t)), h("small", { text: g.sub })),
         h("p", { class: "bib-cat-d", text: g.d }),
         h("div", { class: "libs", role: "group", "aria-label": g.t }, g.obras.map((o) => h("button", { type: "button", class: "lib-chip" + (o.caps ? " bib-con-texto" : ""), title: (o.tl || o.or ? (o.tl || o.or) + " " : "") + "[" + o.es + "]", onclick: () => abrirPaso(vistaObra(o, g)) },
-          // (1-dic-2026) el título transliterado (Prompt B) cuando lo hay; si no, el original o el nombre usual
+          // (1-dic-2026) el título transliterado cuando lo hay; si no, el original o el nombre usual
           h("span", { class: "lt", text: o.tl || o.or || o.es }), h("span", { class: "ln", text: (o.tl || o.or ? "«" + o.es + "» · " : "") + o.fecha }))))))),
       h("p", { class: "nota-ui bib-nota" }, h("i", { class: "bib-pt-texto", "aria-hidden": "true" }), "Obra con su texto base ya disponible."),
       conIndice ? indiceGrupos(caja, C.cats.map((g) => [g.k, g.t, g.obras.length])) : null))
