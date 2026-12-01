@@ -16,6 +16,13 @@
 @font-face { font-family: "BiEx Respaldo"; src: url("fuentes/biex-respaldo.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 /* 𝔓 y ℵ (siglas de los manuscritos): dos signos de Noto Sans Math, SIL Open Font License 1.1, incrustados */
 @font-face { font-family: "BiEx Signos"; src: url(data:font/woff2;base64,d09GMgABAAAAAANUAA4AAAAABgAAAAMAAAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGhYbIBw8BmAAbBEICoJcgkEBNgIkAwwLCAAEIAWDQAcgG+wECI7DuOErDZMpBg8cxcP3+7HOvf8hGl0y3lS7W6I0QqdBKESGUrfubNpS+fk866UZCH9dWAMho3QBOjhcV1dh/q+ph+eN2W5R9AkOKCnacECp3xYpsucTGbDOduaMeo0yyUmmxxhUoBmQQt8NNOpRAFtdD1ZClAK//wFw/Dy98G3oauq4AeDfjevqB/3cNmEIeUF62+qnQclL2BoIJ984tcDO3ixOecLOGJL6hI/dOCjxwJ1hqv//i+hfHUDzYPQ3BGQH5xmAARwUVBgBClbhAiNwjVgVZgAoiqA5OnJ/XwLGY7gJQEBFXifFn1QGhPDK/x2JoAK1qPAKvAOAAkixkF7Yto/BsGcxy4QZNaM2wJx0FT43ZtkbmEO7sh4x2FyWjV1exdakH4E5oq1naTp7606YQ1XeSIuZO7p6B4Vqlh8WHGexufsKdjHiU+dyqEpO1efgPYYpp6jKGJatucXwK2i66jbLYrF7KMp6lzal3jsWOziZNSYtc9JP88zUsLCYC6uIgwTXI5WqXbHqlfYqvYRb5BLz5iTvr+6frLttT0zC557K9WRaK6scCb7DdTYXrk+OOlqaK4kf+Dn9PTyOs51bL834fPfhyPK0tPxw55TUfizErYGYzsrmWb2LSEuN4ipessVpWn5f3F7v9f6psBrXHrRXDUqJrG5usXrEdMvkN59LBuIBBCrOv85ZWxKNX6MS8Q8A/EvhmwH4/7Oq5+/ib3GJe+IQgFoJgp/wco9C/zYGq2mOV1mrJY9DQbYZdQ1SV2wH3IBwAQBiWJ1DuCjRwAdAJIY2B8TU6ntecrHWiCdii1Vf7ms1G1JwIIVMNQ6hR68JEDmp94RFPEh3jwFdkGDdQQxx6ipmk7TpJDGkU12MNAH5bRXaDBkPKdJmgl4IVwWfIKRESJchiBtpyARIEKFDlyHjdUFkxGR4xOwILlMgFQg9hpDGK9elx0QD2ozTJlZEGGtEJoRUgxtnPCKdFTzKc+qQ8fQkgOwE3bIckJ8SI43TAwd+y3gYAAAA) format("woff2"); unicode-range: U+2135, U+1D513; font-display: swap; }
+/* J (29-nov-2026): letras propias de BiEx (derivadas OFL: ver fuentes/LEEME.txt); el griego va en su propio archivo */
+@font-face { font-family: "BiEx Calamo"; src: url("fuentes/biex-calamo.woff2") format("woff2"); unicode-range: U+0000-036F, U+0400-1EFF, U+2000-FFFF; font-display: swap; }
+@font-face { font-family: "BiEx Calamo"; src: url("fuentes/biex-calamo-griego.woff2") format("woff2"); unicode-range: U+0370-03FF, U+1F00-1FFF; font-display: swap; }
+@font-face { font-family: "BiEx Calamo Suave"; src: url("fuentes/biex-calamo-suave.woff2") format("woff2"); unicode-range: U+0000-036F, U+0400-1EFF, U+2000-FFFF; font-display: swap; }
+@font-face { font-family: "BiEx Calamo Suave"; src: url("fuentes/biex-calamo-suave-griego.woff2") format("woff2"); unicode-range: U+0370-03FF, U+1F00-1FFF; font-display: swap; }
+@font-face { font-family: "BiEx Tinta"; src: url("fuentes/biex-tinta.woff2") format("woff2"); unicode-range: U+0000-036F, U+0400-1EFF, U+2000-FFFF; font-display: swap; }
+@font-face { font-family: "BiEx Tinta"; src: url("fuentes/biex-tinta-griego.woff2") format("woff2"); unicode-range: U+0370-03FF, U+1F00-1FFF; font-display: swap; }
 /* K · Textos en paralelo: hebreo con sus acentos, samaritano y paleohebreo (Noto, OFL); se descargan solo cuando aparecen esas letras */
 @font-face { font-family: "KP Hebreo"; src: url("fuentes/kp-hebreo.woff2") format("woff2"); unicode-range: U+0591-05F4, U+25CC; font-display: swap; }
 @font-face { font-family: "KP Samaritano"; src: url("fuentes/kp-samaritano.woff2") format("woff2"); unicode-range: U+0800-083F; font-display: swap; }
@@ -76,6 +83,15 @@ html[data-letra="dislexia"] body * { letter-spacing: .01em !important; }
 html[data-letra="dislexia"] [lang="grc"] { font-size-adjust: .53; }
 html[data-letra="clara"] [lang="grc"] { font-size-adjust: .5; }
 html[data-letra="clara"] :is(.hero-tit h1, .seccion-cab h2, .panel h1.texto, .cifras b) { font-weight: 400; }
+/* J: Cálamo, Cálamo suave y Tinta como letra del texto (con su griego); la interfaz conserva su letra para que los controles se lean igual */
+html[data-letra="calamo"] { --f-griego: "BiEx Calamo", "BiEx Texto", "Gentium Book Plus", Georgia, serif; --f-texto: "BiEx Calamo", "BiEx Respaldo", var(--f-griego); --f-display: var(--f-texto); }
+html[data-letra="calamo-suave"] { --f-griego: "BiEx Calamo Suave", "BiEx Texto", "Gentium Book Plus", Georgia, serif; --f-texto: "BiEx Calamo Suave", "BiEx Respaldo", var(--f-griego); --f-display: var(--f-texto); }
+html[data-letra="tinta"] { --f-griego: "BiEx Tinta", "BiEx Texto", "Gentium Book Plus", Georgia, serif; --f-texto: "BiEx Tinta", "BiEx Respaldo", var(--f-griego); --f-display: var(--f-texto); --kl: 1.04; }
+/* J: la letra de los títulos y rótulos, aparte de la del texto */
+html[data-tit="casa"] { --f-display: "BiEx Titular", "Cormorant Garamond", Georgia, serif; }
+html[data-tit="calamo"] { --f-display: "BiEx Calamo", "BiEx Titular", Georgia, serif; }
+html[data-tit="calamo-suave"] { --f-display: "BiEx Calamo Suave", "BiEx Titular", Georgia, serif; }
+html[data-tit="tinta"] { --f-display: "BiEx Tinta", "BiEx Titular", Georgia, serif; }
 [lang="grc"] { font-family: var(--f-griego); }
 html[data-mov="no"] *, html[data-mov="no"] *::before, html[data-mov="no"] *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 html.con-modal { overflow: hidden; }
@@ -680,7 +696,7 @@ html[data-paso="ant"] #vista .hoja > :not(.barra-hoja) { animation: entraIzq .32
 .ap-tams button[aria-pressed="true"], .ap-ops button[aria-pressed="true"] { border-color: var(--oro); background: var(--oro-suave); color: var(--oro-vivo); box-shadow: inset 0 0 0 1px var(--oro); }
 :root[data-theme="light"] .ap-tams button[aria-pressed="true"], :root[data-theme="light"] .ap-ops button[aria-pressed="true"] { color: var(--oro); }
 .ap-ops button:hover, .ap-tams button:hover { border-color: var(--linea); }
-.f-clasica b { font-family: "BiEx Texto", "Gentium Book Plus", Georgia, serif; } .f-clara b { font-family: "BiEx Clara", "BiEx Respaldo", sans-serif; } .f-dislexia b { font-family: "BiEx Dislexia", "BiEx Respaldo", sans-serif; }
+.f-clasica b { font-family: "BiEx Texto", "Gentium Book Plus", Georgia, serif; } .f-calamo b { font-family: "BiEx Calamo", serif; } .f-calamo-suave b { font-family: "BiEx Calamo Suave", serif; } .f-tinta b { font-family: "BiEx Tinta", serif; } .f-casa b { font-family: "BiEx Titular", serif; } .f-clara b { font-family: "BiEx Clara", "BiEx Respaldo", sans-serif; } .f-dislexia b { font-family: "BiEx Dislexia", "BiEx Respaldo", sans-serif; }
 
 /* PR #17: aviso breve arriba-centro bajo la barra superior (jamás se superpone al escudo .jg-med, Faro, sala ni muelle) */
 .aviso-flot { position: fixed; left: 0; right: 0; margin: 0 auto; width: max-content; max-width: calc(100vw - 32px); top: calc(var(--alto) + 12px + env(safe-area-inset-top, 0px)); bottom: auto !important; z-index: 80; background: var(--tinta); color: var(--bg); font-family: var(--f-ui); font-size: .86rem; padding: 10px 18px; border-radius: 999px; box-shadow: var(--sombra); pointer-events: none; opacity: 0; transform: translate3d(0, -6px, 0); transition: opacity .22s ease, transform .22s cubic-bezier(.22, 1, .36, 1); }
