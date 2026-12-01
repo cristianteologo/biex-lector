@@ -2381,7 +2381,14 @@
         h("div", { class: "hero-tit" },
           h("span", { class: "eyebrow", text: "Nueva Voluntad · griego koiné → español" }),
           h("h1", {}, "Del griego al español, ", h("em", { text: "palabra por palabra" }), "."),
-          h("p", { text: "Lee cada libro en su estado actual de traducción y abre cualquier palabra para ver su forma, su transliteración, su lema, su análisis morfológico completo y todas las veces que aparece." })),
+          h("p", { text: "Lee cada libro en su estado actual de traducción y abre cualquier palabra para ver su forma, su transliteración, su lema, su análisis morfológico completo y todas las veces que aparece." }),
+          h("p", { class: "hero-sub2" },
+            h("strong", { text: "Más allá de la Nueva Voluntad." }),
+            " Lee cada libro en su estado actual de traducción y toca cualquier palabra: su forma, su transliteración, su lema, su análisis morfológico completo y cada vez que aparece. Y baja hasta las fuentes: la Antigua Voluntad verso por verso en el Texto Masorético, el Pentateuco samaritano, la Septuaginta y los rollos de Qumrā́n, lado a lado; y la biblioteca de los escritos apócrifos y gnósticos, con sus fechas y sus manuscritos. Un solo lugar, en español, para escudriñar el texto desde su origen. ",
+            h("span", { class: "hero-enlaces" },
+              h("button", { type: "button", class: "hero-enlace", onclick: () => abrirLibros() }, svg(ICO.libros), h("span", { text: "Biblioteca" })),
+              " · ",
+              h("a", { class: "hero-enlace", href: "#/paralelos" }, svg(ICO.sinopsis), h("span", { text: "Textos en paralelo" }))))),
         // BiEx (21-nov-2026, con la propuesta de Neon): las acciones antes del códice, para que «Leer» o «Seguir leyendo» se vean
         // sin desplazar (a 1440 × 900 quedaban debajo del pliegue)
         h("div", { class: "acciones" },
