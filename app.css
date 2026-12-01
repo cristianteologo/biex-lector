@@ -1979,6 +1979,7 @@ body { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/
 html[data-mov="no"] .sello-tam { animation: none; opacity: 1; }
 /* al volver atrás, la vista se muestra cuando ya está en su sitio exacto (unos pocos fotogramas) */
 html.volviendo #vista { opacity: 0; transition: opacity 0s linear .09s; } /* 15-nov-2026: se oculta solo si la vuelta tarda más de 90 ms */
+html.volviendo.recarga-inm #vista { opacity: 0; transition: none !important; } /* P10: al recargar con posición guardada no asoma el tope antes de restaurar */
 #vista { transition: opacity .18s ease-out; } /* al volver, la vista aparece con un fundido breve en lugar de un golpe */
 html.volviendo .barra, html.volviendo .barra-hoja { transition: none !important; }
 /* PR #22 · Ir Atrás (gesto o flecha): aprovechar caché y omitir animaciones de despliegue inicial (0 flasheo, ahorro de GPU/batería) */
@@ -2420,7 +2421,11 @@ html[data-mov="no"] .btn::after { animation: none !important; }
 /* Primera carga (10-nov-2026): igual a la de la inserción del sitio oficial (centrada en la pantalla, misma letra y mismo
    giro) y sin el pie a media pantalla, para que al abrir el lector no haya brinco */
 .cargando.inicio { position: fixed; inset: 0; z-index: 1; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 24px; margin: 0; pointer-events: none;
-  font: 400 15px/1.4 "Cormorant Garamond", Georgia, serif; letter-spacing: .2em; text-transform: uppercase; color: #9d968a; }
+  font: 400 15px/1.4 "Cormorant Garamond", Georgia, serif; letter-spacing: .2em; text-transform: uppercase; color: #9d968a;
+  opacity: 0; animation: inicio-espera .2s ease-out .16s forwards; }
+@keyframes inicio-espera { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .cargando.inicio { animation-duration: .01s; } }
+html[data-mov="no"] .cargando.inicio { animation-duration: .01s; }
 .cargando.inicio::before { width: 32px; height: 32px; margin: 0; border-color: rgba(201, 168, 101, .26); border-top-color: #c9a865; }
 .pagina:has(> .cargando.inicio) ~ .pie { visibility: hidden; }
 /* Fluidez de Herramientas y de toda ventana (10-nov-2026): la ventana ya no desenfoca lo de atrás por su cuenta (lo hace su
@@ -2538,7 +2543,7 @@ html[data-mov="no"] .btn::after { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { .bq-linea::before, .bq-linea::after { animation: none; } }
 html[data-mov="no"] .bq-linea::before, html[data-mov="no"] .bq-linea::after { animation: none; }
 /* (R10, 12-nov-2026) la vista entra con un fundido breve al levantarse el velo de la vuelta */
-html.aparece #vista { animation: vista-aparece .26s ease-out both; }
+html.aparece #vista { transition: none !important; animation: vista-aparece .2s ease-out both; }
 @keyframes vista-aparece { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { html.aparece #vista { animation: none; } }
 html[data-mov="no"].aparece #vista { animation: none; }

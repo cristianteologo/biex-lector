@@ -333,7 +333,14 @@
   // Lo que pide la dirección de entrada se empieza a traer de inmediato, en paralelo con el arranque
   for (const r of ["datos/avance.json", "datos/destacados.json", "datos/cronologia.json"]) cargar(r).catch(() => {});
   (() => {
-    const m = /^#\/([1-3A-Z]{3})(?:\/\d+)?(\/a)?(?:\/|$)/.exec(location.hash || "");
+    let hh = location.hash || "";
+    if (!hh || hh === "#/" || /^#\/seguir\/?$/.test(hh)) {
+      const V = store.get("vista", null), u = store.get("ultimo", null);
+      if (V && typeof V.h === "string" && /^#\/[1-3A-Z]{3}\/\d+/.test(V.h) && Date.now() - (+V.t || 0) < 3 * 3600e3) hh = V.h;
+      else if (u && u.c && /^[1-3A-Z]{3}$/.test(u.c)) hh = "#/" + u.c + "/" + (u.cap || 1) + (u.m === "a" ? "/a" : "");
+    }
+    if (/^#\/escudrina(\/|$)/.test(hh)) { queueMicrotask(() => cargarScript("juego").catch(() => {})); return; }
+    const m = /^#\/([1-3A-Z]{3})(?:\/\d+)?(\/a)?(?:\/|$)/.exec(hh);
     if (!m) return;
     lectura(m[1]).catch(() => {});
     if (m[2]) { analisis(m[1]).catch(() => {}); tablas().catch(() => {}); }
@@ -1012,6 +1019,7 @@
     if (V && typeof V.h === "string" && /^#\//.test(V.h) && !/^#\/seguir/.test(V.h) && V.h.length < 300 && (+V.t || 0) >= ((u && +u.t) || 0) - 2000) {
       try { history.replaceState(history.state, "", urlHash(V.h)); } catch (e) { location.replace(urlHash(V.h)); return true; }
       if (V.a && V.a.v != null) RP.anclaSig = V.a; else if (V.y > 0) RP.forzar = V.y;
+      if (V.i) RP.inmSig = true;
       return true;
     }
     const cap = b ? Math.max(1, Math.min(b.caps.length, +u.cap || 1)) : 0;
@@ -1365,7 +1373,7 @@
   if (window.ResizeObserver) { const ro = new ResizeObserver(() => { if (RP.objetivo != null) intentarRestaurar(); }); ro.observe(document.documentElement); if (document.body) ro.observe(document.body); }
   for (const ev of ["wheel", "touchstart", "keydown"]) window.addEventListener(ev, () => { if (RP.objetivo != null) terminarRestauracion(); }, { passive: true });
   // llamado al cambiar de dirección: decide si la nueva vista se restaura o empieza arriba
-  function prepararPos() {
+  function prepararPos(esArranque) {
     if (RP.clave && RP.guardar) { clearTimeout(RP.tg); RP.tg = 0; anotarPos(); }
     RP.previa = RP.actual; RP.actual = location.hash || "#/";
     const conocida = claveActual();
@@ -1374,6 +1382,7 @@
     marcarVuelta(esVuelta);
     pasoAdelante(!conocida);
     const ic = RP.inicioCap; RP.inicioCap = null;
+    const inmSig = RP.inmSig; RP.inmSig = false;
     if (ic) { marcarVuelta(false); RP.irInicio = ic; RP.anclaSig = null; RP.ancla = null; RP.enSitio = false; RP.objetivo = null; RP.inm = null; RP.guardar = true; clearTimeout(RP.t); return; }
     let y = null;
     const ancla = RP.anclaSig; RP.anclaSig = null; RP.ancla = null;
@@ -1381,32 +1390,48 @@
     const citaDirecta = !conocida && /^#\/[1-3A-Z]{3}\/\d+\/[loa]\/\d+/.test(RP.actual);
     if (enSitio && ancla) { RP.anclaEnSitio = ancla; RP.objetivo = null; RP.inm = null; RP.guardar = true; clearTimeout(RP.t); return; }
     if (citaDirecta) { RP.objetivo = null; RP.inm = null; RP.guardar = true; clearTimeout(RP.t); return; }
-    if (ancla && !ancla.tope) { RP.ancla = ancla; y = 1; }
-    else if (RP.forzar != null) { y = RP.forzar; RP.forzar = null; }
+    if (ancla && !ancla.tope) { RP.ancla = ancla; y = 1; if (inmSig) RP.inm = true; }
+    else if (RP.forzar != null) { y = RP.forzar; RP.forzar = null; if (inmSig) RP.inm = true; }
     else if (conocida && POS[RP.clave] != null) { const g = POS[RP.clave]; if (g && typeof g === "object") { y = g.y || 1; if (g.a) RP.ancla = g.a; RP.inm = !!g.i; } else { y = g; RP.inm = false; } }
+    else if (esArranque) {
+      // P10: si el SO descartó el proceso o se recargó sin sessionStorage, recupera la posición exacta de biex:vista (<3 h)
+      const V = store.get("vista", null);
+      if (V && V.h === RP.actual && Date.now() - (+V.t || 0) < 3 * 3600e3) {
+        if (V.a && V.a.v != null) { RP.ancla = V.a; y = V.y || 1; } else if (V.y > 0) y = V.y;
+        if (y != null && V.i) RP.inm = true;
+      }
+    }
     RP.objetivo = y && y > 0 ? y : null;
     if (RP.objetivo == null) RP.inm = null;
     RP.guardar = RP.objetivo == null;
     clearTimeout(RP.t);
     if (RP.objetivo != null) {
       RP.t = setTimeout(terminarRestauracion, 5000);
-      if (!(esVuelta && tieneCacheValido(RP.actual))) velar(true);
+      if (!(esVuelta && tieneCacheValido(RP.actual))) velar(true, !!esArranque);
     }
   }
   // velo de la vuelta: la vista aparece cuando ya está exactamente donde se dejó (como mucho 900 ms)
-  let tVelo = 0;
+  let tVelo = 0, tAparece = 0;
   // (R10, BiEx 12-nov-2026: parpadeo al volver a la app instalada) al levantarse, la vista entra con un fundido breve
-  // (solo opacidad) en vez de aparecer de golpe
-  // (BiEx, 15-nov-2026: «parpadeo al volver y entre vistas») el velo solo oculta la vista si la vuelta tarda más de 90 ms (CSS:
-  // la opacidad cambia con ese retraso); cuando la posición queda lista antes, la vista nunca se oculta ni vuelve a entrar.
+  // (solo opacidad) en vez de aparecer de golpe; P10: en recarga con posición guardada, .recarga-inm oculta desde el ms 0
   let veloDesde = 0;
-  function velar(si) {
+  function velar(si, inm) {
     clearTimeout(tVelo);
-    const r = document.documentElement, antes = r.classList.contains("volviendo");
-    if (si && !antes) veloDesde = performance.now();
-    r.classList.toggle("volviendo", !!si);
-    if (si) tVelo = setTimeout(() => velar(false), 900);
-    else if (antes && !RP.esVuelta && performance.now() - veloDesde > 90 && !modal.open && !(performance.now() - (M.reabierta || -1e9) < 800)) { r.classList.add("aparece"); setTimeout(() => r.classList.remove("aparece"), 280); }
+    const r = document.documentElement, antes = r.classList.contains("volviendo"), fueInm = r.classList.contains("recarga-inm");
+    if (si) {
+      if (!antes) veloDesde = performance.now();
+      if (inm) r.classList.add("recarga-inm");
+      r.classList.add("volviendo");
+      tVelo = setTimeout(() => velar(false), 900);
+      return;
+    }
+    r.classList.remove("recarga-inm", "volviendo");
+    const ocultoReal = fueInm || performance.now() - veloDesde > 95;
+    if (antes && ocultoReal && (!RP.esVuelta || fueInm) && !modal.open && !(performance.now() - (M.reabierta || -1e9) < 800)) {
+      clearTimeout(tAparece);
+      r.classList.add("aparece");
+      tAparece = setTimeout(() => r.classList.remove("aparece"), 220);
+    }
   }
   const restaurando = () => RP.objetivo != null;
   // arriba del todo, salvo que se esté volviendo a una posición guardada
@@ -2803,13 +2828,26 @@
       else enfocar(v, i);
       juegoCapitulo(c, cap, modo); return;
     }
-    if (!sinVeloCarga) { ponerLibro(estructuraLibro(b, cap, modo, null, [cargando()])); hojaHecha = ""; if (v == null) { if (irIni) saltarA(0); else alTope(); } }
+    let tCarga = 0;
+    if (!sinVeloCarga) {
+      hojaHecha = "";
+      // P10: si lectura(c) llega de caché HTTP/SW en <110 ms, el capítulo pinta directo en un solo paso sin flash de «Cargando…»;
+      // en vuelta atrás (restaurando/RP.esVuelta) no se inyecta placeholder para no interrumpir la restauración exacta de scroll
+      if (!restaurando() && !RP.esVuelta) {
+        tCarga = setTimeout(() => {
+          if (esc.libro !== c || esc.cap !== cap || esc.modo !== modo || restaurando()) return;
+          ponerLibro(estructuraLibro(b, cap, modo, null, [cargando()]));
+          if (v == null && !document.documentElement.classList.contains("recarga-inm")) { if (irIni) saltarA(0); else alTope(); }
+        }, 110);
+      }
+    }
     let Lc, A = null;
     try {
       const pA = modo === "a" ? Promise.all([analisis(c), tablas(), lexico().catch(() => null)]) : null; // en paralelo con la lectura (el léxico da el Strong de cada palabra)
       Lc = await lectura(c);
       if (pA) [A] = await pA;
-    } catch (e) { vista().replaceChildren(fallo("No se pudo cargar " + nombreLibro(b) + ".")); velar(false); return; }
+    } catch (e) { clearTimeout(tCarga); vista().replaceChildren(fallo("No se pudo cargar " + nombreLibro(b) + ".")); velar(false); return; }
+    clearTimeout(tCarga);
     if (esc.libro !== c || esc.cap !== cap || esc.modo !== modo) return;
     const versos = Lc.caps[cap] || [];
     esc.versos = versos;
@@ -2829,8 +2867,15 @@
     juegoCapitulo(c, cap, modo);
     // Mientras se lee (solo con buena conexión), precarga análisis, referencias, léxico y manuscritos del capítulo para abrir palabras y notas al instante sin saltos
     if (!redLenta()) {
-      if (modo !== "a") setTimeout(() => { if (esc.libro === c && !redLenta()) { analisis(c).catch(() => {}); tablas().catch(() => {}); refsDe(c).catch(() => {}); lexico().catch(() => {}); testigos().catch(() => {}); msCap(c, cap).catch(() => {}); } }, 450);
-      else setTimeout(() => { if (esc.libro === c && !redLenta()) { refsDe(c).catch(() => {}); lexico().catch(() => {}); testigos().catch(() => {}); msCap(c, cap).catch(() => {}); } }, 300);
+      if (modo !== "a") setTimeout(() => { if (esc.libro === c && !redLenta() && !document.hidden) { analisis(c).catch(() => {}); tablas().catch(() => {}); refsDe(c).catch(() => {}); lexico().catch(() => {}); testigos().catch(() => {}); msCap(c, cap).catch(() => {}); } }, 450);
+      else setTimeout(() => { if (esc.libro === c && !redLenta() && !document.hidden) { refsDe(c).catch(() => {}); lexico().catch(() => {}); testigos().catch(() => {}); msCap(c, cap).catch(() => {}); } }, 300);
+      if (cap >= b.caps.length) {
+        setTimeout(() => {
+          if (esc.libro !== c || esc.cap !== cap || redLenta() || document.hidden) return;
+          const ord = librosEnOrden(), idx = ord.findIndex((x) => x.c === c), sig = idx >= 0 ? ord[idx + 1] : null;
+          if (sig) lectura(sig.c).catch(() => {});
+        }, 1200);
+      }
     }
   }
   // Micro-barra rápida sobre el verso en lectura (Neon, 23-nov-2026): una sola capa ligera dentro de .hoja (cero nodos por verso,
@@ -9156,12 +9201,48 @@
     } catch (e) { /* no disponible en este navegador */ }
   }
 
-  // AA19 + PR #9 + PR #16: las notas, datos de nube (/nube) y suscripción Web Push se sincronizan en calma y al volver a la pestaña
-  setTimeout(() => { const ir = () => { NUBE.bajar(); NUBE_DAT.bajar(); if (BIEX_NOTIF.activa()) BIEX_NOTIF.suscribirPush(false).catch(() => {}); }; if (window.requestIdleCallback) requestIdleCallback(ir, { timeout: 6000 }); else ir(); }, 4000);
+  // AA19 + PR #9 + PR #16 + R10: las notas y datos de nube se sincronizan en calma y al volver (enfriamiento 45 s para salidas breves)
+  let nubeUltBaja = 0;
+  setTimeout(() => { const ir = () => { nubeUltBaja = Date.now(); NUBE.bajar(); NUBE_DAT.bajar(); if (BIEX_NOTIF.activa()) BIEX_NOTIF.suscribirPush(false).catch(() => {}); }; if (window.requestIdleCallback) requestIdleCallback(ir, { timeout: 6000 }); else ir(); }, 4000);
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") { NUBE.bajado = false; NUBE_DAT.bajado = false; setTimeout(() => { NUBE.bajar(); NUBE_DAT.bajar(); }, 1500); }
-    else { if (store.get("marcasSucio", 0)) NUBE.subir(); if (store.get("nubeSucio", 0)) NUBE_DAT.subir(); }
+    if (document.visibilityState === "visible") {
+      if (Date.now() - nubeUltBaja < 45e3) return;
+      nubeUltBaja = Date.now();
+      NUBE.bajado = false; NUBE_DAT.bajado = false;
+      setTimeout(() => { if (!document.hidden) { NUBE.bajar(); NUBE_DAT.bajar(); } }, 1800);
+    } else { if (store.get("marcasSucio", 0)) NUBE.subir(); if (store.get("nubeSucio", 0)) NUBE_DAT.subir(); }
   });
+  // Inmediatez entre vistas: precarga silenciosa al apuntar o tocar un enlace interno (0 cambios al DOM/historial, inactiva en red lenta)
+  const PREC_RUTAS = new Set();
+  function precargarRuta(hh) {
+    if (!hh || !D || redLenta() || document.hidden) return;
+    const h0 = String(hh).split("?")[0];
+    if (!h0.startsWith("#/") || PREC_RUTAS.has(h0)) return;
+    const p = h0.slice(2).split("/").filter(Boolean);
+    const r0 = p[0] || "";
+    if (!r0) return;
+    const mLib = /^[1-3A-Z]{3}$/.test(r0.toUpperCase()) ? libroDe(r0.toUpperCase()) : null;
+    if (mLib) {
+      PREC_RUTAS.add("#/" + mLib.c + (p[2] === "a" ? "/a" : ""));
+      lectura(mLib.c).catch(() => {});
+      if (p[2] === "a") { analisis(mLib.c).catch(() => {}); tablas().catch(() => {}); }
+      return;
+    }
+    PREC_RUTAS.add("#/" + r0);
+    if (r0 === "datos" || r0 === "fechas" || r0 === "falacias") cargar("datos/estudios.json").catch(() => {});
+    else if (r0 === "fuente-q") cargar("datos/fuente_q.json").catch(() => {});
+    else if (r0 === "mapa") cargar("datos/relieve_atlas.json").catch(() => {});
+    else if (r0 === "paralelos") { avLibros().catch(() => {}); avIndice().catch(() => {}); }
+    else if (r0 === "apocrifos") catApo().catch(() => {});
+    else if (r0 === "lema" || r0 === "raices" || r0 === "raiz" || r0 === "constelacion" || r0 === "analizar") { tablas().catch(() => {}); lexico().catch(() => {}); }
+    else if (r0 === "escudrina") cargarScript("juego").catch(() => {});
+  }
+  const onIntencionEnlace = (e) => {
+    const a = e.target && e.target.closest ? e.target.closest('a[href^="#/"]') : null;
+    if (a) precargarRuta(a.getAttribute("href"));
+  };
+  document.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") onIntencionEnlace(e); }, { passive: true, capture: true });
+  document.addEventListener("touchstart", onIntencionEnlace, { passive: true, capture: true });
   // ------------------------------------------------------------------ saltos rápidos: inicio, mitad y final de la página
   // En las páginas largas aparecen al desplazarse y se retiran solos al quedarse quietos; el aro del botón central
   // muestra cuánto se ha avanzado.
@@ -14188,7 +14269,7 @@
     });
     if (enApp() && !EMBED && !(location.hash || "").replace(/^#\/?/, "")) { const u = store.get("ultimo", null), V = store.get("vista", null); if ((u && u.c && (!u.t || Date.now() - u.t < 60 * 864e5)) || (V && V.h && Date.now() - (+V.t || 0) < 60 * 864e5)) ponerHash("#/seguir"); }
     resolverSeguir();
-    prepararPos();
+    prepararPos(true);
     enrutar();
     setTimeout(actualizarCopia, 8000);
     setTimeout(() => revisarVersion(0), 5000);
