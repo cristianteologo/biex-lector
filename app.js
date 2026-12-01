@@ -2420,7 +2420,14 @@
         h("div", { class: "hero-tit" },
           h("span", { class: "eyebrow", text: "Nueva Voluntad · griego koiné → español" }),
           h("h1", {}, "Del griego al español, ", h("em", { text: "palabra por palabra" }), "."),
-          h("p", { text: "Lee cada libro en su estado actual de traducción y abre cualquier palabra para ver su forma, su transliteración, su lema, su análisis morfológico completo y todas las veces que aparece." })),
+          h("p", { text: "Lee cada libro en su estado actual de traducción y abre cualquier palabra para ver su forma, su transliteración, su lema, su análisis morfológico completo y todas las veces que aparece." }),
+          h("p", { class: "hero-sub2" },
+            h("strong", { text: "Más allá de la Nueva Voluntad." }),
+            " Lee cada libro en su estado actual de traducción y toca cualquier palabra: su forma, su transliteración, su lema, su análisis morfológico completo y cada vez que aparece. Y baja hasta las fuentes: la Antigua Voluntad verso por verso en el Texto Masorético, el Pentateuco samaritano, la Septuaginta y los rollos de Qumrā́n, lado a lado; y la biblioteca de los escritos apócrifos y gnósticos, con sus fechas y sus manuscritos. Un solo lugar, en español, para escudriñar el texto desde su origen. ",
+            h("span", { class: "hero-enlaces" },
+              h("button", { type: "button", class: "hero-enlace", onclick: () => abrirLibros() }, svg(ICO.libros), h("span", { text: "Biblioteca" })),
+              " · ",
+              h("a", { class: "hero-enlace", href: "#/paralelos" }, svg(ICO.sinopsis), h("span", { text: "Textos en paralelo" }))))),
         // BiEx (21-nov-2026, con la propuesta de Neon): las acciones antes del códice, para que «Leer» o «Seguir leyendo» se vean
         // sin desplazar (a 1440 × 900 quedaban debajo del pliegue)
         h("div", { class: "acciones" },
@@ -5231,19 +5238,6 @@
           L ? h("div", { class: "chip-estado n-" + L.n }, h("i"), estadoEt(L.n) + (L.n === "base" ? " · " + L.k + " % de las palabras ya traducidas" : "")) : null,
           L ? h("p", { class: "fv-es" + (anadido(b.c, cap, ctx.v) ? " an-ventana" : "") }, txtVerso(L)) : null,
           L ? (() => {
-            const mk = MK.get(b.c, cap, ctx.v) || {};
-            const etAct = h("b", { text: mk.col ? MK.nombre(mk.col) : "Sin marca" });
-            const ponerEt = (col) => { etAct.textContent = col ? MK.nombre(col) : "Sin marca"; etAct.className = col ? "mk-" + col : ""; };
-            ponerEt(mk.col);
-            const dots = MK.temas().map(([k, nom]) => h("button", { type: "button", class: "vq-dot mk-" + k + (mk.col === k ? " sel" : ""), title: nom, "aria-label": "Marcar: " + nom, "aria-pressed": String(mk.col === k),
-              onclick: (ev) => {
-                const ya = (MK.get(b.c, cap, ctx.v) || {}).col === k;
-                MK.poner(b.c, cap, ctx.v, { col: ya ? null : k });
-                ponerEt(ya ? null : k);
-                for (const d of ev.currentTarget.parentNode.querySelectorAll(".vq-dot")) { const on = !ya && d === ev.currentTarget; d.classList.toggle("sel", on); d.setAttribute("aria-pressed", String(on)); }
-                for (const bt of $$(".modal[open] .mk-tema")) bt.setAttribute("aria-checked", String(!ya && bt.dataset.k === k));
-                avisar(ya ? "Marca quitada" : "Marcado: " + nom);
-              } }));
             // N1 (BiEx, 30-nov-2026): «Copiar con enlace» del verso, de su perícopa o del capítulo (se elige ahí mismo)
             const cop = h("button", { type: "button", class: "fv-rap-b pri", "aria-expanded": "false", onclick: () => {
               const ya = rap.querySelector(".cmp-alc"); if (ya) { ya.remove(); cop.setAttribute("aria-expanded", "false"); return; }
@@ -5254,10 +5248,7 @@
             const tarj = h("button", { type: "button", class: "fv-rap-b", onclick: () => empujar(vistaTarjetaVerso({ b, cap, v: ctx.v, L, toks: ctx.toks })) }, svg(ICO.tarjeta), h("span", { text: "Tarjeta HD" }));
             const sino = h("button", { type: "button", class: "fv-rap-b", onclick: () => irDesdeModal("#/sinopsis/" + b.c + "." + cap + "." + ctx.v, { reabrir: true }) }, svg(ICO.sinopsis), h("span", { text: "Sinopsis" }));
             const rap = h("div", { class: "fv-rap" },
-              h("div", { class: "fv-rap-acc" }, cop, nota, tarj, sino),
-              h("div", { class: "fv-rap-col-c" },
-                h("div", { class: "fv-rap-et" }, h("span", { text: "Marcar verso" }), etAct),
-                h("div", { class: "fv-rap-col", role: "group", "aria-label": "Marcar con color" }, dots)));
+              h("div", { class: "fv-rap-acc" }, cop, nota, tarj, sino));
             return rap;
           })() : null,
           L ? (() => {
@@ -5355,7 +5346,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "3bb45c2d30", juego: "21afb19b4a", paralelos: "4f264a0303", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "3bb45c2d30", juego: "4bd8bf315b", paralelos: "4f264a0303", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -8770,13 +8761,15 @@
       const bPrev = h("button", { type: "button", "aria-label": "Verso anterior", title: "Verso anterior", disabled: idx <= 0, onclick: () => irPaso(vs[idx - 1].v) }, svg(ICO.izq));
       const bNext = h("button", { type: "button", "aria-label": "Verso siguiente", title: "Verso siguiente", disabled: idx >= vs.length - 1, onclick: () => irPaso(vs[idx + 1].v) }, svg(ICO.der));
       const grid = h("div", { class: "sr-mk-grid", role: "group", "aria-label": "Elegir color" }, MK.temas().map(([k, nom]) =>
-        h("button", { type: "button", class: "vq-dot mk-" + k + (m.col === k ? " sel" : ""), title: nom, "aria-label": nom, "aria-pressed": String(m.col === k),
+        h("button", { type: "button", class: "sr-mk-chip mk-" + k + (m.col === k ? " sel" : ""), title: nom, "aria-label": nom, "aria-pressed": String(m.col === k),
           onclick: () => {
             const ya = (MK.get(b.c, esc.cap, x.v) || {}).col === k;
             MK.poner(b.c, esc.cap, x.v, { col: ya ? null : k });
             pintarMkPan(); actualizarBtnMk();
             avisar(ya ? "Marca quitada" : (b.t || b.n) + " " + esc.cap + ":" + x.v + " · " + nom);
-          } })));
+          } },
+          h("i", { class: "sr-mk-dot", "aria-hidden": "true" }),
+          h("span", { text: nom }))));
       const bCop = h("button", { type: "button", class: "fv-rap-b pri", onclick: () => { copiarTramo(b, esc.cap, [x], "verso"); alternarMk(false); } }, svg(ICO.copiar), h("span", { text: "Copiar" }));
       const bNota = h("button", { type: "button", class: "fv-rap-b", onclick: () => {
         const vv = x.v; alternarMk(false); abrirVerso(b, esc.cap, vv, false, null, true);
