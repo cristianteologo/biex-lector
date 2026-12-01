@@ -6916,7 +6916,7 @@
       } catch (e) { /* nada */ }
     };
     const intentarPro = async (k) => {
-      const url = proManif && proManif.pistas && proManif.pistas[k];
+      const url = proManif && proManif.clips && proManif.clips[k];
       if (!url || !ctx || !est.on) { pararPro(1.6); return; }
       try {
         let buf = proCache.get(url);
@@ -7009,7 +7009,7 @@
       if (!ruta || proRuta === ruta) return;
       proRuta = ruta;
       cargar(ruta).then((m) => {
-        if (m && m.pistas) { proManif = m; if (est.on && ctx) intentarPro(escenaAct); }
+        if (m && m.clips) { proManif = m; if (est.on && ctx) intentarPro(escenaAct); }
       }).catch(() => {});
     };
     document.addEventListener("visibilitychange", () => {
