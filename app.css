@@ -4149,3 +4149,23 @@ html.oculto .bib-perla-luz { animation-play-state: paused; }
 .bib-av .nav-libros.por-grupos, .bib-apo .nav-libros.por-grupos { grid-template-columns: minmax(0, 1fr); } .bib-av .libs-g, .bib-apo .libs-g { min-width: 0; }
 .bib-av .libs-gt > span, .bib-apo .libs-gt > span { flex-wrap: wrap; min-width: 0; } .bib-av .libs-gt .np, .bib-apo .libs-gt .np { overflow-wrap: anywhere; }
 @media (max-width: 360px) { .bib-av .libs-gt > span::before, .bib-av .libs-gt > span::after, .bib-apo .libs-gt > span::before, .bib-apo .libs-gt > span::after { display: none; } }
+
+/* N1 (BiEx, 30-nov-2026) · compartir con atribución: el ícono de compartir de cada sección, junto a su ceja, y la elección de
+   qué se copia o se comparte desde un verso (el verso, su perícopa o el capítulo) */
+.cmp-fila { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.cmp-fila > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.kp-cab .cmp-fila { justify-content: center; }
+.btn-icono.cmp-sec { width: 34px; height: 34px; border-color: color-mix(in srgb, var(--oro) 34%, var(--linea)); color: var(--oro); }
+.btn-icono.cmp-sec svg { width: 15px; height: 15px; }
+.btn-icono.cmp-sec:hover, .btn-icono.cmp-sec:focus-visible { border-color: var(--oro-vivo); color: var(--oro-vivo); outline: none; }
+.cmp-alc { display: grid; justify-items: center; gap: 8px; padding: 8px 10px 11px; border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--oro) 36%, var(--linea-2));
+  background: radial-gradient(120% 95% at 50% 0%, color-mix(in srgb, var(--oro) 12%, transparent), transparent 65%), color-mix(in srgb, var(--hoja-2) 88%, transparent); }
+.m-pie > .cmp-alc { flex: 1 1 100%; }
+.cmp-alc-t { display: grid; grid-template-columns: 30px minmax(0, 1fr) 30px; align-items: center; width: 100%; margin: 0; font: 500 .8rem/1.3 var(--f-ui); color: var(--tenue); }
+.cmp-alc-t > span { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; }
+.cmp-alc-t > span > svg { width: 14px; height: 14px; color: var(--oro); flex: none; }
+.cmp-alc-x { appearance: none; border: 0; background: none; color: var(--tenue); width: 30px; height: 30px; padding: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; }
+.cmp-alc-x svg { width: 14px; height: 14px; }
+.cmp-alc-x:hover, .cmp-alc-x:focus-visible { color: var(--oro-vivo); outline: 2px solid color-mix(in srgb, var(--oro-vivo) 60%, transparent); outline-offset: 1px; }
+.cmp-alc-op.fv-cg-op { width: 100%; }

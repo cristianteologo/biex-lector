@@ -365,14 +365,31 @@
     return S.cfg;
   }
   const dispositivo = () => { let d = A.store.get("jg:disp", null); if (!d || typeof d !== "string") { d = b64u(crypto.getRandomValues(new Uint8Array(16))); A.store.set("jg:disp", d); } return d; };
+  // N1 (BiEx, 30-nov-2026: «que se le cuente entonces desde el principio la marca de visita»): la primera invitación que llega a
+  // este aparato vale para siempre (antes, 30 días), aquí y en el servidor (con la huella anónima del aparato, «disp»); cuenta
+  // cuando se crea la cuenta aunque se vuelva sin enlace o con el de otra persona, y nunca se suma a una segunda persona
   function guardarInvitacion(c) {
     c = String(c || "").toLowerCase();
     if (!/^[a-z0-9]{4,12}$/.test(c) || A.store.get("jg:t", null)) return;
     const p = A.store.get("jg:inv", null);
-    if (p && p.c && Date.now() - (p.t || 0) < 30 * 864e5) return; // la primera invitación vale 30 días
+    if (p && p.c) return;
     A.store.set("jg:inv", { c, t: Date.now() });
   }
-  const invitacionPendiente = () => { const p = A.store.get("jg:inv", null); return p && p.c && Date.now() - (p.t || 0) < 30 * 864e5 ? p.c : null; };
+  const invitacionPendiente = () => { const p = A.store.get("jg:inv", null); return p && p.c ? p.c : null; };
+  // Llegó alguien sin cuenta con el enlace «c» (s: la sección por la que entró). Se avisa al servidor una sola vez por aparato y
+  // enlace (la apertura cuenta en la campaña de quien compartió) y mientras el servidor no haya confirmado la primera invitación
+  // del aparato; su respuesta manda (la que contará al inscribirse).
+  async function visita(c, s) {
+    c = String(c || "").toLowerCase();
+    if (!/^[a-z0-9]{4,12}$/.test(c) || A.store.get("jg:t", null)) return;
+    guardarInvitacion(c);
+    const nueva = abrirInvitacion(c), p = A.store.get("jg:inv", null);
+    if (!nueva && p && p.ok) return;
+    const r = await pedir("/visita", { metodo: "POST", cuerpo: { c, disp: dispositivo(), s: String(s || "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 24), a: nueva ? 1 : 0 }, sin: true });
+    if (r && !r.error && /^[a-z0-9]{4,12}$/.test(r.c || "")) { const q = A.store.get("jg:inv", null); A.store.set("jg:inv", { c: r.c, t: (q && q.c === r.c && q.t) || Date.now(), ok: 1 }); return; }
+    // servidor todavía sin N1: la apertura se cuenta como antes
+    if (nueva && r && r.error === "ruta") pedir("/invitacion?c=" + encodeURIComponent(c) + "&a=1", { sin: true });
+  }
 
   // 12 bloques del fundamento (Ἀpοκάlυpsις 21:19-20 · Neon, 23-nov-2026): cada piedra con el corte y veta propios de su material
   // real (sin ids para repetirse en Tesoro, Ligas, Celebración y Guía; cero cruces ni estrellas)
@@ -2891,7 +2908,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   const h = (...a) => A.h(...a);
   function cabecera(sub) {
     return h("div", { class: "panel-cab" },
-      h("span", { class: "eyebrow", text: "El juego de Biblia Exacta" }),
+      filaCmp(h("span", { class: "eyebrow", text: "El juego de Biblia Exacta" })),
       h("h1", { class: "texto", text: "Escudriña" }), h("p", { class: "jg-subt", text: "El Códice Viviente" }),
       h("p", { class: "jg-lema" }, h("span", { lang: "grc", text: "ἐρευνᾶτε τὰς γραφάς" }), " · «Escudriñan a las escrituras» (", h("a", { href: "#/JHN/5/l/39", text: "YÔḥānā́n 5:39" }), ")"),
       sub ? h("p", { class: "est-sub", text: sub }) : null);
@@ -3027,7 +3044,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     S.cont = cont; S.sub = sub || [];
     prepararVista();
     const que = S.sub[0] || "";
-    if (que === "i" && S.sub[1]) guardarInvitacion(S.sub[1]);
+    if (que === "i" && S.sub[1]) visita(S.sub[1], "escudrina");
     if (!S.token) S.token = A.store.get("jg:t", null);
     if (!S.yo && S.token) S.yo = A.store.get("jg:yo", null);
     await config();
@@ -3929,7 +3946,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   function cabeceraJuego(sec) {
     const t = TIT[sec] || TIT.hoy;
     const ayuda = sec === "hoy" ? h("a", { class: "jg-ayuda", href: "#/escudrina/guia", title: "Cómo se juega", "aria-label": "Cómo se juega: paso a paso y a tu ritmo", onclick: () => { S.guiaPaso = 0; vibrar(8); } }, ico("jugar"), h("span", { text: "Cómo se juega" })) : null;
-    return h("div", { class: "panel-cab jg-cab2" }, h("div", {}, h("small", { text: "Escudriña · El Códice Viviente" }), h("h1", { class: "texto", text: t[0] })), h("div", { class: "jg-cab-d" }, h("p", { class: "jg-mini", text: t[1] }), ayuda));
+    return h("div", { class: "panel-cab jg-cab2" }, h("div", {}, filaCmp(h("small", { text: "Escudriña · El Códice Viviente" })), h("h1", { class: "texto", text: t[0] })), h("div", { class: "jg-cab-d" }, h("p", { class: "jg-mini", text: t[1] }), ayuda));
   }
   // AA21 · Renuevo (BiEx, 14-nov-2026; אִיּוֹב [Job] 14:7): el árbol cortado vuelve a brotar. Muestra el Renuevo en curso con sus
   // misiones de la semana, o las perseverancias rotas que esperan uno (se compra en la tienda del Árbol, uno cada 2 semanas)
@@ -8620,7 +8637,9 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       if (A.volver) { e.preventDefault(); A.volver(dest || "#/escudrina"); }
     },
   });
-  const cabSub = (t, sub, dest) => h("div", { class: "panel-cab" }, enlaceVolver(dest), h("h1", { class: "texto", text: t }), sub ? h("p", { class: "est-sub", text: sub }) : null);
+  // N1: el ícono de compartir de cada sección, junto a su ceja (lo presta el lector)
+  const filaCmp = (ceja) => (A.btnCompartirSec ? h("div", { class: "cmp-fila" }, ceja, A.btnCompartirSec()) : ceja);
+  const cabSub = (t, sub, dest) => h("div", { class: "panel-cab" }, filaCmp(enlaceVolver(dest)), h("h1", { class: "texto", text: t }), sub ? h("p", { class: "est-sub", text: sub }) : null);
   async function pintarPropuestas(cont) {
     document.title = "Propuestas de la comunidad · Escudriña · BiEx";
     const zona = h("div", {}, h("p", { class: "cargando", text: "Cargando…" }));
@@ -9102,7 +9121,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     if (prov === "google" && EN_APP) return avisoGoogleEnApp();
     // la ventana se abre ya, dentro del toque (si no, el navegador la bloquea); luego se le da su dirección
     const w = window.open("", "biex-entrar", "popup,width=480,height=680");
-    const r = await pedir("/auth/" + prov + "/preparar", { metodo: "POST", cuerpo: { modo, inv: modo === "vincular" ? null : invitacionPendiente() }, sin: modo !== "vincular" });
+    const r = await pedir("/auth/" + prov + "/preparar", { metodo: "POST", cuerpo: { modo, inv: modo === "vincular" ? null : invitacionPendiente(), disp: modo === "vincular" ? undefined : dispositivo() }, sin: modo !== "vincular" }); // N1: la primera invitación del aparato
     if (r.error) { if (w) w.close(); if (pista) { pista.textContent = mensaje(r); pista.className = "jg-pista mal"; } return; }
     const url = API_ABS + "/auth/" + prov + "/inicio?e=" + encodeURIComponent(r.estado);
     if (w) { try { w.location.href = url; } catch (e) { window.open(url, "_blank"); } } else window.open(url, "_blank");
@@ -11143,7 +11162,8 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
   }
 
   // ================================================================== compañías (de 2 a 24)
-  const enlaceCompania = (cod) => PUBLICO + "/#/escudrina/c/" + cod;
+  // N1: los enlaces de una sección o de una sala llevan su miniatura y la invitación de quien comparte
+  const enlaceSeccion = async (hh) => (A.enlaceCompartir ? A.enlaceCompartir(hh) : PUBLICO + "/" + hh);
   const limpiarNomComp = (s) => String(s || "").replace(/\s+/g, " ").trim().slice(0, 30);
   const nombresCompLoc = () => { const m = A.store.get("jg:compNom", null); return m && typeof m === "object" ? m : {}; };
   const nombreCompDe = (cod, srvNom) => {
@@ -11243,7 +11263,7 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
       h("section", { class: "jg-tarjeta jg-heroe" }, h("p", { class: "jg-tit", text: nomComp }), h("p", { class: "jg-mini", text: plural(c.n, "persona", "personas") + " de " + ((S.cfg && S.cfg.comp && S.cfg.comp.max) || 24) + (c.mia ? " · la cuidas tú" : "") }), metaCompania(r), cajaNomComp),
       tarjeta("Invitar", ico("compartir"), h("div", { class: "jg-codigo", text: c.cod }),
         h("div", { class: "jg-acciones" }, h("button", { class: "btn chico", type: "button", onclick: () => copiar(c.cod, "Código copiado") }, ico("copiar"), h("span", { text: "Copiar el código" })),
-          h("button", { class: "btn chico oro", type: "button", onclick: () => compartir("Escudriña · compañía «" + nomComp + "»", "Únete a mi compañía «" + nomComp + "» en Escudriña: leemos juntos la Nueva Voluntad traducida palabra por palabra del griego.", enlaceCompania(c.cod)) }, ico("compartir"), h("span", { text: "Compartir el enlace" }))),
+          h("button", { class: "btn chico oro", type: "button", onclick: async () => compartir("Escudriña · compañía «" + nomComp + "»", "Únete a mi compañía «" + nomComp + "» en Escudriña: leemos juntos la Nueva Voluntad traducida palabra por palabra del griego.", await enlaceSeccion("#/escudrina/c/" + c.cod)) }, ico("compartir"), h("span", { text: "Compartir el enlace" }))),
         c.mia ? h("button", { class: "btn chico jg-cod-nuevo", type: "button", onclick: async () => { const x = await pedir("/compania/codigo", { metodo: "POST", cuerpo: {} }); if (x.error) return A.avisar(mensaje(x)); actualizarYo(x.yo); A.avisar("Código nuevo: el anterior ya no sirve"); repintar(); } }, "Cambiar el código") : null),
       tarjeta("Esta semana", null, h("ol", { class: "jg-lista" }, r.miembros.map((x) => { const [l, cc] = embDe(x.emb), ex = resumenStatsPub(x); return h("li", { class: "jg-fila jg-fila-jug" + (x.yo ? " yo" : "") }, h("span", { class: "p", text: String(x.p) }), emblema(l, cc, x.marco, x.foto),
         h("span", { class: "n" }, nombreClicable(x.apodo), h("small", { text: plural(x.v, "verso", "versos") + " · nivel " + x.nivel + (ex ? " · " + ex : "") })), h("span", { class: "x", text: fmt(x.x) })); })),
@@ -11678,7 +11698,7 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
           : anf && anf.guia ? h("label", { class: "jg-check" }, h("input", { type: "checkbox", checked: SL.seguir, onchange: (e) => { SL.seguir = e.currentTarget.checked; if (SL.seguir && anf.lc) seguirA(anf); } }), h("span", { text: "Seguir a " + anf.apodo })) : null,
         h("div", { class: "jg-acciones" },
           R.lib ? h("button", { class: "btn", type: "button", onclick: () => { const v = versoVisible(); if (v && SL.ws && SL.ws.readyState === 1) { SL.ws.send(JSON.stringify({ t: "luz", lc: R.lib + "." + R.cap, v })); sonar("chispa"); A.avisar("Quienes están en la sala ven ahora una luz en el verso " + v); } }, title: "Enciende por unos segundos una luz en el verso que tienes en pantalla, para que los demás lo vean en su texto" }, ico("idea"), h("span", { text: "Señalar este verso a la sala" })) : null,
-          h("button", { class: "btn oro", type: "button", onclick: () => compartir("Escudriña · leamos juntos", "Leamos juntos la Nueva Voluntad en Escudriña: entra a mi sala" + (nomAct ? " «" + nomAct + "»" : "") + ".", PUBLICO + "/#/escudrina/sala/" + SL.cod) }, ico("compartir"), h("span", { text: "Invitar" })),
+          h("button", { class: "btn oro", type: "button", onclick: async () => compartir("Escudriña · leamos juntos", "Leamos juntos la Nueva Voluntad en Escudriña: entra a mi sala" + (nomAct ? " «" + nomAct + "»" : "") + ".", await enlaceSeccion("#/escudrina/sala/" + SL.cod)) }, ico("compartir"), h("span", { text: "Invitar" })),
           h("button", { class: "btn", type: "button", onclick: () => { salirSala(false); SL.abierta = false; A.cerrarModal(); } }, h("span", { text: soyAnf ? "Salir un momento" : "Salir de la sala" })),
           soyAnf ? h("button", { class: "btn chico", type: "button", onclick: async (ev) => {
             const bt = ev.currentTarget; bt.disabled = true; const cod = SL.cod;
@@ -12217,7 +12237,7 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
   if (navigator.webdriver) window.__biexJg = { chispas, celebracion, fanfarria, celebrarReparto, verPiedra, verLauro, contarRapido, pulsoMedidor, recibir, abrirJugadorPublico, abrirPrueba, abrirSala, entrarSala, resaltarZona, presenciaPill: (p, s) => pintarPildoraPresencia(p, s), ajedrez: { AJ_ENG, AJ_FIGURAS, AJ_ENIGMAS }, lb: () => ({ v: LB.v, m: LB.m, pend: [...R.pend.keys()], vis: [...(LB.vis || [])], T: topeBarras(), Z: zonaLectura(), vf: R.vf, marc: [...(LB.vis || [])].map((x) => [x, marcable(x), Math.round(rectNum(document.getElementById("v" + x)).top)]) }) };
   window.BiExJuego = {
     iniciar(api) { A = api; if (!S.token) S.token = A.store.get("jg:t", null); if (!S.yo && S.token) S.yo = A.store.get("jg:yo", null); enPieJg = !!(A && A.enPieActual && A.enPieActual()); limpiarMarcasAuto(); iniciarPresencia(); if (S.token) setTimeout(() => latirPresencia(false), 1800); },
-    vista, capitulo, salir, franja, guardarInvitacion, marcarVerso: marcarVersoDesdeLector, activo: () => !!S.token,
+    vista, capitulo, salir, franja, guardarInvitacion, visita, marcarVerso: marcarVersoDesdeLector, activo: () => !!S.token,
     abrirJugador: abrirJugadorPublico,
     guardarVista() { if (MV.k) { const p = MV.pend; MV.pend = null; anotarVista(); MV.pend = p; } },
     cancelarRestauracion() { terminarVista(); },
