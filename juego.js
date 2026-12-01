@@ -2217,6 +2217,7 @@ html[data-mov="no"] .jg-mm-dot::after{animation:none;display:none}
 .jg-vib-pref .jg-seg{margin:0}
 .jg-conf{position:fixed;inset:0;z-index:95;display:grid;place-items:center;padding:20px;background:rgba(5,4,3,.64)}
 :root[data-theme="light"] .jg-conf{background:rgba(40,30,15,.32)}
+.jg-conf[popover]{margin:0;border:0;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;overflow:visible;color:var(--tinta)}.jg-conf[popover]::backdrop{background:transparent}
 .jg-conf-c{width:min(420px,100%);border-radius:18px;padding:20px 20px 16px;border:1px solid var(--linea);background:linear-gradient(180deg,rgba(255,246,214,.05),transparent 70%),var(--hoja);box-shadow:var(--sombra)}
 .jg-conf-c h3{margin:0 0 8px;font:500 1.22rem/1.25 var(--f-display);color:var(--tinta)}
 .jg-conf-c p{margin:0 0 16px;font:400 .92rem/1.45 var(--f-ui);color:var(--tinta-2)}
@@ -10370,9 +10371,22 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   }
   // PR #22 · Capa superior (Popover API) para notificaciones de experiencia y recompensas: siempre visibles sobre Análisis (<dialog>)
   const CAPAS_SUP = new Set();
+  // (30-nov-2026) Con una ventana abierta (<dialog> modal) todo lo que queda fuera de ella es inerte, también la capa superior:
+  // «Recibir» se veía tras la prueba del capítulo pero no recibía el toque. Como los avisos, las capas van dentro de la ventana
+  // abierta, vuelven al cuerpo cuando se cierra, y pintarModal las conserva ([data-capa-sup]).
+  function destinoCapa() {
+    try {
+      const ds = document.querySelectorAll("dialog[open]");
+      for (let i = ds.length - 1; i >= 0; i--) if (ds[i].matches(":modal")) return ds[i];
+    } catch (e) { /* sin :modal */ }
+    return document.body;
+  }
   function elevarCapa(el) {
     if (!el || !el.isConnected) return;
     CAPAS_SUP.add(el);
+    el.setAttribute("data-capa-sup", "");
+    const d = destinoCapa();
+    if (el.parentNode !== d) d.append(el);
     if (el.showPopover) {
       if (!el.hasAttribute("popover")) el.setAttribute("popover", "manual");
       try { if (el.matches(":popover-open")) el.hidePopover(); el.showPopover(); } catch (e) { /* sin capa superior */ }
@@ -10390,6 +10404,11 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       elevarCapa(el);
     }
   });
+  document.addEventListener("close", (e) => {
+    const d = e.target;
+    if (!d || d.tagName !== "DIALOG") return;
+    for (const el of [...CAPAS_SUP]) if (el.isConnected && d.contains(el)) elevarCapa(el);
+  }, true);
   function pop(xp) {
     const el = h("div", { class: "jg-pop", role: "status", "aria-label": "+" + fmt(xp) + " de experiencia" }, "+0", h("small", { text: "de experiencia" }));
     document.body.append(el);
@@ -10918,14 +10937,14 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   function confirmar(titulo, texto, si, no) {
     return new Promise((listo) => {
       const prev = document.activeElement;
-      const fin = (v) => { document.removeEventListener("keydown", tecla, true); capa.remove(); try { if (prev && prev.focus) prev.focus(); } catch (e) { /* sin foco */ } listo(v); };
+      const fin = (v) => { document.removeEventListener("keydown", tecla, true); quitarCapa(capa); try { if (prev && prev.focus) prev.focus(); } catch (e) { /* sin foco */ } listo(v); };
       const tecla = (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); fin(false); } };
       const bSi = h("button", { class: "btn oro", type: "button", onclick: () => fin(true) }, h("span", { text: si || "Seguir" }));
       const caja = h("div", { class: "jg-conf-c", role: "alertdialog", "aria-modal": "true", "aria-labelledby": "jgConfT", "aria-describedby": "jgConfX" },
         h("h3", { id: "jgConfT", text: titulo }), texto ? h("p", { id: "jgConfX", text: texto }) : null,
         h("div", { class: "jg-acciones" }, h("button", { class: "btn", type: "button", onclick: () => fin(false) }, h("span", { text: no || "Cancelar" })), bSi));
       const capa = h("div", { class: "jg-conf", onclick: (e) => { if (e.target === capa) fin(false); } }, caja);
-      document.body.append(capa); document.addEventListener("keydown", tecla, true);
+      document.body.append(capa); elevarCapa(capa); document.addEventListener("keydown", tecla, true);
       if (!sinAnim() && caja.animate) { capa.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180 }); caja.animate([{ transform: "translateY(10px) scale(.98)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 220, easing: "cubic-bezier(.2,1,.3,1)" }); }
       setTimeout(() => bSi.focus(), 30);
     });
