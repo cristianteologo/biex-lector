@@ -440,7 +440,7 @@
   const guardarPrefs = () => store.set("prefs", prefs);
   const aplicarEd = () => document.documentElement.classList.toggle("ed", !!prefs.ed);
   aplicarEd();
-  const AP0 = { tam: 4, letra: "clara", tit: "auto", inter: "normal", mov: "si", dal: "", v: 9 };
+  const AP0 = { tam: 4, letra: "clara", tit: "auto", inter: "normal", mov: "si", dal: "", guia: "no", v: 9 };
   // nueve tamaños (antes cinco: 1–5 pasan a 1, 3, 5, 7, 9)
   const K_TAM = [.9, .95, 1, 1.06, 1.12, 1.19, 1.26, 1.34, 1.42];
   let ap = Object.assign({}, AP0, store.get("ap", {}));
@@ -460,6 +460,7 @@
     r.setAttribute("data-mov", ap.mov);
     // visión del color (BiEx, 13-nov-2026): rv = protanopía y deuteranopía, az = tritanopía, mono = acromatopsia
     if (ap.dal) r.setAttribute("data-dal", ap.dal); else r.removeAttribute("data-dal");
+    if (ap.guia === "si") r.setAttribute("data-guia", "si"); else r.removeAttribute("data-guia");
     if (typeof MET !== "undefined" && MET) MET.despertar();
     if (typeof ajustarBarra === "function") requestAnimationFrame(ajustarBarra);
   }
@@ -2191,7 +2192,7 @@
   function abrirApariencia() {
     abrirModal(() => {
       const ws = D && D.portada ? D.portada.p.slice(0, 5) : [];
-      const valor = { tam: () => ap.tam, letra: () => ap.letra, tit: () => ap.tit || "auto", inter: () => ap.inter, mov: () => ap.mov, dal: () => ap.dal || "", tema: temaActual, caja: () => prefs.caja, vib: () => store.get("vib", "normal"), cont: () => document.documentElement.classList.contains("contemplar") ? "si" : "no", son: () => AMBIENTE_B40.estado().on ? "si" : "no" };
+      const valor = { tam: () => ap.tam, letra: () => ap.letra, tit: () => ap.tit || "auto", inter: () => ap.inter, mov: () => ap.mov, dal: () => ap.dal || "", guia: () => ap.guia || "no", tema: temaActual, caja: () => prefs.caja, vib: () => store.get("vib", "normal"), cont: () => document.documentElement.classList.contains("contemplar") ? "si" : "no", son: () => AMBIENTE_B40.estado().on ? "si" : "no" };
       const muestraGs = ws.map((w) => h("span", { class: "g", lang: "grc", "data-gk": w.g }, gk(w.g)));
       const sonEst0 = AMBIENTE_B40.estado();
       const sonEstado = h("span", { text: sonEst0.on ? sonEst0.nombre + " · " + sonEst0.vol + " %" : "Apagado" });
@@ -2291,6 +2292,9 @@
             ["rv", op("Rojo y verde", "Protanopía y deuteranopía: tonos que no dependen del rojo ni del verde")],
             ["az", op("Azul y amarillo", "Tritanopía: tonos que no dependen del azul ni del amarillo")],
             ["mono", op("Sin color", "Acromatopsia: todo se distingue por la forma y el brillo")]], "ap-ops ap-dal")),
+          fila("Guía de lectura", grupo("guia", [
+            ["no", op("Apagada", "Lectura continua habitual")],
+            ["si", op("Suave", "Resalta suavemente el verso activo al tocar o pasar sobre él")]])),
           h("div", { class: "ap-pie" },
             h("button", { class: "btn chico oro", type: "button", onclick: () => empujar(vistaOpciones()) }, svg(ICO.opciones), "Opciones del texto: colores, corchetes, paréntesis"),
             h("button", { class: "btn chico", type: "button", onclick: () => { ap = Object.assign({}, AP0); store.set("ap", ap); store.set("vib", "normal"); AMBIENTE_B40.activar(false); aplicarAp(); pintarModal(); } }, "Restablecer lectura")),
