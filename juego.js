@@ -120,6 +120,7 @@
     if (lee) RED.n++;
     try {
       const d = await pedir0(ruta, o);
+      if (!lee && d && !d.error) ULT.clear();
       if (lee && d && !d.error) { ULT.delete(ruta); ULT.set(ruta, { d, t: Date.now() }); if (ULT.size > 80) ULT.delete(ULT.keys().next().value); }
       return d;
     }
@@ -2912,7 +2913,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   const h = (...a) => A.h(...a);
   function cabecera(sub) {
     return h("div", { class: "panel-cab" },
-      filaCmp(h("span", { class: "eyebrow", text: "El juego de Biblia Exacta" })),
+      h("span", { class: "eyebrow", text: "El juego de Biblia Exacta" }),
       h("h1", { class: "texto", text: "Escudriña" }), h("p", { class: "jg-subt", text: "El Códice Viviente" }),
       h("p", { class: "jg-lema" }, h("span", { lang: "grc", text: "ἐρευνᾶτε τὰς γραφάς" }), " · «Escudriñan a las escrituras» (", h("a", { href: "#/JHN/5/l/39", text: "YÔḥānā́n 5:39" }), ")"),
       sub ? h("p", { class: "est-sub", text: sub }) : null);
@@ -3859,9 +3860,11 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
           },
           onpointerdown: k === "arbol" ? () => { if (S.token) cargarPoder("previo").catch(() => {}); } : null,
         }, ico(ic), h("span", { text: t }))));
+      MU.addEventListener("animationend", () => { if (A.ubicarFaro) A.ubicarFaro(); }, { once: true });
       document.body.append(MU);
     }
     raiz.classList.add("jg-con-muelle");
+    if (A.ubicarFaro) requestAnimationFrame(() => A.ubicarFaro());
     MU.style.setProperty("--i", String(Math.max(0, SECC.findIndex((s) => s[0] === sec))));
     for (const a of MU.querySelectorAll("a")) { const on = a.getAttribute("data-s") === sec; a.classList.toggle("act", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }
     // Insignias (BiEx, 12-nov-2026 + PR #20): al entrar en la sección, su tarjeta destino se ilumina y muestra un aviso discreto del origen del número
@@ -3950,7 +3953,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   function cabeceraJuego(sec) {
     const t = TIT[sec] || TIT.hoy;
     const ayuda = sec === "hoy" ? h("a", { class: "jg-ayuda", href: "#/escudrina/guia", title: "Cómo se juega", "aria-label": "Cómo se juega: paso a paso y a tu ritmo", onclick: () => { S.guiaPaso = 0; vibrar(8); } }, ico("jugar"), h("span", { text: "Cómo se juega" })) : null;
-    return h("div", { class: "panel-cab jg-cab2" }, h("div", {}, filaCmp(h("small", { text: "Escudriña · El Códice Viviente" })), h("h1", { class: "texto", text: t[0] })), h("div", { class: "jg-cab-d" }, h("p", { class: "jg-mini", text: t[1] }), ayuda));
+    return h("div", { class: "panel-cab jg-cab2" }, h("div", {}, h("small", { text: "Escudriña · El Códice Viviente" }), h("h1", { class: "texto", text: t[0] })), h("div", { class: "jg-cab-d" }, h("p", { class: "jg-mini", text: t[1] }), ayuda));
   }
   // AA21 · Renuevo (BiEx, 14-nov-2026; אִיּוֹב [Job] 14:7): el árbol cortado vuelve a brotar. Muestra el Renuevo en curso con sus
   // misiones de la semana, o las perseverancias rotas que esperan uno (se compra en la tienda del Árbol, uno cada 2 semanas)
@@ -6762,6 +6765,9 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   // mensaje queda hasta «Continuar»; al cerrar, el Árbol se pone al día sin volver a entrar entero.
   const VERSO_PZ = { cinto: 14, coraza: 14, calzado: 15, escudo: 16, yelmo: 17, espada: 17 };
   function celebrarForja(id, n, grNuevo, grado, at, nAt, antes, r, rehacer) {
+    let rehecho = false;
+    const rehacerUna = () => { if (rehecho) return; rehecho = true; if (rehacer) rehacer(); };
+    rehacerUna();
     sonar("forja"); vibrar([16, 60, 16, 80, 28]);
     const av = r.av || null, fig = av ? figuraArmadura(av) : null;
     if (fig) for (const g of fig.querySelectorAll(".fa-luz")) if (g.getAttribute("data-pz") === id) g.classList.add("on", "forjada");
@@ -6774,7 +6780,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       h("p", { class: "jg-fj-t", text: "Tu ser interior se robustece: cada grado suma 2 a su atributo (Ἐfέsιοι 3:16)." }),
       verso,
       h("div", { class: "jg-acciones" }, h("button", { class: "btn oro", type: "button", onclick: () => A.cerrarModal() }, h("span", { text: "Continuar" }))));
-    A.abrirModal(() => A.cajaModal(A.cabModal("Forja", "Escudriña"), cuerpo), () => rehacer());
+    A.abrirModal(() => A.cajaModal(A.cabModal("Forja", "Escudriña"), cuerpo), rehacerUna);
     const anim = !sinAnim();
     setTimeout(() => { const luzP = fig && fig.querySelector('.fa-luz[data-pz="' + id + '"]'); if (anim) chispas(16, luzP || fig || cuerpo, ["estela", "brasas"]); }, 380);
     setTimeout(() => { const ef = av && av.ef ? av.ef[at] : null; if (ef != null) contarDesde(valA, (antes.ef && antes.ef[at]) | 0, ef, 900); }, 700);
@@ -8651,8 +8657,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     },
   });
   // N1: el ícono de compartir de cada sección, junto a su ceja (lo presta el lector)
-  const filaCmp = (ceja) => (A.btnCompartirSec ? h("div", { class: "cmp-fila" }, ceja, A.btnCompartirSec()) : ceja);
-  const cabSub = (t, sub, dest) => h("div", { class: "panel-cab" }, filaCmp(enlaceVolver(dest)), h("h1", { class: "texto", text: t }), sub ? h("p", { class: "est-sub", text: sub }) : null);
+  const cabSub = (t, sub, dest) => h("div", { class: "panel-cab" }, enlaceVolver(dest), h("h1", { class: "texto", text: t }), sub ? h("p", { class: "est-sub", text: sub }) : null);
   async function pintarPropuestas(cont) {
     document.title = "Propuestas de la comunidad · Escudriña · BiEx";
     const zona = h("div", {}, h("p", { class: "cargando", text: "Cargando…" }));

@@ -29,8 +29,6 @@
   const CORTO_COL = { tm: "Masorético", lxx: "Septuaginta", sp: "Samaritano", q: "Qumrā́n", es: "Jünemann" };
   const CLASE = { 0: "igual al Texto Masorético", 1: "ortografía: solo cambia una letra de apoyo", 2: "lectura distinta", 3: "de más frente al Texto Masorético", 9: "no se puede comparar (faltan letras)" };
 
-  // N1 (BiEx, 30-nov-2026): el ícono de compartir de la sección, junto a su ceja (lo presta el lector)
-  const filaCmp = (ceja) => (X && X.btnCompartirSec ? X.h("div", { class: "cmp-fila" }, ceja, X.btnCompartirSec()) : ceja);
   function iniciar(ctx) {
     X = ctx;
     try { P = Object.assign({}, PREF0, X.store.get("kp:pref", null) || {}); } catch (e) { P = Object.assign({}, PREF0); }
@@ -239,7 +237,7 @@
     if (!o) {
       document.title = "Literatura apócrifa y gnóstica · BiEx";
       vis.replaceChildren(h("div", { class: "in kp kp-portada" },
-        h("header", { class: "kp-cab" }, filaCmp(h("span", { class: "eyebrow", text: "Biblioteca" })), h("h1", { class: "kp-h1", text: "Literatura apócrifa y gnóstica" }),
+        h("header", { class: "kp-cab" }, h("span", { class: "eyebrow", text: "Biblioteca" }), h("h1", { class: "kp-h1", text: "Literatura apócrifa y gnóstica" }),
           h("p", { class: "kp-lead", text: "Las obras antiguas que quedaron fuera del canon: su nombre, su fecha aproximada, sus manuscritos y, poco a poco, su texto base sin traducir." })),
         X.panelApo(X.abrirModal)));
       X.alTope(); return;
@@ -257,7 +255,7 @@
     const sCap = h("select", { class: "kp-sel", "aria-label": "Capítulo", onchange: (e) => { location.hash = ir(e.target.value); } }, lista.map((k) => h("option", { value: String(k), selected: k === cap ? true : null, text: "Capítulo " + k })));
     vis.replaceChildren(h("div", { class: "in kp kp-obra" },
       h("header", { class: "kp-cab kp-cab-cap" },
-        filaCmp(h("a", { class: "eyebrow kp-volver", href: "#/apocrifos", text: g.t })),
+        h("a", { class: "eyebrow kp-volver", href: "#/apocrifos", text: g.t }),
         // el título como en el catálogo: transliterado (o en su lengua) y, debajo, el nombre usual en la forma de BiEx (ya trae sus [ ])
         h("h1", { class: "kp-h1" }, h("span", { class: "kp-obra-or", text: o.tl || o.or || o.es }), " ", h("span", { class: "kp-h1-c", text: String(cap) })),
         o.tl || o.or ? h("p", { class: "kp-obra-es", text: o.es }) : null,
@@ -330,7 +328,7 @@
     const cifras = [[nf(M.tm.palabras), "palabras hebreas"], [nf(M.lxx.palabras + (M.lxx.brenton || 0)), "palabras griegas"], [nf(Object.keys(D.rollos).length), "rollos y fragmentos"], [nf(M.q.versos), "versos en los rollos"]];
     return h("div", { class: "in kp kp-portada" },
       h("header", { class: "kp-cab" },
-        filaCmp(h("span", { class: "eyebrow", text: "Historia del texto" })),
+        h("span", { class: "eyebrow", text: "Historia del texto" }),
         h("h1", { class: "kp-h1", text: "Textos en paralelo" }),
         h("p", { class: "kp-lead", text: "Los textos más antiguos de la Antigua Voluntad, uno al lado del otro, verso por verso: lo que dicen igual, en qué difieren y qué se conserva de cada uno." }),
         h("ul", { class: "kp-cifras" }, cifras.map(([n, t]) => h("li", {}, h("b", { text: n }), h("span", { text: t })))),
@@ -366,7 +364,7 @@
     const ctx = { lib, c, d, J, tabla, bosq, aviso };
     const raiz = h("div", { class: "in kp kp-capv" + clasesPref(d) },
       h("header", { class: "kp-cab kp-cab-cap" },
-        filaCmp(h("a", { class: "eyebrow kp-volver", href: "#/paralelos", text: "Textos en paralelo" })),
+        h("a", { class: "eyebrow kp-volver", href: "#/paralelos", text: "Textos en paralelo" }),
         h("h1", { class: "kp-h1" }, nombreLibro(lib), " ", h("span", { class: "kp-h1-c", text: String(c) })),
         h("p", { class: "kp-h1-he" }, he(hebreoLibro(lib))),
         h("div", { class: "kp-nav" }, flecha(X.ICO.izq, "Capítulo anterior", c > 1 ? c - 1 : 0), sLib, sCap, flecha(X.ICO.der, "Capítulo siguiente", c < caps ? c + 1 : 0))),
