@@ -5277,7 +5277,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "3bb45c2d30", juego: "7b28684a7a", paralelos: "4f264a0303", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "3bb45c2d30", juego: "21afb19b4a", paralelos: "4f264a0303", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -8886,17 +8886,41 @@
   window.addEventListener("resize", () => { if ($(".barra-hoja")) observarPegada(); }, { passive: true });
   // PR #18 · Ocultación inmediata de iconos flotantes inferiores al llegar al final de cualquier página (footer.pie-a)
   var enPieGlobal = false;
-  let pieGlobalIO = null, finCapIO = null, hitPieGlobal = false, hitFinCap = false;
+  let pieGlobalIO = null, finCapIO = null, hitPieGlobal = false, hitFinIzq = false, hitFinDer = false, hitPieCap = false, faroMO = null;
+  // B2b: cada lado se aparta por su cuenta (Faro, Jünemann y «Adelante» a la izquierda; los saltos rápidos a la derecha)
+  const FLOT_IZQ = [".faro-btn", ".jnm-fl", ".adelante"], FLOT_DER = [".saltos-rap"];
   function actualizarEnPie() {
     const maxS = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-    const on = (hitPieGlobal && (window.scrollY > 24 || maxS < 140)) || (hitFinCap && window.scrollY > 40);
-    if (enPieGlobal === on) {
-      for (const s of [".faro-btn", ".jnm-fl", ".adelante", ".saltos-rap"]) { const e = $(s); if (e) e.classList.toggle("en-pie", on); }
-      return;
+    // en un capítulo, el pie de la página es uno más de los que llegan a la franja (no se aparta todo 180 px antes de que asome)
+    const pie = (finCapIO ? hitPieCap : hitPieGlobal) && (window.scrollY > 24 || maxS < 140), bajo = window.scrollY > 40;
+    const izq = pie || (hitFinIzq && bajo), der = pie || (hitFinDer && bajo), on = izq || der;
+    for (const s of FLOT_IZQ) { const e = $(s); if (e) e.classList.toggle("en-pie", izq); }
+    for (const s of FLOT_DER) { const e = $(s); if (e) e.classList.toggle("en-pie", der); }
+    // enPieGlobal sigue al lado izquierdo (Jünemann lo lee en FARO.ubicar); el juego recibe los dos lados juntos
+    enPieGlobal = izq;
+    if (enPieJuegoApp === on) return;
+    enPieJuegoApp = on;
+    try { if (window.BiExJuego && window.BiExJuego.enPie) BiExJuego.enPie(on); } catch (e) { /* sin juego */ }
+  }
+  let enPieJuegoApp = false, tFranja = 0;
+  window.addEventListener("resize", () => { clearTimeout(tFranja); tFranja = setTimeout(observarFinVista, 160); }, { passive: true });
+  // B2b (BiEx, 30-nov-2026: «los íconos de la parte inferior derecha e izquierda desaparecen muy pronto, hay que dejarlos más
+  // tiempo presentes»): antes se apartaban en cuanto el final del capítulo asomaba por abajo, con los últimos versos aún por leer.
+  // Ahora cada lado se aparta cuando lo que sigue al último verso (el botón y su nota, el pulso, los capítulos) llega a la franja
+  // que ocupan sus íconos, 8 px antes de tocarlos. La franja se mide al dibujar, al cambiar el tamaño o al aparecer el Faro; nunca
+  // al desplazar: el cruce lo calcula el navegador (IntersectionObserver con la franja como margen)
+  function franjaFlot(izq) {
+    const W = window.innerWidth, H = window.innerHeight;
+    let t = Infinity, l = Infinity, r = -Infinity;
+    for (const s of [...FLOT_IZQ, ...FLOT_DER, ".jg-med", ".jg-pres-pill"]) for (const e of document.querySelectorAll(s)) {
+      if (e.hidden || (e.matches(".adelante") && !e.classList.contains("vis"))) continue;
+      const b = e.getBoundingClientRect();
+      if (b.width < 2 || b.height < 2 || b.bottom < H * 0.4 || ((b.left + b.right) / 2 < W / 2) !== izq) continue;
+      t = Math.min(t, b.top); l = Math.min(l, b.left); r = Math.max(r, b.right);
     }
-    enPieGlobal = on;
-    for (const s of [".faro-btn", ".jnm-fl", ".adelante", ".saltos-rap"]) { const e = $(s); if (e) e.classList.toggle("en-pie", on); }
-    try { if (window.BiExJuego && BiExJuego.enPie) BiExJuego.enPie(on); } catch (e) { /* sin juego */ }
+    // sin íconos medibles en ese lado: la esquina de siempre
+    if (t === Infinity) { t = H - 110; l = izq ? 0 : W - 64; r = izq ? 64 : W; }
+    return { t: Math.max(0, Math.round(t - 8)), l: Math.max(0, Math.round(l - 8)), r: Math.min(W, Math.round(r + 8)), W };
   }
   function observarFinVista() {
     if (!("IntersectionObserver" in window)) return;
@@ -8910,19 +8934,43 @@
         pieGlobalIO.observe(pie);
       }
     }
-    if (finCapIO) { finCapIO.disconnect(); finCapIO = null; }
-    hitFinCap = false;
-    const objetivos = [...document.querySelectorAll("#vista .fin-leido, #vista nav.fin-cap")];
+    if (finCapIO) { for (const io of finCapIO) io.disconnect(); finCapIO = null; }
+    hitFinIzq = hitFinDer = hitPieCap = false;
+    // lo que de verdad ocupa lugar: dentro del final, el botón y su nota (no la caja entera, que va de borde a borde); después, todo
+    // lo que sigue (el pulso del capítulo, los capítulos vecinos)
+    const objetivos = [];
+    for (const f of document.querySelectorAll("#vista .fin-leido")) {
+      if (f.classList.contains("hecho") || !f.children.length) objetivos.push(f); else objetivos.push(...f.children);
+      for (let x = f.nextElementSibling; x; x = x.nextElementSibling) objetivos.push(x);
+    }
+    for (const n of document.querySelectorAll("#vista nav.fin-cap")) if (!objetivos.includes(n)) objetivos.push(n);
     if (objetivos.length) {
-      const visSet = new Set();
-      finCapIO = new IntersectionObserver((es) => {
-        for (const x of es) { if (x.isIntersecting) visSet.add(x.target); else visSet.delete(x.target); }
-        hitFinCap = visSet.size > 0;
-        actualizarEnPie();
-        // B2 (29-nov-2026): los flotantes se apartan un poco antes de que el final del capítulo llegue a ellos (antes, 56 px después
-        // de asomar: tapaban el aviso de los versos que faltan por marcar)
-      }, { rootMargin: "0px 0px 24px 0px", threshold: 0 });
-      for (const el of objetivos) finCapIO.observe(el);
+      finCapIO = [true, false].map((izq) => {
+        const f = franjaFlot(izq), visSet = new Set();
+        const io = new IntersectionObserver((es) => {
+          for (const x of es) { if (x.isIntersecting) visSet.add(x.target); else visSet.delete(x.target); }
+          if (izq) hitFinIzq = visSet.size > 0; else hitFinDer = visSet.size > 0;
+          actualizarEnPie();
+        }, { rootMargin: -f.t + "px " + (izq ? -(f.W - f.r) : 0) + "px 0px " + (izq ? 0 : -f.l) + "px", threshold: 0 });
+        for (const el of objetivos) io.observe(el);
+        return io;
+      });
+      // el pie de la página entra siempre por abajo, ya dentro de las dos franjas: mientras se vea, los dos lados quedan apartados
+      // (también al final del todo, donde ya no queda nada bajo los íconos)
+      const pieA = document.querySelector("footer.pie-a");
+      if (pieA) {
+        const io = new IntersectionObserver((es) => { hitPieCap = es[es.length - 1].isIntersecting; actualizarEnPie(); }, { threshold: 0 });
+        io.observe(pieA); finCapIO.push(io);
+      }
+    }
+    // el Faro aparece y desaparece con sus avisos, y Jünemann según la vista: su lugar cambia la franja de la izquierda
+    const faro = document.querySelector(".faro-btn"), jnm = document.querySelector(".jnm-fl");
+    if (faro && window.MutationObserver && (!faroMO || faroMO.el !== faro || faroMO.jnm !== jnm)) {
+      if (faroMO) faroMO.disconnect();
+      // solo cuando de verdad cambia (FARO.ubicar vuelve a poner el mismo valor a menudo)
+      faroMO = new MutationObserver((ms) => { if (ms.some((m) => (m.oldValue === null) !== !m.target.hasAttribute("hidden"))) requestAnimationFrame(observarFinVista); });
+      faroMO.el = faro; faroMO.jnm = jnm;
+      for (const e of [faro, jnm]) if (e) faroMO.observe(e, { attributes: true, attributeFilter: ["hidden"], attributeOldValue: true });
     }
     actualizarEnPie();
   }
@@ -8940,7 +8988,8 @@
     finMO = new MutationObserver((ms) => {
       if (finPend) return;
       for (const m of ms) {
-        if (m.target === vEl) { finPend = true; break; }
+        // B2b: también cuando el juego rehace el final por dentro (botón y nota nuevos, o «Capítulo leído»)
+        if (m.target === vEl || (m.target.classList && m.target.classList.contains("fin-leido"))) { finPend = true; break; }
         for (const n of m.addedNodes) if (n.nodeType === 1 && (n.matches(FIN_SEL) || (n.firstElementChild && n.querySelector(FIN_SEL)))) { finPend = true; break; }
         if (finPend) break;
       }
