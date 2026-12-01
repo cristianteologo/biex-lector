@@ -553,6 +553,29 @@ html[data-paso="ant"] #vista .hoja > :not(.barra-hoja) { animation: entraIzq .32
 /* ---------- lema y búsqueda */
 .panel { padding: clamp(26px, 5vw, 56px) 0 42px; display: grid; gap: 22px; }
 .panel-cab { display: grid; gap: 8px; }
+/* M10 + O48 / AC26: anclas de color semánticas (TDAH-friendly), sellos vectoriales 3× y separador caligráfico */
+[data-area="lectura"] { --art-c: var(--oro); }
+[data-area="lexico"] { --art-c: #7eb4ea; }
+[data-area="paralelos"] { --art-c: #6bc497; }
+[data-area="atlas"] { --art-c: #e2a45a; }
+[data-area="estudio"] { --art-c: #baa0e8; }
+:root[data-theme="light"] [data-area="lectura"] { --art-c: #8e6618; }
+:root[data-theme="light"] [data-area="lexico"] { --art-c: #255a92; }
+:root[data-theme="light"] [data-area="paralelos"] { --art-c: #1e6e48; }
+:root[data-theme="light"] [data-area="atlas"] { --art-c: #9a5a12; }
+:root[data-theme="light"] [data-area="estudio"] { --art-c: #603e96; }
+.art-ceja-w { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.art-ceja-w .eyebrow { color: var(--art-c, var(--oro)); }
+.art-sello { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; flex: none; color: var(--art-c, var(--oro)); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--art-c, var(--oro)) 28%, transparent)); }
+.art-sello svg { width: 100%; height: 100%; display: block; }
+.art-filigrana { width: min(260px, 78%); height: 14px; color: var(--art-c, var(--oro)); margin: 4px 0 0; pointer-events: none; opacity: .88; }
+.art-filigrana svg { width: 100%; height: 100%; display: block; }
+.seccion-cab .art-filigrana { margin: 10px auto 12px; width: min(280px, 82%); }
+.art-pto { display: inline-block; width: 6px; height: 6px; border-radius: 50%; flex: none; background: var(--art-c, var(--oro)); box-shadow: 0 0 6px color-mix(in srgb, var(--art-c, var(--oro)) 55%, transparent); }
+.herr-cat-t { display: inline-flex; align-items: center; gap: 7px; }
+.herr-salto[data-area] { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.herr-cat[data-area] .herr:hover, .herr-cat[data-area] .herr:focus-visible { border-color: color-mix(in srgb, var(--art-c, var(--oro)) 58%, transparent); }
+.herr-cat[data-area] .herr > svg { color: var(--art-c, var(--oro)); }
 .panel h1 { margin: 0; font-weight: 400; line-height: 1.05; font-size: clamp(2.3rem, 6.6vw, 4.1rem); color: var(--oro); }
 .panel h1.texto { font-family: var(--f-display); font-weight: 300; color: var(--tinta); font-size: clamp(1.9rem, 4.8vw, 3rem); }
 .panel h1 small { font-size: .42em; color: var(--tenue); font-style: italic; margin-left: 12px; }
