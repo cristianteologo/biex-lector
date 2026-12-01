@@ -3117,8 +3117,9 @@
       h("div", { class: "nav-libros todos por-grupos" }, C.cats.map((g) => h("section", { class: "libs-g", "aria-label": g.t, "data-g": g.k },
         h("h3", { class: "libs-gt" }, h("span", {}, protegerMay(g.t)), h("small", { text: g.sub })),
         h("p", { class: "bib-cat-d", text: g.d }),
-        h("div", { class: "libs", role: "group", "aria-label": g.t }, g.obras.map((o) => h("button", { type: "button", class: "lib-chip" + (o.caps ? " bib-con-texto" : ""), title: (o.or ? o.or + " " : "") + "[" + o.es + "]", onclick: () => abrirPaso(vistaObra(o, g)) },
-          h("span", { class: "lt", text: o.or || o.es }), h("span", { class: "ln", text: (o.or ? "«" + o.es + "» · " : "") + o.fecha }))))))),
+        h("div", { class: "libs", role: "group", "aria-label": g.t }, g.obras.map((o) => h("button", { type: "button", class: "lib-chip" + (o.caps ? " bib-con-texto" : ""), title: (o.tl || o.or ? (o.tl || o.or) + " " : "") + "[" + o.es + "]", onclick: () => abrirPaso(vistaObra(o, g)) },
+          // (1-dic-2026) el título transliterado cuando lo hay; si no, el original o el nombre usual
+          h("span", { class: "lt", text: o.tl || o.or || o.es }), h("span", { class: "ln", text: (o.tl || o.or ? "«" + o.es + "» · " : "") + o.fecha }))))))),
       h("p", { class: "nota-ui bib-nota" }, h("i", { class: "bib-pt-texto", "aria-hidden": "true" }), "Obra con su texto base ya disponible."),
       conIndice ? indiceGrupos(caja, C.cats.map((g) => [g.k, g.t, g.obras.length])) : null))
       .catch(() => caja.replaceChildren(h("p", { class: "nota-ui", text: "No se pudo abrir el catálogo. Revisa tu conexión." })));
@@ -3138,7 +3139,7 @@
   }
   function vistaObra(o, g) {
     const fila = (t, v) => v ? h("p", { class: "bib-dato" }, h("b", { text: t + ": " }), v) : null;
-    return () => cajaModal(cabModal(o.es, g.t),
+    return () => cajaModal(cabModal(o.tl || o.es, o.tl ? o.es + " · " + g.t : g.t),
       h("div", { class: "bib-libro" },
         o.or ? h("p", { class: "bib-or", text: o.or }) : null,
         fila("Lengua del texto base", o.lengua), fila("Fecha aproximada", o.fecha), fila("Manuscritos y ediciones", o.mss),
@@ -5272,7 +5273,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "3bb45c2d30", juego: "3e795ed86c", paralelos: "cd471c493a", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "3bb45c2d30", juego: "3e795ed86c", paralelos: "f6c40aa674", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];

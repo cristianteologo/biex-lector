@@ -258,10 +258,12 @@
     vis.replaceChildren(h("div", { class: "in kp kp-obra" },
       h("header", { class: "kp-cab kp-cab-cap" },
         filaCmp(h("a", { class: "eyebrow kp-volver", href: "#/apocrifos", text: g.t })),
-        h("h1", { class: "kp-h1" }, o.or ? h("span", { class: "kp-obra-or", text: o.or }) : null, o.or ? h("span", { class: "kp-nl-t", text: " [" + o.es + "]" }) : o.es, " ", h("span", { class: "kp-h1-c", text: String(cap) })),
+        // el título como en el catálogo: transliterado (o en su lengua) y, debajo, el nombre usual en la forma de BiEx (ya trae sus [ ])
+        h("h1", { class: "kp-h1" }, h("span", { class: "kp-obra-or", text: o.tl || o.or || o.es }), " ", h("span", { class: "kp-h1-c", text: String(cap) })),
+        o.tl || o.or ? h("p", { class: "kp-obra-es", text: o.es }) : null,
         h("div", { class: "kp-nav kp-nav-obra" }, flecha(X.ICO.izq, "Capítulo anterior", lista[i - 1]), sCap, flecha(X.ICO.der, "Capítulo siguiente", lista[i + 1]))),
       h("div", { class: "kp-banda", role: "note" }, h("span", { class: "kp-banda-sello", text: "En construcción" }), h("span", { class: "kp-banda-t", text: "Texto base " + (o.lengua.split(" (")[0]) + ", sin traducir · " + o.fecha + " · capítulos y versos de la edición; las perícopas se sumarán" })),
-      h("ol", { class: "kp-obra-v", lang: "grc" }, (T.caps[String(cap)] || []).map(([v, t]) => h("li", { value: String(v), id: "kp-v" + v }, h("span", { class: "kp-numv", "aria-hidden": "true", text: String(v) }), h("span", { class: "kp-obra-t", text: t })))),
+      h("ol", { class: "kp-obra-v", lang: "grc" }, (T.caps[String(cap)] || []).map(([v, t]) => h("li", { value: String(v), id: "kp-v" + v }, h("span", { class: "kp-numv", "aria-hidden": "true", text: v ? String(v) : "" }), h("span", { class: "kp-obra-t", text: t })))), // el verso 0 es el saludo de la carta, antes del verso 1 (sin número)
       h("footer", { class: "kp-pie" }, h("p", { text: T.fuente }))));
     X.alTope();
   }
@@ -1402,6 +1404,7 @@ html[data-mov="no"] .kp-foco::before { animation: none; opacity: 0; }
 .kp-paso .bib-av { min-width: 0; } .kp-paso { min-width: 0; }
 @media (max-width: 420px) { .kp-paso { padding: 14px 8px; } }
 .kp-obra-or { overflow-wrap: anywhere; }
+.kp-obra-es { margin: -4px 0 14px; color: var(--tenue); font-size: 1.02rem; line-height: 1.4; overflow-wrap: anywhere; }
 .kp-nav-obra { grid-template-columns: 44px minmax(0, 1fr) 44px; max-width: 420px; margin-inline: auto; }
 .kp-obra-v { max-width: 860px; margin: 18px auto 0; padding: 0; list-style: none; display: grid; gap: 10px; }
 .kp-obra-v li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 10px; align-items: baseline; padding-bottom: 10px; border-bottom: 1px solid var(--linea-2); }
