@@ -2909,7 +2909,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   const h = (...a) => A.h(...a);
   function cabecera(sub) {
     return h("div", { class: "panel-cab" },
-      filaCmp(h("span", { class: "eyebrow", text: "El juego de Biblia Exacta" })),
+      h("span", { class: "eyebrow", text: "El juego de Biblia Exacta" }),
       h("h1", { class: "texto", text: "Escudriña" }), h("p", { class: "jg-subt", text: "El Códice Viviente" }),
       h("p", { class: "jg-lema" }, h("span", { lang: "grc", text: "ἐρευνᾶτε τὰς γραφάς" }), " · «Escudriñan a las escrituras» (", h("a", { href: "#/JHN/5/l/39", text: "YÔḥānā́n 5:39" }), ")"),
       sub ? h("p", { class: "est-sub", text: sub }) : null);
@@ -3947,7 +3947,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   function cabeceraJuego(sec) {
     const t = TIT[sec] || TIT.hoy;
     const ayuda = sec === "hoy" ? h("a", { class: "jg-ayuda", href: "#/escudrina/guia", title: "Cómo se juega", "aria-label": "Cómo se juega: paso a paso y a tu ritmo", onclick: () => { S.guiaPaso = 0; vibrar(8); } }, ico("jugar"), h("span", { text: "Cómo se juega" })) : null;
-    return h("div", { class: "panel-cab jg-cab2" }, h("div", {}, filaCmp(h("small", { text: "Escudriña · El Códice Viviente" })), h("h1", { class: "texto", text: t[0] })), h("div", { class: "jg-cab-d" }, h("p", { class: "jg-mini", text: t[1] }), ayuda));
+    return h("div", { class: "panel-cab jg-cab2" }, h("div", {}, h("small", { text: "Escudriña · El Códice Viviente" }), h("h1", { class: "texto", text: t[0] })), h("div", { class: "jg-cab-d" }, h("p", { class: "jg-mini", text: t[1] }), ayuda));
   }
   // AA21 · Renuevo (BiEx, 14-nov-2026; אִיּוֹב [Job] 14:7): el árbol cortado vuelve a brotar. Muestra el Renuevo en curso con sus
   // misiones de la semana, o las perseverancias rotas que esperan uno (se compra en la tienda del Árbol, uno cada 2 semanas)
@@ -8639,8 +8639,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     },
   });
   // N1: el ícono de compartir de cada sección, junto a su ceja (lo presta el lector)
-  const filaCmp = (ceja) => (A.btnCompartirSec ? h("div", { class: "cmp-fila" }, ceja, A.btnCompartirSec()) : ceja);
-  const cabSub = (t, sub, dest) => h("div", { class: "panel-cab" }, filaCmp(enlaceVolver(dest)), h("h1", { class: "texto", text: t }), sub ? h("p", { class: "est-sub", text: sub }) : null);
+  const cabSub = (t, sub, dest) => h("div", { class: "panel-cab" }, enlaceVolver(dest), h("h1", { class: "texto", text: t }), sub ? h("p", { class: "est-sub", text: sub }) : null);
   async function pintarPropuestas(cont) {
     document.title = "Propuestas de la comunidad · Escudriña · BiEx";
     const zona = h("div", {}, h("p", { class: "cargando", text: "Cargando…" }));
