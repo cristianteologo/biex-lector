@@ -2103,6 +2103,8 @@ html[data-mov="no"] .meteoros { display: none; }
 :root[data-theme="light"] .modal-velo-sale { background: rgba(40, 30, 15, .28); }
 @keyframes modalSale { to { opacity: 0; transform: translate3d(0, 12px, 0) scale(.985); } }
 @keyframes veloSale { to { opacity: 0; } }
+/* B2 (29-nov-2026): el telón de la salida espera quieto a que la vista nueva esté dibujada; luego corre la misma animación */
+.modal-sale.bx-telon-espera, .modal-velo-sale.bx-telon-espera { animation-play-state: paused; }
 
 /* Exportar a Obsidian */
 .md-exp { display: grid; gap: 12px; }
