@@ -11897,7 +11897,7 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
       const cajaAv = avVence ? h("div", { class: "jg-sala-av", role: "note" },
         h("b", { text: "Aviso de cierre automático · falta " + avVence.faltaTxt }),
         h("span", { text: "Las salas sin actividad se cierran automáticamente a los 7 días. Lee un verso en compañía para mantenerla viva, o podrás crear una nueva cuando cierre." })) : null;
-      return A.cajaModal(A.cabModal(nomAct ? nomAct : "Sala " + SL.cod, nomAct ? "Sala " + SL.cod + " · Lectura en compañía" : "Lectura en compañía"), h("div", { class: "jg" },
+      return A.cajaModal(A.cabModal(nomAct ? nomAct : "Sala " + SL.cod, nomAct ? "Sala " + SL.cod + " · Lectura en compañía" : "Lectura en compañía"), h("div", { class: "jg flot-cel" },
         h("p", { class: "jg-mini", text: "Cuando al menos dos personas de la sala leen el mismo capítulo, cada verso les da un 25 % más de experiencia (crear la sala no basta)." }), cajaAv, lista,
         cajaNom,
         soyAnf ? h("label", { class: "jg-check" }, h("input", { type: "checkbox", checked: SL.pub !== false, onchange: (e) => { try { SL.ws.send(JSON.stringify({ t: "abierta", on: e.currentTarget.checked })); } catch (er) { /* ignorar */ } } }), h("span", { text: "Sala abierta: aparece en la lista de Juntos y cualquiera puede entrar" })) : null,
