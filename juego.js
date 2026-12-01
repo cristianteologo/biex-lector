@@ -654,7 +654,7 @@
 .jg-mision .jg-pr{font:500 .76rem/1.2 var(--f-ui);color:var(--oro);text-align:right;white-space:nowrap}
 .jg-mision .jg-pr.jg-pr-dr{color:#d4b572}
 :root[data-theme="light"] .jg-mision .jg-pr.jg-pr-dr{color:#73551a}
-.jg-mision .jg-cambiar{display:block;margin:6px 0 0 auto;background:none;border:0;color:var(--tenue);font:400 .74rem var(--f-ui);cursor:pointer;padding:2px 0;text-decoration:underline;text-underline-offset:3px}
+.jg-mision .jg-cambiar{display:flex;align-items:center;min-height:24px;margin:2px 0 0 auto;background:none;border:0;color:var(--tenue);font:400 .74rem var(--f-ui);cursor:pointer;padding:4px 0;text-decoration:underline;text-underline-offset:3px}
 .jg-piedras{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 6px}
 @media (min-width:560px){.jg-piedras{grid-template-columns:repeat(6,minmax(0,1fr))}}
 .jg-tarjeta>*{min-width:0}
