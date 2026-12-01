@@ -424,7 +424,7 @@
   // ------------------------------------------------------------------ preferencias
   // orden de los libros (cronológico por defecto), ampliaciones [ ] (todas · primera · base), colores de la edición BiEx,
   // paréntesis, < >, marcas voladas y filtro de niveles de la lectura
-  let prefs = Object.assign({ tl: true, tr: true, mo: true, color: "clase", resalta: "", caja: "min", heroCaja: "may", disp: "versos",
+  let prefs = Object.assign({ tl: true, tr: true, mo: true, st: true, color: "clase", resalta: "", caja: "min", heroCaja: "may", disp: "versos",
     orden: "crono", lorg: true, cor: "todas", ed: true, par: true, ang: true, sup: true, nivel: "", msEsp: false }, store.get("prefs", {}));
   const guardarPrefs = () => store.set("prefs", prefs);
   const aplicarEd = () => document.documentElement.classList.toggle("ed", !!prefs.ed);
@@ -2606,7 +2606,7 @@
     if (!sinVeloCarga) { ponerLibro(estructuraLibro(b, cap, modo, null, [cargando()])); hojaHecha = ""; if (v == null) { if (irIni) saltarA(0); else alTope(); } }
     let Lc, A = null;
     try {
-      const pA = modo === "a" ? Promise.all([analisis(c), tablas()]) : null; // en paralelo con la lectura
+      const pA = modo === "a" ? Promise.all([analisis(c), tablas(), lexico().catch(() => null)]) : null; // en paralelo con la lectura (el léxico da el Strong de cada palabra)
       Lc = await lectura(c);
       if (pA) [A] = await pA;
     } catch (e) { vista().replaceChildren(fallo("No se pudo cargar " + nombreLibro(b) + ".")); velar(false); return; }
@@ -4106,7 +4106,9 @@
       h("span", { class: "g" }, spanGk(T.F[t[0]]), punt(t[4]) ? h("sup", { text: punt(t[4]) }) : null),
       h("span", { class: "tl", text: T.FT[t[0]] }),
       h("span", { class: "tr" + (tr ? "" : " sin"), text: tr || "·" }),
-      h("span", { class: "mo", text: abreviar(m, cl, t[8], t[7]) }));
+      h("span", { class: "mo", text: abreviar(m, cl, t[8], t[7]) }),
+      // (1-dic-2026) el número de Strong de cada palabra, como en la Antigua Voluntad (se oculta con «Strong»)
+      LX && LX.S && LX.S[t[1]] ? h("span", { class: "pal-st", text: strongN(LX.S[t[1]]) }) : null);
     btn._t = t; btn._m = m; btn._cl = cl;
     if (esRara(t)) { btn.classList.add("rara"); btn.title = "Palabra casi exótica: su lema aparece " + (T.LN[t[1]] === 1 ? "una sola vez" : T.LN[t[1]] + " veces") + " en la Nueva Voluntad"; }
     const k = (COLOR[prefs.color] || COLOR.clase)(m, cl);
@@ -4132,7 +4134,7 @@
     }
     const lente = (k, t) => h("button", { type: "button", class: "lente", "aria-pressed": prefs[k] ? "true" : "false", onclick: (e) => { prefs[k] = !prefs[k]; guardarPrefs(); e.currentTarget.setAttribute("aria-pressed", prefs[k] ? "true" : "false"); aplicarFilas(); } }, t);
     const lentes = h("div", { class: "lentes" },
-      lente("tl", "Transliteración"), lente("tr", "Traducción"), lente("mo", "Morfología"),
+      lente("tl", "Transliteración"), lente("tr", "Traducción"), lente("mo", "Morfología"), lente("st", "Strong"),
       h("div", { class: "seg", role: "group", "aria-label": "Escritura del griego" },
         h("button", { type: "button", "data-caja": "min", "aria-pressed": prefs.caja === "min" ? "true" : "false", title: "Minúsculas con acentos", onclick: () => { prefs.caja = "min"; guardarPrefs(); aplicarCaja(); } }, h("span", { class: "gk", text: "αβγ" })),
         h("button", { type: "button", "data-caja": "may", "aria-pressed": prefs.caja === "may" ? "true" : "false", title: "Mayúsculas (uncial)", onclick: () => { prefs.caja = "may"; guardarPrefs(); aplicarCaja(); } }, h("span", { class: "gk", text: "ΑΒΓ" }))),
@@ -4141,7 +4143,7 @@
       h("label", {}, "Resaltar", h("select", { "aria-label": "Resaltar", onchange: (e) => { prefs.resalta = e.target.value; guardarPrefs(); pintar(); } },
         Object.entries(RESALTA).map(([v, [t]]) => h("option", { value: v, selected: prefs.resalta === v ? true : null, text: t })))));
     const claves = h("div", { class: "claves", "aria-hidden": "true" });
-    function aplicarFilas() { cont.classList.toggle("sin-tl", !prefs.tl); cont.classList.toggle("sin-tr", !prefs.tr); cont.classList.toggle("sin-mo", !prefs.mo); }
+    function aplicarFilas() { cont.classList.toggle("sin-tl", !prefs.tl); cont.classList.toggle("sin-tr", !prefs.tr); cont.classList.toggle("sin-mo", !prefs.mo); cont.classList.toggle("sin-st", !prefs.st); }
     function pintar() {
       const col = COLOR[prefs.color] || COLOR.clase, test = (RESALTA[prefs.resalta] || RESALTA[""])[1];
       for (const btn of lista) {
@@ -4501,6 +4503,9 @@
       const lxFicha = () => bloqueRaiz(li, "ficha", strongTok(b.c, cap, v, ctx.i, li)).filter(Boolean);
       const cajaLx = h("div", { class: "lx-caja" }, LX ? lxFicha() : h("p", { class: "nota-ui", text: "Cargando…" }));
       if (!LX) lexico().then(() => cajaLx.replaceChildren(...lxFicha())).catch(() => cajaLx.replaceChildren(h("p", { class: "nota-ui", text: "No se pudo cargar el estudio de la palabra." })));
+      // (1-dic-2026) Strong (1890) de la Nueva Voluntad, como en la Antigua: la base en inglés y el lugar de la traducción de BiEx
+      const cajaSt = h("div", { class: "lx-st" }, h("p", { class: "nota-ui", text: "Cargando…" }));
+      Promise.all([strongNV(), lexico()]).then(([D0]) => cajaSt.replaceChildren(...fichaStrong(D0, strongTok(b.c, cap, v, ctx.i, li) || LX.S[li]))).catch(() => cajaSt.replaceChildren(h("p", { class: "nota-ui", text: "No se pudo cargar el Strong de esta palabra." })));
       const pie = h("div", { class: "m-pie" },
         h("a", { class: "btn chico", href: "#/lema/" + li }, svg(ICO.lista), "Concordancia del lema"),
         enCap ? h("button", { class: "btn chico oro", type: "button", onclick: () => { const k = ctx.i; cerrarModal(); setTimeout(() => destellarPalabra(v, k), 60); } }, svg(ICO.lupa), "Ver en el análisis del capítulo")
@@ -4529,6 +4534,7 @@
               h("div", { class: "lema-l" }, h("span", { class: "g", lang: "grc", text: T.L[li] }), h("small", { text: T.LT[li] })),
               h("p", { class: "nota-ui", text: fmt(T.LN[li]) + " veces en la Nueva Voluntad; esta forma, " + fmt(T.FN[t[0]]) + "." })),
             h("div", { class: "bloque" }, h("h4", { text: "Raíz y formación" }), cajaLx),
+            h("div", { class: "bloque" }, h("h4", { text: "Strong (1890)" }), cajaSt),
             h("div", { class: "bloque" }, h("h4", { text: "Formas del lema · " + fmt(par.length) + (par.length === 1 ? " forma" : " formas") }), tabla),
             pares.length ? h("div", { class: "bloque" }, h("h4", {}, h("a", { class: "h4-enl", href: "#/lema/" + li, text: "Dónde aparece" }), h("small", { class: "h4-n", text: " · por libro" })), h("div", { class: "barras enl" }, pares.slice(0, 10).map(([bi, k]) => {
               const bb = D.libros[bi];
@@ -5824,6 +5830,24 @@
   // de Open Scriptures, CC BY-SA); R: lemas relacionados cuando la formación no está traducida; H: palabra hebrea o aramea de base;
   // F: raíz de cada lema; B y P: base visible y prefijos de cada compuesto (familias morfológicas de BiEx).
   let LX = null, LXp = null;
+  // ------------------------------------------------------------------ Strong (1890) de la Nueva Voluntad (1-dic-2026)
+  // datos/strong_nv.json (tools/lexicos/strong_nv.py del Taller): { d: { "<número>": { l, d, de, u } } }. Queda en inglés: la
+  // traducción es el Strong de BiEx, en preparación. Misma redacción que la ficha de la Antigua Voluntad (paralelos.js).
+  let STNV = null;
+  const strongNV = () => STNV || (STNV = cargar("datos/strong_nv.json").catch((e) => { STNV = null; throw e; }));
+  function fichaStrong(D0, cod) {
+    const n = String(parseInt(String(cod || "").replace(/^G0*/, ""), 10) || ""), e = n && D0 && D0.d ? D0.d[n] : null;
+    const fila = (et, x, en) => h("p", { class: "lx-st-b" }, h("span", { class: "lx-st-et", text: et }), en ? h("span", { lang: "en", text: x }) : x);
+    return [
+      fila("Traducción de BiEx: ", h("i", { text: "Por traducir. Esta entrada es parte del Strong de BiEx en preparación, corregido por morfología y raíces; la traducción, la raíz y los morfemas, las opciones evaluadas y las precisiones se publican aquí al aprobarse." })),
+      e ? null : h("p", { class: "nota-ui", text: "Este número (" + strongN(cod) + ") no está en el diccionario de Strong de 1890: se añadió después para palabras de otras ediciones." }),
+      e && e.l ? fila("Lema según Strong: ", h("span", { lang: "grc", text: e.l })) : null,
+      e && e.d ? fila("Definición de Strong (inglés, sin revisar): ", e.d, true) : null,
+      e && e.de ? fila("Formación según Strong (inglés): ", e.de, true) : null,
+      e && e.u ? fila("Opciones de Strong (King James, inglés): ", e.u, true) : null,
+      h("p", { class: "lx-st-cred", text: "Strong (1890), dominio público; versión de Open Scriptures, CC BY-SA. La base no explica el sentido: lo decide la revisión de BiEx." }),
+    ].filter(Boolean);
+  }
   function lexico() {
     if (LX) return Promise.resolve(LX);
     return LXp || (LXp = Promise.all([cargar("datos/lexico.json"), tablas()]).then(([x]) => {
