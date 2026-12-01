@@ -1993,9 +1993,7 @@
     if (/^#\/[1-3A-Z]{3}\//.test(hh)) return compartir(t.split(" · ")[0] + " · Biblia Exacta", "léelo palabra por palabra del griego", hh);
     return compartir(t && !/^BiEx\b/.test(t) ? t + " · Biblia Exacta" : "Biblia Exacta", DESC_SECCION, hh === "#/" || hh === "#" ? "" : hh);
   }
-  // El ícono de compartir de cada sección que se puede enlazar (va junto a su ceja, arriba a la derecha)
-  const btnCompartirSec = () => h("button", { type: "button", class: "btn-icono cmp-sec", "aria-label": "Compartir esta sección con tu enlace", title: "Compartir esta sección", onclick: () => compartirPagina() }, svg(ICO.compartir));
-  const cabPanel = (ceja, ...resto) => h("div", { class: "panel-cab cmp-con" }, h("div", { class: "cmp-fila" }, ceja, btnCompartirSec()), ...resto);
+  const cabPanel = (ceja, ...resto) => h("div", { class: "panel-cab" }, ceja, ...resto);
   async function compartir(titulo, texto, hh) {
     const hh0 = hh, juego = () => { try { if (window.BiExJuego && BiExJuego.compartido) BiExJuego.compartido(hh0); } catch (e) { /* sin juego */ } };
     const url = await enlaceCompartir(hh);
@@ -5279,7 +5277,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "3bb45c2d30", juego: "556b05aae8", paralelos: "f6c40aa674", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "3bb45c2d30", juego: "a69b637440", paralelos: "4f264a0303", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -5342,7 +5340,7 @@
     if (!JGX) JGX = cargarScript("juego").then(() => {
       const J = window.BiExJuego; if (!J) throw new Error("juego");
       J.iniciar({ h, svg, ICO, avisar, store, abrirModal, cajaModal, cabModal, cerrarModal, irDesdeModal, reemplazarModal: (fn) => reemplazar(fn), nube: NUBE_DAT,
-        enlaceCompartir, btnCompartirSec, // N1: enlaces con miniatura e invitación, y el ícono de compartir de cada sección
+        enlaceCompartir, // N1: enlaces con miniatura e invitación
         fechaHoraJerusalen,
         notificar: (tag, tit, cue, ruta, cat) => BIEX_NOTIF.enviar(tag, tit, cue, ruta, cat),
         ubicarFaro: () => FARO.ubicar(),
@@ -7203,7 +7201,7 @@
       P.iniciar({ h, svg, ICO, store, cargar, vista, cargando, fallo, abrirModal, cajaModal, cabModal, cerrarModal, alTope, avisar,
         quieto: () => ap.mov === "no" || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches),
         enRuta: () => /^#\/(paralelos|apocrifos)(\/|$)/.test(rutaVista || ""), AV_NOMBRES, LIBROS_REF, libroDe, irDesdeModal, empujar,
-        panelAV, panelApo, elegirTextos, kpPref, guardarKp, btnCompartirSec });
+        panelAV, panelApo, elegirTextos, kpPref, guardarKp });
       return P;
     }).catch((e) => { PRX = null; throw e; });
     PRX.then((P) => { if (/^#\/(paralelos|apocrifos)(\/|$)/.test(rutaVista || "")) return P.mostrar(partes); })
@@ -8736,19 +8734,23 @@
     // a recalcular el estilo y el diseño a mitad del gesto
     let largoV = null, largoT = 0;
     const largo = () => { const t = performance.now(); if (largoV === null || t - largoT > 400) { largoV = document.documentElement.scrollHeight > window.innerHeight * 2.6; largoT = t; } return largoV; };
-    const ocultarQuieto = () => { if (!mkPan.hidden) return; if (!caja.matches(":hover") && !caja.contains(document.activeElement)) { caja.classList.remove("vis"); alternarSecs(false); } };
+    const enlazable = () => { const hh = location.hash || "#/"; return hh !== "#/" && hh !== "#"; };
+    const ocultarQuieto = () => { if (!mkPan.hidden || caja.classList.contains("sr-solo-comp")) return; if (!caja.matches(":hover") && !caja.contains(document.activeElement)) { caja.classList.remove("vis"); alternarSecs(false); } };
     function mostrar() {
-      if ((!largo() && !leyendoCap()) || modal.open) {
-        if (caja.classList.contains("vis")) { caja.classList.remove("vis"); alternarSecs(false); alternarMk(false); }
+      const soloComp = !largo() && !leyendoCap() && enlazable();
+      if ((!largo() && !leyendoCap() && !soloComp) || modal.open) {
+        if (caja.classList.contains("vis") || caja.classList.contains("sr-solo-comp")) { caja.classList.remove("vis", "sr-solo-comp"); alternarSecs(false); alternarMk(false); }
         return;
       }
+      caja.classList.toggle("sr-solo-comp", soloComp);
+      if (soloComp) { alternarSecs(false); alternarMk(false); }
       if (!caja.classList.contains("vis")) {
-        const hay = secciones().length >= 2; secBtn.hidden = !hay; if (!hay) alternarSecs(false);
+        const hay = !soloComp && secciones().length >= 2; secBtn.hidden = !hay; if (!hay) alternarSecs(false);
         actualizarBtnMk();
         caja.classList.add("vis");
       }
       clearTimeout(reloj);
-      if (!mkPan.hidden) return;
+      if (!mkPan.hidden || soloComp) return;
       // AL5 (BiEx, 22-nov-2026, 18:53): al final de la página (donde están los créditos) se apartan antes
       reloj = setTimeout(ocultarQuieto, !secLista.hidden ? 6000 : caja.classList.contains("en-fin") ? 800 : 2600);
     }
@@ -8759,16 +8761,17 @@
     const contar = () => { if (rutaPal !== location.hash || !palabras) { rutaPal = location.hash; const v = vista(); palabras = v ? (v.textContent.match(/[\p{L}\p{N}]+/gu) || []).length : 0; } return palabras; };
     function medir() {
       const p = avance(); caja.classList.toggle("en-ini", p < 0.02); caja.classList.toggle("en-fin", p > 0.98); if (!ATADO) girar();
-      const hay = secciones().length >= 2; secBtn.hidden = !hay; if (!hay) alternarSecs(false);
+      const hay = !caja.classList.contains("sr-solo-comp") && secciones().length >= 2; secBtn.hidden = !hay; if (!hay) alternarSecs(false);
       actualizarBtnMk();
-      if (p > 0.94 && caja.classList.contains("vis") && secLista.hidden && mkPan.hidden) { clearTimeout(reloj); reloj = setTimeout(ocultarQuieto, 700); }
+      if (p > 0.94 && caja.classList.contains("vis") && secLista.hidden && mkPan.hidden && !caja.classList.contains("sr-solo-comp")) { clearTimeout(reloj); reloj = setTimeout(ocultarQuieto, 700); }
       const n = p > 0.88 ? 0 : Math.round((contar() * (1 - p)) / 180), txt = n >= 1 ? "≈ " + n + " min" : "";
       if (mins.textContent !== txt) mins.textContent = txt;
       caja.classList.toggle("con-min", !!txt);
     }
     let tMed = 0;
     window.addEventListener("scroll", () => { clearTimeout(tMed); tMed = setTimeout(medir, 180); mostrar(); if (!ATADO && !pendiente) { pendiente = true; requestAnimationFrame(girar); } }, { passive: true });
-    window.addEventListener("hashchange", () => { caja.classList.remove("vis"); alternarSecs(false); alternarMk(false); });
+    window.addEventListener("hashchange", () => { largoV = null; caja.classList.remove("vis", "sr-solo-comp"); alternarSecs(false); alternarMk(false); setTimeout(mostrar, 200); });
+    setTimeout(mostrar, 240);
     document.addEventListener("pointerdown", (e) => {
       if (!secLista.hidden && !caja.contains(e.target)) alternarSecs(false);
       if (!mkPan.hidden && !caja.contains(e.target)) { alternarMk(false); mostrar(); }

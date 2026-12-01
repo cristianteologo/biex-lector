@@ -1719,6 +1719,9 @@ html.restaurando .barra, html.restaurando .barra-hoja { transition: none !import
 @keyframes srGiro2 { 0%, 50% { transform: rotate(0deg); } 100% { transform: rotate(180deg); } }
 @supports (animation-timeline: scroll()) { .sr-atado .sr-m1 i { animation: srGiro1 linear both; animation-timeline: scroll(root block); } .sr-atado .sr-m2 i { animation: srGiro2 linear both; animation-timeline: scroll(root block); } }
 .saltos-rap.en-ini .sr-ini, .saltos-rap.en-fin .sr-fin { opacity: .38; }
+.saltos-rap.sr-solo-comp { opacity: .82; }
+.saltos-rap.sr-solo-comp:hover, .saltos-rap.sr-solo-comp:focus-within { opacity: 1; }
+.saltos-rap.sr-solo-comp .sr-ini, .saltos-rap.sr-solo-comp .sr-med, .saltos-rap.sr-solo-comp .sr-fin, .saltos-rap.sr-solo-comp .sr-secs, .saltos-rap.sr-solo-comp .sr-mk, .saltos-rap.sr-solo-comp .sr-min { display: none; }
 :root[data-theme="light"] .sr-btn { background: radial-gradient(circle at 30% 24%, rgba(255, 255, 255, .92), rgba(247, 241, 229, .94)); box-shadow: 0 6px 18px rgba(60, 45, 20, .18), inset 0 1px 0 rgba(255, 255, 255, .9); }
 html.con-modal .saltos-rap { display: none; }
 @media print { .saltos-rap { display: none; } }
@@ -4146,14 +4149,7 @@ html.mp-fs-on header.barra, html.mp-fs-on .faro-btn, html.mp-fs-on .jnm-fl, html
 .bib-av .libs-gt > span, .bib-apo .libs-gt > span { flex-wrap: wrap; min-width: 0; } .bib-av .libs-gt .np, .bib-apo .libs-gt .np { overflow-wrap: anywhere; }
 @media (max-width: 360px) { .bib-av .libs-gt > span::before, .bib-av .libs-gt > span::after, .bib-apo .libs-gt > span::before, .bib-apo .libs-gt > span::after { display: none; } }
 
-/* N1 (BiEx, 30-nov-2026) · compartir con atribución: el ícono de compartir de cada sección, junto a su ceja, y la elección de
-   qué se copia o se comparte desde un verso (el verso, su perícopa o el capítulo) */
-.cmp-fila { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
-.cmp-fila > :first-child { min-width: 0; overflow-wrap: anywhere; }
-.kp-cab .cmp-fila { justify-content: center; }
-.btn-icono.cmp-sec { width: 34px; height: 34px; border-color: color-mix(in srgb, var(--oro) 34%, var(--linea)); color: var(--oro); }
-.btn-icono.cmp-sec svg { width: 15px; height: 15px; }
-.btn-icono.cmp-sec:hover, .btn-icono.cmp-sec:focus-visible { border-color: var(--oro-vivo); color: var(--oro-vivo); outline: none; }
+/* N1 (BiEx, 30-nov-2026) · compartir con atribución: la elección de qué se copia o se comparte desde un verso (el verso, su perícopa o el capítulo) */
 .cmp-alc { display: grid; justify-items: center; gap: 8px; padding: 8px 10px 11px; border-radius: 14px;
   border: 1px solid color-mix(in srgb, var(--oro) 36%, var(--linea-2));
   background: radial-gradient(120% 95% at 50% 0%, color-mix(in srgb, var(--oro) 12%, transparent), transparent 65%), color-mix(in srgb, var(--hoja-2) 88%, transparent); }
