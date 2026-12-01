@@ -1584,6 +1584,8 @@ html.oculto .jg-sala-p i.on::after{animation-play-state:paused}
 .jg-props{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .jg-adm-zona{display:contents}
 .jg-adm-res{display:grid;gap:10px}
+.jg-pide{display:grid;gap:10px}.jg-pide .jg-in{width:100%;box-sizing:border-box;resize:vertical}.jg-pide-seg{grid-template-columns:repeat(3,minmax(0,1fr))}
+.jg-pide-seg button{white-space:normal;line-height:1.2}
 .jg-prueba-tag{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);transform:translateX(-50%);z-index:2147483000;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 16px);box-sizing:border-box;padding:4px 5px 4px 12px;border-radius:999px;border:1px solid var(--oro);background:rgba(10,8,4,.88);color:var(--oro);font:600 .72rem/1.2 Jost,system-ui,sans-serif;letter-spacing:.04em;white-space:nowrap}
 :root[data-theme="light"] .jg-prueba-tag{background:rgba(255,250,240,.94)}
 .jg-prueba-tag button{appearance:none;border:1px solid currentColor;background:none;color:inherit;font:inherit;border-radius:999px;padding:3px 10px;cursor:pointer}
@@ -3062,6 +3064,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     if (que === "sala" && S.sub[1]) A.store.set("jg:salaInv", { c: String(S.sub[1]).toUpperCase().slice(0, 8), t: Date.now() });
     if (que === "companias") return pintarCompanias(cont);
     if (que === "buzon") return pintarBuzon(cont); // el buzón lo protege la clave del equipo, no hace falta haber entrado
+    if (que === "pide") return pintarPide(cont); // S: se propone y se apoya con cuenta o sin ella
     if (que === "ajedrez") return pintarAjedrez(cont);
     if (!S.token) return pintarEntrada(cont);
     if (que === "clasificacion") return pintarClasificacion(cont);
@@ -3838,7 +3841,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   // El Árbol de la siembra con su propio botón en el menú (BiEx, 10-nov-2026)
   // AC20 (BiEx, 15-nov-2026): el Árbol pasa al lugar de Juntos y Juntos al del Árbol
   const SECC = [["hoy", "Hoy", "hoy"], ["mundo", "Mundo", "mundo"], ["tesoro", "Tesoro", "liga"], ["arbol", "Árbol", "arbol"], ["juntos", "Juntos", "compania"], ["mas", "Más", "mas"]];
-  const SECC_DE = { tesoro: "tesoro", mundo: "mundo", liga: "mundo", coloso: "mundo", ajedrez: "mundo", clasificacion: "mundo", prestigio: "mundo", juntos: "juntos", compania: "juntos", companias: "juntos", c: "juntos", sala: "juntos", arbol: "arbol",
+  const SECC_DE = { pide: "mas", tesoro: "tesoro", mundo: "mundo", liga: "mundo", coloso: "mundo", ajedrez: "mundo", clasificacion: "mundo", prestigio: "mundo", juntos: "juntos", compania: "juntos", companias: "juntos", c: "juntos", sala: "juntos", arbol: "arbol",
     mas: "mas", cuenta: "mas", propuestas: "mas", guia: "hoy" };
   const HUB = { "": 1, tesoro: 1, mundo: 1, juntos: 1, mas: 1 };
   const TIT = { hoy: ["Hoy", "Tu lectura y tus misiones"], tesoro: ["Tesoro", "Lo que has hallado leyendo"], mundo: ["Mundo", "Liga, misión mundial y clasificaciones"],
@@ -8626,6 +8629,67 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       h("p", { class: "jg-mini", text: "1080 × 1350 píxeles, el tamaño exacto de las publicaciones verticales: se ve nítida en Instagram, Facebook, WhatsApp y las demás redes." }))));
   }
 
+  // --- S (BiEx, 30-nov-2026) · buzón público «¿Qué texto o función necesitas? Propónla aquí»
+  // Contrato con el servidor (biex-juego, propuesta #11: index.js y registro.js): POST /pedido { tipo: texto | herramienta | otra, texto,
+  // disp, cuenta } → { ok, total } (con sesión y cuenta: true, queda a su nombre; los correos y teléfonos que se cuelen se quitan);
+  // GET /pedidos → { lista[{ id, t, tipo, texto, estado, votos, nota, apoyo }], recibidos } (solo lo que el equipo publicó);
+  // POST /pedidos/apoyar { id, disp } → { apoyo, votos } (uno por cuenta o, sin cuenta, uno por aparato; otro toque lo quita).
+  const PIDE_TIPOS = [["texto", "Un texto o manuscrito"], ["herramienta", "Una herramienta"], ["otra", "Otra cosa"]];
+  const PIDE_EST = { nuevo: "Recibido", estudio: "En estudio", construccion: "En construcción", hecha: "¡Hecho realidad!", descartada: "No por ahora" };
+  function formPide(alEnviar) {
+    const tipo = { v: "texto" };
+    const PH = { texto: "¿Qué texto, manuscrito o edición te gustaría leer o comparar aquí?", herramienta: "¿Qué herramienta te ayudaría a escudriñar mejor?", otra: "Cuéntanos qué necesitas…" };
+    const area = h("textarea", { class: "jg-in", rows: "4", maxlength: "1200", placeholder: PH.texto, "aria-label": "Lo que necesitas" });
+    const seg = h("div", { class: "jg-seg fila jg-pide-seg", role: "group", "aria-label": "Qué necesitas" }, PIDE_TIPOS.map(([k, t]) => h("button", { type: "button", "aria-pressed": String(k === tipo.v),
+      onclick: (e) => { tipo.v = k; for (const b of seg.children) b.setAttribute("aria-pressed", String(b === e.currentTarget)); area.placeholder = PH[k]; } }, t)));
+    const conCuenta = S.token ? h("input", { type: "checkbox", checked: true }) : null;
+    const pista = h("p", { class: "jg-pista", role: "status" });
+    const enviarP = async (e) => {
+      const t = area.value.trim(); if (t.length < 8) { pista.textContent = "Escribe un poco más (8 letras o más)."; pista.className = "jg-pista mal"; return; }
+      const b = e.currentTarget; b.disabled = true;
+      const r = await pedir("/pedido", { metodo: "POST", cuerpo: { tipo: tipo.v, texto: t, disp: dispositivo(), cuenta: !!(conCuenta && conCuenta.checked) } }); b.disabled = false;
+      if (r.error) { pista.textContent = r.error === "limite" ? "Ya enviaste varios hoy: mañana puedes enviar más." : mensaje(r); pista.className = "jg-pista mal"; return; }
+      area.value = ""; pista.textContent = "¡Gracias! Lo recibimos y el equipo lo lee todo. Ya van " + plural(r.total, "pedido", "pedidos") + "."; pista.className = "jg-pista bien"; sonar("chispa");
+      if (alEnviar) alEnviar(r);
+    };
+    return h("div", { class: "jg-pide" }, seg, area,
+      conCuenta ? h("label", { class: "jg-check" }, conCuenta, h("span", { text: "Enviarlo con mi cuenta (si se hace realidad, recibes 2 horas de experiencia doble)" })) : null,
+      h("button", { class: "btn oro", type: "button", onclick: enviarP }, h("span", { text: "Enviar" })), pista,
+      h("p", { class: "jg-mini", text: "No escribas datos personales (correo, teléfono, dirección): no los necesitamos y se quitan solos." }));
+  }
+  // La ventana rápida (desde Herramientas y el Faro)
+  function abrirPide() {
+    estilos(); // desde Herramientas o el Faro, sin haber pasado por Escudriña: la hoja de estilos del juego todavía no está puesta
+    A.abrirModal(() => A.cajaModal(A.cabModal("¿Qué texto o función necesitas?", "Propónla aquí"), h("div", { class: "jg-cel" },
+      h("p", { text: "BiEx se construye con quienes lo leen. Dinos qué texto, manuscrito o herramienta te falta: lo más pedido se publica y cualquiera lo apoya con un toque." }),
+      formPide(), h("a", { class: "btn", href: "#/escudrina/pide", onclick: (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); A.irDesdeModal("#/escudrina/pide"); } }, h("span", { text: "Ver lo más pedido" })))));
+  }
+  async function pintarPide(cont) {
+    document.title = "¿Qué texto o función necesitas? · BiEx";
+    const zona = h("div", {}, h("p", { class: "cargando", text: "Cargando…" }));
+    const apoyosLoc = new Set(A.store.get("jg:apoyos", []) || []);
+    const cargarLista = async () => {
+      const r = await pedir("/pedidos", { guardable: true, sin: !S.token });
+      if (r.error) return zona.replaceChildren(h("p", { text: mensaje(r) }));
+      if (!r.lista.length) return zona.replaceChildren(h("p", { text: "Todavía no hay pedidos publicados: el equipo publica aquí los que más se repiten." }), h("p", { class: "jg-mini", text: plural(r.recibidos, "pedido recibido", "pedidos recibidos") + " hasta hoy." }));
+      const TIPO = Object.fromEntries(PIDE_TIPOS);
+      zona.replaceChildren(h("ul", { class: "jg-props" }, r.lista.map((p) => {
+        const n = h("b", { text: fmt(p.votos) }), cerrado = p.estado === "hecha" || p.estado === "descartada";
+        const ya = S.token ? !!p.apoyo : apoyosLoc.has(p.id);
+        const b = h("button", { class: "jg-voto", type: "button", "aria-pressed": String(ya), disabled: cerrado, "aria-label": "Apoyar este pedido", onclick: async () => {
+          const x = await pedir("/pedidos/apoyar", { metodo: "POST", cuerpo: { id: p.id, disp: dispositivo() } }); if (x.error) return A.avisar(mensaje(x));
+          b.setAttribute("aria-pressed", String(x.apoyo)); n.textContent = fmt(x.votos); if (x.apoyo) sonar("chispa");
+          if (!S.token) { if (x.apoyo) apoyosLoc.add(p.id); else apoyosLoc.delete(p.id); A.store.set("jg:apoyos", [...apoyosLoc].slice(-300)); }
+        } }, ico("arriba"), n);
+        return h("li", { class: "jg-prop " + p.estado }, b, h("div", {}, h("p", { text: p.texto }), h("span", { class: "jg-mini", text: (TIPO[p.tipo] || "") + " · " + (PIDE_EST[p.estado] || "") + (p.nota ? " · " + p.nota : "") })));
+      })), h("p", { class: "jg-mini", text: plural(r.recibidos, "pedido recibido", "pedidos recibidos") + " en total." }));
+    };
+    marco(cont, cabSub("¿Qué texto o función necesitas?", "Propónla aquí: un texto o manuscrito, una herramienta u otra cosa. El equipo lo lee todo; lo más pedido se publica abajo y se apoya con un toque.", "#/"),
+      tarjeta("Proponer", ico("idea"), formPide()),
+      tarjeta("Lo más pedido", ico("arriba"), zona));
+    cargarLista();
+  }
+
   // --- construir Escudriña con la comunidad: opiniones, propuestas y votos
   function tarjetaOpinion(conSesion) {
     const intro = h("p", { text: "Escudriña se construye con quienes lo juegan. Propón una mecánica nueva, avísanos de un error o déjanos un comentario: el equipo lo lee todo. Las propuestas que se publican las vota la comunidad, y si una se hace realidad, quien la propuso recibe 2 horas de experiencia doble." });
@@ -8646,6 +8710,8 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     };
     return tarjeta("Construye Escudriña con nosotros", ico("idea"), intro, seg, h("div", { class: "jg-form col" }, area, h("button", { class: "btn oro", type: "button", onclick: enviarO }, h("span", { text: "Enviar" }))), pista, h("div", { class: "jg-acciones" }, ver));
   }
+  // S: los tipos del buzón público, con su nombre en el buzón del equipo
+  const TIPO_BZ = { texto: "Pedido: texto o manuscrito", herramienta: "Pedido: herramienta", otra: "Pedido: otra cosa" };
   const ESTADOS = { nuevo: "Recibida", estudio: "En estudio", construccion: "En construcción", hecha: "¡Hecha realidad!", descartada: "No por ahora" };
   const enlaceVolver = (dest) => h("a", {
     class: "eyebrow",
@@ -8697,7 +8763,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       // (BiEx, 28-nov-2026) copiar el texto del mensaje tal como llegó
       const cop = h("button", { class: "btn chico", type: "button", "aria-label": "Copiar el texto del mensaje", onclick: () => copiar(p.texto, "Mensaje copiado") }, A.svg(A.ICO.copiar), h("span", { text: "Copiar" }));
       return h("li", { class: "jg-prop " + p.estado }, h("div", {}, h("p", { text: p.texto }),
-        h("span", { class: "jg-mini", text: p.tipo + " · " + p.apodo + " · " + new Date(p.t).toLocaleString("es") + " · " + plural(p.votos, "voto", "votos") }),
+        h("span", { class: "jg-mini", text: (TIPO_BZ[p.tipo] || p.tipo) + " · " + (p.apodo || "sin cuenta") + " · " + new Date(p.t).toLocaleString("es") + " · " + plural(p.votos, p.tipo in TIPO_BZ ? "apoyo" : "voto", p.tipo in TIPO_BZ ? "apoyos" : "votos") }),
         h("div", { class: "jg-form" }, cop, est, h("label", { class: "jg-check" }, pub, h("span", { text: "Pública" })), nota, ok)));
     };
     const abrirB = async () => {
@@ -8717,7 +8783,10 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
         }
         return zona.replaceChildren(h("p", { text: "No hay conexión con el servidor del juego. Revisa tu conexión e inténtalo de nuevo." }));
       }
-      zona.replaceChildren(r.lista.length ? h("ul", { class: "jg-props" }, r.lista.map((p) => fila(p, k))) : h("p", { text: "El buzón está vacío por ahora." }));
+      // S: cuántos hay de cada tipo (y cuántos esperan), para ver qué se pide más
+      const porT = {}; for (const x of r.porTipo || []) { const t = porT[x.tipo] || (porT[x.tipo] = { n: 0, nuevos: 0 }); t.n += x.n; if (x.estado === "nuevo") t.nuevos += x.n; }
+      const resumen = Object.keys(porT).length ? h("p", { class: "jg-mini", text: Object.entries(porT).sort((a, b) => b[1].n - a[1].n).map(([t, v]) => (TIPO_BZ[t] || t) + ": " + fmt(v.n) + (v.nuevos ? " (" + fmt(v.nuevos) + " sin revisar)" : "")).join(" · ") }) : null;
+      zona.replaceChildren(resumen, r.lista.length ? h("ul", { class: "jg-props" }, r.lista.map((p) => fila(p, k))) : h("p", { text: "El buzón está vacío por ahora." }));
       zonaAdm.replaceChildren(tarjetaPruebas(k), tarjetaRestaurar(k), tarjetaErrores(k));
     };
     marco(cont, cabSub("Buzón del equipo", "Opiniones, errores y propuestas de la comunidad. Las propuestas marcadas «Pública» aparecen para votar.", "#/escudrina/mas"),
@@ -12275,6 +12344,7 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
     iniciar(api) { A = api; if (!S.token) S.token = A.store.get("jg:t", null); if (!S.yo && S.token) S.yo = A.store.get("jg:yo", null); enPieJg = !!(A && A.enPieActual && A.enPieActual()); limpiarMarcasAuto(); iniciarPresencia(); if (S.token) setTimeout(() => latirPresencia(false), 1800); },
     vista, capitulo, salir, franja, guardarInvitacion, visita, marcarVerso: marcarVersoDesdeLector, activo: () => !!S.token,
     abrirJugador: abrirJugadorPublico,
+    abrirPide, // S: la ventana «¿Qué texto o función necesitas?» (Herramientas y el Faro)
     guardarVista() { if (MV.k) { const p = MV.pend; MV.pend = null; anotarVista(); MV.pend = p; } },
     cancelarRestauracion() { terminarVista(); },
     fijarVersoFoco(c, cap, v) {

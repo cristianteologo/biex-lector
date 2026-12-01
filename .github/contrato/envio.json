@@ -118,6 +118,16 @@
   "texto",
   "tipo"
  ],
+ "/pedido": [
+  "cuenta",
+  "disp",
+  "texto",
+  "tipo"
+ ],
+ "/pedidos/apoyar": [
+  "disp",
+  "id"
+ ],
  "/presencia": [
   "act",
   "lc"
