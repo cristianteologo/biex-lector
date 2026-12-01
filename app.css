@@ -3517,30 +3517,39 @@ html.con-modal .hero .acciones > .btn,
 .hero .acciones > .btn:focus-visible { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .hero .acciones > .btn { animation: none !important; } }
 
-/* Placas editoriales de obsidiana con filete de pan de oro para los 4 accesos secundarios de portada */
+/* Placas editoriales de obsidiana con 5 % de transparencia y bordes fundidos hacia el fondo */
 .hero .acciones > .btn:not(.oro) {
-  padding: 13px 14px;
-  border: 1px solid color-mix(in srgb, var(--oro) 30%, var(--linea-2)) !important;
+  padding: 13px 16px;
+  border: 0 !important;
   border-radius: 14px !important;
-  background:
-    radial-gradient(88% 72% at 50% 0%, color-mix(in srgb, var(--oro) 15%, transparent), transparent 72%),
-    linear-gradient(174deg, rgba(24, 21, 16, .92), rgba(11, 10, 8, .96)) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 246, 216, .16), inset 0 -10px 20px -16px rgba(0, 0, 0, .82), 0 14px 28px -18px rgba(0, 0, 0, .88) !important;
+  background: transparent !important;
+  box-shadow: none !important;
   color: #f6f0e4;
-  text-shadow: 0 1px 3px rgba(6, 5, 3, .72);
+  text-shadow: 0 1px 3px rgba(6, 5, 3, .76);
 }
-/* Filete fino de pan de oro en la arista superior-izquierda (en diálogo con la tarjeta del códice inferior) */
+/* Superficie obsidiana al 95 % (5 % de transparencia) + filete superior de pan de oro, con los 4 bordes fundidos hacia el fondo */
 .hero .acciones > .btn:not(.oro)::before {
-  content: ""; position: absolute; left: 14px; right: 24%; top: -1px; height: 1.5px; z-index: 1; pointer-events: none;
-  border-radius: 2px; opacity: .88;
-  background: linear-gradient(90deg, var(--oro-vivo) 0%, color-mix(in srgb, var(--oro) 72%, transparent) 44%, transparent 100%);
-  transition: opacity .22s ease, transform .26s cubic-bezier(.22, 1, .36, 1);
+  content: ""; position: absolute; inset: -4px -8px; z-index: -1; pointer-events: none;
+  border-radius: 16px; opacity: .95;
+  background:
+    linear-gradient(90deg, transparent 6%, var(--oro-vivo) 26%, color-mix(in srgb, var(--oro) 65%, transparent) 66%, transparent 94%) top 1px center / 100% 1.5px no-repeat,
+    radial-gradient(84% 70% at 50% 6%, color-mix(in srgb, var(--oro) 18%, transparent), transparent 72%),
+    linear-gradient(174deg, rgba(26, 22, 17, .94), rgba(11, 10, 8, .96));
+  -webkit-mask-image:
+    linear-gradient(90deg, transparent 0%, #000 14%, #000 86%, transparent 100%),
+    linear-gradient(180deg, transparent 0%, #000 14%, #000 80%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(90deg, transparent 0%, #000 14%, #000 86%, transparent 100%),
+    linear-gradient(180deg, transparent 0%, #000 14%, #000 80%, transparent 100%);
+  mask-composite: intersect;
+  transition: opacity .22s ease, transform .26s cubic-bezier(.22, 1, .36, 1), filter .22s ease;
 }
-/* Sombra suave despegada bajo cada placa */
+/* Sombra suave despegada bajo cada placa fundida */
 .hero .acciones > .btn:not(.oro)::after {
   content: "" !important; display: block !important; position: absolute;
-  inset: 14px 12% -10px; z-index: -1; pointer-events: none; border-radius: 50%;
-  background: radial-gradient(50% 54% at 50% 56%, rgba(0, 0, 0, .58), rgba(0, 0, 0, .16) 58%, transparent 82%);
+  inset: 14px 12% -10px; z-index: -2; pointer-events: none; border-radius: 50%;
+  background: radial-gradient(50% 54% at 50% 56%, rgba(0, 0, 0, .54), rgba(0, 0, 0, .14) 58%, transparent 82%);
   opacity: .85; transform: translate3d(0, 0, 0); animation: none !important;
   transition: transform .26s cubic-bezier(.22, 1, .36, 1), opacity .22s ease;
 }
@@ -3548,12 +3557,10 @@ html.con-modal .hero .acciones > .btn,
 .hero .acciones > .btn:not(.oro):hover,
 .hero .acciones > .btn:not(.oro):focus-visible {
   color: var(--oro-vivo);
-  border-color: color-mix(in srgb, var(--oro-vivo) 64%, var(--oro)) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 248, 224, .28), 0 18px 34px -18px rgba(0, 0, 0, .92), 0 0 22px -12px color-mix(in srgb, var(--oro-vivo) 44%, transparent) !important;
   transform: translate3d(0, -3px, 0);
 }
 .hero .acciones > .btn:not(.oro):hover::before,
-.hero .acciones > .btn:not(.oro):focus-visible::before { opacity: 1; transform: scaleX(1.06); transform-origin: left center; }
+.hero .acciones > .btn:not(.oro):focus-visible::before { opacity: .98; filter: brightness(1.12); transform: scale(1.024, 1.03); }
 .hero .acciones > .btn:not(.oro):hover::after,
 .hero .acciones > .btn:not(.oro):focus-visible::after { opacity: 1; transform: translate3d(0, 4px, 0) scale(.96); }
 .hero .acciones > .btn:focus-visible { outline: none; filter: drop-shadow(0 0 10px color-mix(in srgb, var(--oro-vivo) 54%, transparent)); }
@@ -3590,28 +3597,22 @@ html.con-modal .hero .acciones > .btn,
 .hero .acciones > .btn.oro:hover::after,
 .hero .acciones > .btn.oro:focus-visible::after { opacity: 1; transform: translate3d(0, 4px, 0) scale(.96); }
 
-/* Tema claro Pergamino: placas de marfil labrado con filete de oro antiguo */
+/* Tema claro Pergamino: placas de marfil al 95 % con bordes fundidos y filete de oro antiguo */
 :root[data-theme="light"] .hero .acciones > .btn:not(.oro) {
-  border-color: rgba(148, 108, 36, .34) !important;
-  background:
-    radial-gradient(88% 72% at 50% 0%, rgba(196, 148, 52, .14), transparent 72%),
-    linear-gradient(174deg, rgba(255, 253, 248, .96), rgba(244, 236, 220, .96)) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .96), 0 12px 24px -16px rgba(62, 42, 12, .34) !important;
   color: #1b150d;
-  text-shadow: 0 1px 0 rgba(255, 251, 242, .6);
+  text-shadow: 0 1px 0 rgba(255, 251, 242, .65);
 }
 :root[data-theme="light"] .hero .acciones > .btn:not(.oro)::before {
-  background: linear-gradient(90deg, #a67418 0%, rgba(166, 116, 24, .58) 46%, transparent 100%);
+  background:
+    linear-gradient(90deg, transparent 6%, #a67418 26%, rgba(166, 116, 24, .54) 66%, transparent 94%) top 1px center / 100% 1.5px no-repeat,
+    radial-gradient(84% 70% at 50% 6%, rgba(196, 148, 52, .16), transparent 72%),
+    linear-gradient(174deg, rgba(255, 253, 248, .96), rgba(242, 234, 216, .95));
 }
 :root[data-theme="light"] .hero .acciones > .btn:not(.oro) svg { color: #674712; }
 :root[data-theme="light"] .hero .acciones > .btn:not(.oro):hover,
-:root[data-theme="light"] .hero .acciones > .btn:not(.oro):focus-visible {
-  color: #4f350a;
-  border-color: rgba(166, 116, 24, .66) !important;
-  box-shadow: inset 0 1px 0 #fff, 0 16px 28px -16px rgba(62, 42, 12, .42) !important;
-}
+:root[data-theme="light"] .hero .acciones > .btn:not(.oro):focus-visible { color: #4f350a; }
 :root[data-theme="light"] .hero .acciones > .btn::after {
-  background: radial-gradient(50% 54% at 50% 58%, rgba(56, 38, 12, .24), rgba(56, 38, 12, .07) 58%, transparent 82%);
+  background: radial-gradient(50% 54% at 50% 58%, rgba(56, 38, 12, .22), rgba(56, 38, 12, .06) 58%, transparent 82%);
 }
 :root[data-theme="light"] .hero .acciones > .btn.oro {
   color: #fffbf2 !important;
@@ -3624,7 +3625,8 @@ html.con-modal .hero .acciones > .btn,
 }
 @media (max-width: 520px) {
   .hero .acciones { gap: 14px 10px; }
-  .hero .acciones > .btn:not(.oro) { padding: 11px 10px; border-radius: 13px !important; }
+  .hero .acciones > .btn:not(.oro) { padding: 11px 12px; }
+  .hero .acciones > .btn:not(.oro)::before { inset: -3px -6px; }
   .hero .acciones > .btn.oro::before { inset: -14px -18px; }
 }
 
