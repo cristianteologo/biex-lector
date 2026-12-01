@@ -338,7 +338,7 @@
       if (V && typeof V.h === "string" && /^#\/[1-3A-Z]{3}\/\d+/.test(V.h) && Date.now() - (+V.t || 0) < 3 * 3600e3) hh = V.h;
       else if (u && u.c && /^[1-3A-Z]{3}$/.test(u.c)) hh = "#/" + u.c + "/" + (u.cap || 1) + (u.m === "a" ? "/a" : "");
     }
-    if (/^#\/escudrina(\/|$)/.test(hh)) { cargarScript("juego").catch(() => {}); return; }
+    if (/^#\/escudrina(\/|$)/.test(hh)) { queueMicrotask(() => cargarScript("juego").catch(() => {})); return; }
     const m = /^#\/([1-3A-Z]{3})(?:\/\d+)?(\/a)?(?:\/|$)/.exec(hh);
     if (!m) return;
     lectura(m[1]).catch(() => {});
