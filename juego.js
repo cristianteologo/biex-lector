@@ -2270,18 +2270,18 @@ html[data-mov="no"] .jg-mm-dot::after{animation:none;display:none}
 .cf-tapa-w{transform-origin:14% 46%;will-change:transform}
 .cf-luz-w{left:16%;right:16%;top:37%;height:16%;width:auto;border-radius:50%;background:radial-gradient(closest-side,#fffdf0,color-mix(in srgb,var(--cf) 82%,#ffe29a) 48%,transparent 78%);opacity:0;mix-blend-mode:screen;will-change:transform,opacity}
 .cf-halo{position:absolute;inset:-20% -14% -8%;z-index:-2;border-radius:50%;background:radial-gradient(circle at 50% 54%,color-mix(in srgb,var(--cf) 44%,transparent),transparent 64%);opacity:.34;pointer-events:none;will-change:transform,opacity}
-.cf.n0 .cf-halo{opacity:.24}
-.cf.n2 .cf-halo{opacity:.44}
-.cf.n3 .cf-halo{opacity:.58;animation:cf-respira 5.2s ease-in-out infinite}
-.cf.n4 .cf-halo{opacity:.72;animation:cf-respira 4.2s ease-in-out infinite}
+.cf.cf-n0 .cf-halo{opacity:.24}
+.cf.cf-n2 .cf-halo{opacity:.44}
+.cf.cf-n3 .cf-halo{opacity:.58;animation:cf-respira 5.2s ease-in-out infinite}
+.cf.cf-n4 .cf-halo{opacity:.72;animation:cf-respira 4.2s ease-in-out infinite}
 .cf-aura2{position:absolute;inset:-24% -18% -10%;z-index:-3;border-radius:50%;pointer-events:none;opacity:0;will-change:transform,opacity}
-.cf.n3 .cf-aura2{background:radial-gradient(closest-side,rgba(255,222,126,.34),rgba(218,154,48,.12) 56%,transparent 78%);opacity:.65;animation:cf-respira2 6.8s ease-in-out infinite}
-.cf.n4 .cf-aura2{background:conic-gradient(from 40deg,rgba(255,224,132,.36),rgba(136,226,255,.3),rgba(232,148,255,.32),rgba(255,146,174,.3),rgba(255,224,132,.36));-webkit-mask-image:radial-gradient(closest-side,#000 32%,transparent 76%);mask-image:radial-gradient(closest-side,#000 32%,transparent 76%);opacity:.68;animation:cf-giro 12s linear infinite}
+.cf.cf-n3 .cf-aura2{background:radial-gradient(closest-side,rgba(255,222,126,.34),rgba(218,154,48,.12) 56%,transparent 78%);opacity:.65;animation:cf-respira2 6.8s ease-in-out infinite}
+.cf.cf-n4 .cf-aura2{background:conic-gradient(from 40deg,rgba(255,224,132,.36),rgba(136,226,255,.3),rgba(232,148,255,.32),rgba(255,146,174,.3),rgba(255,224,132,.36));-webkit-mask-image:radial-gradient(closest-side,#000 32%,transparent 76%);mask-image:radial-gradient(closest-side,#000 32%,transparent 76%);opacity:.68;animation:cf-giro 12s linear infinite}
 .cf-brillo{position:absolute;inset:14% 12% 16%;border-radius:20px;pointer-events:none;mix-blend-mode:color-dodge;opacity:0;background:linear-gradient(112deg,transparent 26%,rgba(255,248,220,.48) 49%,rgba(255,214,128,.24) 58%,transparent 74%);transform:translate3d(-32%,0,0);will-change:transform,opacity}
-.cf.n2 .cf-brillo,.cf.n3 .cf-brillo,.cf.n4 .cf-brillo{animation:cf-destello 7.4s cubic-bezier(.4,0,.2,1) 1.1s infinite}
+.cf.cf-n2 .cf-brillo,.cf.cf-n3 .cf-brillo,.cf.cf-n4 .cf-brillo{animation:cf-destello 7.4s cubic-bezier(.4,0,.2,1) 1.1s infinite}
 .cf-col{position:absolute;left:24%;right:24%;bottom:50%;height:124%;z-index:-1;transform-origin:50% 100%;opacity:0;pointer-events:none;
   background:linear-gradient(0deg,color-mix(in srgb,var(--cf) 76%,#fff),color-mix(in srgb,var(--cf) 30%,transparent) 55%,transparent);border-radius:50% 50% 14px 14px/30% 30% 14px 14px;filter:blur(6px)}
-.cf.n0 .cf-col{display:none}
+.cf.cf-n0 .cf-col{display:none}
 .cf-onda,.cf-onda2{position:absolute;left:50%;top:48%;width:72px;height:72px;margin:-36px 0 0 -36px;border-radius:50%;border:2px solid color-mix(in srgb,var(--cf) 82%,#fff4d0);pointer-events:none;opacity:0;transform:scale(.36);will-change:transform,opacity}
 .cf-onda2{border-width:1.4px;border-color:rgba(164,228,255,.78)}
 @keyframes cf-respira{0%,100%{transform:scale(.94);opacity:.54}50%{transform:scale(1.09);opacity:.92}}
@@ -11073,7 +11073,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     const ref = D.c[0] ? A.nombreLibro(D.c[0]) + " " + D.c[1] + ":" + D.c[2] + (D.c[3] ? "-" + D.c[3] : "") : "";
     const info = h("div", { class: "cf-info", hidden: true }, h("p", { class: "cf-n", text: D.n }), h("p", {}, cifra, " dracmas"),
       ref ? h("button", { class: "ap-cita", type: "button", onclick: () => verCita(D.c[0], D.c[1], D.c[2], D.c[3] || D.c[2]) }, h("i", { class: "ap-lumbre", "aria-hidden": "true" }), ref) : null);
-    const caja = h("div", { class: "cf n" + k, style: "--cf:" + D.col }, aura2, halo, col, esc, brillo, onda, onda2);
+    const caja = h("div", { class: "cf cf-n" + k, style: "--cf:" + D.col }, aura2, halo, col, esc, brillo, onda, onda2);
     const btn = h("button", { class: "btn oro chico cf-abrir", type: "button", onclick: () => abrir() }, h("span", { text: "Abrir el cofre" }));
     const raiz = h("div", { class: "cf-raiz", style: "--cf-c:" + D.col }, h("p", { class: "jg-mini cf-tit", text: "¡Ganaste un cofre!" }), caja, btn, info);
     if (!sinAnim() && esc.animate) esc.animate([{ transform: "translate3d(0,0,0)" }, { transform: "translate3d(0,-" + (3 + k * 0.6) + "px,0)" }, { transform: "translate3d(0,0,0)" }], { duration: 2800 - k * 140, iterations: Infinity, easing: "ease-in-out" });
