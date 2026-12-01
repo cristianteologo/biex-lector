@@ -460,7 +460,7 @@
   function avisar(txt) {
     let el = $(".aviso-flot");
     if (!el) {
-      el = h("div", { class: "aviso-flot", role: "status" }); document.body.append(el);
+      el = h("div", { class: "aviso-flot", role: "status" }); (document.querySelector("dialog.modal[open]") || document.body).append(el);
     }
     el.textContent = txt;
     if (el.showPopover) { if (!el.hasAttribute("popover")) el.setAttribute("popover", "manual"); try { if (el.matches(":popover-open")) el.hidePopover(); el.showPopover(); } catch (e) { /* sin capa superior */ } }
@@ -1494,6 +1494,7 @@
   modal.addEventListener("close", () => {
     if (modal.open) return;
     M.cerradaEn = performance.now();
+    if (document.querySelector(".aviso-version, .aviso-flot")) alzarAvisos();
     document.documentElement.classList.remove("con-modal", "teclado-abierto");
     document.documentElement.style.removeProperty("--vvh");
     document.documentElement.style.removeProperty("--vvt");
@@ -1559,6 +1560,7 @@
     if (op && op.reabrir && typeof accion === "string" && modal.open && M.estados > 0 && M.vid) {
       guardarScrollM();
       M.porRuta = true; M.noGuardar = false; M.alCerrar = null; M.fwd = []; M.reabrirFondo = true;
+      telonRuta();
       modal.classList.add("sin-entrada");
       cerrarModal();
       setTimeout(() => modal.classList.remove("sin-entrada"), 80);
@@ -1595,12 +1597,13 @@
       else location.hash = dest;
     };
     if (!modal.open || M.estados <= 0) {
-      if (modal.open) { M.porRuta = true; M.noGuardar = true; M.alCerrar = null; cerrarModal(); }
+      if (modal.open) { M.porRuta = true; M.noGuardar = true; M.alCerrar = null; telonRuta(); modal.classList.add("sin-entrada"); cerrarModal(); setTimeout(() => modal.classList.remove("sin-entrada"), 80); }
       ejecutar();
       return;
     }
     const n = M.estados;
     M.porRuta = true; M.noGuardar = true; M.alCerrar = null; M.estados = 0; M.fwd = [];
+    telonRuta();
     modal.classList.add("sin-entrada");
     cerrarModal();
     setTimeout(() => modal.classList.remove("sin-entrada"), 80);
@@ -1720,6 +1723,7 @@
         // animación ni transición @supports(overlay:auto) para eliminar por completo el doble parpadeo
         modal.classList.add("sin-entrada");
         try { modal.showModal(); } catch (er) { modal.setAttribute("open", ""); }
+        alzarAvisos();
         void modal.offsetWidth;
         setTimeout(() => modal.classList.remove("sin-entrada"), 260);
         document.documentElement.classList.add("con-modal");
@@ -1806,7 +1810,9 @@
     if (!fn) return;
     M.nav = null; M.navV = null;
     if (modal.open) guardarScrollM();
+    const avisos = [...modal.querySelectorAll(":scope > .aviso-version, :scope > .aviso-flot")];
     modal.replaceChildren(fn());
+    if (avisos.length) { modal.append(...avisos); alzarAvisos(); }
     // AH + PR #14: las ventanas breves del juego y Tu faro flotan centradas a la medida de su contenido
     const esFaro = !!modal.querySelector(":scope > .m-caja > .m-cuerpo > .faro-mod");
     modal.classList.toggle("flot", esFaro || !!modal.querySelector(":scope > .m-caja > .m-cuerpo > :is(.jg-cel, .flot-cel)"));
@@ -1821,6 +1827,19 @@
     restaurarScrollM();
     if (fn.alMostrar) fn.alMostrar();
   }
+  // B2 (BiEx, 29-nov-2026): «Hay una versión nueva · Actualizar» no se podía tocar con la ventana de Libros abierta (ni con ninguna
+  // otra ventana): una ventana modal deja sin poder tocarse todo lo que no está dentro de ella, también los avisos de la capa
+  // superior (popover), aunque se vean encima. Mientras haya una ventana abierta, los avisos viven dentro de ella (siguen en la
+  // capa superior, sin recortes) y vuelven a la página al cerrarla.
+  function alzarAvisos() {
+    const destino = modal.open ? modal : document.body;
+    for (const el of document.querySelectorAll(".aviso-version, .aviso-flot")) {
+      const ver = el.classList.contains("aviso-version") || el.classList.contains("af-vis");
+      if (el.parentNode !== destino) destino.append(el);
+      if (!el.showPopover || !el.hasAttribute("popover")) continue;
+      try { if (el.matches(":popover-open")) el.hidePopover(); if (ver) el.showPopover(); } catch (er) { /* sin capa superior */ }
+    }
+  }
   function abrirModal(fn, alCerrar) {
     if (M.encima && modal.open) { M.encima = false; empujar(fn); return; }
     M.encima = false;
@@ -1834,8 +1853,7 @@
       try { modal.showModal(); } catch (e) { modal.setAttribute("open", ""); }
       M.abiertaEn = performance.now();
       document.documentElement.classList.add("con-modal");
-      const avVis = $(".aviso-flot.af-vis");
-      if (avVis && avVis.showPopover) { try { if (avVis.matches(":popover-open")) avVis.hidePopover(); avVis.showPopover(); } catch (er) {} }
+      alzarAvisos();
       try { document.dispatchEvent(new CustomEvent("biex:modal-abierto")); } catch (er) {}
     }
     pintarModal();
@@ -1886,6 +1904,39 @@
     } catch (e) { /* sin animación de salida */ }
   }
   function cerrarModal() { guardarScrollM(); if (modal.open || modal.hasAttribute("open")) salidaModal(); if (modal.open) modal.close(); else if (modal.hasAttribute("open")) { modal.removeAttribute("open"); modal.dispatchEvent(new Event("close")); } }
+  // B2 (BiEx, 29-nov-2026: «destello al abrir Mesa sinóptica, Constelación, Atlas o Repaso desde la Biblioteca»): al salir de una
+  // ventana hacia otra ruta, la ventana se cerraba al instante y la vista nueva se dibujaba en la tarea siguiente (hashchange o
+  // history.go): mientras tanto se veía la página de debajo (hasta 330 ms con la CPU lenta). Ahora una copia quieta de la ventana
+  // y su velo cubren la pantalla hasta que la ruta nueva queda dibujada, y entonces se desvanecen (solo opacidad y transform).
+  let TELON = null;
+  function telonRuta() {
+    soltarTelon(true);
+    try {
+      const r = modal.getBoundingClientRect(), caja = modal.firstElementChild;
+      if (!modal.open || !caja || !r.width || !r.height) return;
+      const cs = getComputedStyle(modal), bf = cs.backdropFilter || cs.webkitBackdropFilter || "none";
+      const velo = h("div", { class: "modal-velo-sale bx-telon-espera", "aria-hidden": "true" }), f = h("div", { class: "modal-sale bx-telon-espera", "aria-hidden": "true" });
+      f.style.cssText = "left:" + r.left + "px;top:" + r.top + "px;width:" + r.width + "px;height:" + r.height + "px;border-radius:" + cs.borderRadius + ";background:" + cs.backgroundColor + ";border:" + cs.borderTopWidth + " solid " + cs.borderTopColor + ";box-shadow:" + cs.boxShadow + ";backdrop-filter:" + bf + ";-webkit-backdrop-filter:" + bf;
+      const copia = caja.cloneNode(true);
+      for (const x of copia.querySelectorAll("[id]")) x.removeAttribute("id");
+      f.append(copia); document.body.append(velo, f);
+      const cu = caja.querySelector(".m-cuerpo"), cu2 = copia.querySelector(".m-cuerpo");
+      if (cu && cu2) cu2.scrollTop = cu.scrollTop;
+      TELON = { velo, f, t: setTimeout(() => soltarTelon(), 1500) };
+    } catch (e) { TELON = null; }
+  }
+  // la vista nueva ya está en #vista: el telón se va en el cuadro siguiente (sin animación con «Sin animaciones»)
+  function soltarTelon(yaMismo) {
+    const T = TELON; if (!T) return; TELON = null; clearTimeout(T.t);
+    const quitar = () => { T.velo.remove(); T.f.remove(); };
+    const sinMov = ap.mov === "no" || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+    if (yaMismo || sinMov) { quitar(); return; }
+    requestAnimationFrame(() => {
+      T.velo.classList.remove("bx-telon-espera"); T.f.classList.remove("bx-telon-espera");
+      let hecho = false; const fin = () => { if (hecho) return; hecho = true; quitar(); };
+      T.f.addEventListener("animationend", fin, { once: true }); setTimeout(fin, 420);
+    });
+  }
   // Cabecera común de la ventana: volver, título, flechas y cerrar
   function cabModal(tit, sub, nav) {
     return h("div", { class: "m-cab" },
@@ -5161,7 +5212,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "3bb45c2d30", juego: "8535e18030", paralelos: "cb001d19b5", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "3bb45c2d30", juego: "aab52e85fd", paralelos: "cb001d19b5", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -8423,7 +8474,7 @@
       h("button", { type: "button", class: "av-no", "aria-label": "Ahora no", title: "Ahora no", onclick: () => { versionCerrada = Date.now(); el.classList.remove("av-vis"); setTimeout(() => { try { if (el.hidePopover) el.hidePopover(); } catch (e) { /* ignorar */ } el.remove(); }, 300); } }, svg(ICO.cerrar)));
     const capa = typeof el.showPopover === "function";
     if (capa) el.setAttribute("popover", "manual");
-    document.body.append(el);
+    (document.querySelector("dialog.modal[open]") || document.body).append(el);
     if (capa) try { el.showPopover(); } catch (e) { /* sin capa superior */ }
     requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add("av-vis")));
   }
@@ -8790,15 +8841,35 @@
         for (const x of es) { if (x.isIntersecting) visSet.add(x.target); else visSet.delete(x.target); }
         hitFinCap = visSet.size > 0;
         actualizarEnPie();
-      }, { rootMargin: "0px 0px -56px 0px", threshold: 0 });
+        // B2 (29-nov-2026): los flotantes se apartan un poco antes de que el final del capítulo llegue a ellos (antes, 56 px después
+        // de asomar: tapaban el aviso de los versos que faltan por marcar)
+      }, { rootMargin: "0px 0px 24px 0px", threshold: 0 });
       for (const el of objetivos) finCapIO.observe(el);
     }
     actualizarEnPie();
   }
   setTimeout(observarFinVista, 0);
-  if (window.MutationObserver) {
+  // B2 (29-nov-2026): el vigilante del final se ponía al cargar, cuando #vista aún no existía (getElementById daba null): nunca
+  // vigiló nada y, en un capítulo abierto directamente, los flotantes no se apartaban al asomar «Marcar el capítulo como leído»
+  // (tapaban el aviso de los versos que faltan por marcar) hasta llegar al pie. Ahora se pone con la primera ruta dibujada y
+  // también mira dentro de la hoja (el final del capítulo se dibuja después del resto)
+  let finMO = null;
+  function vigilarFinVista() {
     const vEl = document.getElementById("vista");
-    if (vEl) new MutationObserver(() => requestAnimationFrame(observarFinVista)).observe(vEl, { childList: true });
+    if (finMO || !vEl || !window.MutationObserver) return;
+    let finPend = false;
+    const FIN_SEL = ".fin-leido, nav.fin-cap";
+    finMO = new MutationObserver((ms) => {
+      if (finPend) return;
+      for (const m of ms) {
+        if (m.target === vEl) { finPend = true; break; }
+        for (const n of m.addedNodes) if (n.nodeType === 1 && (n.matches(FIN_SEL) || (n.firstElementChild && n.querySelector(FIN_SEL)))) { finPend = true; break; }
+        if (finPend) break;
+      }
+      if (finPend) requestAnimationFrame(() => { finPend = false; observarFinVista(); });
+    });
+    finMO.observe(vEl, { childList: true, subtree: true });
+    requestAnimationFrame(observarFinVista);
   }
   window.addEventListener("hashchange", () => requestAnimationFrame(observarFinVista));
 
@@ -9435,9 +9506,10 @@
     if (RP.esVuelta && origNorm !== destNorm && !mismoCap && restaurarCacheVista(destNorm)) {
       ajustarCuenta();
       FARO.actualizar();
+      soltarTelon();
       return;
     }
-    mostrarRuta();
+    try { mostrarRuta(); } finally { soltarTelon(); vigilarFinVista(); }
     ajustarCuenta();
     FARO.actualizar();
   }
@@ -10167,7 +10239,7 @@
       if (!canvas.isConnected) return;
       const sinA = ap.mov === "no" || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
       if (sinA) {
-        if (metaCam) { cam.x = metaCam.x; cam.y = metaCam.y; cam.k = metaCam.k; metaCam = null; }
+        if (metaCam) { const fin = metaCam.alFin; cam.x = metaCam.x; cam.y = metaCam.y; cam.k = metaCam.k; metaCam = null; if (fin) fin(); }
         else {
           const L = limites();
           cam.k = Math.max(Math.min(0.45, L.kFit * 0.85), Math.min(3.2, cam.k));
@@ -10180,7 +10252,8 @@
       const tick = (ahora) => {
         camRaf = 0;
         if (!canvas.isConnected || panOn || orbOn || arrNodo || ptrs.size >= 2) return;
-        const intMs = document.documentElement.classList.contains("desplazando") ? 72 : 40;
+        // el viaje de la cámara (metaCam) va a cuadro completo: a 25 cuadros por segundo se veía a saltos
+        const intMs = metaCam ? 0 : document.documentElement.classList.contains("desplazando") ? 72 : 40;
         if (ahora - ultCamMs < intMs) { camRaf = requestAnimationFrame(tick); return; }
         ultCamMs = ahora;
         let mov = false;
@@ -10191,12 +10264,14 @@
           mov = true;
         } else { orb.vy = 0; orb.vp = 0; }
         if (metaCam) {
-          const dx = metaCam.x - cam.x, dy = metaCam.y - cam.y, dk = metaCam.k - cam.k;
-          if (Math.abs(dx) + Math.abs(dy) < 0.45 && Math.abs(dk) < 0.004) {
-            cam.x = metaCam.x; cam.y = metaCam.y; cam.k = metaCam.k; metaCam = null;
-          } else {
-            cam.x += dx * 0.24; cam.y += dy * 0.24; cam.k += dk * 0.24; mov = true;
-          }
+          // B2 (BiEx, 30-nov-2026, punto 6): centrado suave pero no lento: un viaje con duración fija (450–600 ms según la distancia)
+          // y curva de salida (cúbica), en vez de acercarse un 24 % por paso a 25 cuadros por segundo (casi un segundo, con una
+          // cola lenta); el acercamiento va en escala logarítmica para que el zum se sienta parejo
+          const m = metaCam, p = Math.min(1, (ahora - m.t0) / m.dur), e = 1 - Math.pow(1 - p, 3);
+          cam.x = m.x0 + (m.x - m.x0) * e; cam.y = m.y0 + (m.y - m.y0) * e; cam.k = m.k0 * Math.pow(m.k / m.k0, e);
+          if (m.alFin && p >= (m.antes || 1)) { const f = m.alFin; m.alFin = null; f(); }
+          if (p >= 1) { cam.x = m.x; cam.y = m.y; cam.k = m.k; metaCam = null; if (m.alFin) { const f = m.alFin; m.alFin = null; f(); } }
+          else mov = true;
         } else {
           const L = limites();
           if (Math.hypot(vel.x, vel.y) > 0.2) {
@@ -10223,7 +10298,12 @@
       };
       camRaf = requestAnimationFrame(tick);
     };
-    const irA = (x, y, k) => { metaCam = { x, y, k: k != null ? k : cam.k }; vel.x = 0; vel.y = 0; correrCam(); };
+    // irA(x, y, k, alFin, antes): alFin se llama cuando el viaje llega a la fracción «antes» (1: al terminar)
+    const irA = (x, y, k, alFin, antes) => {
+      const kk = k != null ? k : cam.k, d = Math.hypot((x - cam.x) * cam.k, (y - cam.y) * cam.k) + Math.abs(Math.log(kk / (cam.k || 1))) * 320;
+      metaCam = { x, y, k: kk, x0: cam.x, y0: cam.y, k0: cam.k || kk, t0: performance.now(), dur: 450 + 150 * Math.min(1, d / 600), alFin: alFin || null, antes: antes || 1 };
+      vel.x = 0; vel.y = 0; correrCam();
+    };
     const pasoFisica = (cool) => {
       const rep = mini ? 3300 : 7000;
       const lBase = mini ? 68 : 104;
@@ -10661,9 +10741,11 @@
         if (tocado) {
           sel = tocado;
           pintarInspector(sel);
-          irA(sel.x, sel.y, Math.max(cam.k, 1.05));
-          // la ficha se abre pasado el toque, para que su propio clic no la cierre
-          if (ev.type === "pointerup") setTimeout(() => { if (canvas.isConnected) abrirFicha(tocado); }, 90);
+          // B2 (punto 6): acercamiento y ficha encadenados: la ficha se abre al terminar el viaje (no a los 90 ms, con la cámara a
+          // medio camino detrás del velo: armar la ficha toma un cuadro largo y el viaje se cortaba); si el viaje se interrumpe
+          // (otro gesto), no se abre. Siempre pasado el toque, para que su propio clic no la cierre.
+          const t0 = performance.now(), abrirYa = () => { if (canvas.isConnected) setTimeout(() => { if (canvas.isConnected) abrirFicha(tocado); }, Math.max(0, 90 - (performance.now() - t0))); };
+          irA(sel.x, sel.y, Math.max(cam.k, 1.05), ev.type === "pointerup" ? abrirYa : null);
         } else if (panOn || orbOn) {
           const ahora = performance.now();
           if (ahora - ultTap < 320) {

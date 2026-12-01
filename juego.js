@@ -1021,6 +1021,7 @@ html[data-mov="no"] .ap-pd-gema-luz,html[data-mov="no"] .ap-pd-brillo{animation:
 html[data-mov="no"] .ap-vp-luz,html[data-mov="no"] .ap-vp-gira,html[data-mov="no"] .ap-vp-dest,html[data-mov="no"] .ap-vp-stbtn.sel::after{animation:none}
 /* Fluidez en Árbol y ventanas abiertas (Neon, 23-nov-2026): contención de pintura y pausa total del fondo detrás de cualquier modal */
 .ap-arbol,.ser-in,.jg-tarjeta{contain:layout style}
+.jg-reserva,.jg-reserva .jg-tarjeta{align-content:start}
 .ser-in.quieto .si-niebla,.ser-in.quieto .si-mo,
 html.con-modal #vista .ap-vida i,html.con-modal #vista .ap-gr-v::before,html.con-modal #vista .ap-gr-v::after,html.con-modal #vista .ap-bebe,
 html.con-modal #vista .si-niebla,html.con-modal #vista .si-mo,html.con-modal #vista .ap-pd-gema-luz,html.con-modal #vista .ap-pd-brillo,
@@ -2043,6 +2044,16 @@ html[data-mov="no"] .ap-vitrina li .ap-mu::after{animation:none;opacity:0}
 .jg-lb.fuera,.jg-lbp.fuera,.jg-lb.en-pie,.jg-lbp.en-pie{opacity:0;transform:translate3d(-50%,14px,0);pointer-events:none}
 html.contemplar .jg-lb.en-pie,html.contemplar .jg-lbp.en-pie{transform:translate3d(0,12px,0)}
 .jg-lb:active,.jg-lbp:active{transform:translate3d(-50%,0,0) scale(.96)}
+/* B2 (BiEx, 29-nov-2026, Filēmōn [Filemón] 1): al llegar al final del capítulo, «Leído» y «Perícopa leída» suben con el bloque
+   «Marcar el capítulo como leído» (quedan 6 px encima de él, junto a los últimos versos) en vez de apartarse con el pie: atados al
+   desplazamiento en el compositor (solo translate), sin leer el diseño ni moverse a saltos */
+@supports (animation-timeline:view()) and (timeline-scope:--jg-fin){
+html.jg-sube{timeline-scope:--jg-fin}
+html.jg-sube .hoja .fin-leido{view-timeline:--jg-fin block}
+html.jg-sube .jg-lb{animation:jgLbSube linear both;animation-timeline:--jg-fin;animation-range:entry calc(8px + var(--jg-lb-alza,0px)) entry calc(4008px + var(--jg-lb-alza,0px))}
+html.jg-sube .jg-lbp{animation:jgLbSube linear both;animation-timeline:--jg-fin;animation-range:entry calc(8px + 2.25rem + var(--jg-lb-alza,0px)) entry calc(4008px + 2.25rem + var(--jg-lb-alza,0px))}
+}
+@keyframes jgLbSube{from{translate:0 0}to{translate:0 -4000px}}
 /* X16: la perícopa entera, encima del botón del verso (vista continua) */
 .jg-lbp{bottom:calc(14px + env(safe-area-inset-bottom,0px) + var(--jg-lb-alza,0px) + 2.25rem);min-height:1.5rem;padding:.18rem .56rem .18rem .3rem;color:var(--tinta)}
 .jg-lbp .jg-lb-i{width:1rem;height:1rem}
@@ -2942,11 +2953,14 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   function reservarAlturas(sec, k) {
     sec.__jgK = k;
     const g = ALT.m[claveAlt(k)], l = Array.from(sec.children), puestos = [];
-    if (g) l.forEach((el, i) => { const x = g[i]; if (x && x[0] === firmaBloque(el) && x[1] > 0) { el.style.minHeight = x[1] + "px"; puestos.push(el); } });
+    // B2 (BiEx, 29-nov-2026: «2.ª Hoy → Mundo», 21 px): las tarjetas son rejillas: con un alto mínimo mayor que su contenido, cada
+    // fila (título, texto, lista…) se estiraba unos píxeles y, al soltar la reserva, todo se encogía de golpe. Mientras dura la
+    // reserva (.jg-reserva) el sobrante queda abajo y las filas no se mueven.
+    if (g) l.forEach((el, i) => { const x = g[i]; if (x && x[0] === firmaBloque(el) && x[1] > 0) { el.style.minHeight = x[1] + "px"; el.classList.add("jg-reserva"); puestos.push(el); } });
     let listo = false, reloj = 0;
     const soltar = () => {
       if (listo) return; listo = true; RED.al.delete(revisar); clearTimeout(reloj);
-      for (const el of puestos) el.style.minHeight = "";
+      for (const el of puestos) { el.style.minHeight = ""; el.classList.remove("jg-reserva"); }
       sec.__jgReserva = false;
       requestAnimationFrame(() => anotarAlturas(sec));
     };
@@ -3952,46 +3966,54 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   // (clasificación de tu rango y prestigio de las ciudades), sin botones que lleven a otra página para verlas. El cambio es un
   // fundido en su sitio (nada se mueve a los lados) y la altura se conserva para que no salte; «Ver todo» abre la vista
   // completa con sus filtros. Se recuerda la última vista elegida.
+  // B2 (29-nov-2026): el alto de la última lista dibujada de cada vista; la tarjeta nueva nace con él (el «Cargando…» medía otra cosa
+  // y la tarjeta crecía y se encogía al llegar los datos: lo de abajo se corría unos 20 px)
+  const CL_ALTO = {};
   function tarjetaClasificacion(y) {
     const lugar = y.lugar || {}, zona = h("div", { class: "jg-cl2-z", "aria-live": "polite" }, h("p", { class: "cargando", text: "Cargando…" }));
     let vista = A.store.get("jg:clVista", "clas") === "pres" ? "pres" : "clas", alto = 0;
+    if (CL_ALTO[vista]) zona.style.minHeight = CL_ALTO[vista] + "px";
     const icoCiu = () => h("span", { class: "jg-ciu", "aria-hidden": "true" }, A.svg('<path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="10" r="2.4" fill="currentColor"/>'));
     const fila = (x) => { const [l, c] = embDe(x.emb), ex = resumenStatsPub(x); return h("li", { class: "jg-fila jg-fila-jug" + (x.yo ? " yo" : "") + (x.p <= 3 ? " p" + x.p : "") }, h("span", { class: "p", text: String(x.p) }), emblema(l, c, x.marco, x.foto),
       h("span", { class: "n" }, nombreClicable(x.apodo), h("small", { text: "nivel\u00a0" + x.nivel + (ex ? " · " + ex : "") + (x.ciudad ? " · " + x.ciudad : "") })), h("span", { class: "x" }, fmt(x.xp), h("small", { text: "exp." }))); };
     const filaC = (x) => h("li", { class: "jg-fila" + (x.ciudad === lugar.ciudad && x.pais === lugar.pais ? " yo" : "") + (x.p <= 3 ? " p" + x.p : "") }, h("span", { class: "p", text: String(x.p) }), icoCiu(),
       h("span", { class: "n" }, h("b", { text: x.ciudad }), h("small", { text: [nombrePais(x.pais), x.top ? "n.º 1: " + x.top : ""].filter(Boolean).join(" · ") })), h("span", { class: "x" }, fmt(x.pr), h("small", { text: "pts." })));
     const pie = (href, t) => h("a", { class: "btn chico jg-cl2-mas", href }, h("span", { text: t }), A.svg(A.ICO.der));
+    // B2 (29-nov-2026): la ruta de cada vista y sus filas, aparte: así la tarjeta puede nacer con lo último que se leyó (sin
+    // «Cargando…») y cambiarlo en su sitio cuando llega lo del servidor
+    const rutaDe = (v) => v === "clas" ? "/clasificacion?" + new URLSearchParams({ ambito: lugar.pais ? "pais" : "mundo", periodo: "semana" }) : "/prestigio?" + new URLSearchParams({ periodo: "semana", pais: lugar.pais || "" });
+    function nodosDe(v, r, vivo) {
+      if (r.error) return [h("p", { class: "jg-mini", text: mensaje(r) })];
+      if (v === "clas") {
+        const l = r.lista || [], mio = r.yo && !l.slice(0, 5).some((x) => x.yo);
+        if (vivo) comprobarAdelantamientos("clas:" + (lugar.pais ? "pais" : "mundo") + ":semana:" + r.rango, l, lugar.pais ? nombrePais(lugar.pais) : "la clasificación mundial", "#/escudrina/clasificacion", r.yo);
+        return [h("p", { class: "jg-mini jg-cl2-sub", text: "Esta semana · " + (RANGOS[r.rango] || "tu rango") + " · " + (lugar.pais ? nombrePais(lugar.pais) : "el mundo") }),
+          l.length ? h("ol", { class: "jg-lista" }, l.slice(0, 5).map(fila)) : h("p", { class: "jg-mini", text: "Todavía nadie de tu rango suma experiencia aquí. ¡Puedes ser la primera persona!" }),
+          mio ? h("p", { class: "jg-mini jg-cl2-yo", text: "Tu puesto: " + fmt(r.yo.p) + " · " + fmt(r.yo.xp) + " de experiencia" }) : null,
+          pie("#/escudrina/clasificacion", "Ver toda la clasificación")];
+      }
+      const l = r.lista || [], mia = l.find((x) => x.ciudad === lugar.ciudad && x.pais === lugar.pais), arriba = l.slice(0, 5);
+      return [h("p", { class: "jg-mini jg-cl2-sub", text: "Esta semana · " + (lugar.pais ? nombrePais(lugar.pais) : "el mundo") + " · cada ciudad suma a sus 12 mejores lectores" }),
+        l.length ? h("ol", { class: "jg-lista" }, arriba.map(filaC)) : h("p", { class: "jg-mini", text: "Todavía ninguna ciudad suma prestigio aquí. ¡La tuya puede ser la primera!" }),
+        mia && !arriba.includes(mia) ? h("ol", { class: "jg-lista jg-cl2-tu", start: String(mia.p) }, filaC(mia)) : null,
+        pie("#/escudrina/prestigio", "Ver todo el prestigio local")];
+    }
+    let previa = false;
+    const u0 = ULT.get(rutaDe(vista));
+    if (u0 && Date.now() - u0.t < ULT_MS) { try { zona.replaceChildren(...nodosDe(vista, structuredClone(u0.d), false).filter(Boolean)); zona.style.minHeight = ""; previa = true; } catch (e) { previa = false; } }
     async function pintar() {
       alto = Math.max(alto, zona.offsetHeight); if (alto) zona.style.minHeight = alto + "px";
-      const yoVista = vista;
-      let nodos;
-      if (vista === "clas") {
-        const r = await pedir("/clasificacion?" + new URLSearchParams({ ambito: lugar.pais ? "pais" : "mundo", periodo: "semana" }));
-        if (yoVista !== vista || !zona.isConnected) return;
-        if (r.error) nodos = [h("p", { class: "jg-mini", text: mensaje(r) })];
-        else {
-          const l = r.lista || [], mio = r.yo && !l.slice(0, 5).some((x) => x.yo);
-          comprobarAdelantamientos("clas:" + (lugar.pais ? "pais" : "mundo") + ":semana:" + r.rango, l, lugar.pais ? nombrePais(lugar.pais) : "la clasificación mundial", "#/escudrina/clasificacion", r.yo);
-          nodos = [h("p", { class: "jg-mini jg-cl2-sub", text: "Esta semana · " + (RANGOS[r.rango] || "tu rango") + " · " + (lugar.pais ? nombrePais(lugar.pais) : "el mundo") }),
-            l.length ? h("ol", { class: "jg-lista" }, l.slice(0, 5).map(fila)) : h("p", { class: "jg-mini", text: "Todavía nadie de tu rango suma experiencia aquí. ¡Puedes ser la primera persona!" }),
-            mio ? h("p", { class: "jg-mini jg-cl2-yo", text: "Tu puesto: " + fmt(r.yo.p) + " · " + fmt(r.yo.xp) + " de experiencia" }) : null,
-            pie("#/escudrina/clasificacion", "Ver toda la clasificación")];
-        }
-      } else {
-        const r = await pedir("/prestigio?" + new URLSearchParams({ periodo: "semana", pais: lugar.pais || "" }), { guardable: true });
-        if (yoVista !== vista || !zona.isConnected) return;
-        if (r.error) nodos = [h("p", { class: "jg-mini", text: mensaje(r) })];
-        else {
-          const l = r.lista || [], mia = l.find((x) => x.ciudad === lugar.ciudad && x.pais === lugar.pais), arriba = l.slice(0, 5);
-          nodos = [h("p", { class: "jg-mini jg-cl2-sub", text: "Esta semana · " + (lugar.pais ? nombrePais(lugar.pais) : "el mundo") + " · cada ciudad suma a sus 12 mejores lectores" }),
-            l.length ? h("ol", { class: "jg-lista" }, arriba.map(filaC)) : h("p", { class: "jg-mini", text: "Todavía ninguna ciudad suma prestigio aquí. ¡La tuya puede ser la primera!" }),
-            mia && !arriba.includes(mia) ? h("ol", { class: "jg-lista jg-cl2-tu", start: String(mia.p) }, filaC(mia)) : null,
-            pie("#/escudrina/prestigio", "Ver todo el prestigio local")];
-        }
-      }
+      const yoVista = vista, conPrevia = previa; previa = false;
+      const r = await pedir(rutaDe(vista), vista === "clas" ? undefined : { guardable: true });
+      if (yoVista !== vista || !zona.isConnected) return;
+      const nodos = nodosDe(vista, r, true);
       zona.replaceChildren(...nodos.filter(Boolean));
-      if (zona.animate && !sinAnim()) zona.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: "ease-out" });
-      requestAnimationFrame(() => { zona.style.minHeight = ""; alto = 0; });
+      // con lo último ya a la vista, lo nuevo entra sin fundido (cambian solo las cifras que cambiaron)
+      if (!conPrevia && zona.animate && !sinAnim()) zona.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: "ease-out" });
+      // B2 (BiEx, 29-nov-2026: «2.ª Hoy → Mundo», 21 px): el alto guardado se suelta en el mismo cuadro en que entra lo nuevo (antes,
+      // en el siguiente: la memoria de alturas de la sección podía anotar ese alto viejo y, la vez siguiente, reservarlo de más)
+      zona.style.minHeight = ""; alto = 0;
+      requestAnimationFrame(() => { if (zona.isConnected && yoVista === vista) CL_ALTO[yoVista] = Math.round(zona.getBoundingClientRect().height); });
     }
     const seg = h("div", { class: "jg-seg fila jg-cl2-seg", role: "group", "aria-label": "Qué ver" }, [["clas", "Clasificación"], ["pres", "Prestigio"]].map(([k, t]) => h("button", { type: "button", "aria-pressed": String(vista === k), onclick: (e) => {
       if (vista === k) return; vista = k; A.store.set("jg:clVista", k); for (const b of e.currentTarget.parentNode.children) b.setAttribute("aria-pressed", String(b === e.currentTarget)); vibrar(6); pintar(); } }, t)));
@@ -9523,7 +9545,9 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
         h("span", { class: "jg-lb-i", "aria-hidden": "true" }), h("span", { class: "jg-lb-t" }, h("b", { text: "Perícopa leída" }), h("small", { text: "" })));
       document.body.append(LB.pb);
     }
-    const epIni = !!(A && A.enPieActual && A.enPieActual());
+    const piePagIni = document.querySelector("footer.pie-a"), rPie = piePagIni ? piePagIni.getBoundingClientRect() : null;
+    document.documentElement.classList.toggle("jg-sube", SUBE_LB);
+    const epIni = !subeLB() && !!(rPie && rPie.top < innerHeight - 6 && rPie.bottom > 0);
     LB.enPie = epIni;
     LB.el.classList.toggle("en-pie", epIni);
     LB.pb.classList.toggle("en-pie", epIni);
@@ -9537,12 +9561,15 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     const piePag = document.querySelector("footer.pie-a");
     if (piePag) {
       LB.pieIO = new IntersectionObserver((ents) => {
-        const en = ents.some((x) => x.isIntersecting);
+        // con «subir con el final» (B2) los botones nunca llegan al pie: no hace falta apartarlos
+        const en = !subeLB() && ents.some((x) => x.isIntersecting);
         if (!!LB.enPie === en) return;
         LB.enPie = en;
         if (LB.el) { LB.el.classList.toggle("en-pie", en); LB.el.tabIndex = en || LB.el.classList.contains("fuera") ? -1 : 0; }
         if (LB.pb) { LB.pb.classList.toggle("en-pie", en); LB.pb.tabIndex = en || LB.pb.classList.contains("fuera") ? -1 : 0; }
-      }, { rootMargin: "0px 0px 88px 0px", threshold: 0 });
+        // B2 (29-nov-2026): se aparta cuando el pie llega a la altura del botón, no 88 px antes (en capítulos cortos se iba con los
+        // últimos versos aún por marcar)
+      }, { rootMargin: "0px 0px -6px 0px", threshold: 0 });
       LB.pieIO.observe(piePag);
     }
     // si cambia la letra, la vista o el ancho, el hilo y el halo vuelven a su verso
@@ -9567,6 +9594,10 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     for (const q of ["header.barra", ".barra-hoja.bh-pegada"]) { const el = document.querySelector(q); if (el) { const r = el.getBoundingClientRect(); if (r.top < 240 && r.bottom > t) t = r.bottom; } }
     return t;
   }
+  // B2: los botones de «Leído» suben con el final del capítulo donde el navegador ata animaciones al desplazamiento
+  const SUBE_LB = !!(window.CSS && window.CSS.supports && window.CSS.supports("animation-timeline", "view()") && window.CSS.supports("timeline-scope", "--jg-fin"));
+  // con «Sin animaciones» (que apaga toda animación) no suben: se apartan con el pie, como antes
+  const subeLB = () => SUBE_LB && document.documentElement.getAttribute("data-mov") !== "no";
   const enFilaVista = () => !!(R.els && R.els.length && R.els[0].classList.contains("vl"));
   // la perícopa de un verso: en la vista por versos, de una fila con § a la siguiente; en la continua, su párrafo
   function periDe(v) {
@@ -12201,8 +12232,9 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
       if (PRES_P.el) PRES_P.el.classList.toggle("en-pie", enPieJg);
       const sp = document.querySelector(".jg-sala-p");
       if (sp) sp.classList.toggle("en-pie", enPieJg);
-      if (LB.el) { LB.el.classList.toggle("en-pie", enPieJg); if (enPieJg) LB.el.tabIndex = -1; }
-      if (LB.pb) { LB.pb.classList.toggle("en-pie", enPieJg); if (enPieJg) LB.pb.tabIndex = -1; }
+      // B2 (BiEx, 29-nov-2026, captura en Filēmōn [Filemón] 1): «Leído» y «Perícopa leída» ya no se apartan al asomar el final del
+      // capítulo («Marcar el capítulo como leído»): ahí todavía quedan los últimos versos por marcar. Suben con ese bloque (.jg-sube)
+      // o, donde el navegador no puede atarlos al desplazamiento, se apartan solo con el pie de la página (LB.pieIO).
     },
     estadoSalaVence: () => ({ aviso: avisoVenceSala(), vencida: A && A.store ? A.store.get("jg:salaVencida", null) : null }),
     actividadRuta(ruta) { if (S.token) latirPresencia(false, ruta); },
