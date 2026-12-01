@@ -2629,6 +2629,42 @@ html[data-dal="mono"] { --c-V: var(--tinta); --c-N: var(--tinta); --c-A: var(--t
 /* forma además del color */
 html[data-dal="mono"].ed .tm { font-weight: 600; }
 html[data-dal] .ta { font-style: italic; }
+/* P12: Manuscritos sinestésicos y anclas de color por área adaptados a protanopía/deuteranopía, tritanopía y acromatopsia (WCAG AA) */
+html[data-dal="rv"]:not([data-theme="light"]) .ms { --ms-om: #f3b04c; --ms-sust: #eedd88; --ms-orden: #77aadd; --ms-add: #a9c8f2; --ms-aus: #eaa7d0; }
+html[data-dal="rv"][data-theme="light"] .ms { --ms-om: #8a4b00; --ms-sust: #5f4c00; --ms-orden: #1c4f8c; --ms-add: #2b5f9e; --ms-aus: #7c2d6e; }
+html[data-dal="az"]:not([data-theme="light"]) .ms { --ms-om: #ff9d9d; --ms-sust: #f2c2c2; --ms-orden: #7fdbe2; --ms-add: #44bb99; --ms-aus: #ebe4d6; }
+html[data-dal="az"][data-theme="light"] .ms { --ms-om: #a32018; --ms-sust: #7a2e2e; --ms-orden: #006670; --ms-add: #116644; --ms-aus: #3a352c; }
+html[data-dal="mono"]:not([data-theme="light"]) .ms { --ms-om: #d8d2c6; --ms-sust: #f3ede0; --ms-orden: #b8b2a6; --ms-add: #ffffff; --ms-aus: #9d968a; }
+html[data-dal="mono"][data-theme="light"] .ms { --ms-om: #2b2720; --ms-sust: #1d1a15; --ms-orden: #4a453c; --ms-add: #000000; --ms-aus: #5c564c; }
+html[data-dal] .ms-w.v-add { font-weight: 600; }
+html[data-dal] .ms-w.v-sust { text-decoration: underline dotted var(--ms-sust) 1.5px; text-underline-offset: 3px; }
+html[data-dal] .ms-w.v-orden { text-decoration: underline dashed var(--ms-orden) 1.5px; text-underline-offset: 3px; }
+html[data-dal="rv"]:not([data-theme="light"]) [data-area="lectura"] { --art-c: #eedd88; }
+html[data-dal="rv"]:not([data-theme="light"]) [data-area="lexico"] { --art-c: #77aadd; }
+html[data-dal="rv"]:not([data-theme="light"]) [data-area="paralelos"] { --art-c: #a9c8f2; }
+html[data-dal="rv"]:not([data-theme="light"]) [data-area="atlas"] { --art-c: #f3b04c; }
+html[data-dal="rv"]:not([data-theme="light"]) [data-area="estudio"] { --art-c: #eaa7d0; }
+html[data-dal="rv"][data-theme="light"] [data-area="lectura"] { --art-c: #6b5300; }
+html[data-dal="rv"][data-theme="light"] [data-area="lexico"] { --art-c: #1c4f8c; }
+html[data-dal="rv"][data-theme="light"] [data-area="paralelos"] { --art-c: #2b5f9e; }
+html[data-dal="rv"][data-theme="light"] [data-area="atlas"] { --art-c: #8a4b00; }
+html[data-dal="rv"][data-theme="light"] [data-area="estudio"] { --art-c: #7c2d6e; }
+html[data-dal="az"]:not([data-theme="light"]) [data-area="lectura"] { --art-c: #ebe4d6; }
+html[data-dal="az"]:not([data-theme="light"]) [data-area="lexico"] { --art-c: #7fdbe2; }
+html[data-dal="az"]:not([data-theme="light"]) [data-area="paralelos"] { --art-c: #44bb99; }
+html[data-dal="az"]:not([data-theme="light"]) [data-area="atlas"] { --art-c: #ff9d9d; }
+html[data-dal="az"]:not([data-theme="light"]) [data-area="estudio"] { --art-c: #f2c2c2; }
+html[data-dal="az"][data-theme="light"] [data-area="lectura"] { --art-c: #24211c; }
+html[data-dal="az"][data-theme="light"] [data-area="lexico"] { --art-c: #006670; }
+html[data-dal="az"][data-theme="light"] [data-area="paralelos"] { --art-c: #116644; }
+html[data-dal="az"][data-theme="light"] [data-area="atlas"] { --art-c: #a32018; }
+html[data-dal="az"][data-theme="light"] [data-area="estudio"] { --art-c: #7a2e2e; }
+html[data-dal="mono"] [data-area="lectura"] { --art-c: var(--tinta); }
+html[data-dal="mono"] [data-area="lexico"] { --art-c: var(--tinta); }
+html[data-dal="mono"] [data-area="paralelos"] { --art-c: var(--tinta-2); }
+html[data-dal="mono"] [data-area="atlas"] { --art-c: var(--tinta-2); }
+html[data-dal="mono"] [data-area="estudio"] { --art-c: var(--tinta); }
+html[data-guia="si"] .lectura .v:hover, html[data-guia="si"] .lectura .v:focus-within, html[data-guia="si"] .lectura .v.activo { background: color-mix(in srgb, var(--oro) 9%, transparent); box-shadow: inset 3px 0 0 var(--oro); border-radius: 6px; }
 /* Enlaces a las imágenes de los manuscritos (13-nov-2026): compactos y del tamaño de la interfaz, no botones gigantes */
 .mt-img { display: grid; gap: 8px; margin-top: 12px; }
 .mt-enl { display: flex; align-items: flex-start; gap: 11px; padding: 10px 14px; border-radius: 12px; text-decoration: none; color: var(--tinta);
