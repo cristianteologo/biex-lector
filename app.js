@@ -2131,12 +2131,34 @@
   function abrirApariencia() {
     abrirModal(() => {
       const ws = D && D.portada ? D.portada.p.slice(0, 5) : [];
-      const valor = { tam: () => ap.tam, letra: () => ap.letra, tit: () => ap.tit || "auto", inter: () => ap.inter, mov: () => ap.mov, dal: () => ap.dal || "", tema: temaActual, caja: () => prefs.caja, vib: () => store.get("vib", "normal"), cont: () => document.documentElement.classList.contains("contemplar") ? "si" : "no" };
+      const valor = { tam: () => ap.tam, letra: () => ap.letra, tit: () => ap.tit || "auto", inter: () => ap.inter, mov: () => ap.mov, dal: () => ap.dal || "", tema: temaActual, caja: () => prefs.caja, vib: () => store.get("vib", "normal"), cont: () => document.documentElement.classList.contains("contemplar") ? "si" : "no", son: () => AMBIENTE_B40.estado().on ? "si" : "no" };
       const muestraGs = ws.map((w) => h("span", { class: "g", lang: "grc", "data-gk": w.g }, gk(w.g)));
+      const sonEst0 = AMBIENTE_B40.estado();
+      const sonEstado = h("span", { text: sonEst0.on ? sonEst0.nombre + " · " + sonEst0.vol + " %" : "Apagado" });
+      const sonPct = h("span", { class: "ap-son-pct", text: (sonEst0.on ? sonEst0.vol : 0) + " % · máx. 35 %" });
+      const sonRng = h("input", { class: "ap-son-rng", type: "range", min: "0", max: "35", step: "1", value: String(sonEst0.on ? sonEst0.vol : 0), "aria-label": "Volumen del paisaje sonoro (máximo 35 %)" });
+      const sonSel = h("select", { class: "ap-son-sel", "aria-label": "Paisaje sonoro" },
+        h("option", { value: "auto", text: "Automático (según libro y sección)" }),
+        ...Object.entries(AMBIENTE_B40.escenas).map(([k, sc]) => h("option", { value: k, text: sc.nombre + " — " + sc.desc })));
+      sonSel.value = sonEst0.modo;
+      let sonGrupoBtns = [];
+      const sonPasos = [12, 22, 35].map((p) => h("button", { type: "button", class: "ap-son-p", "aria-pressed": String(sonEst0.on && sonEst0.vol === p), onclick: () => { AMBIENTE_B40.volumen(p); syncSon(); } }, p + " %"));
+      const syncSon = () => {
+        const s = AMBIENTE_B40.estado();
+        sonEstado.textContent = s.on ? s.nombre + " · " + s.vol + " %" : "Apagado";
+        sonPct.textContent = (s.on ? s.vol : 0) + " % · máx. 35 %";
+        sonRng.value = String(s.on ? s.vol : 0);
+        sonSel.value = s.modo;
+        sonPasos.forEach((b, i) => b.setAttribute("aria-pressed", String(s.on && s.vol === [12, 22, 35][i])));
+        sonGrupoBtns.forEach((b, i) => b.setAttribute("aria-pressed", String((i === 1) === s.on)));
+      };
+      sonRng.addEventListener("input", () => { AMBIENTE_B40.volumen(+sonRng.value); syncSon(); });
+      sonSel.addEventListener("change", () => { AMBIENTE_B40.modo(sonSel.value); syncSon(); });
       const cambiar = {
         tema: (v) => ponerTema(v),
         caja: (v) => { prefs.caja = v; guardarPrefs(); aplicarCaja(); },
         vib: (v) => { store.set("vib", v); try { if (navigator.vibrate) { if (v === "normal") navigator.vibrate([14, 30, 18]); else if (v === "suave") navigator.vibrate(8); } } catch (e) { /* sin vibración */ } },
+        son: (v) => { AMBIENTE_B40.activar(v === "si"); syncSon(); },
         cont: (v) => {
           const on = v === "si";
           if (on && (!esc.libro || esc.modo === "a")) {
@@ -2156,6 +2178,7 @@
           btns.forEach((b, j) => b.setAttribute("aria-pressed", String(ops[j][0] === v)));
           if (k === "tam") nomTam.textContent = NOMBRES_TAM[v - 1];
         } }, extra || {}), kids));
+        if (k === "son") sonGrupoBtns = btns;
         return h("div", { class: clase || "ap-ops", role: "group" }, btns);
       };
       const op = (b, sm, lang) => [h("b", { text: b, lang: lang || null }), sm ? h("small", { text: sm }) : null];
@@ -2191,6 +2214,18 @@
             ["normal", op("Normal", "Vibración completa en premios y toques (también en Modo tranquilo)")],
             ["suave", op("Suave", "Pulsos más breves y delicados para momentos en calma")],
             ["no", op("Desactivada", "Sin vibración en ningún momento")]])),
+          fila("Paisajes sonoros", sonEstado, h("div", { class: "ap-son-wrap" },
+            grupo("son", [
+              ["no", op("Apagado", "Lectura en silencio")],
+              ["si", op("Encendido", "Ambiente modal suave · tope real 35 %")]]),
+            h("div", { class: "ap-son" },
+              h("div", { class: "ap-son-vol" },
+                h("div", { class: "ap-son-cab" }, h("span", { text: "Volumen" }), sonPct),
+                sonRng,
+                h("div", { class: "ap-son-pasos", role: "group", "aria-label": "Niveles rápidos de volumen" }, sonPasos)),
+              h("div", { class: "ap-son-esc" },
+                h("span", { class: "ap-son-etiq", text: "Atmósfera" }),
+                sonSel)))),
           fila("Visión del color", grupo("dal", [
             ["", op("Colores habituales", "El oro, el azul y el naranja de la edición BiEx")],
             ["rv", op("Rojo y verde", "Protanopía y deuteranopía: tonos que no dependen del rojo ni del verde")],
@@ -2198,8 +2233,8 @@
             ["mono", op("Sin color", "Acromatopsia: todo se distingue por la forma y el brillo")]], "ap-ops ap-dal")),
           h("div", { class: "ap-pie" },
             h("button", { class: "btn chico oro", type: "button", onclick: () => empujar(vistaOpciones()) }, svg(ICO.opciones), "Opciones del texto: colores, corchetes, paréntesis"),
-            h("button", { class: "btn chico", type: "button", onclick: () => { ap = Object.assign({}, AP0); store.set("ap", ap); store.set("vib", "normal"); aplicarAp(); pintarModal(); } }, "Restablecer lectura")),
-          NUBE.tok() ? h("p", { class: "nota-ui ap-cuenta", text: "La letra, el interlineado, la visión del color, el tema y las opciones del texto siguen a tu cuenta de Escudriña en todos tus aparatos; el tamaño, «Sin animaciones» y la vibración quedan en este." }) : null,
+            h("button", { class: "btn chico", type: "button", onclick: () => { ap = Object.assign({}, AP0); store.set("ap", ap); store.set("vib", "normal"); AMBIENTE_B40.activar(false); aplicarAp(); pintarModal(); } }, "Restablecer lectura")),
+          NUBE.tok() ? h("p", { class: "nota-ui ap-cuenta", text: "La letra, el interlineado, la visión del color, el tema y las opciones del texto siguen a tu cuenta de Escudriña en todos tus aparatos; el tamaño, «Sin animaciones», la vibración y los paisajes sonoros quedan en este." }) : null,
           h("p", { class: "nota-ui ap-acc", text: "Biblia Exacta está pensada para todas las personas: letra para dislexia, letra clara, nueve tamaños, interlineado amplio, modos para daltonismo, guía con voz y la opción sin animaciones. Y seguimos avanzando, paso a paso, hacia la máxima accesibilidad para las personas neurodivergentes (TDAH, dislexia, autismo…), ciegas o con baja visión, para que el Lόgος llegue sin barreras a todos los que hablan español." })));
     });
   }
@@ -6657,11 +6692,15 @@
       parar();
       const ctx = asegurarCtx();
       if (!ctx) return null;
+      if (typeof AMBIENTE_B40 !== "undefined" && AMBIENTE_B40.atenuar) AMBIENTE_B40.atenuar(true);
       const miSes = sesionId;
       const repetir = op.repetir === false ? 1 : (op.repetir > 0 ? op.repetir : 2);
       const pausaMs = op.pausaMs != null ? Math.max(0, +op.pausaMs) : 1000;
       const lento = !!op.lento;
-      finAct = () => { if (op.alFin) op.alFin(); };
+      finAct = () => {
+        if (typeof AMBIENTE_B40 !== "undefined" && AMBIENTE_B40.atenuar) AMBIENTE_B40.atenuar(false);
+        if (op.alFin) op.alFin();
+      };
       const reproducirBuffer = (buf, dur, modo, tasa) => {
         if (miSes !== sesionId || !buf) return;
         ultInfo = { forma, lento, repetir, pausaMs, dur, modo, vecesIniciadas: 0 };
@@ -6713,6 +6752,279 @@
     };
     const api = { analizar, sintetizar, hablar, parar, tamCache: () => cache.size + cacheNeural.size, ultimo: () => ultInfo, tieneNeural: () => !!(manifNeural && manifNeural.clips), activarNeural: () => { neuralDisponible = true; manifNeural = undefined; cargarManifiestoNeural(); } };
     window.BiExKoine = api;
+    return api;
+  })();
+
+  // B40 · Motor híbrido de paisajes sonoros en Web Audio API (tope estricto ≤ 35 % de volumen).
+  // Apagado por defecto, guardado por dispositivo, con 6 atmósferas modales según libro/sección,
+  // pausa automática en segundo plano, atenuación cuando habla Koiné s. I y listo para sumar pistas Pro sin 404.
+  const AMBIENTE_B40 = (() => {
+    const MAX_VOL = 0.35;
+    const ESCENAS = {
+      galilea: { nombre: "Orilla de Galilea", desc: "Evangelios y Hechos · re dórico cálido", notas: [146.83, 220.0, 293.66, 329.63, 349.23, 440.0, 523.25], bordon: [146.83, 220.0, 293.66], lp: 600, aire: 360, cad: 3.4, lfo: 0.062 },
+      cartas: { nombre: "Taller de pergamino", desc: "Cartas y estudio · mi eólico sereno", notas: [164.81, 246.94, 329.63, 369.99, 392.0, 493.88, 587.33], bordon: [164.81, 246.94, 329.63], lp: 540, aire: 480, cad: 4.1, lfo: 0.055 },
+      patmos: { nombre: "Isla de Patmos", desc: "Revelación · do solemne y cristalino", notas: [130.81, 196.0, 261.63, 277.18, 311.13, 392.0, 466.16], bordon: [130.81, 196.0, 261.63], lp: 480, aire: 280, cad: 4.6, lfo: 0.048 },
+      santuario: { nombre: "Silencio vivo", desc: "Contemplar y portada · la lidio luminoso", notas: [110.0, 164.81, 220.0, 246.94, 277.18, 311.13, 329.63, 440.0], bordon: [110.0, 164.81, 220.0], lp: 450, aire: 310, cad: 5.1, lfo: 0.045 },
+      escudrina: { nombre: "Vigilia en Escudriña", desc: "Juego y compañía · sol mixolidio cálido", notas: [196.0, 293.66, 392.0, 440.0, 493.88, 587.33, 698.46], bordon: [196.0, 293.66, 392.0], lp: 640, aire: 420, cad: 3.2, lfo: 0.068 },
+      atlas: { nombre: "Caminos del Mediterráneo", desc: "Atlas, paralelos y cronología · fa lidio", notas: [174.61, 261.63, 349.23, 392.0, 440.0, 523.25, 659.25], bordon: [174.61, 261.63, 349.23], lp: 620, aire: 390, cad: 3.8, lfo: 0.058 },
+    };
+    const EV_LIBS = new Set(["MAT", "MRK", "LUK", "JHN", "ACT"]);
+    const cargarEst = () => {
+      const s = store.get("sonido", null);
+      const vol = s && Number.isFinite(+s.vol) ? Math.max(0, Math.min(35, Math.round(+s.vol))) : 20;
+      const modo = s && (s.modo === "auto" || ESCENAS[s.modo]) ? s.modo : "auto";
+      return { on: !!(s && s.on && vol > 0), vol, modo };
+    };
+    let est = cargarEst();
+    let ctx = null, comp = null, master = null, duck = null, delayL = null, delayFb = null, delayLp = null;
+    let padGrupo = null, ruidoNodo = null, ruidoFiltro = null, ruidoGain = null, timerArp = 0;
+    let escenaAct = "santuario", rutaAct = "#/", atenuado = false, escuchas = new Set();
+    let proManif = null, proNodo = null, proCache = new Map(), proRuta = "";
+    const guardar = () => store.set("sonido", { on: est.on, vol: est.vol, modo: est.modo });
+    const avisarCambio = () => { for (const fn of escuchas) try { fn(estado()); } catch (e) { /* nada */ } };
+    const gananciaObjetivo = () => (!est.on || est.vol <= 0) ? 0 : Math.min(MAX_VOL, (est.vol / 100));
+    const escenaDeRuta = (ruta) => {
+      if (document.documentElement.classList.contains("contemplar")) return "santuario";
+      const seg = String(ruta || location.hash || "#/").replace(/^#\/?/, "").split("/").filter(Boolean);
+      if (!seg.length || seg[0] === "inicio") return "santuario";
+      if (seg[0] === "escudrina") return "escudrina";
+      if (/^(mapa|constelacion|paralelos|linea|apocrifos|fuente-q)$/.test(seg[0])) return "atlas";
+      const c = String(seg[0] || "").toUpperCase();
+      if (c === "REV") return "patmos";
+      if (EV_LIBS.has(c)) return "galilea";
+      if (D && libroDe(c)) return "cartas";
+      return "cartas";
+    };
+    const escenaObjetivo = () => est.modo === "auto" ? escenaDeRuta(rutaAct) : (ESCENAS[est.modo] ? est.modo : "santuario");
+    const crearRuidoRosa = (ac) => {
+      const len = Math.floor(ac.sampleRate * 3);
+      const buf = ac.createBuffer(1, len, ac.sampleRate);
+      const d = buf.getChannelData(0);
+      let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+      for (let i = 0; i < len; i++) {
+        const w = Math.random() * 2 - 1;
+        b0 = 0.99886 * b0 + w * 0.0555179; b1 = 0.99332 * b1 + w * 0.0750759; b2 = 0.96900 * b2 + w * 0.1538520;
+        b3 = 0.86650 * b3 + w * 0.3104856; b4 = 0.55000 * b4 + w * 0.5329522; b5 = -0.7616 * b5 - w * 0.0168980;
+        d[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.055;
+        b6 = w * 0.115926;
+      }
+      return buf;
+    };
+    const asegurarGrafo = () => {
+      if (ctx) return ctx;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      try { ctx = new AC(); } catch (e) { return null; }
+      comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -24; comp.knee.value = 18; comp.ratio.value = 3; comp.attack.value = 0.02; comp.release.value = 0.25;
+      duck = ctx.createGain(); duck.gain.value = atenuado ? 0.24 : 1;
+      master = ctx.createGain(); master.gain.value = 0;
+      delayL = ctx.createDelay(1.2); delayL.delayTime.value = 0.43;
+      delayLp = ctx.createBiquadFilter(); delayLp.type = "lowpass"; delayLp.frequency.value = 1550;
+      delayFb = ctx.createGain(); delayFb.gain.value = 0.28;
+      delayL.connect(delayLp); delayLp.connect(delayFb); delayFb.connect(delayL); delayLp.connect(comp);
+      comp.connect(duck); duck.connect(master); master.connect(ctx.destination);
+      // Capa 3: aire / brisa sutil filtrada
+      const src = ctx.createBufferSource();
+      src.buffer = crearRuidoRosa(ctx); src.loop = true;
+      ruidoFiltro = ctx.createBiquadFilter(); ruidoFiltro.type = "bandpass"; ruidoFiltro.frequency.value = 360; ruidoFiltro.Q.value = 3.2;
+      ruidoGain = ctx.createGain(); ruidoGain.gain.value = 0.032;
+      const lfoA = ctx.createOscillator(); const lfoAG = ctx.createGain();
+      lfoA.frequency.value = 0.045; lfoAG.gain.value = 0.014;
+      lfoA.connect(lfoAG); lfoAG.connect(ruidoGain.gain);
+      src.connect(ruidoFiltro); ruidoFiltro.connect(ruidoGain); ruidoGain.connect(comp);
+      src.start(); lfoA.start();
+      ruidoNodo = src;
+      return ctx;
+    };
+    const pararPad = (g, tFade) => {
+      if (!g || !ctx) return;
+      const t = ctx.currentTime;
+      try {
+        g.gain.gain.cancelScheduledValues(t);
+        g.gain.gain.setValueAtTime(g.gain.gain.value, t);
+        g.gain.gain.linearRampToValueAtTime(0.0001, t + tFade);
+        setTimeout(() => { for (const o of g.oscs) try { o.stop(); o.disconnect(); } catch (e) {} try { g.gain.disconnect(); } catch (e) {} }, Math.round(tFade * 1000) + 120);
+      } catch (e) { /* nada */ }
+    };
+    const montarPad = (k) => {
+      if (!ctx) return;
+      const sc = ESCENAS[k] || ESCENAS.santuario;
+      const t = ctx.currentTime;
+      if (padGrupo) pararPad(padGrupo, 2.2);
+      const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = sc.lp; lp.Q.value = 0.7;
+      const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.19, t + 2.4);
+      const lfo = ctx.createOscillator(); const lfoG = ctx.createGain();
+      lfo.frequency.value = sc.lfo; lfoG.gain.value = 95;
+      lfo.connect(lfoG); lfoG.connect(lp.frequency);
+      const oscs = [lfo];
+      const tipos = ["sine", "triangle", "sine"], dets = [0, 2.8, -2.6], amps = [0.46, 0.24, 0.22];
+      sc.bordon.forEach((hz, idx) => {
+        const o = ctx.createOscillator(); const og = ctx.createGain();
+        o.type = tipos[idx] || "sine"; o.frequency.value = hz; o.detune.value = dets[idx] || 0;
+        og.gain.value = amps[idx] || 0.2;
+        o.connect(og); og.connect(lp); o.start(t); oscs.push(o);
+      });
+      lfo.start(t);
+      lp.connect(g); g.connect(comp);
+      if (ruidoFiltro) {
+        ruidoFiltro.frequency.cancelScheduledValues(t);
+        ruidoFiltro.frequency.setTargetAtTime(sc.aire, t, 0.9);
+      }
+      padGrupo = { gain: g, oscs, k };
+    };
+    const pulsarNota = (k) => {
+      if (!ctx || !est.on || document.hidden || proNodo) return;
+      const sc = ESCENAS[k] || ESCENAS.santuario;
+      const t = ctx.currentTime;
+      const hz = sc.notas[Math.floor(Math.random() * sc.notas.length)];
+      const o1 = ctx.createOscillator(); const o2 = ctx.createOscillator();
+      o1.type = "triangle"; o1.frequency.value = hz;
+      o2.type = "sine"; o2.frequency.value = hz * 2; o2.detune.value = 3;
+      const flt = ctx.createBiquadFilter(); flt.type = "lowpass";
+      flt.frequency.setValueAtTime(Math.min(2600, hz * 5.2), t);
+      flt.frequency.exponentialRampToValueAtTime(Math.max(320, hz * 1.4), t + 2.5);
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, t);
+      env.gain.linearRampToValueAtTime(0.13, t + 0.022);
+      env.gain.exponentialRampToValueAtTime(0.0001, t + 3.2);
+      const g2 = ctx.createGain(); g2.gain.value = 0.22;
+      o1.connect(flt); o2.connect(g2); g2.connect(flt); flt.connect(env);
+      if (ctx.createStereoPanner) {
+        const pan = ctx.createStereoPanner();
+        pan.pan.value = (Math.random() * 0.76 - 0.38);
+        env.connect(pan); pan.connect(comp); pan.connect(delayL);
+      } else { env.connect(comp); env.connect(delayL); }
+      o1.start(t); o2.start(t); o1.stop(t + 3.35); o2.stop(t + 3.35);
+    };
+    const programarArp = () => {
+      clearTimeout(timerArp);
+      if (!est.on || !ctx || document.hidden) return;
+      const sc = ESCENAS[escenaAct] || ESCENAS.santuario;
+      const espera = Math.round(sc.cad * (0.78 + Math.random() * 0.56) * 1000);
+      timerArp = setTimeout(() => { pulsarNota(escenaAct); programarArp(); }, espera);
+    };
+    const pararPro = (tFade) => {
+      if (!proNodo || !ctx) return;
+      const viejo = proNodo; proNodo = null;
+      const t = ctx.currentTime;
+      try {
+        viejo.g.gain.cancelScheduledValues(t);
+        viejo.g.gain.setValueAtTime(viejo.g.gain.value, t);
+        viejo.g.gain.linearRampToValueAtTime(0.0001, t + tFade);
+        setTimeout(() => { try { viejo.s.stop(); viejo.s.disconnect(); viejo.g.disconnect(); } catch (e) {} }, Math.round(tFade * 1000) + 120);
+      } catch (e) { /* nada */ }
+    };
+    const intentarPro = async (k) => {
+      const url = proManif && proManif.pistas && proManif.pistas[k];
+      if (!url || !ctx || !est.on) { pararPro(1.6); return; }
+      try {
+        let buf = proCache.get(url);
+        if (!buf) {
+          const r = await fetch(BASE + url, { cache: "force-cache" });
+          if (!r || !r.ok) return;
+          buf = await ctx.decodeAudioData((await r.arrayBuffer()).slice(0));
+          proCache.set(url, buf);
+        }
+        if (!est.on || escenaAct !== k || !ctx) return;
+        pararPro(1.8);
+        if (padGrupo) { pararPad(padGrupo, 1.8); padGrupo = null; }
+        const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true;
+        const g = ctx.createGain(); const t = ctx.currentTime;
+        g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.85, t + 2.2);
+        s.connect(g); g.connect(comp); s.start(t);
+        proNodo = { s, g, k };
+      } catch (e) { /* respaldo sintético activo */ }
+    };
+    const aplicarVolumen = (seg = 0.28) => {
+      if (!ctx || !master) return;
+      const t = ctx.currentTime;
+      master.gain.cancelScheduledValues(t);
+      master.gain.setTargetAtTime(gananciaObjetivo(), t, Math.max(0.05, seg / 3));
+    };
+    const encenderMotor = () => {
+      const ac = asegurarGrafo();
+      if (!ac) return;
+      if (ac.state === "suspended") ac.resume().catch(() => {});
+      escenaAct = escenaObjetivo();
+      if (!proNodo || proNodo.k !== escenaAct) {
+        if (!padGrupo || padGrupo.k !== escenaAct) montarPad(escenaAct);
+        if (proManif) intentarPro(escenaAct);
+      }
+      aplicarVolumen(0.45);
+      programarArp();
+    };
+    const apagarMotor = () => {
+      clearTimeout(timerArp); timerArp = 0;
+      if (!ctx || !master) return;
+      aplicarVolumen(0.25);
+      setTimeout(() => { if (!est.on && ctx && ctx.state === "running") ctx.suspend().catch(() => {}); }, 420);
+    };
+    const activar = (si) => {
+      est.on = !!si;
+      if (est.on && est.vol <= 0) est.vol = 20;
+      guardar();
+      if (est.on) encenderMotor(); else apagarMotor();
+      avisarCambio();
+    };
+    const volumen = (v) => {
+      const n = Math.max(0, Math.min(35, Math.round(+v || 0)));
+      est.vol = n;
+      est.on = n > 0;
+      guardar();
+      if (est.on) encenderMotor(); else apagarMotor();
+      avisarCambio();
+    };
+    const modo = (m) => {
+      est.modo = m === "auto" || ESCENAS[m] ? m : "auto";
+      guardar();
+      const prox = escenaObjetivo();
+      if (est.on) {
+        escenaAct = prox;
+        if (ctx) { montarPad(escenaAct); if (proManif) intentarPro(escenaAct); programarArp(); }
+        else encenderMotor();
+      } else { escenaAct = prox; }
+      avisarCambio();
+    };
+    const contexto = (ruta) => {
+      if (ruta) rutaAct = ruta;
+      const prox = escenaObjetivo();
+      if (prox === escenaAct) return;
+      escenaAct = prox;
+      if (est.on && ctx && !document.hidden) {
+        montarPad(escenaAct);
+        if (proManif) intentarPro(escenaAct);
+        programarArp();
+      }
+      avisarCambio();
+    };
+    const atenuar = (si) => {
+      atenuado = !!si;
+      if (!ctx || !duck) return;
+      const t = ctx.currentTime;
+      duck.gain.cancelScheduledValues(t);
+      duck.gain.setTargetAtTime(atenuado ? 0.24 : 1, t, atenuado ? 0.08 : 0.24);
+    };
+    const activarPistasPro = (ruta) => {
+      if (!ruta || proRuta === ruta) return;
+      proRuta = ruta;
+      cargar(ruta).then((m) => {
+        if (m && m.pistas) { proManif = m; if (est.on && ctx) intentarPro(escenaAct); }
+      }).catch(() => {});
+    };
+    document.addEventListener("visibilitychange", () => {
+      if (!ctx) return;
+      if (document.hidden) { clearTimeout(timerArp); if (ctx.state === "running") ctx.suspend().catch(() => {}); }
+      else if (est.on && est.vol > 0) { ctx.resume().then(() => { aplicarVolumen(0.35); programarArp(); }).catch(() => {}); }
+    });
+    if (est.on && est.vol > 0) {
+      const desbloquear = () => { if (est.on && !ctx && !document.hidden) encenderMotor(); };
+      document.addEventListener("pointerdown", desbloquear, { once: true, passive: true });
+      document.addEventListener("keydown", desbloquear, { once: true, passive: true });
+    }
+    const estado = () => ({ on: est.on, vol: est.vol, modo: est.modo, escena: escenaObjetivo(), nombre: (ESCENAS[escenaObjetivo()] || ESCENAS.santuario).nombre, tope: Math.round(MAX_VOL * 100), ganancia: gananciaObjetivo(), activo: !!(ctx && ctx.state === "running" && est.on) });
+    const api = { estado, activar, volumen, modo, contexto, atenuar, activarPistasPro, escuchar: (fn) => { escuchas.add(fn); return () => escuchas.delete(fn); }, escenas: ESCENAS, tope: MAX_VOL };
+    window.BiExAmbiente = api;
     return api;
   })();
 
@@ -8979,6 +9291,7 @@
     document.documentElement.classList.toggle("contemplar", on);
     if (on) inmersivo(false);
     for (const b of document.querySelectorAll(".btn-cont")) b.setAttribute("aria-pressed", String(on));
+    if (typeof AMBIENTE_B40 !== "undefined" && AMBIENTE_B40.contexto) AMBIENTE_B40.contexto(location.hash || "#/");
     if (!silencioso) avisar(on ? "Modo Contemplar: solo el texto sagrado · Esc o toca abajo para salir" : "Saliste del modo Contemplar");
   }
   window.addEventListener("keydown", (e) => {
@@ -13437,6 +13750,7 @@
     if (window.BiExJuego && window.BiExJuego.actividadRuta) window.BiExJuego.actividadRuta(ruta);
     else if (store.get("jg:t", null) && partes[0] === "fuente-q") cargarJuego().then((J) => J.actividadRuta && J.actividadRuta(ruta)).catch(() => {});
     rutaVista = ruta;
+    if (typeof AMBIENTE_B40 !== "undefined" && AMBIENTE_B40.contexto) AMBIENTE_B40.contexto(ruta);
     creditosPie(!partes.length || (partes[0] === "escudrina" && partes[1] === "mas"));
     // AC2: en el ranking sobra la nota del pie sobre los versos; tampoco va en Escudriña (BiEx, 15-nov-2026, adjunto 8)
     document.documentElement.classList.toggle("sin-nota-pie", partes[0] === "ranking" || partes[0] === "escudrina");
@@ -13673,6 +13987,8 @@
       if (f > msAct) { msAct = f; ponerFechaAct(msAct); }
       const lista = ar && (ar.archivos || ar.lista);
       if (Array.isArray(lista) && lista.some((x) => (Array.isArray(x) ? x[0] : x) === "datos/koine-audio.json") && typeof KOINE_S1 !== "undefined" && KOINE_S1.activarNeural) KOINE_S1.activarNeural();
+      const manifAmb = Array.isArray(lista) && lista.map((x) => (Array.isArray(x) ? x[0] : x)).find((x) => typeof x === "string" && x.endsWith("ambiente-audio.json"));
+      if (manifAmb && typeof AMBIENTE_B40 !== "undefined" && AMBIENTE_B40.activarPistasPro) AMBIENTE_B40.activarPistasPro(manifAmb);
     }).catch(() => {});
     botonAdelante();
     window.addEventListener("hashchange", () => {
