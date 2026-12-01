@@ -92,6 +92,7 @@
     filtro: '<path d="M4.5 5.5h15l-5.8 7v5.3l-3.4 1.7v-7z" ' + L1 + '/>',
     voz: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" ' + L1 + '/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" ' + L1 + '/>',
     contemplar: '<path d="M4 8.2V6.2A2.2 2.2 0 0 1 6.2 4h2M15.8 4h2A2.2 2.2 0 0 1 20 6.2v2M20 15.8v2a2.2 2.2 0 0 1-2.2 2.2h-2M8.2 20h-2A2.2 2.2 0 0 1 4 17.8v-2" ' + L1 + '/><path d="M7.8 9.6c1.4-.8 2.9-.8 4.2.2 1.3-1 2.8-1 4.2-.2v5.6c-1.4-.8-2.9-.8-4.2.2-1.3-1-2.8-1-4.2-.2z M12 9.8v5.6" ' + L1 + '/>',
+    ampliaciones: '<path d="M7.5 5H5v14h2.5M16.5 5H19v14h-2.5" ' + L1 + '/><circle cx="9.4" cy="12" r="1.05" fill="currentColor"/><circle cx="12" cy="12" r="1.05" fill="currentColor"/><circle cx="14.6" cy="12" r="1.05" fill="currentColor"/>',
     ojo: '<path d="M2.6 12s3.6-6 9.4-6 9.4 6 9.4 6-3.6 6-9.4 6-9.4-6-9.4-6z" ' + L1 + '/><circle cx="12" cy="12" r="2.7" ' + L1 + '/>',
     constelacion: '<circle cx="12" cy="11.5" r="2.3" fill="currentColor"/><circle cx="5.2" cy="6.8" r="1.7" ' + L1 + '/><circle cx="19" cy="6.2" r="1.7" ' + L1 + '/><circle cx="6.2" cy="18" r="1.7" ' + L1 + '/><circle cx="18.2" cy="17.5" r="1.7" ' + L1 + '/><path d="M6.8 7.8l3.3 2.3M17.4 7.2l-3.6 2.9M7.6 16.8l3-3.6M16.7 16.3l-3.1-3.2M6.9 6.6l10.4-.4" ' + L1 + ' opacity=".82"/>',
     tarjeta: '<rect x="4" y="3.5" width="16" height="17" rx="2.4" ' + L1 + '/><path d="M7.5 8.5h9M7.5 12h9M7.5 15.5h5.2" ' + L1 + '/><circle cx="16.2" cy="15.5" r="1.15" fill="currentColor"/>',
@@ -552,9 +553,9 @@
     }
     return f;
   }
-  let corForzado = null;
+  let corForzado = null, ampTodasLectura = false;
   const kCor = () => (prefs.lorg ? "corOrg" : "cor");
-  const corAct = () => corForzado || (prefs.lorg ? (prefs.corOrg || "primera") : prefs.cor);
+  const corAct = () => corForzado || (ampTodasLectura && prefs.lorg ? "todas" : (prefs.lorg ? (prefs.corOrg || "primera") : prefs.cor));
   function oculto(b) {
     if (b & F.OCU) return true;
     const cor = corAct();
@@ -3096,6 +3097,26 @@
       h("select", { "aria-label": "Mostrar los versos según su nivel de avance", onchange: (e) => { const a = capturarAncla(); if (a) a.barra = true; RP.anclaEnSitio = a || { barra: true, v: null }; prefs.nivel = e.target.value; guardarPrefs(); esc.libro = null; vistaLibro(b.c, cap, modo, null, null); } },
         FILTROS.map(([k, t]) => { const vs = k ? versos.filter((x) => pasaFiltro(x, k)) : versos; let n = " · " + vs.length; if (k === "base" && vs.length) n += " · " + Math.round(vs.reduce((acc, x) => acc + (+x.k || 0), 0) / vs.length) + " % traducido"; return h("option", { value: k, selected: (prefs.nivel || "") === k ? true : null, "data-corto": (FILTRO_CORTO[k] || t) + n, text: t + n }); }))) : null;
     const contemplar = modo !== "a" ? h("button", { class: "btn-icono btn-cont", type: "button", "aria-pressed": String(document.documentElement.classList.contains("contemplar")), "aria-label": "Modo Contemplar: leer sin barras ni distracciones", title: "Modo Contemplar (Mayús+C)", onclick: () => ponerContemplar(!document.documentElement.classList.contains("contemplar")) }, svg(ICO.contemplar)) : null;
+    // P9: botón discreto en Lectura para ver todas las ampliaciones de cada palabra sin salir a Análisis ni a Textual
+    const yaTodas = (prefs.corOrg || "primera") === "todas";
+    const ampOn = ampTodasLectura || yaTodas;
+    const ampliaciones = modo !== "a" && prefs.lorg ? h("button", {
+      class: "btn-icono btn-amp", type: "button",
+      "aria-pressed": String(ampOn),
+      "aria-label": ampOn ? "Todas las ampliaciones activas en Lectura: tocar para volver al ajuste habitual" : "Ver todas las ampliaciones de cada palabra en Lectura",
+      title: ampOn ? "Todas las ampliaciones activas (toca para alternar)" : "Ver todas las ampliaciones de cada palabra",
+      onclick: () => {
+        RP.anclaEnSitio = capturarAnclaLinea();
+        if (yaTodas) {
+          prefs.corOrg = "primera"; guardarPrefs(); ampTodasLectura = false;
+          avisar("Lectura: solo la primera ampliación de cada palabra");
+        } else {
+          ampTodasLectura = !ampTodasLectura;
+          avisar(ampTodasLectura ? "Lectura: todas las ampliaciones de cada palabra" : "Lectura: volviste a tu ajuste habitual de ampliaciones");
+        }
+        esc.libro = null; vistaLibro(b.c, cap, "l", null, null);
+      },
+    }, svg(ICO.ampliaciones)) : null;
     const opciones = modo !== "a" ? h("button", { class: "btn-icono btn-opc", type: "button", "aria-label": "Opciones del texto: colores, corchetes y paréntesis", title: "Opciones del texto", onclick: abrirOpciones }, svg(ICO.opciones)) : null;
     // En el centro de la barra: el libro (transliteración y nombre en español) y el capítulo en hebreo con su numeral romano
     const capH = String((b.caps[cap - 1] || {}).h || "").match(/^(.*?)\s*\[[^\]]*\]\s*(\S+)?\s*$/);
@@ -3111,7 +3132,7 @@
         h("button", { class: "btn-cap", type: "button", "aria-label": "Capítulo " + cap + " de " + b.caps.length + ". Elegir capítulo y verso", onclick: () => abrirModal(vistaNavegador(b, cap, versos)) }, svg(ICO.rejilla), h("span", { class: "cap-n" }, "Cap. " + cap, h("span", { class: "cap-de", text: "/" + b.caps.length }))), // (BiEx, 14-nov-2026) cuántos capítulos tiene el libro
         h("button", { class: "btn-icono", type: "button", "aria-label": "Capítulo siguiente", title: "Capítulo siguiente", disabled: !next, onclick: () => next && irCapituloInicio(next) }, svg(ICO.der))),
       h("span", { class: "bh-salto", "aria-hidden": "true" }),
-      disp, filtro, contemplar, opciones,
+      disp, filtro, contemplar, ampliaciones, opciones,
       // franja fina al pie de la barra: el libro y el capítulo en el centro (en escritorio, con las flechas del capítulo a los lados)
       h("div", { class: "bh-franja" },
         h("button", { class: "btn-icono bh-fl", type: "button", "aria-label": "Capítulo anterior", title: "Capítulo anterior", disabled: !prev, onclick: () => prev && irCapituloInicio(prev) }, svg(ICO.izq)),
