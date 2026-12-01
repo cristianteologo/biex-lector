@@ -5279,7 +5279,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "3bb45c2d30", juego: "3e795ed86c", paralelos: "f6c40aa674", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "3bb45c2d30", juego: "556b05aae8", paralelos: "f6c40aa674", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -11777,7 +11777,8 @@
       const bh = document.querySelector("#vista .barra-hoja");
       if (this.jnm) { this.jnm.hidden = !(bh && bh.__jnm); this.jnm.classList.toggle("en-pie", this.btn.classList.contains("en-pie") || enPieGlobal); }
       const minTop = Math.min(baseTop, medirBase([".adelante.vis"]));
-      const bPx = Math.max(16, Math.min(vh - 96, Math.round(vh - minTop + 14)));
+      const piso = document.documentElement.classList.contains("jg-con-muelle") ? 92 : 16;
+      const bPx = Math.max(piso, Math.min(vh - 96, Math.round(vh - minTop + 14)));
       this.btn.style.setProperty("--faro-b", "calc(" + bPx + "px + env(safe-area-inset-bottom, 0px))");
       // sin pendientes no hay Faro y el de Jünemann ocupa su lugar
       if (this.jnm) this.jnm.style.setProperty("--faro-b", "calc(" + (bPx + (this.btn.hidden ? 0 : 41)) + "px + env(safe-area-inset-bottom, 0px))");
