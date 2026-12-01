@@ -2714,7 +2714,7 @@
           (() => { const el = hr(ICO.historial, "Historial", "Las últimas 24 citas que consultaste, capítulos y versos, para volver a ellas con un toque.", "Abrir", "#/"); el.addEventListener("click", (e) => { e.preventDefault(); encima(() => abrirHistorial()); }); return el; })(),
           hr(ICO.marcador, "Mis marcadores y diario", "Los versos que marcaste en 12 colores, tus notas y tu diario cronológico de estudio sincronizado con la nube.", "Abrir", "#/marcadores"),
           hr(ICO.sinopsis, "Mesa sinóptica libre", "Compara cualquier par de versos lado a lado con sus lemas y raíces griegas compartidas iluminadas en vivo.", "Comparar versos", "#/sinopsis"),
-          (() => { const el = hr(ICO.descargar, "Exportar a Obsidian", "Capítulos, estudios y tus marcadores como notas .md con el mejor formato: propiedades, avisos plegables, colores de BiEx y versos enlazables.", "Exportar", "#/"); el.addEventListener("click", (e) => { e.preventDefault(); encima(() => abrirExportar()); }); return el; })(),
+          hr(ICO.nube, "Instalar y leer sin conexión", "BiEx como aplicación con su propio ícono y todo su contenido guardado en tu dispositivo para usarlo sin internet.", "Abrir", "#/app"),
           hr(ICO.balanza, "Falacias lógicas", "Para conversar sobre la Escritura con altura: los errores de razonamiento más comunes y cómo responder sin contiendas innecesarias.", "Aprender", "#/falacias")),
         cat("El griego a fondo",
           item(ICO.lupa, "Análisis morfológico", "Forma, transliteración, lema, tiempo, voz, modo, caso, función en la oración y ediciones de cada palabra.", "an", 1),
@@ -2735,7 +2735,7 @@
           hr(ICO.podio, "Ranking de traducciones", "Las 16 ediciones bíblicas menos mal traducidas al español, según la comparación de BiEx con los textos más antiguos.", "Ver el ranking", "#/ranking")),
         cat("Juego y app",
           hr(ICO.juego, "Escudriña · el juego", "Cada verso que lees de verdad te da experiencia: misiones pequeñas cada día, hallazgos raros, clasificaciones por ciudad, departamento o estado y país, y tu árbol de la siembra. Se entra con un apodo.", "Jugar", "#/escudrina"),
-          hr(ICO.nube, "Instalar y leer sin conexión", "BiEx como aplicación con su propio ícono y todo su contenido guardado en tu dispositivo para usarlo sin internet.", "Abrir", "#/app"),
+          (() => { const el = hr(ICO.descargar, "Exportar a Obsidian", "Capítulos, estudios y tus marcadores como notas .md con el mejor formato: propiedades, avisos plegables, colores de BiEx y versos enlazables.", "Exportar", "#/"); el.addEventListener("click", (e) => { e.preventDefault(); encima(() => abrirExportar()); }); return el; })(),
           hr(ICO.guia, "Guía animada", "Todo lo que puedes hacer, en pocos pasos, con imágenes en movimiento y textos breves que se pueden escuchar.", "Ver la guía", "#/guia")),
         redesBiex()]);
       crearIndiceModal(caja, () => {
@@ -7367,12 +7367,17 @@
     const buscar = buscadorLemas(X);
     const raices = [...LX.fam.keys()];
     const tot = new Map(raices.map((r) => [r, LX.fam.get(r).reduce((s, li) => s + T.LN[li], 0)]));
+    const claseDe = new Map(raices.map((r) => { const c = claseLema(r); return [r, ["V", "N", "A"].includes(c) ? c : "O"]; }));
+    const iniDe = new Map(raices.map((r) => [r, claveGr(lemaCorto(r)).charAt(0)]));
     const ORD = {
       fam: () => raices.slice().sort((a, b) => LX.fam.get(b).length - LX.fam.get(a).length || tot.get(b) - tot.get(a)),
       alfa: () => raices.slice().sort((a, b) => claveGr(lemaCorto(a)).localeCompare(claveGr(lemaCorto(b)), "el")),
       frec: () => raices.slice().sort((a, b) => tot.get(b) - tot.get(a)),
+      menos: () => raices.slice().sort((a, b) => tot.get(a) - tot.get(b) || LX.fam.get(a).length - LX.fam.get(b).length),
     };
     let modo = store.get("raicesOrden", "fam"); if (!ORD[modo]) modo = "fam";
+    let catF = store.get("raicesCat", ""); if (!["", "V", "N", "A", "O"].includes(catF)) catF = "";
+    let letraF = "";
     const item = (r) => {
       const fam = LX.fam.get(r), g = glosaBreve(r);
       return h("li", {}, h("a", { class: "cc-it rz-it", href: "#/raiz/" + r },
@@ -7384,17 +7389,30 @@
     // AA22 (BiEx, 14-nov-2026): el diccionario no crece hacia abajo sin fin: se lee por páginas que giran sobre su lomo, con
     // los números al pie para ir a cualquier parte del orden elegido (se recuerda la página al volver)
     const lista = h("div", { class: "rz-libro" });
-    const ords = h("div", { class: "seg-mini", role: "group", "aria-label": "Orden" }, [["fam", "Familias más grandes"], ["frec", "Más frecuentes"], ["alfa", "De α a ω"]].map(([k, t]) => h("button", { type: "button", "data-k": k, "aria-pressed": modo === k ? "true" : "false", text: t, onclick: () => { modo = k; store.set("raicesOrden", k); for (const b of ords.children) b.setAttribute("aria-pressed", b.dataset.k === k ? "true" : "false"); pintar(); } })));
+    const ords = h("div", { class: "seg-mini", role: "group", "aria-label": "Orden" }, [["fam", "Familias más grandes"], ["frec", "Más frecuentes"], ["menos", "Menos frecuentes"], ["alfa", "De α a ω"]].map(([k, t]) => h("button", { type: "button", "data-k": k, "aria-pressed": modo === k ? "true" : "false", text: t, onclick: () => { modo = k; store.set("raicesOrden", k); for (const b of ords.children) b.setAttribute("aria-pressed", b.dataset.k === k ? "true" : "false"); pintar(); } })));
+    const cats = h("div", { class: "seg-mini rz-cat", role: "group", "aria-label": "Categoría gramatical" }, [["", "Todas"], ["V", "Verbos"], ["N", "Sustantivos"], ["A", "Adjetivos"], ["O", "Otras"]].map(([k, t]) => h("button", { type: "button", "data-k": k, "aria-pressed": catF === k ? "true" : "false", text: t, onclick: () => { catF = k; store.set("raicesCat", k); for (const b of cats.children) b.setAttribute("aria-pressed", b.dataset.k === k ? "true" : "false"); pintar(); } })));
+    const LETRAS = [..."αβγδεζηθικλμνξοπρστυφχψω"];
+    const conIni = new Set(iniDe.values());
+    const barraLetras = h("div", { class: "rz-alfa", role: "group", "aria-label": "Filtrar por letra inicial griega" },
+      h("button", { type: "button", class: "rz-letra rz-letra-todas", "data-l": "", "aria-pressed": "true", text: "Todas", onclick: () => { letraF = ""; syncLetras(); pintar(); } }),
+      LETRAS.map((l) => h("button", { type: "button", class: "rz-letra", lang: "grc", "data-l": l, "aria-pressed": "false", "aria-label": "Raíces por " + l, disabled: !conIni.has(l), text: l, onclick: () => { letraF = letraF === l ? "" : l; syncLetras(); pintar(); } })));
+    const syncLetras = () => { for (const b of barraLetras.children) b.setAttribute("aria-pressed", b.dataset.l === letraF ? "true" : "false"); };
+    const filtros = h("div", { class: "rz-filtros" }, cats, barraLetras);
     let todas = [];
-    const clavePag = () => (entrada.value.trim() ? "q:" + entrada.value.trim() : "o:" + modo);
+    const clavePag = () => (entrada.value.trim() ? "q:" + entrada.value.trim() : "o:" + modo + "|c:" + catF + "|l:" + letraF);
     const pagGuardada = () => { try { return (JSON.parse(sessionStorage.getItem("biex:raicesPag") || "{}")[clavePag()]) | 0; } catch (e) { return 0; } };
     const guardarPag = (pg) => { try { const o = JSON.parse(sessionStorage.getItem("biex:raicesPag") || "{}"); o[clavePag()] = pg; sessionStorage.setItem("biex:raicesPag", JSON.stringify(o)); } catch (e) { /* sin almacenamiento */ } };
     const pintar = () => {
       const q = entrada.value.trim();
       if (q) { const vistos = new Set(); todas = buscar(q).map((li) => LX.F[li]).filter((r) => !vistos.has(r) && vistos.add(r)); }
-      else todas = ORD[modo]();
-      titulo.textContent = q ? (todas.length ? "Raíces que coinciden" : "Ninguna raíz coincide con «" + q + "»") : fmt(raices.length) + " raíces";
+      else {
+        todas = ORD[modo]();
+        if (catF) todas = todas.filter((r) => claseDe.get(r) === catF);
+        if (letraF) todas = todas.filter((r) => iniDe.get(r) === letraF);
+      }
+      titulo.textContent = q ? (todas.length ? "Raíces que coinciden" : "Ninguna raíz coincide con «" + q + "»") : (todas.length ? fmt(todas.length) + " raíces" : "Ninguna raíz coincide");
       ords.hidden = !!q;
+      filtros.hidden = !!q;
       lista.replaceChildren(todas.length ? libroPaginas(todas, innerWidth < 700 ? 8 : 12, item, { clase: "rz-pag", etiqueta: "Páginas del diccionario de raíces", pag: pagGuardada(), alCambiar: guardarPag, pagina: (nodos) => h("ol", { class: "cc-lista" }, nodos) }) : "");
       try { history.replaceState(history.state, "", urlHash("#/raices" + (q ? "?" + encodeURIComponent(q) : ""))); } catch (e) { /* ignorar */ }
     };
@@ -7407,7 +7425,7 @@
         h("div", { style: "margin-top:12px;display:flex;flex-wrap:wrap;gap:9px;align-items:center" },
           h("a", { class: "btn chico oro", href: "#/raices/repaso" }, svg(ICO.tarjetas), h("span", { text: "Repaso diario · 1 min" })))),
       h("div", { class: "cc-buscar" }, svg(ICO.buscar), entrada),
-      h("div", { class: "tarjeta" }, h("div", { class: "apl-cab" }, titulo, ords), lista))));
+      h("div", { class: "tarjeta" }, h("div", { class: "apl-cab" }, titulo, ords), filtros, lista))));
     pintar();
     if (restaurando()) intentarRestaurar();
   }
