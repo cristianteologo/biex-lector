@@ -1309,8 +1309,11 @@ html.jg-con-muelle .jg-pop{bottom:calc(196px + env(safe-area-inset-bottom,0px))!
 .jg-pc-vs .bt .si{color:var(--oro-vivo);border-color:color-mix(in srgb,var(--oro) 55%,transparent)}
 .jg-pc-vs .bt .no{color:var(--tinta-2)}
 .jg-pc-vs .bt button:active{transform:scale(.92)}
-.jg-aviso{border:1px solid var(--oro-2);background:var(--oro-suave);border-radius:12px;padding:12px 14px;color:var(--tinta);font:400 .9rem/1.5 var(--f-ui)}
-.jg-aviso b{color:var(--oro-vivo);font-weight:500}
+.jg-aviso{border:1px solid color-mix(in srgb,var(--oro) 34%,var(--linea-2));background:linear-gradient(180deg,color-mix(in srgb,var(--oro) 12%,var(--hoja-2)),color-mix(in srgb,var(--oro) 4%,var(--hoja)));border-radius:14px;padding:12px 15px;color:var(--tinta);font:400 .88rem/1.52 var(--f-ui);text-wrap:pretty;box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 7%,transparent)}
+.jg-aviso b{color:var(--oro-vivo);font-weight:600}
+.jg-aviso a{color:var(--oro-vivo);font-weight:500;text-underline-offset:3px}
+:root[data-theme="light"] .jg-aviso{background:linear-gradient(180deg,rgba(232,190,94,.16),rgba(232,190,94,.05));border-color:color-mix(in srgb,var(--oro) 42%,var(--linea-2))}
+:root[data-theme="light"] .jg-aviso b,:root[data-theme="light"] .jg-aviso a{color:#78530c}
 .jg-codigo{font:500 clamp(1.15rem,5.2vw,1.7rem)/1.2 ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;letter-spacing:.08em;text-align:center;padding:18px 10px;border-radius:12px;background:var(--hoja-2);border:1px dashed var(--oro-2);color:var(--oro-vivo);user-select:all;-webkit-user-select:all;word-break:break-all}
 .jg-acciones{display:flex;flex-wrap:wrap;gap:8px}
 .jg-acciones .btn{flex:1 1 auto;justify-content:center}
@@ -1833,8 +1836,9 @@ html[data-mov="no"] .jg-fj-fig .fa-luz.forjada{animation:none;opacity:.85}html[d
 html.con-modal .jg-muelle{opacity:0;pointer-events:none}
 html.jg-con-muelle .saltos-rap,html.jg-con-muelle .adelante{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 html.jg-con-muelle body{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
-/* AL6 (22-nov-2026): la píldora de la Sala ya no pide espacio extra al final: se acomoda en su hueco del pie */
-html.jg-con-muelle .jg-sala-p{bottom:calc(88px + env(safe-area-inset-bottom,0px));padding:0 12px;font-size:.84rem}
+html.jg-con-muelle.jg-con-sala body{padding-bottom:calc(124px + env(safe-area-inset-bottom,0px))}
+/* AL6 (22-nov-2026) + #110: píldora de Sala compacta y traslúcida acoplada limpiamente sobre el muelle */
+html.jg-con-muelle .jg-sala-p{bottom:calc(80px + env(safe-area-inset-bottom,0px));height:28px;margin:-28px auto 0;padding:0 12px;font-size:.74rem;letter-spacing:.01em;-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);background:linear-gradient(180deg,color-mix(in srgb,var(--hoja-2) 86%,transparent),color-mix(in srgb,var(--hoja) 92%,transparent))}
 .jg-sala-av{display:grid;gap:6px;padding:11px 13px;border-radius:13px;border:1px solid color-mix(in srgb,#e5a94c 48%,var(--linea-2));background:color-mix(in srgb,#e5a94c 10%,var(--hoja-2));font:400 .83rem/1.45 var(--f-ui);color:var(--tinta)}
 .jg-sala-av b{color:var(--oro-vivo);font-weight:600}
 .jg-sala-av-pie{display:flex;flex-wrap:wrap;gap:8px;align-items:center}

@@ -506,10 +506,24 @@
     if (!el) {
       el = h("div", { class: "aviso-flot", role: "status" }); (document.querySelector("dialog.modal[open]") || document.body).append(el);
     }
-    el.textContent = txt;
+    const raw = String(txt == null ? "" : txt).trim();
+    const sep = raw.indexOf(" · ");
+    const esDos = sep > 0 && sep < raw.length - 3 && raw.length > 34;
+    const esCorto = !esDos && raw.length <= 32;
+    el.classList.toggle("af-dos", esDos);
+    el.classList.toggle("af-una", !esDos);
+    el.classList.toggle("af-corto", esCorto);
+    if (esDos) {
+      el.replaceChildren(
+        h("span", { class: "af-tit", text: raw.slice(0, sep) }),
+        h("span", { class: "af-sub", text: raw.slice(sep + 3) })
+      );
+    } else {
+      el.replaceChildren(h("span", { class: "af-txt", text: raw }));
+    }
     if (el.showPopover) { if (!el.hasAttribute("popover")) el.setAttribute("popover", "manual"); try { if (el.matches(":popover-open")) el.hidePopover(); el.showPopover(); } catch (e) { /* sin capa superior */ } }
     el.classList.add("af-vis");
-    clearTimeout(avisoT); avisoT = setTimeout(() => el.classList.remove("af-vis"), Math.max(2800, Math.min(8000, 1200 + String(txt).length * 66)));
+    clearTimeout(avisoT); avisoT = setTimeout(() => el.classList.remove("af-vis"), Math.max(2800, Math.min(8000, 1200 + raw.length * 66)));
   }
   // Griego: minúsculas con acentos (texto de la edición) o mayúsculas sin marcas (como los códices unciales)
   const gk = (s, caja) => ((caja || prefs.caja) === "may" ? uncial(s) : s);
@@ -5714,7 +5728,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "b079e5e890", juego: "4cd3f1e5d9", paralelos: "4f264a0303", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "b079e5e890", juego: "c9c5a1558b", paralelos: "4f264a0303", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -9735,7 +9749,12 @@
     for (const b of document.querySelectorAll(".btn-cont")) b.setAttribute("aria-pressed", String(on));
     try { window.dispatchEvent(new Event("resize")); } catch (e) { /* nada */ }
     if (typeof AMBIENTE_B40 !== "undefined" && AMBIENTE_B40.contexto) AMBIENTE_B40.contexto(location.hash || "#/");
-    if (!silencioso) avisar(on ? "Modo Contemplar: solo el texto sagrado · Esc o toca abajo para salir" : "Saliste del modo Contemplar");
+    if (!silencioso) {
+      const tactil = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+      avisar(on
+        ? (tactil ? "Modo Contemplar · Toca «Salir» abajo para volver" : "Modo Contemplar · Pulsa Esc o «Salir» abajo para volver")
+        : "Saliste del modo Contemplar");
+    }
   }
   window.addEventListener("keydown", (e) => {
     if (modal.open) return;
