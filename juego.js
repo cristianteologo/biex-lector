@@ -2063,12 +2063,17 @@ html.contemplar .jg-lb.en-pie,html.contemplar .jg-lbp.en-pie{transform:translate
 .jg-lb:active,.jg-lbp:active{transform:translate3d(-50%,0,0) scale(.96)}
 /* B2 (BiEx, 29-nov-2026, Filēmōn [Filemón] 1): al llegar al final del capítulo, «Leído» y «Perícopa leída» suben con el bloque
    «Marcar el capítulo como leído» (quedan 6 px encima de él, junto a los últimos versos) en vez de apartarse con el pie: atados al
-   desplazamiento en el compositor (solo translate), sin leer el diseño ni moverse a saltos */
+   desplazamiento en el compositor (solo translate), sin leer el diseño ni moverse a saltos.
+   B2b (BiEx, 30-nov-2026: «el "leído" queda tapando el último verso»; en su captura, «Perícopa leída» y «Repasado» uno encima del
+   otro): «Perícopa leída» empezaba a subir 2.25rem más tarde que «Leído» y terminaba a su misma altura; ahora suben juntos y la
+   perícopa queda siempre 2.25rem encima. Y el final reserva desde que se dibuja (con sesión, en la vista continua) el lugar de los
+   dos botones, para que al subir no queden sobre la última línea del capítulo */
 @supports (animation-timeline:view()) and (timeline-scope:--jg-fin){
 html.jg-sube{timeline-scope:--jg-fin}
 html.jg-sube .hoja .fin-leido{view-timeline:--jg-fin block}
 html.jg-sube .jg-lb{animation:jgLbSube linear both;animation-timeline:--jg-fin;animation-range:entry calc(8px + var(--jg-lb-alza,0px)) entry calc(4008px + var(--jg-lb-alza,0px))}
-html.jg-sube .jg-lbp{animation:jgLbSube linear both;animation-timeline:--jg-fin;animation-range:entry calc(8px + 2.25rem + var(--jg-lb-alza,0px)) entry calc(4008px + 2.25rem + var(--jg-lb-alza,0px))}
+html.jg-sube .jg-lbp{animation:jgLbSube linear both;animation-timeline:--jg-fin;animation-range:entry calc(8px + var(--jg-lb-alza,0px)) entry calc(4008px + var(--jg-lb-alza,0px))}
+html.jg-sube .hoja:not(.jg-pies) .fin-leido.jg-fin{margin-top:calc(2.25rem + 1.5rem + 8px)}
 }
 @keyframes jgLbSube{from{translate:0 0}to{translate:0 -4000px}}
 /* X16: la perícopa entera, encima del botón del verso (vista continua) */
@@ -2184,7 +2189,8 @@ html[data-mov="no"] .jg-ah .f,html[data-mov="no"] .jg-ah .n{animation:none}
   color:var(--oro-vivo);font:600 .78rem/1 var(--f-ui);letter-spacing:.12em;text-transform:uppercase;box-shadow:inset 0 1px 0 rgba(255,248,224,.3),0 10px 24px -14px rgba(0,0,0,.75),0 0 18px -8px color-mix(in srgb,var(--oro) 65%,transparent)}
 .fin-leido.jg-fin.hecho svg{width:17px;height:17px;flex:none}
 :root[data-theme="light"] .fin-leido.jg-fin.hecho{color:#7a5510;box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 8px 18px -12px rgba(60,45,20,.35)}
-.jg-fin-n{max-width:34em;text-align:center;margin:0}
+/* B2b: la nota del final, dentro de la columna del texto (antes iba de borde a borde y se cortaba en los teléfonos) */
+.jg-fin-n{max-width:min(34em,100%);box-sizing:border-box;padding-inline:clamp(14px,4.5vw,28px);text-align:center;margin:0;overflow-wrap:anywhere}
 /* Misión mundial activa: faro de participación y llamada directa a leer (Neon, 23-nov-2026) */
 .jg-tarjeta.jg-mis-mund{border-color:color-mix(in srgb,var(--oro) 48%,var(--linea-2));background:radial-gradient(125% 95% at 50% -20%,color-mix(in srgb,var(--oro) 16%,transparent),transparent 62%),var(--hoja);box-shadow:inset 0 1px 0 rgba(255,248,224,.18),0 14px 28px -20px rgba(0,0,0,.78)}
 .jg-mm-aviso{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 11px;margin:0 0 10px;border-radius:12px;border:1px solid color-mix(in srgb,var(--oro) 42%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--oro) 15%,var(--hoja-2)),color-mix(in srgb,var(--oro) 6%,var(--hoja)))}
