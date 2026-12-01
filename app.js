@@ -87,6 +87,8 @@
     guia: '<circle cx="12" cy="12" r="8.5" ' + L1 + '/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.5v.6" ' + L1 + '/><circle cx="12" cy="16.6" r=".9" fill="currentColor"/>',
     manuscrito: '<path d="M6 3.5h9l3 3V20a.5.5 0 0 1-.5.5h-11A.5.5 0 0 1 6 20z M15 3.5V7h3" ' + L1 + '/><path d="M8.5 10h7M8.5 13h7M8.5 16h4.5" ' + L1 + '/>',
     tiempo: '<path d="M4 12h16" ' + L1 + '/><circle cx="7" cy="12" r="1.6" fill="currentColor"/><circle cx="12.5" cy="12" r="1.6" fill="currentColor"/><circle cx="18" cy="12" r="2.4" ' + L1 + '/><path d="M7 8.5V6M12.5 15.5V18M18 8V5.5" ' + L1 + '/>',
+    planes: '<rect x="4" y="5" width="16" height="15" rx="2.5" ' + L1 + '/><path d="M8 3.5v3M16 3.5v3M4 9.5h16M8 13.5h5M8 16.8h8" ' + L1 + '/>',
+    fechas: '<path d="M7 4.5h10a2 2 0 0 1 2 2v11.5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2z" ' + L1 + '/><path d="M8.5 9h7M8.5 12.5h5" ' + L1 + '/><circle cx="15.5" cy="16" r="1.6" ' + L1 + '/>',
     filtro: '<path d="M4.5 5.5h15l-5.8 7v5.3l-3.4 1.7v-7z" ' + L1 + '/>',
     voz: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" ' + L1 + '/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" ' + L1 + '/>',
     contemplar: '<path d="M4 8.2V6.2A2.2 2.2 0 0 1 6.2 4h2M15.8 4h2A2.2 2.2 0 0 1 20 6.2v2M20 15.8v2a2.2 2.2 0 0 1-2.2 2.2h-2M8.2 20h-2A2.2 2.2 0 0 1 4 17.8v-2" ' + L1 + '/><path d="M7.8 9.6c1.4-.8 2.9-.8 4.2.2 1.3-1 2.8-1 4.2-.2v5.6c-1.4-.8-2.9-.8-4.2.2-1.3-1-2.8-1-4.2-.2z M12 9.8v5.6" ' + L1 + '/>',
@@ -1953,6 +1955,43 @@
       h("button", { class: "btn-icono", type: "button", "aria-label": "Cerrar", title: "Cerrar", onclick: cerrarModal }, svg(ICO.cerrar)));
   }
   const cajaModal = (cab, cuerpo, pie) => h("div", { class: "m-caja" }, cab, h("div", { class: "m-cuerpo" }, cuerpo), pie || null);
+  function crearIndiceModal(caja, obtenerItems, etiqueta) {
+    const menu = h("div", { class: "m-ind-menu", hidden: true, role: "menu", "aria-label": etiqueta || "Acceso rápido" });
+    const btn = h("button", { type: "button", class: "m-ind-btn", "aria-expanded": "false", "aria-haspopup": "menu", "aria-label": etiqueta || "Acceso rápido a las secciones", title: "Ir a una sección" }, svg(ICO.lista), h("span", { text: "Índice" }));
+    const wrap = h("div", { class: "m-ind" }, menu, btn);
+    const cerrar = () => { if (!menu.hidden) { menu.hidden = true; btn.setAttribute("aria-expanded", "false"); } };
+    const ir = (el) => {
+      const c = caja.querySelector(".m-cuerpo");
+      if (!c || !el) return;
+      const suave = !(ap.mov === "no" || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches));
+      c.scrollBy({ top: el.getBoundingClientRect().top - c.getBoundingClientRect().top - 10, behavior: suave ? "smooth" : "auto" });
+      el.classList.add("sec-foco");
+      setTimeout(() => el.classList.remove("sec-foco"), 1800);
+    };
+    const rellenar = () => {
+      const items = (obtenerItems() || []).filter((x) => x && x.el && x.el.isConnected);
+      wrap.hidden = !items.length;
+      caja.classList.toggle("m-con-ind", !!items.length);
+      if (!items.length) { cerrar(); return; }
+      menu.replaceChildren(...items.map((x) => h("button", {
+        type: "button",
+        role: "menuitem",
+        class: "m-ind-it" + (x.cat ? " cat" : ""),
+        onclick: () => { cerrar(); ir(x.el); },
+      }, h("span", { text: x.t }))));
+    };
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (!menu.hidden) { cerrar(); return; }
+      rellenar();
+      if (wrap.hidden) return;
+      menu.hidden = false;
+      btn.setAttribute("aria-expanded", "true");
+    });
+    caja.addEventListener("pointerdown", (e) => { if (!menu.hidden && !wrap.contains(e.target)) cerrar(); }, true);
+    caja.append(wrap);
+    return { wrap, actualizar: rellenar, cerrar };
+  }
   const cargandoModal = (tit) => () => cajaModal(cabModal(tit || "Cargando"), h("p", { class: "cargando", text: "Abriendo el análisis…" }));
 
   // ------------------------------------------------------------------ compartir
@@ -2381,7 +2420,14 @@
         h("div", { class: "hero-tit" },
           h("span", { class: "eyebrow", text: "Nueva Voluntad · griego koiné → español" }),
           h("h1", {}, "Del griego al español, ", h("em", { text: "palabra por palabra" }), "."),
-          h("p", { text: "Lee cada libro en su estado actual de traducción y abre cualquier palabra para ver su forma, su transliteración, su lema, su análisis morfológico completo y todas las veces que aparece." })),
+          h("p", { text: "Lee cada libro en su estado actual de traducción y abre cualquier palabra para ver su forma, su transliteración, su lema, su análisis morfológico completo y todas las veces que aparece." }),
+          h("p", { class: "hero-sub2" },
+            h("strong", { text: "Más allá de la Nueva Voluntad." }),
+            " Baja hasta las fuentes: la Antigua Voluntad verso por verso en el Texto Masorético, el Pentateuco samaritano, la Septuaginta y los rollos de Qumrā́n, lado a lado; y la biblioteca de los escritos apócrifos y gnósticos, con sus fechas y sus manuscritos. Un solo lugar, en español, para escudriñar el texto desde su origen. ",
+            h("span", { class: "hero-enlaces" },
+              h("button", { type: "button", class: "hero-enlace", onclick: () => abrirLibros() }, svg(ICO.libros), h("span", { text: "Biblioteca" })),
+              " · ",
+              h("a", { class: "hero-enlace", href: "#/paralelos" }, svg(ICO.sinopsis), h("span", { text: "Textos en paralelo" }))))),
         // BiEx (21-nov-2026, con la propuesta de Neon): las acciones antes del códice, para que «Leer» o «Seguir leyendo» se vean
         // sin desplazar (a 1440 × 900 quedaban debajo del pliegue)
         h("div", { class: "acciones" },
@@ -2488,42 +2534,71 @@
       requestAnimationFrame(() => io.observe(el));
       return el;
     };
+    const animIco = (el, cls) => {
+      const s = el.querySelector("svg");
+      if (!s) return el;
+      s.classList.add("herr-ico-anim", cls, "herr-quieta");
+      const quieto = () => ap.mov === "no" || document.hidden || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+      if ("IntersectionObserver" in window) {
+        const io = new IntersectionObserver((es) => {
+          if (!el.isConnected) { io.disconnect(); return; }
+          s.classList.toggle("herr-quieta", !es.some((x) => x.isIntersecting) || quieto());
+        }, { threshold: 0.25 });
+        requestAnimationFrame(() => io.observe(el));
+      }
+      return el;
+    };
     const cat = (t, ...els) => h("section", { class: "herr-cat", id: idCat(t), "aria-label": t }, h("p", { class: "rotulo herr-cat-t", text: t }), h("div", { class: "herramientas en-modal" }, els));
     // arriba, las cuatro categorías para ir directo a cada una (2 × 2 en teléfonos, una fila en pantallas anchas; sin desplazamiento lateral)
     const ir = (t) => { const s = document.getElementById(idCat(t)), c = s && s.closest(".m-cuerpo"); if (!c) return; const suave = !(ap.mov === "no" || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)); c.scrollBy({ top: s.getBoundingClientRect().top - c.getBoundingClientRect().top - 6, behavior: suave ? "smooth" : "auto" }); };
     const saltos = h("nav", { class: "herr-saltos", "aria-label": "Categorías de Herramientas" }, ["Leer y guardar", "El griego a fondo", "Historia del texto", "Juego y app"].map((t) => h("button", { type: "button", class: "herr-salto", onclick: () => ir(t), text: t })));
-    abrirModal(() => cajaModal(cabModal("Herramientas", "Leer, analizar, comparar"), [saltos,
-      cat("Leer y guardar",
-        item(ICO.libro, "Lectura", "Cada capítulo en su estado actual. Toca un verso y se abre su griego palabra por palabra.", "lee", 0),
-        item(ICO.buscar, "Buscador inteligente", "Escribe como lo recuerdes: una escena, un nombre, una cita, una palabra griega o una pregunta. Entiende también las palabras de otras traducciones.", "bq", 2),
-        hr(ICO.tiempo, "Planes de lectura", "La Nueva Voluntad en orden χrοnοlόgικο en 30, 90 días o un año, los relatos de la vida de YēshŪ́aʿ y las cartas: marca cada lectura y sigue donde quedaste.", "Elegir un plan", "#/planes"),
-        (() => { const el = hr(ICO.historial, "Historial", "Las últimas 24 citas que consultaste, capítulos y versos, para volver a ellas con un toque.", "Abrir", "#/"); el.addEventListener("click", (e) => { e.preventDefault(); encima(() => abrirHistorial()); }); return el; })(),
-        hr(ICO.marcador, "Mis marcadores y diario", "Los versos que marcaste en 12 colores, tus notas y tu diario cronológico de estudio sincronizado con la nube.", "Abrir", "#/marcadores"),
-        hr(ICO.sinopsis, "Mesa sinóptica libre", "Compara cualquier par de versos lado a lado con sus lemas y raíces griegas compartidas iluminadas en vivo.", "Comparar versos", "#/sinopsis"),
-        (() => { const el = hr(ICO.descargar, "Exportar a Obsidian", "Capítulos, estudios y tus marcadores como notas .md con el mejor formato: propiedades, avisos plegables, colores de BiEx y versos enlazables.", "Exportar", "#/"); el.addEventListener("click", (e) => { e.preventDefault(); encima(() => abrirExportar()); }); return el; })(),
-        hr(ICO.balanza, "Falacias lógicas", "Para conversar sobre la Escritura con altura: los errores de razonamiento más comunes y cómo responder sin contiendas innecesarias.", "Aprender", "#/falacias")),
-      cat("El griego a fondo",
-        item(ICO.lupa, "Análisis morfológico", "Forma, transliteración, lema, tiempo, voz, modo, caso, función en la oración y ediciones de cada palabra.", "an", 1),
-        hr(ICO.constelacion, "Constelación del léxico", "Red visual interactiva de raíces griegas, lemas, referencias cruzadas y tus notas en 12 colores.", "Explorar el mapa", "#/constelacion"),
-        hr(ICO.lista, "Concordancia", "Todas las apariciones de un lema en la Nueva Voluntad, con su forma, su traducción y su verso. También por su código Strong.", "Buscar una palabra", "#/lema"),
-        hr(ICO.raiz, "Diccionario de raíces", "Las palabras de la Nueva Voluntad reunidas por su raíz: prefijos visibles, formación, origen hebreo o arameo, tabla de formas y cómo se traduce cada una.", "Explorar las raíces", "#/raices"),
-        hr(ICO.tarjetas, "Repaso de raíces · 1 min", "Tarjetas breves de repaso espaciado con las familias griegas más importantes de la Nueva Voluntad, sincronizadas con tu cuenta.", "Repasar hoy", "#/raices/repaso"),
-        hr(ICO.filtros, "Búsqueda morfológica", "Combina rasgos: los aoristos pasivos de un libro, los participios de un lema, los genitivos de un capítulo…", "Buscar", "#/buscar"),
-        hr(ICO.texto, "Analizar texto griego", "Escribe o pega cualquier pasaje en griego y toca cada palabra: su lema, su morfología, su código Strong, su pronunciación y su raíz.", "Analizar un texto", "#/analizar")),
-      cat("Historia del texto",
-        tarjetaParalelos(),
-        item(ICO.manuscrito, "Manuscritos antiguos", "Cada verso en los papiros y códices más antiguos: qué dicen, en qué difieren y su transcripción letra por letra.", "ms", 3),
-        hr(ICO.mapa, "Atlas bíblico", "Mapa interactivo del Mediterráneo y el Levante: los lugares de la vida de YēshŪ́aʿ, los viajes de Pαῦlος [Pablo] y las 7 convocaciones fuera [asambleas] de Ἀpοκάlυpsις.", "Explorar el mapa", "#/mapa"),
-        hr(ICO.tiempo, "Línea del tiempo", "Los acontecimientos y la fecha en que se escribió cada libro, hasta la destrucción del templo en el año 70.", "Abrir", "#/cronologia"),
-        hr(ICO.tiempo, "Por qué estas fechas", "Las razones de la datación temprana que sigue BiEx: el año 70, el final de Prάc̅ṣεις y el templo en presente.", "Leer", "#/fechas"),
-        hr(ICO.chispa, "Lo que pocos saben", "Datos de la historia del texto y de las traducciones que cambian la manera de leer, con sus pasajes y sus fuentes.", "Descubrir", "#/datos"),
-        hr(ICO.sinopsis, "La fuente Q", "Mattáy, Μᾶrκος y Lουκᾶς comparados palabra por palabra en griego: la hipótesis de la fuente Q, sus argumentos y su historia.", "Explorar", "#/fuente-q"),
-        hr(ICO.podio, "Ranking de traducciones", "Las 16 ediciones bíblicas menos mal traducidas al español, según la comparación de BiEx con los textos más antiguos.", "Ver el ranking", "#/ranking")),
-      cat("Juego y app",
-        hr(ICO.juego, "Escudriña · el juego", "Cada verso que lees de verdad te da experiencia: misiones pequeñas cada día, hallazgos raros, clasificaciones por ciudad, departamento o estado y país, y tu árbol de la siembra. Se entra con un apodo.", "Jugar", "#/escudrina"),
-        hr(ICO.nube, "Instalar y leer sin conexión", "BiEx como aplicación con su propio ícono y todo su contenido guardado en tu dispositivo para usarlo sin internet.", "Abrir", "#/app"),
-        hr(ICO.guia, "Guía animada", "Todo lo que puedes hacer, en pocos pasos, con imágenes en movimiento y textos breves que se pueden escuchar.", "Ver la guía", "#/guia")),
-      redesBiex()]));
+    abrirModal(() => {
+      const caja = cajaModal(cabModal("Herramientas", "Leer, analizar, comparar"), [saltos,
+        cat("Leer y guardar",
+          item(ICO.libro, "Lectura", "Cada capítulo en su estado actual. Toca un verso y se abre su griego palabra por palabra.", "lee", 0),
+          item(ICO.buscar, "Buscador inteligente", "Escribe como lo recuerdes: una escena, un nombre, una cita, una palabra griega o una pregunta. Entiende también las palabras de otras traducciones.", "bq", 2),
+          animIco(hr(ICO.planes, "Planes de lectura", "La Nueva Voluntad en orden χrοnοlόgικο en 30, 90 días o un año, los relatos de la vida de YēshŪ́aʿ y las cartas: marca cada lectura y sigue donde quedaste.", "Elegir un plan", "#/planes"), "herr-ico-planes"),
+          (() => { const el = hr(ICO.historial, "Historial", "Las últimas 24 citas que consultaste, capítulos y versos, para volver a ellas con un toque.", "Abrir", "#/"); el.addEventListener("click", (e) => { e.preventDefault(); encima(() => abrirHistorial()); }); return el; })(),
+          hr(ICO.marcador, "Mis marcadores y diario", "Los versos que marcaste en 12 colores, tus notas y tu diario cronológico de estudio sincronizado con la nube.", "Abrir", "#/marcadores"),
+          hr(ICO.sinopsis, "Mesa sinóptica libre", "Compara cualquier par de versos lado a lado con sus lemas y raíces griegas compartidas iluminadas en vivo.", "Comparar versos", "#/sinopsis"),
+          (() => { const el = hr(ICO.descargar, "Exportar a Obsidian", "Capítulos, estudios y tus marcadores como notas .md con el mejor formato: propiedades, avisos plegables, colores de BiEx y versos enlazables.", "Exportar", "#/"); el.addEventListener("click", (e) => { e.preventDefault(); encima(() => abrirExportar()); }); return el; })(),
+          hr(ICO.balanza, "Falacias lógicas", "Para conversar sobre la Escritura con altura: los errores de razonamiento más comunes y cómo responder sin contiendas innecesarias.", "Aprender", "#/falacias")),
+        cat("El griego a fondo",
+          item(ICO.lupa, "Análisis morfológico", "Forma, transliteración, lema, tiempo, voz, modo, caso, función en la oración y ediciones de cada palabra.", "an", 1),
+          hr(ICO.constelacion, "Constelación del léxico", "Red visual interactiva de raíces griegas, lemas, referencias cruzadas y tus notas en 12 colores.", "Explorar el mapa", "#/constelacion"),
+          hr(ICO.lista, "Concordancia", "Todas las apariciones de un lema en la Nueva Voluntad, con su forma, su traducción y su verso. También por su código Strong.", "Buscar una palabra", "#/lema"),
+          hr(ICO.raiz, "Diccionario de raíces", "Las palabras de la Nueva Voluntad reunidas por su raíz: prefijos visibles, formación, origen hebreo o arameo, tabla de formas y cómo se traduce cada una.", "Explorar las raíces", "#/raices"),
+          hr(ICO.tarjetas, "Repaso de raíces · 1 min", "Tarjetas breves de repaso espaciado con las familias griegas más importantes de la Nueva Voluntad, sincronizadas con tu cuenta.", "Repasar hoy", "#/raices/repaso"),
+          hr(ICO.filtros, "Búsqueda morfológica", "Combina rasgos: los aoristos pasivos de un libro, los participios de un lema, los genitivos de un capítulo…", "Buscar", "#/buscar"),
+          hr(ICO.texto, "Analizar texto griego", "Escribe o pega cualquier pasaje en griego y toca cada palabra: su lema, su morfología, su código Strong, su pronunciación y su raíz.", "Analizar un texto", "#/analizar")),
+        cat("Historia del texto",
+          tarjetaParalelos(),
+          item(ICO.manuscrito, "Manuscritos antiguos", "Cada verso en los papiros y códices más antiguos: qué dicen, en qué difieren y su transcripción letra por letra.", "ms", 3),
+          hr(ICO.mapa, "Atlas bíblico", "Mapa interactivo del Mediterráneo y el Levante: los lugares de la vida de YēshŪ́aʿ, los viajes de Pαῦlος [Pablo] y las 7 convocaciones fuera [asambleas] de Ἀpοκάlυpsις.", "Explorar el mapa", "#/mapa"),
+          animIco(hr(ICO.tiempo, "Línea del tiempo", "Los acontecimientos y la fecha en que se escribió cada libro, hasta la destrucción del templo en el año 70.", "Abrir", "#/cronologia"), "herr-ico-tiempo"),
+          animIco(hr(ICO.fechas, "Por qué estas fechas", "Las razones de la datación temprana que sigue BiEx: el año 70, el final de Prάc̅ṣεις y el templo en presente.", "Leer", "#/fechas"), "herr-ico-fechas"),
+          hr(ICO.chispa, "Lo que pocos saben", "Datos de la historia del texto y de las traducciones que cambian la manera de leer, con sus pasajes y sus fuentes.", "Descubrir", "#/datos"),
+          hr(ICO.sinopsis, "La fuente Q", "Mattáy, Μᾶrκος y Lουκᾶς comparados palabra por palabra en griego: la hipótesis de la fuente Q, sus argumentos y su historia.", "Explorar", "#/fuente-q"),
+          hr(ICO.podio, "Ranking de traducciones", "Las 16 ediciones bíblicas menos mal traducidas al español, según la comparación de BiEx con los textos más antiguos.", "Ver el ranking", "#/ranking")),
+        cat("Juego y app",
+          hr(ICO.juego, "Escudriña · el juego", "Cada verso que lees de verdad te da experiencia: misiones pequeñas cada día, hallazgos raros, clasificaciones por ciudad, departamento o estado y país, y tu árbol de la siembra. Se entra con un apodo.", "Jugar", "#/escudrina"),
+          hr(ICO.nube, "Instalar y leer sin conexión", "BiEx como aplicación con su propio ícono y todo su contenido guardado en tu dispositivo para usarlo sin internet.", "Abrir", "#/app"),
+          hr(ICO.guia, "Guía animada", "Todo lo que puedes hacer, en pocos pasos, con imágenes en movimiento y textos breves que se pueden escuchar.", "Ver la guía", "#/guia")),
+        redesBiex()]);
+      crearIndiceModal(caja, () => {
+        const out = [];
+        for (const sec of caja.querySelectorAll(".herr-cat")) {
+          const rot = sec.querySelector(".herr-cat-t");
+          if (rot) out.push({ t: rot.textContent, el: sec, cat: true });
+          for (const h3 of sec.querySelectorAll(".herr > h3")) {
+            const card = h3.closest(".herr");
+            if (card) out.push({ t: h3.childNodes[0] ? h3.childNodes[0].textContent.trim() : h3.textContent.trim(), el: card });
+          }
+        }
+        return out;
+      }, "Secciones de Herramientas");
+      return caja;
+    });
   }
   // Historial: las últimas 24 citas consultadas; tocar una lleva a ella (y «Atrás» vuelve a esta lista)
   function abrirHistorial() {
@@ -3021,21 +3096,31 @@
       const tabs = h("div", { class: "seg bib-tabs", role: "group", "aria-label": "Qué libros ver" }, [["nv", "Nueva Voluntad", "27 libros"], ["av", "Antigua Voluntad", "39 libros"], ["apo", "Apócrifos y gnósticos", "en construcción"]].map(([k, t, sub]) =>
         h("button", { type: "button", "data-k": k, "aria-pressed": String(BIB.tab === k), onclick: () => poner(k) }, h("span", { text: t }), h("small", { text: sub }))));
       // la pestaña nueva ocupa al menos el alto de la anterior mientras llegan sus datos (nada se encoge ni salta)
+      let ind = null;
       const poner = (k) => {
         const alto = cont.offsetHeight;
         BIB.tab = k;
         if (!paneles[k]) paneles[k] = k === "av" ? panelAV(empujar) : panelApo(empujar, true);
         const p = paneles[k];
-        if (p.listo && p.querySelector(".cargando")) { cont.style.minHeight = alto + "px"; p.listo.finally(() => { cont.style.minHeight = ""; }); }
+        if (p.listo && p.querySelector(".cargando")) { cont.style.minHeight = alto + "px"; p.listo.finally(() => { cont.style.minHeight = ""; if (ind) ind.actualizar(); }); }
         cont.replaceChildren(p);
         for (const x of tabs.children) x.setAttribute("aria-pressed", String(x.dataset.k === k));
         ajustar();
+        if (ind) ind.actualizar();
       };
-      poner(BIB.tab);
       const cab = cabModal(titEl, "·"); cab.classList.add("bib-cab");
       const sm = cab.querySelector(".m-tit small"); if (sm) sm.replaceWith(subEl);
       // (14-nov-2026) la lupa y la lista van juntas en el cuerpo de la ventana: la lista no es el pie (se montaba sobre la lupa)
-      return cajaModal(cab, [accLib, tabs, cont]);
+      const caja = cajaModal(cab, [accLib, tabs, cont]);
+      ind = crearIndiceModal(caja, () => {
+        if (BIB.tab !== "av") return [];
+        return [...caja.querySelectorAll(".bib-av .libs-g")].map((sec) => {
+          const sp = sec.querySelector(".libs-gt > span");
+          return sp ? { t: sp.textContent.trim(), el: sec } : null;
+        }).filter(Boolean);
+      }, "Grupos de la Antigua Voluntad");
+      poner(BIB.tab);
+      return caja;
     });
   }
   // ------------------------------------------------------------------ Biblioteca: Antigua Voluntad y literatura apócrifa
@@ -5153,19 +5238,6 @@
           L ? h("div", { class: "chip-estado n-" + L.n }, h("i"), estadoEt(L.n) + (L.n === "base" ? " · " + L.k + " % de las palabras ya traducidas" : "")) : null,
           L ? h("p", { class: "fv-es" + (anadido(b.c, cap, ctx.v) ? " an-ventana" : "") }, txtVerso(L)) : null,
           L ? (() => {
-            const mk = MK.get(b.c, cap, ctx.v) || {};
-            const etAct = h("b", { text: mk.col ? MK.nombre(mk.col) : "Sin marca" });
-            const ponerEt = (col) => { etAct.textContent = col ? MK.nombre(col) : "Sin marca"; etAct.className = col ? "mk-" + col : ""; };
-            ponerEt(mk.col);
-            const dots = MK.temas().map(([k, nom]) => h("button", { type: "button", class: "vq-dot mk-" + k + (mk.col === k ? " sel" : ""), title: nom, "aria-label": "Marcar: " + nom, "aria-pressed": String(mk.col === k),
-              onclick: (ev) => {
-                const ya = (MK.get(b.c, cap, ctx.v) || {}).col === k;
-                MK.poner(b.c, cap, ctx.v, { col: ya ? null : k });
-                ponerEt(ya ? null : k);
-                for (const d of ev.currentTarget.parentNode.querySelectorAll(".vq-dot")) { const on = !ya && d === ev.currentTarget; d.classList.toggle("sel", on); d.setAttribute("aria-pressed", String(on)); }
-                for (const bt of $$(".modal[open] .mk-tema")) bt.setAttribute("aria-checked", String(!ya && bt.dataset.k === k));
-                avisar(ya ? "Marca quitada" : "Marcado: " + nom);
-              } }));
             // N1 (BiEx, 30-nov-2026): «Copiar con enlace» del verso, de su perícopa o del capítulo (se elige ahí mismo)
             const cop = h("button", { type: "button", class: "fv-rap-b pri", "aria-expanded": "false", onclick: () => {
               const ya = rap.querySelector(".cmp-alc"); if (ya) { ya.remove(); cop.setAttribute("aria-expanded", "false"); return; }
@@ -5176,10 +5248,7 @@
             const tarj = h("button", { type: "button", class: "fv-rap-b", onclick: () => empujar(vistaTarjetaVerso({ b, cap, v: ctx.v, L, toks: ctx.toks })) }, svg(ICO.tarjeta), h("span", { text: "Tarjeta HD" }));
             const sino = h("button", { type: "button", class: "fv-rap-b", onclick: () => irDesdeModal("#/sinopsis/" + b.c + "." + cap + "." + ctx.v, { reabrir: true }) }, svg(ICO.sinopsis), h("span", { text: "Sinopsis" }));
             const rap = h("div", { class: "fv-rap" },
-              h("div", { class: "fv-rap-acc" }, cop, nota, tarj, sino),
-              h("div", { class: "fv-rap-col-c" },
-                h("div", { class: "fv-rap-et" }, h("span", { text: "Marcar verso" }), etAct),
-                h("div", { class: "fv-rap-col", role: "group", "aria-label": "Marcar con color" }, dots)));
+              h("div", { class: "fv-rap-acc" }, cop, nota, tarj, sino));
             return rap;
           })() : null,
           L ? (() => {
@@ -5277,7 +5346,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "3bb45c2d30", juego: "7b28684a7a", paralelos: "4f264a0303", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "3bb45c2d30", juego: "4bd8bf315b", paralelos: "4f264a0303", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -7131,7 +7200,7 @@
   // Estudios: «Lo que pocos saben», «Por qué estas fechas» y «Falacias lógicas» (datos/estudios.json, con los nombres ya
   // en su forma de BiEx); los pasajes son enlaces y cada dato lleva sus fuentes
   let EST = null;
-  const ESTUDIOS = [["datos", "Lo que pocos saben", ICO.chispa], ["fechas", "Por qué estas fechas", ICO.tiempo], ["falacias", "Falacias lógicas", ICO.balanza]];
+  const ESTUDIOS = [["datos", "Lo que pocos saben", ICO.chispa], ["fechas", "Por qué estas fechas", ICO.fechas], ["falacias", "Falacias lógicas", ICO.balanza]];
   async function vistaEstudio(k, foco) {
     navActual("#/" + k);
     if (!EST) {
@@ -8692,13 +8761,15 @@
       const bPrev = h("button", { type: "button", "aria-label": "Verso anterior", title: "Verso anterior", disabled: idx <= 0, onclick: () => irPaso(vs[idx - 1].v) }, svg(ICO.izq));
       const bNext = h("button", { type: "button", "aria-label": "Verso siguiente", title: "Verso siguiente", disabled: idx >= vs.length - 1, onclick: () => irPaso(vs[idx + 1].v) }, svg(ICO.der));
       const grid = h("div", { class: "sr-mk-grid", role: "group", "aria-label": "Elegir color" }, MK.temas().map(([k, nom]) =>
-        h("button", { type: "button", class: "vq-dot mk-" + k + (m.col === k ? " sel" : ""), title: nom, "aria-label": nom, "aria-pressed": String(m.col === k),
+        h("button", { type: "button", class: "sr-mk-chip mk-" + k + (m.col === k ? " sel" : ""), title: nom, "aria-label": nom, "aria-pressed": String(m.col === k),
           onclick: () => {
             const ya = (MK.get(b.c, esc.cap, x.v) || {}).col === k;
             MK.poner(b.c, esc.cap, x.v, { col: ya ? null : k });
             pintarMkPan(); actualizarBtnMk();
             avisar(ya ? "Marca quitada" : (b.t || b.n) + " " + esc.cap + ":" + x.v + " · " + nom);
-          } })));
+          } },
+          h("i", { class: "sr-mk-dot", "aria-hidden": "true" }),
+          h("span", { text: nom }))));
       const bCop = h("button", { type: "button", class: "fv-rap-b pri", onclick: () => { copiarTramo(b, esc.cap, [x], "verso"); alternarMk(false); } }, svg(ICO.copiar), h("span", { text: "Copiar" }));
       const bNota = h("button", { type: "button", class: "fv-rap-b", onclick: () => {
         const vv = x.v; alternarMk(false); abrirVerso(b, esc.cap, vv, false, null, true);
@@ -8886,17 +8957,41 @@
   window.addEventListener("resize", () => { if ($(".barra-hoja")) observarPegada(); }, { passive: true });
   // PR #18 · Ocultación inmediata de iconos flotantes inferiores al llegar al final de cualquier página (footer.pie-a)
   var enPieGlobal = false;
-  let pieGlobalIO = null, finCapIO = null, hitPieGlobal = false, hitFinCap = false;
+  let pieGlobalIO = null, finCapIO = null, hitPieGlobal = false, hitFinIzq = false, hitFinDer = false, hitPieCap = false, faroMO = null;
+  // B2b: cada lado se aparta por su cuenta (Faro, Jünemann y «Adelante» a la izquierda; los saltos rápidos a la derecha)
+  const FLOT_IZQ = [".faro-btn", ".jnm-fl", ".adelante"], FLOT_DER = [".saltos-rap"];
   function actualizarEnPie() {
     const maxS = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-    const on = (hitPieGlobal && (window.scrollY > 24 || maxS < 140)) || (hitFinCap && window.scrollY > 40);
-    if (enPieGlobal === on) {
-      for (const s of [".faro-btn", ".jnm-fl", ".adelante", ".saltos-rap"]) { const e = $(s); if (e) e.classList.toggle("en-pie", on); }
-      return;
+    // en un capítulo, el pie de la página es uno más de los que llegan a la franja (no se aparta todo 180 px antes de que asome)
+    const pie = (finCapIO ? hitPieCap : hitPieGlobal) && (window.scrollY > 24 || maxS < 140), bajo = window.scrollY > 40;
+    const izq = pie || (hitFinIzq && bajo), der = pie || (hitFinDer && bajo), on = izq || der;
+    for (const s of FLOT_IZQ) { const e = $(s); if (e) e.classList.toggle("en-pie", izq); }
+    for (const s of FLOT_DER) { const e = $(s); if (e) e.classList.toggle("en-pie", der); }
+    // enPieGlobal sigue al lado izquierdo (Jünemann lo lee en FARO.ubicar); el juego recibe los dos lados juntos
+    enPieGlobal = izq;
+    if (enPieJuegoApp === on) return;
+    enPieJuegoApp = on;
+    try { if (window.BiExJuego && window.BiExJuego.enPie) BiExJuego.enPie(on); } catch (e) { /* sin juego */ }
+  }
+  let enPieJuegoApp = false, tFranja = 0;
+  window.addEventListener("resize", () => { clearTimeout(tFranja); tFranja = setTimeout(observarFinVista, 160); }, { passive: true });
+  // B2b (BiEx, 30-nov-2026: «los íconos de la parte inferior derecha e izquierda desaparecen muy pronto, hay que dejarlos más
+  // tiempo presentes»): antes se apartaban en cuanto el final del capítulo asomaba por abajo, con los últimos versos aún por leer.
+  // Ahora cada lado se aparta cuando lo que sigue al último verso (el botón y su nota, el pulso, los capítulos) llega a la franja
+  // que ocupan sus íconos, 8 px antes de tocarlos. La franja se mide al dibujar, al cambiar el tamaño o al aparecer el Faro; nunca
+  // al desplazar: el cruce lo calcula el navegador (IntersectionObserver con la franja como margen)
+  function franjaFlot(izq) {
+    const W = window.innerWidth, H = window.innerHeight;
+    let t = Infinity, l = Infinity, r = -Infinity;
+    for (const s of [...FLOT_IZQ, ...FLOT_DER, ".jg-med", ".jg-pres-pill"]) for (const e of document.querySelectorAll(s)) {
+      if (e.hidden || (e.matches(".adelante") && !e.classList.contains("vis"))) continue;
+      const b = e.getBoundingClientRect();
+      if (b.width < 2 || b.height < 2 || b.bottom < H * 0.4 || ((b.left + b.right) / 2 < W / 2) !== izq) continue;
+      t = Math.min(t, b.top); l = Math.min(l, b.left); r = Math.max(r, b.right);
     }
-    enPieGlobal = on;
-    for (const s of [".faro-btn", ".jnm-fl", ".adelante", ".saltos-rap"]) { const e = $(s); if (e) e.classList.toggle("en-pie", on); }
-    try { if (window.BiExJuego && BiExJuego.enPie) BiExJuego.enPie(on); } catch (e) { /* sin juego */ }
+    // sin íconos medibles en ese lado: la esquina de siempre
+    if (t === Infinity) { t = H - 110; l = izq ? 0 : W - 64; r = izq ? 64 : W; }
+    return { t: Math.max(0, Math.round(t - 8)), l: Math.max(0, Math.round(l - 8)), r: Math.min(W, Math.round(r + 8)), W };
   }
   function observarFinVista() {
     if (!("IntersectionObserver" in window)) return;
@@ -8910,19 +9005,43 @@
         pieGlobalIO.observe(pie);
       }
     }
-    if (finCapIO) { finCapIO.disconnect(); finCapIO = null; }
-    hitFinCap = false;
-    const objetivos = [...document.querySelectorAll("#vista .fin-leido, #vista nav.fin-cap")];
+    if (finCapIO) { for (const io of finCapIO) io.disconnect(); finCapIO = null; }
+    hitFinIzq = hitFinDer = hitPieCap = false;
+    // lo que de verdad ocupa lugar: dentro del final, el botón y su nota (no la caja entera, que va de borde a borde); después, todo
+    // lo que sigue (el pulso del capítulo, los capítulos vecinos)
+    const objetivos = [];
+    for (const f of document.querySelectorAll("#vista .fin-leido")) {
+      if (f.classList.contains("hecho") || !f.children.length) objetivos.push(f); else objetivos.push(...f.children);
+      for (let x = f.nextElementSibling; x; x = x.nextElementSibling) objetivos.push(x);
+    }
+    for (const n of document.querySelectorAll("#vista nav.fin-cap")) if (!objetivos.includes(n)) objetivos.push(n);
     if (objetivos.length) {
-      const visSet = new Set();
-      finCapIO = new IntersectionObserver((es) => {
-        for (const x of es) { if (x.isIntersecting) visSet.add(x.target); else visSet.delete(x.target); }
-        hitFinCap = visSet.size > 0;
-        actualizarEnPie();
-        // B2 (29-nov-2026): los flotantes se apartan un poco antes de que el final del capítulo llegue a ellos (antes, 56 px después
-        // de asomar: tapaban el aviso de los versos que faltan por marcar)
-      }, { rootMargin: "0px 0px 24px 0px", threshold: 0 });
-      for (const el of objetivos) finCapIO.observe(el);
+      finCapIO = [true, false].map((izq) => {
+        const f = franjaFlot(izq), visSet = new Set();
+        const io = new IntersectionObserver((es) => {
+          for (const x of es) { if (x.isIntersecting) visSet.add(x.target); else visSet.delete(x.target); }
+          if (izq) hitFinIzq = visSet.size > 0; else hitFinDer = visSet.size > 0;
+          actualizarEnPie();
+        }, { rootMargin: -f.t + "px " + (izq ? -(f.W - f.r) : 0) + "px 0px " + (izq ? 0 : -f.l) + "px", threshold: 0 });
+        for (const el of objetivos) io.observe(el);
+        return io;
+      });
+      // el pie de la página entra siempre por abajo, ya dentro de las dos franjas: mientras se vea, los dos lados quedan apartados
+      // (también al final del todo, donde ya no queda nada bajo los íconos)
+      const pieA = document.querySelector("footer.pie-a");
+      if (pieA) {
+        const io = new IntersectionObserver((es) => { hitPieCap = es[es.length - 1].isIntersecting; actualizarEnPie(); }, { threshold: 0 });
+        io.observe(pieA); finCapIO.push(io);
+      }
+    }
+    // el Faro aparece y desaparece con sus avisos, y Jünemann según la vista: su lugar cambia la franja de la izquierda
+    const faro = document.querySelector(".faro-btn"), jnm = document.querySelector(".jnm-fl");
+    if (faro && window.MutationObserver && (!faroMO || faroMO.el !== faro || faroMO.jnm !== jnm)) {
+      if (faroMO) faroMO.disconnect();
+      // solo cuando de verdad cambia (FARO.ubicar vuelve a poner el mismo valor a menudo)
+      faroMO = new MutationObserver((ms) => { if (ms.some((m) => (m.oldValue === null) !== !m.target.hasAttribute("hidden"))) requestAnimationFrame(observarFinVista); });
+      faroMO.el = faro; faroMO.jnm = jnm;
+      for (const e of [faro, jnm]) if (e) faroMO.observe(e, { attributes: true, attributeFilter: ["hidden"], attributeOldValue: true });
     }
     actualizarEnPie();
   }
@@ -8940,7 +9059,8 @@
     finMO = new MutationObserver((ms) => {
       if (finPend) return;
       for (const m of ms) {
-        if (m.target === vEl) { finPend = true; break; }
+        // B2b: también cuando el juego rehace el final por dentro (botón y nota nuevos, o «Capítulo leído»)
+        if (m.target === vEl || (m.target.classList && m.target.classList.contains("fin-leido"))) { finPend = true; break; }
         for (const n of m.addedNodes) if (n.nodeType === 1 && (n.matches(FIN_SEL) || (n.firstElementChild && n.querySelector(FIN_SEL)))) { finPend = true; break; }
         if (finPend) break;
       }
