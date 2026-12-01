@@ -195,7 +195,7 @@
   }
   function actualizarYo(yo) {
     if (!yo) return;
-    S.yo = yo; A.store.set("jg:yo", yo); R.ld = 0;
+    S.yo = yo; S.yoTs = Date.now(); A.store.set("jg:yo", yo); R.ld = 0;
     marcaPrueba();
     try { document.dispatchEvent(new Event("jg:yo")); document.dispatchEvent(new Event("biex:faro")); } catch (e) {}
     // AA12: comparte resumen ligero al Service Worker para el widget de escritorio (sin peticiones extra)
@@ -2313,6 +2313,15 @@ html[data-mov="no"] .cf-halo,html[data-mov="no"] .cf-aura2,html[data-mov="no"] .
 .jg-fan-onda{position:absolute;left:50%;top:45%;width:min(54vw,240px);aspect-ratio:1;margin:calc(min(54vw,240px) / -2) 0 0 calc(min(54vw,240px) / -2);border-radius:50%;border:2px solid color-mix(in srgb,var(--c) 82%,#fff4d0);box-shadow:0 0 24px color-mix(in srgb,var(--c) 68%,transparent),inset 0 0 18px color-mix(in srgb,var(--c) 40%,transparent);opacity:0;pointer-events:none;will-change:transform,opacity}
 .jg-fan-corona{position:absolute;left:50%;top:45%;width:min(66vw,300px);aspect-ratio:1;margin:calc(min(66vw,300px) / -2) 0 0 calc(min(66vw,300px) / -2);border-radius:50%;border:1.5px dashed rgba(255,232,158,.62);box-shadow:0 0 28px -6px rgba(245,198,78,.58);opacity:0;pointer-events:none;will-change:transform,opacity}
 .jg-fan-corona.b{width:min(50vw,224px);margin:calc(min(50vw,224px) / -2) 0 0 calc(min(50vw,224px) / -2);border-style:solid;border-color:rgba(255,244,204,.46) transparent rgba(164,224,255,.46) transparent}
+/* AC12 + AC26: arcos de luz dorada 3× para hallazgos raros (solo transform y opacity) */
+.jg-arc-luz{position:absolute;left:50%;top:45%;width:min(78vw,340px);aspect-ratio:1;margin:calc(min(78vw,340px) / -2) 0 0 calc(min(78vw,340px) / -2);color:color-mix(in srgb,var(--c,#f5c64e) 76%,#fff4d0);opacity:0;pointer-events:none;will-change:transform,opacity}
+.jg-arc-luz svg{width:100%;height:100%;display:block;filter:drop-shadow(0 0 12px color-mix(in srgb,var(--c,#f5c64e) 55%,transparent))}
+.ap-vitrina li.raro{overflow:hidden}
+.ap-vitrina li.raro::after{content:"";position:absolute;inset:-40% -60%;pointer-events:none;background:linear-gradient(115deg,transparent 42%,rgba(255,236,178,.15) 50%,transparent 58%);transform:translate3d(-65%,0,0);animation:jg-arc-sh 6.8s ease-in-out infinite;will-change:transform,opacity}
+@keyframes jg-arc-sh{0%,72%{transform:translate3d(-65%,0,0);opacity:0}84%{opacity:1}100%{transform:translate3d(65%,0,0);opacity:0}}
+.jg-pausa-vis .ap-vitrina li.raro::after,html.con-modal .ap-vitrina li.raro::after,html.oculto .ap-vitrina li.raro::after{animation-play-state:paused}
+html[data-mov="no"] .ap-vitrina li.raro::after{animation:none;opacity:0}
+@media (prefers-reduced-motion:reduce){.ap-vitrina li.raro::after{animation:none;opacity:0}}
 .jg-fan-crest{position:relative;z-index:2;padding:5px 14px;border-radius:999px;font:700 .68rem/1 var(--f-ui);letter-spacing:.22em;text-transform:uppercase;color:#fff6d6;background:linear-gradient(90deg,rgba(20,14,5,.86),rgba(138,94,18,.52),rgba(20,14,5,.86));border:1px solid rgba(255,226,136,.72);box-shadow:0 0 22px -4px rgba(245,198,78,.72);will-change:transform,opacity}
 .jg-fan-g{position:relative;z-index:2;width:min(36vw,156px);will-change:transform,opacity;transform-style:preserve-3d}.jg-fan-g svg{display:block;width:100%;height:auto;filter:drop-shadow(0 12px 24px rgba(0,0,0,.62))}
 .jg-fan.epico .jg-fan-g{width:min(44vw,186px)}
@@ -2989,7 +2998,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     const nueva = h("div", { class: "in" }, h("section", { class: "panel jg" }, ...hijos));
     cont.replaceChildren(nueva);
     reservarAlturas(nueva.firstElementChild, kSec);
-    if (alto > 240 && !MV.pend && !vuelta) {
+    if (alto > 240 && !MV.pend && !vuelta && window.scrollY > 4) {
       nueva.style.minHeight = alto + "px";
       let ro = null; const sec = nueva.firstElementChild, soltar = () => { if (ro) ro.disconnect(); nueva.style.minHeight = ""; };
       ro = window.ResizeObserver ? new ResizeObserver(() => { if (sec.getBoundingClientRect().height >= alto - 24) soltar(); }) : null;
@@ -3872,17 +3881,28 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     return tarjeta("Novedades", null, ul, pieNov);
   }
   const nombreLibro = (c) => (A.nombreLibro && A.nombreLibro(c)) || c;
+  function firmaYoSec(y, sec) {
+    if (!y) return "";
+    if (sec === "mundo") return JSON.stringify([y.liga, y.mision, y.lugar, y.col]);
+    if (sec === "tesoro") return JSON.stringify([y.dr, y.pers, y.persMejor, y.desc, y.renMed, y.dob, y.imp, y.ren, y.rup, y.piedras, y.lauros, y.frag, y.lk]);
+    if (sec === "juntos") return JSON.stringify([y.comp, y.invi, y.miSala]);
+    if (sec === "mas") return JSON.stringify([y.asegurado, y.apodo, y.emb]);
+    const h0 = y.hoy ? [y.hoy.f, y.hoy.v, y.hoy.c, y.hoy.xp] : null;
+    return JSON.stringify([y.apodo, y.apodoProvisional, y.nivel, y.rangoNombre, y.xp, y.xpNivel, y.xpSig, y.dr, y.pers, y.desc, y.dob, y.imp, y.mis, h0, y.avisos, y.practica, y.emb, y.foto, y.marco]);
+  }
   async function pintarPanel(cont) {
     document.title = "Escudriña · BiEx";
-    const y = S.yo;
+    const y = S.yo, sec = SECC_DE[S.sub[0] || ""] || "hoy";
     if (!y) { marco(cont, cabecera(), h("p", { class: "cargando", text: "Abriendo tu avance…" })); }
     else dibujarPanel(cont, y);
     if (R.cola.length && S.token && !R.enviando) await enviar(false);
+    else if (y && S.yoTs && Date.now() - S.yoTs < 45e3) return;
     const r = await pedir("/yo");
     if (r.error) { if (!y && S.token) marco(cont, cabecera(), tarjeta(null, null, h("p", { text: mensaje(r) }), h("button", { class: "btn", type: "button", onclick: repintar }, h("span", { text: "Reintentar" })))); return; }
-    const igual = y && JSON.stringify(y) === JSON.stringify(r.yo);
+    const secAct = SECC_DE[S.sub[0] || ""] || "hoy";
+    const igual = y && secAct === sec && firmaYoSec(y, secAct) === firmaYoSec(r.yo, secAct);
     actualizarYo(r.yo);
-    // sin cambios no se vuelve a pintar (nada salta ni se cierra mientras se lee el panel)
+    // sin cambios relevantes para la sección visible no se vuelve a pintar (nada salta ni reemplaza el panel)
     if (!igual && cont === S.cont && S.cont.isConnected && HUB[S.sub[0] || ""]) dibujarPanel(cont, r.yo);
   }
   // ================================================================== menú del juego y secciones (BiEx, 9-nov-2026)
@@ -3982,7 +4002,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       if (!z) return false;
       hecho = true;
       for (const prev of document.querySelectorAll(".jg .jg-aviso-foco")) prev.remove();
-      if (texto) {
+      if (texto && ir) {
         const pill = h("span", { class: "jg-aviso-foco", role: "status" }, h("i", { "aria-hidden": "true" }), h("span", { text: texto }));
         z.prepend(pill);
       }
@@ -4099,7 +4119,13 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   function dibujarPanel(cont, y) {
     const sec = SECC_DE[S.sub[0] || ""] || "hoy";
     if (sec !== "juntos") salasAbiertas(false).catch(() => {});
-    if (sec === "hoy" && S.token) cargarColoso(false).catch(() => {});
+    if (sec === "hoy" && S.token) {
+      cargarColoso(false).catch(() => {});
+      if (!VIVO.pres.get("")) presentes("").catch(() => {});
+      if (!PODER) cargarPoder("previo").catch(() => {});
+      if (!ULT.get("/liga")) pedir("/liga", { guardable: true }).catch(() => {});
+      if (!ULT.get("/vivo")) pedir("/vivo", { sin: true, guardable: true }).catch(() => {});
+    }
     const pend = null; // P20 (12-nov-2026): ya no se piden confirmaciones manuales
     const salaInv = (() => { const ps = A.store.get("jg:salaInv", null); return ps && ps.c && !SL.cod ? h("div", { class: "jg-aviso" }, "Te invitaron a la sala de lectura ", h("b", { text: ps.c }), ". ", h("a", { href: "#/escudrina/sala/" + ps.c, text: "Entrar" })) : null; })();
     let partes;
@@ -4655,10 +4681,14 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
           cuentaAtras(ms, "Apertura", "¡El Coloso de la Tradición ha despertado!"),
           S.token ? h("div", { class: "jg-col-cta-row" }, h("a", { class: "btn chico oro", href: "#/escudrina/coloso" }, h("span", { text: "Ver la incursión" }), A.svg(A.ICO.der))) : null));
     };
-    let inicial = true;
+    let inicial = true, ultFirma = "";
+    const firmaCol = (c) => c ? JSON.stringify([c.estado, c.vida | 0, c.vidaMax | 0, c.cargas | 0, c.participantes | 0, c.miAporte | 0, c.jefe && c.jefe.nombre, c.jefe && c.jefe.ensenanza]) : "";
     const pintarVivo = (c) => {
       if (!inicial && !zona.isConnected) return;
       if (!c || (c.estado !== "activo" && c.estado !== "derrotado")) return pintarCuenta();
+      const f = firmaCol(c);
+      if (!inicial && f === ultFirma) return;
+      ultFirma = f;
       const derrotado = c.estado === "derrotado" || (c.vida | 0) <= 0;
       const vida = Math.max(0, c.vida | 0), vmax = Math.max(1, c.vidaMax | 0);
       const pct = Math.max(0, Math.min(100, (100 * vida) / vmax));
@@ -6476,6 +6506,19 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   };
   const GR_COL = ["rgba(255,255,255,.12)", "#ece4cf", "#c98c4c", "#d3dae3", "#f4c652", "url(#av-gema)"];
   let PODER = null;
+  function leerPoderSnap(inv) {
+    try {
+      const s = JSON.parse(sessionStorage.getItem("biex:jg:poder") || "null");
+      if (s && s.inv === inv && s.d && s.d.av && s.d.def) return s.d;
+    } catch (e) { /* nada */ }
+    return null;
+  }
+  function guardarPoderSnap(p) {
+    try {
+      const inv = S.yo && S.yo.inv;
+      if (inv && p && !p.error && p.av && p.def) sessionStorage.setItem("biex:jg:poder", JSON.stringify({ inv, d: p }));
+    } catch (e) { /* nada */ }
+  }
   async function cargarPoder(forzar) {
     if (!forzar && PODER && Date.now() - PODER.t < 15e3) return PODER;
     if (forzar === "previo" && PODER && Date.now() - PODER.t < 60e3) return PODER;
@@ -6485,7 +6528,9 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   let CARGA_PODER = null;
   async function cargarPoderRed() {
     const r = await pedir("/poder"); if (r.error) return r;
-    PODER = Object.assign(r, { t: Date.now() }); return PODER;
+    PODER = Object.assign(r, { t: Date.now() });
+    guardarPoderSnap(PODER);
+    return PODER;
   }
   // generador determinista (el árbol de cada quien es único y siempre el mismo)
   const semilla32 = (s) => { let h = 2166136261; for (const ch of String(s || "biex")) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
@@ -8468,16 +8513,17 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       h("p", { class: "jg-mini", text: "Las imágenes personalizadas se ven para todos. Si una no es apropiada, repórtala: con varios reportes se oculta hasta que el equipo la revise." }),
       h("div", { class: "jg-acciones" }, h("button", { class: "btn", type: "button", onclick: async (e) => { e.currentTarget.disabled = true; const r = await pedir("/foto/reportar", { metodo: "POST", cuerpo: { f } }); A.avisar(r.error ? mensaje(r) : "Gracias: el equipo la revisará"); A.cerrarModal(); } }, h("span", { text: "Reportar esta imagen" }))))));
   }
-  async function pintarPoder(zona, y, suave) {
-    // (12-nov-2026, P14 y adjunto 11: sin sobresalto al entrar al Árbol) lo traído al tocar su ícono se usa en el acto
+  function montarPoder(zona, y, P, suave) {
     const habia = !!zona.querySelector(".cargando");
-    const P = await cargarPoder(PODER && Date.now() - PODER.t < 20e3 ? false : true); if (!zona.isConnected) return;
-    if (P.error) return zona.replaceChildren(tarjeta(null, null, h("p", { text: mensaje(P) })));
+    if (P.error) { zona.style.minHeight = ""; return zona.replaceChildren(tarjeta(null, null, h("p", { text: mensaje(P) }))); }
     // tras una compra o un cambio: datos frescos, puestos al día sin que el Árbol vuelva a entrar entero (BiEx, 15-nov-2026, 19:25:
     // «la pantalla se actualizó, un parpadeo sin sentido»): el árbol y la figura se conservan si no cambiaron, las tarjetas no
     // repiten su entrada y las cifras que cambian cuentan del valor anterior al nuevo
     const rehacer = () => { PODER = null; pintarPoder(zona, S.yo || y, true); };
     const yy = S.yo || y, av = P.av, pct = yy.xpSig ? Math.max(0, Math.min(100, (100 * yy.xpNivel) / yy.xpSig)) : 0;
+    const firmaP = JSON.stringify([yy.inv, yy.nivel, yy.xpNivel, yy.xpSig, yy.xp, yy.vc, yy.foto, yy.emb, av.poder | 0, av.pts | 0, P.dr | 0, av.ef, av.fr, av.p, av.eq, (yy.invi && yy.invi.unidos) || 0]);
+    if (suave && zona.dataset.firmaPoder === firmaP) return;
+    zona.dataset.firmaPoder = firmaP;
     registrarPoder(yy, av);
     const datos = h("div", { class: "ap-datos" },
       h("p", { class: "ap-ap" }, h("b", { text: yy.apodo }), h("span", { text: yy.rangoNombre + " · nivel " + yy.nivel })),
@@ -8502,6 +8548,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     if (window.BiEx25D && window.BiEx25D.refrescar) window.BiEx25D.refrescar();
     const tarjetas = [heroe, ...[tarjetaCosecha(yy, rehacer), tarjetaFruto(yy, P), tarjetaAvance(yy, P)].filter(Boolean), tarjetaAtributos(yy, P, rehacer), h("div", { class: "jg-dos ap-dos" }, tarjetaArmadura(yy, P, rehacer), tarjetaTienda(yy, P, rehacer))];
     FIG_PREV = null;
+    zona.style.minHeight = "";
     if (suave) {
       // sin entrada de nuevo: se dan por vistas antes de ponerlas
       for (const t of tarjetas) { animados.add(t); for (const x of t.querySelectorAll(".jg-tarjeta, .jg-campana, .jg-heroe, .jg-barra>i, .jg-gen .b i, .jg-meta>i")) animados.add(x); }
@@ -8511,8 +8558,13 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       return;
     }
     zona.replaceChildren(...tarjetas);
-    if (habia && !sinAnim() && zona.animate) zona.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: "ease-out" });
+    if (habia && !sinAnim() && zona.animate) zona.animate([{ opacity: 0.78 }, { opacity: 1 }], { duration: 220, easing: "ease-out" });
     animarCifras(zona);
+  }
+  async function pintarPoder(zona, y, suave) {
+    // (12-nov-2026, P14 y adjunto 11: sin sobresalto al entrar al Árbol) lo traído al tocar su ícono se usa en el acto
+    const P = await cargarPoder(PODER && Date.now() - PODER.t < 20e3 ? false : true); if (!zona.isConnected) return;
+    montarPoder(zona, y, P, suave);
   }
   // Ningún dato vacío se ve como «null» (BiEx, 10-nov-2026): apodos, fechas y padre con su respaldo
   function limpiarArbol(r) {
@@ -8545,9 +8597,24 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   async function pintarArbol(cont, raiz) {
     document.title = "Árbol de la siembra · Escudriña · BiEx";
     const zona = h("div", { class: "jg" }, h("p", { class: "cargando", text: "Cargando tu árbol…" }));
-    const poder = raiz ? null : h("div", { class: "jg ap" }, h("p", { class: "cargando", text: "Despertando tu árbol…" }));
+    let poder = null, pInit = null, pFresco = false;
+    if (!raiz) {
+      poder = h("div", { class: "jg ap" });
+      pInit = S.yo && ((PODER && PODER.av && PODER.def) ? PODER : leerPoderSnap(S.yo.inv));
+      pFresco = !!(PODER && pInit === PODER && Date.now() - PODER.t < 20e3);
+      if (pInit) montarPoder(poder, S.yo, pInit, false);
+      else { poder.style.minHeight = "680px"; poder.append(h("p", { class: "cargando", text: "Despertando tu árbol…" })); }
+    }
     if (raiz) marco(cont, cabSub("Árbol de la siembra", "Cada persona que llegó con tu enlace y las que llegaron por ellas, generación tras generación: hasta dónde llegó lo que sembraste al compartir el Mensaje.", "#/escudrina/juntos"), A.guiaSeccion ? A.guiaSeccion("arbol") : null, zona);
-    else { marco(cont, cabeceraJuego("arbol"), A.guiaSeccion ? A.guiaSeccion("arbol") : null, poder, zona); (S.yo ? Promise.resolve(S.yo) : pedir("/yo").then((r) => { if (!r.error) actualizarYo(r.yo); return S.yo; })).then((y) => { if (y) pintarPoder(poder, y); else poder.replaceChildren(); }); }
+    else {
+      marco(cont, cabeceraJuego("arbol"), A.guiaSeccion ? A.guiaSeccion("arbol") : null, poder, zona);
+      if (!pFresco) {
+        (S.yo ? Promise.resolve(S.yo) : pedir("/yo").then((r) => { if (!r.error) actualizarYo(r.yo); return S.yo; })).then((y) => {
+          if (y) pintarPoder(poder, y, !!pInit);
+          else { poder.style.minHeight = ""; poder.replaceChildren(); }
+        });
+      }
+    }
     const r = await pedir("/arbol?" + new URLSearchParams(raiz ? { raiz, prof: "3" } : { prof: "3" }), { guardable: true });
     if (cont !== S.cont || !zona.isConnected) return;
     limpiarArbol(r);
@@ -10702,14 +10769,31 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       for (let k = 0; k < nOndas; k++) ondas.push(h("i", { class: "jg-fan-onda" }));
       const corA = esLauro ? h("i", { class: "jg-fan-corona" }) : null;
       const corB = esLauro ? h("i", { class: "jg-fan-corona b" }) : null;
+      const arcLuz = h("span", { class: "jg-arc-luz", "aria-hidden": "true" }, A.svg(
+        '<path d="M36 100a64 64 0 0 1 64-64" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity=".82"/>'
+        + '<path d="M164 100a64 64 0 0 1-64 64" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity=".82"/>'
+        + '<path d="M52 100a48 48 0 0 1 48-48" fill="none" stroke="currentColor" stroke-width=".95" stroke-linecap="round" opacity=".48"/>'
+        + '<path d="M148 100a48 48 0 0 1-48 48" fill="none" stroke="currentColor" stroke-width=".95" stroke-linecap="round" opacity=".48"/>'
+        + '<polygon points="100,28 103.2,36 100,44 96.8,36" fill="currentColor" opacity=".85"/>'
+        + '<polygon points="100,156 103.2,164 100,172 96.8,164" fill="currentColor" opacity=".85"/>'
+        + '<polygon points="28,100 36,96.8 44,100 36,103.2" fill="currentColor" opacity=".68"/>'
+        + '<polygon points="156,100 164,96.8 172,100 164,103.2" fill="currentColor" opacity=".68"/>',
+        "0 0 200 200"
+      ));
       const capa = h("div", { class: "jg-fan" + (esLauro ? " epico" : ""), "aria-hidden": "true", style: "--c:" + col },
-        h("i", { class: "jg-fan-v" }), h("i", { class: "jg-fan-l" }), ...ondas, corA, corB, crest, fig, rot, sub);
+        h("i", { class: "jg-fan-v" }), h("i", { class: "jg-fan-l" }), arcLuz, ...ondas, corA, corB, crest, fig, rot, sub);
       document.body.append(capa);
       elevarCapa(capa);
       vibrar(esLauro ? [24, 48, 36, 56, 48, 64, 120] : [30, 60, 30, 60, 90]);
       const fx = { duration: dur, easing: "ease-in-out", fill: "both" };
       capa.querySelector(".jg-fan-v").animate([{ opacity: 0 }, { opacity: 1, offset: 0.14 }, { opacity: 1, offset: 0.84 }, { opacity: 0 }], fx);
       capa.querySelector(".jg-fan-l").animate([{ opacity: 0, transform: "scale(.55)" }, { opacity: 1, transform: "scale(1.08)", offset: 0.28 }, { opacity: 0.82, transform: "scale(.98)", offset: 0.78 }, { opacity: 0, transform: "scale(1.2)" }], fx);
+      arcLuz.animate([
+        { opacity: 0, transform: "scale(.48) rotate(-28deg)" },
+        { opacity: esLauro ? 0.94 : 0.78, transform: "scale(1) rotate(18deg)", offset: 0.28 },
+        { opacity: esLauro ? 0.8 : 0.62, transform: "scale(1.06) rotate(72deg)", offset: 0.8 },
+        { opacity: 0, transform: "scale(1.24) rotate(110deg)" },
+      ], { duration: dur, easing: "cubic-bezier(.22,.78,.28,1)", fill: "both" });
       ondas.forEach((od, k) => {
         od.animate([
           { opacity: 0, transform: "scale(.22)" },
@@ -11189,7 +11273,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     let i = 0;
     for (const t of raiz.querySelectorAll(".jg-tarjeta, .jg-campana, .jg-heroe")) {
       if (animados.has(t)) continue; animados.add(t);
-      t.animate([{ opacity: 0, transform: "translateY(16px) scale(.985)" }, { opacity: 1, transform: "none" }], { duration: 560, delay: Math.min(9, i++) * 70, easing: "cubic-bezier(.2,.75,.2,1)", fill: "backwards" });
+      t.animate([{ opacity: 0.78 }, { opacity: 1 }], { duration: 220, delay: Math.min(6, i++) * 24, easing: "ease-out", fill: "backwards" });
     }
     for (const b of raiz.querySelectorAll(".jg-barra:not(.jg-epica)>i, .jg-gen .b i, .jg-meta>i")) {
       if (animados.has(b)) continue; animados.add(b);
@@ -11372,12 +11456,25 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
     return h("div", { class: "jg-liga" }, partes);
   }
   function tarjetaLiga() {
-    const zona = h("div", {}, h("p", { class: "jg-mini", text: "Cargando tu liga…" }));
-    pedir("/liga", { guardable: true }).then((r) => {
-      if (!zona.isConnected) return;
-      if (r.error) return zona.replaceChildren(h("p", { class: "jg-mini", text: "Tu liga de la semana se verá aquí en un momento." }));
-      zona.replaceChildren(resumenLiga(r, true)); animarCifras(zona);
-    });
+    const zona = h("div", {});
+    let firma = "";
+    const pintarL = (r, vivo) => {
+      if (vivo && !zona.isConnected) return;
+      if (r.error) { if (!firma) zona.replaceChildren(h("p", { class: "jg-mini", text: "Tu liga de la semana se verá aquí en un momento." })); return; }
+      const f = JSON.stringify([r.nv, r.puesto, r.xp, r.suben, r.enGrupo, r.lista && r.lista.length]);
+      if (f === firma) return;
+      firma = f;
+      zona.replaceChildren(resumenLiga(r, true));
+      if (vivo) animarCifras(zona);
+    };
+    const u0 = ULT.get("/liga");
+    if (u0 && u0.d && !u0.d.error) {
+      pintarL(u0.d, false);
+      if (Date.now() - u0.t >= 30e3) pedir("/liga", { guardable: true }).then((r) => pintarL(r, true));
+    } else {
+      zona.append(h("p", { class: "jg-mini", text: "Cargando tu liga…" }));
+      pedir("/liga", { guardable: true }).then((r) => pintarL(r, true));
+    }
     return tarjeta("Tu liga de la semana", ico("liga"), zona, h("div", { class: "jg-acciones" }, h("a", { class: "btn chico", href: "#/escudrina/liga" }, ico("liga"), h("span", { text: "Ver mi liga" }))));
   }
   async function pintarLiga(cont) {
@@ -11604,11 +11701,11 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
     return caja;
   }
   function tarjetaMision(y) {
-    const zona = h("div", { class: "jg-mis-z" }, h("p", { class: "jg-mini", text: "Cargando la misión…" }));
+    const zona = h("div", { class: "jg-mis-z" });
     const card = tarjeta("Misión mundial", ico("mundo"), zona);
     let firma = "";
-    const pintarM = (v) => {
-      if (!zona.isConnected || v.error) return;
+    const pintarM = (v, init) => {
+      if ((!init && !zona.isConnected) || !v || v.error) return;
       const f = JSON.stringify([v.mision && [v.mision.k, v.mision.e, v.mision.total, v.mision.part, v.mision.ok], v.proxMision]); if (f === firma) return; firma = f;
       const m = v.mision;
       card.classList.toggle("jg-mis-mund", !!(m && !m.ok));
@@ -11631,10 +11728,17 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
         h("p", { class: "jg-mini jg-mm-bl" }, relojCiudades(m.fin, "Termina el")),
         h("p", { class: "jg-mini jg-mm-bl", text: "Quien aporte " + min + " versos o más recibe 1 h de experiencia doble y 4 dracmas en cuanto se logra, y 15 min y 1 dracma si no se alcanza. Hay una misión nueva cada dos días; su hora de comienzo se alterna para que a cada región del mundo le toque una cómoda. Si se logra antes de tiempo, a los 20 min abre un relevo (hasta " + (m.relevos || 3) + ") con su propia meta y su propio premio." }),
         v.proxMision ? h("p", { class: "jg-mini jg-mm-bl" }, relojCiudades(v.proxMision, "La siguiente empieza el")) : "");
-      animarCifras(zona);
+      if (!init) animarCifras(zona);
     };
-    pedir("/vivo", { sin: true, guardable: true }).then(pintarM);
-    enVivo(zona, 25e3, () => pedir("/vivo", { sin: true }).then(pintarM));
+    const u0 = ULT.get("/vivo");
+    if (u0 && u0.d && !u0.d.error) {
+      pintarM(u0.d, true);
+      if (Date.now() - u0.t >= 25e3) pedir("/vivo", { sin: true, guardable: true }).then((v) => pintarM(v, false));
+    } else {
+      zona.append(h("p", { class: "jg-mini", text: "Cargando la misión…" }));
+      pedir("/vivo", { sin: true, guardable: true }).then((v) => pintarM(v, false));
+    }
+    enVivo(zona, 25e3, () => pedir("/vivo", { sin: true }).then((v) => pintarM(v, false)));
     return card;
   }
 
@@ -12026,7 +12130,8 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
     } finally { if (boton) boton.disabled = false; }
   }
   function tarjetaSalasAbiertas() {
-    const zona = h("div", { class: "jg-salas" }, h("p", { class: "jg-mini", text: "Buscando salas abiertas…" }));
+    const zona = h("div", { class: "jg-salas" });
+    let ultFirma = "";
     const combinarSalas = (srv) => {
       const lista = Array.isArray(srv) ? srv.slice() : [];
       // Salvaguarda optimista: si tu propia sala está abierta y el servidor aún no la incluyó (caché o apertura en curso), se muestra siempre
@@ -12050,10 +12155,14 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
     };
     const pintar = (srv) => {
       if (!zona.isConnected && zona.dataset.ok) return;
-      zona.dataset.ok = "1";
       const L = combinarSalas(srv);
+      const sig = JSON.stringify([!!VIVO.err, SL.cod || "", L.map((x) => [x.c, x.nombre || "", x.lc || "", x.anf || "", x.n | 0, x.conectados, x.estado || "", !!x._loc, x.poder])]);
+      if (sig === ultFirma) return;
+      ultFirma = sig;
+      zona.dataset.ok = "1";
       const btnRef = h("button", { class: "btn chico jg-salas-ref", type: "button", onclick: async (e) => {
         const b = e.currentTarget; b.disabled = true;
+        ultFirma = "";
         const fresh = await salasAbiertas("fresco");
         b.disabled = false; pintar(fresh);
       } }, h("span", { text: "Actualizar" }));
@@ -12079,18 +12188,24 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
               : h("button", { class: "btn chico oro", type: "button", onclick: (e) => { e.currentTarget.disabled = true; const cambiaba = !!SL.cod; entrarSala(x.c); A.avisar((cambiaba ? "Cambiaste a la sala " : "Entraste a la sala ") + (nomS || x.c)); syncSalasTrasEvento(); if (x.lc) A.irA("#/" + x.lc.replace(".", "/")); else repintar(); } }, h("span", { text: SL.cod ? "Cambiarme" : "Entrar" }))); })));
     };
     VIVO.onSalas = (L) => { if (zona.isConnected) pintar(L); else VIVO.onSalas = null; };
-    salasAbiertas("fresco").then(pintar);
+    if (VIVO.salas) {
+      pintar(VIVO.salas);
+      if (Date.now() - VIVO.ts >= 15e3) salasAbiertas("fresco").then(pintar);
+    } else {
+      zona.append(h("p", { class: "jg-mini", text: "Buscando salas abiertas…" }));
+      salasAbiertas("fresco").then(pintar);
+    }
     enVivo(zona, 30e3, () => salasAbiertas(true).then(pintar));
     return tarjeta("Salas abiertas", ico("sala"), h("p", { class: "jg-mini", text: "Todas las salas de lectura abiertas aparecen aquí aunque ya estés en una, para que puedas entrar o cambiarte en cualquier momento." }), zona);
   }
   // Mundo: las luces de los 27 libros (quién lee ahora) y los lectores con «Acompañar»
   function tarjetaQuienLee() {
-    const zona = h("div", { class: "jg-quien" }, h("p", { class: "jg-mini", text: "Mirando quién lee ahora…" }));
+    const zona = h("div", { class: "jg-quien" });
     let libSel = "", detAb = false, firma = "";
-    const ver = async (lib, vivo) => {
-      libSel = lib || "";
-      const r = await presentes(lib || ""); if (r.error) { if (!vivo) zona.replaceChildren(h("p", { class: "jg-mini", text: mensaje(r) })); return; }
-      const f = JSON.stringify([lib, r.libros, r.caps, (r.lectores || []).map((x) => [x.a, x.l, x.act]), r.salas]); if (vivo && f === firma) return; firma = f;
+    const pintarPres = (lib, r, vivo) => {
+      const f = JSON.stringify([lib, r.libros, r.caps, (r.lectores || []).map((x) => [x.a, x.l, x.act]), r.salas]);
+      if (f === firma) return;
+      firma = f;
       const libros = (S.cfg && S.cfg.orden) || Object.keys(r.libros || {}), max = Math.max(1, ...Object.values(r.libros || { x: 1 }));
       const mapa = h("div", { class: "jg-luces", role: "list" }, (libros.length ? libros : Object.keys(r.libros || {})).map((b) => { const n = (r.libros || {})[b] || 0;
         return h("button", { class: "jg-lz" + (n ? " on" : "") + (b === lib ? " sel" : ""), type: "button", role: "listitem", style: "--k:" + (n ? (0.35 + 0.65 * n / max).toFixed(2) : 0), "aria-label": nombreLibro(b) + ": " + plural(n, "persona", "personas"), title: nombreLibro(b), onclick: () => ver(b === lib ? "" : b) },
@@ -12106,7 +12221,19 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
         quien.length ? h("details", { class: "jg-pc", open: detAb || null, ontoggle: (e) => { detAb = e.currentTarget.open; } }, h("summary", {}, h("span", { text: "Quiénes leen" }), h("small", { text: plural(quien.length, "lector", "lectores") })), h("ul", { class: "jg-salas-l quien" }, quien)) : null);
       if (!vivo) animarCifras(zona);
     };
-    ver("");
+    const ver = async (lib, vivo) => {
+      libSel = lib || "";
+      const r = await presentes(lib || ""); if (r.error) { if (!vivo) zona.replaceChildren(h("p", { class: "jg-mini", text: mensaje(r) })); return; }
+      pintarPres(libSel, r, vivo);
+    };
+    const c0 = VIVO.pres.get("");
+    if (c0 && c0.r && !c0.r.error) {
+      pintarPres("", c0.r, false);
+      if (Date.now() - c0.t >= 30e3) ver("", true);
+    } else {
+      zona.append(h("p", { class: "jg-mini", text: "Mirando quién lee ahora…" }));
+      ver("");
+    }
     enVivo(zona, 30e3, () => { VIVO.pres.delete(libSel); return ver(libSel, true); });
     return tarjeta("Quién está leyendo", ico("mundo"), h("p", { class: "jg-mini", text: "Cada libro brilla según cuántas personas lo leen ahora. Toca uno para ver sus capítulos, y «Acompañar» para leer con quien está ahí (entras a su sala o abres una nueva)." }), zona);
   }

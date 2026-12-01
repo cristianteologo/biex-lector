@@ -84,6 +84,7 @@ jobs:
           (python3 -m http.server 8766 > /dev/null 2>&1 &)
           sleep 1
           node .github/pruebas/humo.js
+          node .github/pruebas/escudrina_muelle.js
       - name: Contrato de datos (todo lo que la página lee existe de verdad)
         # AM5 (BiEx, 27-nov-2026): un nombre que la página lee y que no existe en su código, en los datos, en el navegador ni en
         # el servidor del juego (.github/contrato/servidor.json, generado del código real) hace fallar la revisión.
