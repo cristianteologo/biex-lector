@@ -12502,7 +12502,10 @@
       "aria-label": "Mapa interactivo del Mediterráneo y el Levante en la Nueva Voluntad",
     });
 
+    const clipTierra = sEl("clipPath", { id: "mpClipTierra" });
+    for (const pts of ATLAS_GEO.poligonos) clipTierra.append(sEl("polygon", { points: pts }));
     const defs = sEl("defs", {},
+      clipTierra,
       sEl("linearGradient", { id: "mpGradTierra", x1: "0%", y1: "0%", x2: "100%", y2: "100%" },
         sEl("stop", { offset: "0%", "stop-color": "#211c14" }),
         sEl("stop", { offset: "52%", "stop-color": "#17130e" }),
@@ -12533,18 +12536,21 @@
       gCosta.append(sEl("polygon", { class: "mp-costa-halo", points: pts, "stroke-width": "4.5" }));
       gTierra.append(sEl("polygon", { class: "mp-tierra", points: pts, "stroke-width": "1.0" }));
     }
-    gTierra.append(
+    // G · Relieve topográfico en vectores (datos/relieve_atlas.json): carga bajo demanda al abrir el Atlas
+    const gRelieve = sEl("g", { class: "mp-rel-wrap", "clip-path": "url(#mpClipTierra)", "aria-hidden": "true" });
+    const gHidro = sEl("g", {});
+    gHidro.append(
       sEl("polygon", { class: "mp-agua-in", points: ATLAS_GEO.galilea, "stroke-width": ".65" }),
       sEl("polygon", { class: "mp-agua-in", points: ATLAS_GEO.muerto, "stroke-width": ".65" }));
-    for (const rPts of ATLAS_GEO.rios) gTierra.append(sEl("polyline", { class: "mp-rio", points: rPts, "stroke-width": "1.05" }));
-    for (const mPts of ATLAS_GEO.montes) gTierra.append(sEl("polyline", { class: "mp-monte", points: mPts, "stroke-width": "1.1" }));
+    for (const rPts of ATLAS_GEO.rios) gHidro.append(sEl("polyline", { class: "mp-rio", points: rPts, "stroke-width": "1.05" }));
+    for (const mPts of ATLAS_GEO.montes) gHidro.append(sEl("polyline", { class: "mp-monte", points: mPts, "stroke-width": "1.1" }));
 
     const gLabels = sEl("g", {});
     for (const a of ATLAS_GEO.aguas) gLabels.append(sEl("text", { class: "mp-agua-l", x: a.x, y: a.y, "text-anchor": "middle" }, a.t));
     for (const r of ATLAS_GEO.regiones) gLabels.append(sEl("text", { class: "mp-reg-l", x: r.x, y: r.y, "text-anchor": "middle" }, r.t));
     const gRutas = sEl("g", {});
     const gPins = sEl("g", {});
-    svgEl.append(defs, gGrat, gCosta, gTierra, gLabels, gRutas, gPins);
+    svgEl.append(defs, gGrat, gCosta, gTierra, gRelieve, gHidro, gLabels, gRutas, gPins);
 
     const escalaTx = h("span", { text: "250 km" });
     const escalaHud = h("div", { class: "mp-escala", "aria-hidden": "true" }, h("i", { class: "mp-escala-b" }), escalaTx);
@@ -13082,7 +13088,8 @@
       h("span", {}, h("i", { style: "background:#7fb2f5" }), "Rutas"));
     const pieHud = h("div", { class: "mp-pie-hud" }, leyenda, escalaHud);
     const marco = h("div", { class: "mp-marco" }, rosaAstrolabioSVG(sEl), svgEl, ctrls, fsFicha, fsPill, pieHud);
-    const colMapa = h("div", { class: "mp-col-mapa" }, marco, rutaBar);
+    const relCred = h("p", { class: "mp-rel-cred", hidden: true });
+    const colMapa = h("div", { class: "mp-col-mapa" }, marco, rutaBar, relCred);
 
     const leidosTot = ATLAS_LUGARES.filter(lugarLeido).length;
     vista().replaceChildren(h("div", { class: "in" }, h("section", { class: "panel mp-pag" },
@@ -13112,6 +13119,18 @@
     }
     pintarMapa(); pintarFicha(); pintarLista(); pintarRutaBar();
     alTope();
+
+    // Carga bajo demanda del relieve topográfico real (G · datos/relieve_atlas.json)
+    cargar("datos/relieve_atlas.json").then((rel) => {
+      if (!rel || !svgEl.isConnected) return;
+      const sc = 1 / (rel.escala || 10);
+      const g = sEl("g", { class: "mp-rel-g", transform: `scale(${sc})` });
+      for (const b of (rel.bandas || [])) if (b && b.d) g.append(sEl("path", { class: `mp-rel-b mp-rel-${b.id}`, d: b.d }));
+      for (const s of (rel.sombras || [])) if (s && s.d) g.append(sEl("path", { class: `mp-rel-s mp-rel-${s.id}`, d: s.d }));
+      gRelieve.replaceChildren(g);
+      gRelieve.classList.add("mp-rel-listo");
+      if (rel.credito) { relCred.textContent = rel.credito; relCred.hidden = false; }
+    }).catch(() => {});
   }
 
   // ================================================================== PR #17 · Tarjetas de repaso breve de raíces griegas — 1 min/día (#/raices/repaso)
