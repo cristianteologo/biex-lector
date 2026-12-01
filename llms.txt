@@ -1,0 +1,73 @@
+# Biblia Exacta (BiEx)
+
+> Biblia Exacta (BiEx) es una traducción gratuita y sin anuncios de la Nueva Voluntad del griego koiné al español palabra por palabra, acompañada de análisis morfológico completo, 130 manuscritos antiguos, diccionario de raíces griegas, concordancia Strong, Atlas bíblico, fuente Q, mesa sinóptica, textos en paralelo de la Antigua Voluntad, biblioteca histórica de 114 obras apócrifas y el juego educativo Escudriña · El Códice Viviente.
+
+## Datos verificados del proyecto
+- Sitio web: https://bibliaexacta.pages.dev/
+- Sitio oficial de la editorial: https://bibliaexacta.wixsite.com/biex
+- Idioma: español (sobre texto base en griego koiné y paralelos hebreos/griegos)
+- Cobertura de la Nueva Voluntad: 27 libros, 260 capítulos, 7.942 versos, 138.015 palabras griegas, 5.386 lemas y 18.961 formas flexionadas
+- Herramientas filológicas: 130 testigos manuscritos antiguos, 331 raíces y 995 familias de palabras, 256 vínculos hebreos/arameos, 42 enclaves en el Atlas bíblico, 58 perícopas de la fuente Q, 262 rollos de Qumrā́n en paralelos, 114 obras apócrifas/gnósticas catalogadas, 16 traducciones en español evaluadas, 16 falacias lógicas y 6 planes de lectura
+- Acceso: 100 % gratuito, sin publicidad, instalable como aplicación web sin conexión (PWA)
+- Fuentes lingüísticas abiertas: TAGNT (STEPBible.org), MACULA Greek Linguistic Datasets y SBLGNT (CC BY 4.0)
+
+## Convenciones editoriales de BiEx
+- Se emplea «verso» para cada unidad numerada, «Nueva Voluntad» y «Antigua Voluntad», fechas «a.H.D.» y «d.H.D.», «lengua originaria» o «texto base», y «los doce cantos [bloques]» en Escudriña.
+- Los pasajes ausentes en los manuscritos más antiguos se distinguen entre corchetes dobles ⟦ ⟧.
+- Los libros se presentan en orden cronológico de los acontecimientos y de su redacción.
+
+## Secciones principales
+- [Inicio del lector interactivo](https://bibliaexacta.pages.dev/): aplicación completa con lectura, análisis, búsqueda, audio ambiente y modo sin conexión.
+- [La Nueva Voluntad · los 27 libros](https://bibliaexacta.pages.dev/biblia/): índice rastreable de los 27 libros y 260 capítulos en vista Lectura.
+- [Escudriña · El Códice Viviente](https://bibliaexacta.pages.dev/escudrina/): juego gratuito de estudio bíblico con misiones diarias, los doce cantos [bloques], Ajedrez bíblico, El Coloso de la Tradición y salas en compañía.
+- [Comunidad de estudio](https://bibliaexacta.pages.dev/comunidad/): lectura en vivo, compañías semanales y clasificaciones por ciudad, país y continente.
+- [Privacidad de Escudriña](https://bibliaexacta.pages.dev/privacidad.html): política de datos mínimos y borrado inmediato.
+
+## 15 pilares de estudio e investigación
+- [Biblia traducida palabra por palabra del griego](https://bibliaexacta.pages.dev/traduccion-palabra-por-palabra/): Lee la Nueva Voluntad traducida del griego al español palabra por palabra en Biblia Exacta (BiEx): vista Lectura, vista Textual en el orden griego y corchetes transparentes.
+- [Griego koiné bíblico con análisis morfológico](https://bibliaexacta.pages.dev/griego-koine/): Estudia el griego koiné de la Nueva Voluntad en español: toca cualquier palabra para ver tiempo, voz, modo, caso, lema, función sintáctica, pronunciación del siglo I y analiza tus propios pasajes.
+- [Manuscritos antiguos de la Nueva Voluntad](https://bibliaexacta.pages.dev/manuscritos/): Consulta en español los 130 manuscritos antiguos de la Nueva Voluntad en Biblia Exacta: papiros 𝔓⁴⁶, 𝔓⁵², 𝔓⁶⁶, 𝔓⁷⁵, Códice Sinaítico (ℵ) y Vaticano (B), con aparato crítico claro.
+- [Diccionario de raíces griegas de la Nueva Voluntad](https://bibliaexacta.pages.dev/raices-griegas/): Explora las 331 raíces y 995 familias de palabras griegas de la Nueva Voluntad en Biblia Exacta: prefijos visibles, 256 vínculos hebreos y arameos, y tarjetas diarias de 1 minuto.
+- [Concordancia griega y códigos Strong en español](https://bibliaexacta.pages.dev/concordancia-strong/): Busca cualquiera de los 5.386 lemas griegos de la Nueva Voluntad por código Strong (G1–G5624), palabra en español, griego o rasgos gramaticales exactos en Biblia Exacta.
+- [Atlas bíblico interactivo de la Nueva Voluntad](https://bibliaexacta.pages.dev/atlas-biblico/): Recorre el Atlas bíblico interactivo de Biblia Exacta: 42 lugares con nombres históricos, relieve topográfico del Levante y Mediterráneo, viajes de Pαῦlος [Pablo] y las 7 convocaciones.
+- [La fuente Q y el problema sinóptico en griego](https://bibliaexacta.pages.dev/fuente-q/): Estudia la hipótesis de la fuente Q y el problema sinóptico en Biblia Exacta: 58 perícopas (479 versos), 6 dobletes y 4 acuerdos menores de Mattáy, Μᾶrκος y Lουκᾶς en griego y español.
+- [Mesa sinóptica libre de la Nueva Voluntad](https://bibliaexacta.pages.dev/sinopsis-evangelios/): Compara dos versos cualesquiera de la Nueva Voluntad lado a lado en Biblia Exacta: los lemas griegos compartidos brillan en oro y las raíces comunes en azul, en tiempo real.
+- [Constelación del léxico griego bíblico](https://bibliaexacta.pages.dev/constelacion-lexica/): Visualiza cómo las familias de palabras griegas, los temas y las referencias cruzadas conectan los 27 libros de la Nueva Voluntad en la Constelación interactiva de Biblia Exacta.
+- [Orden cronológico y línea del tiempo de la Nueva Voluntad](https://bibliaexacta.pages.dev/cronologia-biblica/): Recorre la línea del tiempo de la Nueva Voluntad en Biblia Exacta: los 27 libros en orden histórico y de escritura, 30 hitos de c. 7 a.H.D. a 70 d.H.D. y el estudio sobre fechas tempranas.
+- [Ranking de las 16 traducciones de la Biblia al español](https://bibliaexacta.pages.dev/ranking-traducciones/): Descubre el Ranking de BiEx: análisis de las 16 traducciones de la Biblia menos mal traducidas al español frente al griego antiguo, con criterios transparentes de fidelidad textual.
+- [Planes de lectura bíblica y lector sin conexión](https://bibliaexacta.pages.dev/planes-de-lectura/): Elige entre 6 planes de lectura cronológicos (30 días, 40 días, 60 días, 90 días o 1 año) en Biblia Exacta: gratis, sin anuncios, 100 % sin conexión, con modo Contemplar y paisajes sonoros.
+- [Textos en paralelo de la Antigua Voluntad](https://bibliaexacta.pages.dev/paralelos-antigua-voluntad/): Compara verso por verso el Texto Masorético hebreo, la Septuaginta griega (LXX), el Pentateuco Samaritano, 262 rollos de Qumrā́n (Mar Muerto) y Jünemann en español en BiEx.
+- [Biblioteca de literatura apócrifa y gnóstica](https://bibliaexacta.pages.dev/apocrifos-y-gnosticos/): Consulta la biblioteca histórica de Biblia Exacta: 114 obras apócrifas, pseudoepígrafes y gnósticas en 7 categorías, con nombre, fecha aproximada, manuscritos y contexto histórico.
+- [16 falacias lógicas al estudiar y conversar la Biblia](https://bibliaexacta.pages.dev/falacias-logicas/): Aprende a reconocer 16 falacias lógicas frecuentes al hablar de la Escritura —texto sin contexto, raíz aislada, hombre de paja, anacronismo y más— en la guía de Biblia Exacta.
+
+## Los 27 libros de la Nueva Voluntad (orden cronológico)
+- [Lουκᾶς [Lucas]](https://bibliaexacta.pages.dev/biblia/lucas/): 24 capítulos.
+- [Mattáy [Mateo]](https://bibliaexacta.pages.dev/biblia/mateo/): 28 capítulos.
+- [Μᾶrκος [Marcos]](https://bibliaexacta.pages.dev/biblia/marcos/): 16 capítulos.
+- [YÔḥānā́n [Juan]](https://bibliaexacta.pages.dev/biblia/juan/): 21 capítulos.
+- [Prάc̅ṣεις [Hechos del espíritu Santo]](https://bibliaexacta.pages.dev/biblia/hechos/): 28 capítulos.
+- [Yaʿăqṓḇ [Jacobo]](https://bibliaexacta.pages.dev/biblia/jacobo/): 5 capítulos.
+- [1 Dsεssαlοnικεῖς [1 Tesalonicenses]](https://bibliaexacta.pages.dev/biblia/1-tesalonicenses/): 5 capítulos.
+- [2 Dsεssαlοnικεῖς [2 Tesalonicenses]](https://bibliaexacta.pages.dev/biblia/2-tesalonicenses/): 3 capítulos.
+- [1 Κοrίndsιοι [1 Corintios]](https://bibliaexacta.pages.dev/biblia/1-corintios/): 16 capítulos.
+- [1 Τιmόdsεος [1 Timoteo]](https://bibliaexacta.pages.dev/biblia/1-timoteo/): 6 capítulos.
+- [2 Κοrίndsιοι [2 Corintios]](https://bibliaexacta.pages.dev/biblia/2-corintios/): 13 capítulos.
+- [Gαlάται [Gálatas]](https://bibliaexacta.pages.dev/biblia/galatas/): 6 capítulos.
+- [῾Hrōmαῖοι [Romanos]](https://bibliaexacta.pages.dev/biblia/romanos/): 16 capítulos.
+- [Τίτος [Tito]](https://bibliaexacta.pages.dev/biblia/tito/): 3 capítulos.
+- [Fιlιppḗsιοι [Filipenses]](https://bibliaexacta.pages.dev/biblia/filipenses/): 4 capítulos.
+- [Fιlḗmōn [Filemón]](https://bibliaexacta.pages.dev/biblia/filemon/): 1 capítulo.
+- [Κοlοssαεῖς [Colosenses]](https://bibliaexacta.pages.dev/biblia/colosenses/): 4 capítulos.
+- [Ἐfέsιοι [Efesios]](https://bibliaexacta.pages.dev/biblia/efesios/): 6 capítulos.
+- [2 Τιmόdsεος [2 Timoteo]](https://bibliaexacta.pages.dev/biblia/2-timoteo/): 4 capítulos.
+- [Yᵉhūḏā́h [Judas]](https://bibliaexacta.pages.dev/biblia/judas/): 1 capítulo.
+- [2 Pέτrος [2 Pedro]](https://bibliaexacta.pages.dev/biblia/2-pedro/): 3 capítulos.
+- [2 YÔḥānā́n [2 Juan]](https://bibliaexacta.pages.dev/biblia/2-juan/): 1 capítulo.
+- [3 YÔḥānā́n [3 Juan]](https://bibliaexacta.pages.dev/biblia/3-juan/): 1 capítulo.
+- [1 YÔḥānā́n [1 Juan]](https://bibliaexacta.pages.dev/biblia/1-juan/): 5 capítulos.
+- [1 Pέτrος [1 Pedro]](https://bibliaexacta.pages.dev/biblia/1-pedro/): 5 capítulos.
+- [ʿIḇrî́m [Hebreos]](https://bibliaexacta.pages.dev/biblia/hebreos/): 13 capítulos.
+- [Ἀpοκάlυpsις [Revelación]](https://bibliaexacta.pages.dev/biblia/revelacion/): 22 capítulos.
+
+## Mapa completo del sitio
+- [sitemap.xml](https://bibliaexacta.pages.dev/sitemap.xml): 307 direcciones canónicas indexables.

@@ -24,12 +24,12 @@ const SEC = {
   planes: [IMG("planes"), "Planes de lectura · Biblia Exacta", "Planes para leer la Nueva Voluntad a tu ritmo, con tu avance guardado día a día."],
   paralelos: [IMG("paralelos"), "Textos en paralelo · Antigua Voluntad · Biblia Exacta", "El Texto Masorético, la Septuaginta, el Pentateuco samaritano y los rollos de Qumrā́n, verso por verso, con Jünemann en español."],
   apocrifos: [IMG("apocrifos"), "Literatura apócrifa y gnóstica · Biblioteca · Biblia Exacta", "Las obras antiguas que quedaron fuera del canon: su nombre, su fecha aproximada y sus manuscritos."],
-  escudrina: ["/escudrina/og.jpg", "Escudriña · El Códice Viviente", "El juego de Biblia Exacta: cada verso que lees de verdad cuenta. Misiones diarias, las doce piedras, clasificaciones y lectura en compañía."],
+  escudrina: ["/escudrina/og.jpg", "Escudriña · El Códice Viviente", "El juego de Biblia Exacta: cada verso que lees de verdad cuenta. Misiones diarias, los doce cantos [bloques], clasificaciones y lectura en compañía."],
   coloso: [IMG("coloso"), "El Coloso de la Tradición · Escudriña", "Únete en comunidad durante las incursiones y recibe tu parte de las recompensas."],
   ajedrez: [IMG("ajedrez"), "Ajedrez bíblico · Escudriña", "Cada figura con su enseñanza: vence a las figuras y recibe su premio."],
   juntos: [IMG("juntos"), "Leer en compañía · Escudriña", "Abre una sala, invita a quien quieras y escudriñen juntos el mismo capítulo."],
   mundo: [IMG("mundo"), "Mundo · Escudriña", "Quién está leyendo, la liga de la semana y la clasificación por ciudad, región y país."],
-  tesoro: [IMG("tesoro"), "Tesoro · Escudriña", "Las doce piedras, los lauros y los hallazgos de cada verso que lees de verdad."],
+  tesoro: [IMG("tesoro"), "Tesoro · Escudriña", "Los doce cantos [bloques], los lauros y los hallazgos de cada verso que lees de verdad."],
   arbol: [IMG("arbol"), "Árbol de la siembra · Escudriña", "Quienes llegaron por tu enlace y quienes llegaron por el de ellos."],
 };
 // primer tramo de la ruta → sección (lo que no está aquí usa la portada)
@@ -38,6 +38,15 @@ const DE = { "": "inicio", libros: "lectura", niveles: "lectura", mapa: "atlas",
   falacias: "estudios", ranking: "ranking", planes: "planes", paralelos: "paralelos", apocrifos: "apocrifos", escudrina: "escudrina" };
 const DE_JUEGO = { coloso: "coloso", ajedrez: "ajedrez", juntos: "juntos", sala: "juntos", c: "juntos", compania: "juntos", companias: "juntos", mundo: "mundo",
   clasificacion: "mundo", liga: "mundo", prestigio: "mundo", tesoro: "tesoro", arbol: "arbol" };
+// página estática canónica equivalente a cada sección (para que los buscadores indexen el contenido real y no el puente /s/)
+const CANON = { inicio: "/", lectura: "/biblia/", atlas: "/atlas-biblico/", constelacion: "/constelacion-lexica/", sinopsis: "/sinopsis-evangelios/",
+  raices: "/raices-griegas/", concordancia: "/concordancia-strong/", cronologia: "/cronologia-biblica/", "fuente-q": "/fuente-q/", estudios: "/manuscritos/",
+  ranking: "/ranking-traducciones/", planes: "/planes-de-lectura/", paralelos: "/paralelos-antigua-voluntad/", apocrifos: "/apocrifos-y-gnosticos/",
+  escudrina: "/escudrina/", coloso: "/escudrina/", ajedrez: "/escudrina/", juntos: "/comunidad/", mundo: "/comunidad/", tesoro: "/escudrina/", arbol: "/escudrina/" };
+const SLUG_LIBRO = { MAT: "mateo", MRK: "marcos", LUK: "lucas", JHN: "juan", ACT: "hechos", ROM: "romanos", "1CO": "1-corintios", "2CO": "2-corintios",
+  GAL: "galatas", EPH: "efesios", PHP: "filipenses", COL: "colosenses", "1TH": "1-tesalonicenses", "2TH": "2-tesalonicenses", "1TI": "1-timoteo",
+  "2TI": "2-timoteo", TIT: "tito", PHM: "filemon", HEB: "hebreos", JAS: "jacobo", "1PE": "1-pedro", "2PE": "2-pedro", "1JN": "1-juan",
+  "2JN": "2-juan", "3JN": "3-juan", JUD: "judas", REV: "revelacion" };
 const dec = (x) => { try { return decodeURIComponent(x); } catch (e) { return x; } };
 // los nombres de los libros, de los mismos datos del lector (46 KB): «Mattáy [Mateo]»
 let LIBROS = null;
@@ -63,12 +72,17 @@ export async function onRequest({ request, env }) {
   let k = DE[p0.toLowerCase()] || "inicio";
   if (k === "escudrina") k = DE_JUEGO[String(partes[1] || "").split("?")[0].toLowerCase()] || "escudrina";
   let [img, titulo, desc] = SEC[k];
+  let canon = url.origin + (CANON[k] || "/");
+  if (p0.toLowerCase() === "falacias") canon = url.origin + "/falacias-logicas/";
+  else if (p0.toLowerCase() === "fechas") canon = url.origin + "/cronologia-biblica/";
+  else if (p0.toLowerCase() === "analizar") canon = url.origin + "/griego-koine/";
   // un libro, un capítulo, un verso o un tramo: «Mattáy [Mateo] 5:3–12 · Biblia Exacta»
   if (/^[1-3A-Z]{3}$/.test(p0)) {
     [img, , desc] = SEC.lectura;
     const n = await nombreLibro(env, url, p0), cap = /^\d{1,3}$/.test(partes[1] || "") ? partes[1] : "", v = /^\d{1,3}(-\d{1,3})?$/.test(partes[3] || "") ? partes[3].replace("-", "–") : "";
     titulo = n ? n + (cap ? " " + cap + (v ? ":" + v : "") : "") + " · Biblia Exacta" : SEC.lectura[1];
     desc = "Léelo palabra por palabra del griego en Biblia Exacta: cada palabra con su análisis, sus manuscritos y su familia.";
+    if (SLUG_LIBRO[p0]) canon = url.origin + "/biblia/" + SLUG_LIBRO[p0] + "/" + (cap ? cap + "/" : "");
   }
   // al lector: la ruta tal cual (ya codificada); con código, por la invitación. Un tramo «3-12» abre en su primer verso.
   const r2 = ruta.replace(/^([1-3A-Z]{3}\/\d{1,3}\/l\/\d{1,3})-\d{1,3}$/, "$1");
@@ -77,7 +91,7 @@ export async function onRequest({ request, env }) {
   const html = `<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${esc(titulo)}</title><meta name="description" content="${esc(desc)}"><meta name="theme-color" content="#09090a">
-${conCod ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${esc(propia)}">`}
+<meta name="robots" content="noindex, follow"><link rel="canonical" href="${esc(canon)}">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Biblia Exacta"><meta property="og:locale" content="es_LA">
 <meta property="og:title" content="${esc(titulo)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${esc(propia)}">
 <meta property="og:image" content="${esc(url.origin + img)}"><meta property="og:image:secure_url" content="${esc(url.origin + img)}"><meta property="og:image:type" content="image/jpeg">
