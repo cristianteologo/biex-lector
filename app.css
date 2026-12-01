@@ -4168,7 +4168,7 @@ html.mp-fs-on header.barra, html.mp-fs-on .faro-btn, html.mp-fs-on .jnm-fl, html
    El de Jünemann respira sutilmente y de manera irregular (tres pulsos de duración y fuerza distintas) para llamar un poco la
    atención: solo un halo (::before) cambia de escala y opacidad, y se detiene con la pestaña oculta, en Contemplar, con una ventana
    abierta, al final de la página, con «Sin animaciones» o si el sistema pide menos movimiento. */
-.jnm-fl, .btn-icono.btn-cont {
+.jnm-fl, .btn-icono.btn-cont, .btn-icono.btn-libros {
   border: 1px solid transparent; color: #f6eedb;
   background: radial-gradient(circle at 30% 22%, rgba(255, 255, 255, .42), transparent 46%) padding-box,
     radial-gradient(90% 110% at 100% 100%, rgba(120, 214, 220, .3), transparent 62%) padding-box,
@@ -4178,9 +4178,9 @@ html.mp-fs-on header.barra, html.mp-fs-on .faro-btn, html.mp-fs-on .jnm-fl, html
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, .38), inset 0 -5px 9px -6px rgba(190, 236, 255, .55), 0 8px 20px -8px rgba(0, 0, 0, .72);
 }
 .jnm-fl { opacity: .94; }
-.btn-icono.btn-cont:hover, .jnm-fl:hover, .jnm-fl:focus-visible { border-color: transparent; color: #fffaf0; }
+.btn-icono.btn-cont:hover, .btn-icono.btn-libros:hover, .btn-icono.btn-libros:focus-visible, .jnm-fl:hover, .jnm-fl:focus-visible { border-color: transparent; color: #fffaf0; }
 .btn-icono.btn-cont[aria-pressed="true"] { border-color: transparent; color: var(--oro-vivo); box-shadow: 0 0 0 2px color-mix(in srgb, var(--oro-vivo) 52%, transparent), inset 0 1px 1px rgba(255, 255, 255, .38), inset 0 -5px 9px -6px rgba(190, 236, 255, .55); }
-:root[data-theme="light"] .jnm-fl, :root[data-theme="light"] .btn-icono.btn-cont {
+:root[data-theme="light"] .jnm-fl, :root[data-theme="light"] .btn-icono.btn-cont, :root[data-theme="light"] .btn-icono.btn-libros {
   color: #3a2c12;
   background: radial-gradient(circle at 30% 22%, #fff, transparent 50%) padding-box,
     radial-gradient(90% 110% at 100% 100%, rgba(150, 214, 226, .42), transparent 62%) padding-box,
@@ -4189,7 +4189,7 @@ html.mp-fs-on header.barra, html.mp-fs-on .faro-btn, html.mp-fs-on .jnm-fl, html
     linear-gradient(135deg, #e8d6a8, #b9dde6 30%, #e7c3e0 62%, #e6cd92) border-box;
   box-shadow: inset 0 1px 1px #fff, inset 0 -5px 9px -6px rgba(120, 170, 200, .55), 0 8px 18px -8px rgba(58, 40, 14, .38);
 }
-:root[data-theme="light"] .btn-icono.btn-cont:hover, :root[data-theme="light"] .jnm-fl:hover { color: #1f1608; }
+:root[data-theme="light"] .btn-icono.btn-cont:hover, :root[data-theme="light"] .btn-icono.btn-libros:hover, :root[data-theme="light"] .btn-icono.btn-libros:focus-visible, :root[data-theme="light"] .jnm-fl:hover { color: #1f1608; }
 .jnm-fl::before {
   content: ""; position: absolute; inset: -5px; z-index: -1; border-radius: 50%; pointer-events: none; opacity: 0; transform: scale(.82);
   background: radial-gradient(circle closest-side, transparent 64%, rgba(255, 246, 222, .72) 75%, rgba(176, 226, 236, .5) 84%, rgba(236, 186, 232, .36) 92%, transparent 100%);
