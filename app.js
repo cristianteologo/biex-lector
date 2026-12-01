@@ -123,7 +123,7 @@
       // Caché de vistas: cualquier dato guardado la invalida (marcadores, leídos, ajustes, juego…), salvo los que no se ven en
       // ninguna vista guardada; «ultimo» solo refresca «Seguir leyendo» en su sitio
       if (k === "ultimo") ultimoVer++;
-      else if (!/^(vista|historial|nubeTs|nubeSucio|marcasSucio|revisionCopia|pushOk|vib|dsl2|obraVista|sinConexion|ajustesT)$/.test(k)) cacheVVer++;
+      else if (!/^(vista|historial|nubeTs|nubeSucio|marcasSucio|revisionCopia|pushOk|vib|dsl2|obraVista|sinConexion|ajustesT|faroSilencio|guiaHist)$/.test(k)) cacheVVer++;
       // AO7: los ajustes de lectura que siguen a la cuenta avisan a la nube (AJ, más abajo)
       if ((k === "ap" || k === "tema" || k === "prefs") && store.alCambio) store.alCambio(k);
       if ((k === "leidos" || k === "jg:cf" || k === "jg:rp" || k === "jg:rep") && store.alLeer) store.alLeer();
@@ -5277,7 +5277,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "3bb45c2d30", juego: "5f92543994", paralelos: "4f264a0303", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "3bb45c2d30", juego: "848c9ba2b8", paralelos: "4f264a0303", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -11486,13 +11486,20 @@
     };
   }
 
-  // --- Consejos para principiantes por sección + Faro pulsante discreto de pendientes (PR #14–#17)
+  // --- Consejos para principiantes e interfaz por sección + Faro pulsante discreto de pendientes (PR #14–#17 + v3/v3.1)
   const FARO_TIPS = [
+    // Interfaz y ajustes rápidos (v3 · punto 8: consejos de la interfaz con acceso directo)
+    { sec: "ui", t: "Cambiar el tipo y tamaño de letra", d: "Elige entre la tipografía Clásica, Lectura clara o Para dislexia, ajusta 9 tamaños y el interlineado a tu gusto.", ir: { t: "Abrir Apariencia (Aa)", acc: "apariencia" } },
+    { sec: "ui", t: "Tema oscuro y Pergamino", d: "Alterna entre el tema oscuro (negro, marfil y oro) y Pergamino claro para leer cómodo de día o de noche.", ir: { t: "Cambiar tema", acc: "apariencia" } },
+    { sec: "ui", t: "Opciones del texto", d: "Activa o apaga los colores de la edición BiEx, las ampliaciones entre corchetes [ ], los paréntesis y los superíndices.", ir: { t: "Opciones del texto", acc: "opciones" } },
+    { sec: "ui", t: "Buscador inteligente", d: "Escribe una escena con tus palabras, una cita, un nombre o una palabra griega (incluso en letras latinas) para hallarla al instante.", ir: { t: "Abrir buscador", acc: "buscar" } },
+    { sec: "ui", t: "Biblioteca completa", d: "Desde el botón perlado de Biblioteca navegas los 27 libros de la Nueva Voluntad, los 39 de la Antigua Voluntad y los escritos apócrifos y gnósticos.", ir: { t: "Abrir Biblioteca", acc: "libros" } },
+    { sec: "ui", t: "Accesibilidad a tu medida", d: "Activa modos de visión del color (daltonismo), letra para dislexia, vibración suave o «Sin animaciones» desde Apariencia.", ir: { t: "Ajustes de lectura", acc: "apariencia" } },
     // Lectura general
     { sec: "lectura", t: "Griego al toque", d: "No necesitas saber griego: toca cualquier verso mientras lees para ver cada palabra traducida, cómo se pronuncia y su significado exacto." },
     { sec: "lectura", t: "Tres formas de leer", d: "Arriba del capítulo puedes alternar entre Lectura (párrafos limpios), Textual (verso a verso) y Análisis (cada palabra griega desglosada)." },
-    { sec: "lectura", t: "Modo Contemplar", d: "Toca el ícono del ojo en la barra del capítulo para ocultar botones y leer con calma, como en una hoja impresa sin distracciones." },
-    { sec: "lectura", t: "Marcadores en 12 colores", d: "Resalta versos por tema (promesas, fe, historia, preguntas…) y guarda notas propias: todo se reúne en tu Diario sincronizado." },
+    { sec: "lectura", t: "Modo Contemplar", d: "Toca el ícono perlado de Contemplar en la barra del capítulo para ocultar botones y leer con calma, como en una hoja impresa sin distracciones.", ir: { t: "Ajustes de lectura", acc: "apariencia" } },
+    { sec: "lectura", t: "Marcadores en 12 colores", d: "Resalta versos por tema (promesas, fe, historia, preguntas…) y guarda notas propias: todo se reúne en tu Diario sincronizado.", ir: { t: "Mis marcadores", href: "#/marcadores" } },
     { sec: "lectura", t: "Tarjetas HD para compartir", d: "Dentro de cualquier verso pulsa «Tarjeta HD» para generar una imagen nítida con el texto de BiEx y su griego originario." },
     { sec: "lectura", t: "Compara con Jünemann", d: "El ícono del rollo, encima del Faro mientras lees, abre la perícopa en la traducción clásica de Jünemann para contrastarla al instante." },
     // Análisis palabra por palabra
@@ -11500,23 +11507,23 @@
     { sec: "analisis", t: "Colores que guían la lectura", d: "Los colores agrupan verbos, nombres y adjetivos. En «Color» y «Resaltar» puedes iluminar solo las acciones, los tiempos verbales o los casos." },
     { sec: "analisis", t: "Lentes a tu medida", d: "Si ves demasiada información a la vez, apaga «Transliteración» o «Morfología» arriba para quedarte solo con el griego y el español." },
     // Línea del tiempo / Cronología
-    { sec: "cronologia", t: "Orden en que se escribieron", d: "Los libros de la Nueva Voluntad no se redactaron en el orden habitual de la Biblia: aquí los ves según cuándo fueron escritos y los hechos que narran." },
+    { sec: "cronologia", t: "Orden en que se escribieron", d: "Los libros de la Nueva Voluntad no se redactaron en el orden habitual de la Biblia: aquí los ves según cuándo fueron escritos y los hechos que narran.", ir: { t: "Abrir Línea del tiempo", href: "#/cronologia" } },
     { sec: "cronologia", t: "Explora cada hito", d: "Usa los filtros de arriba para centrarte en la vida de YēshŪ́aʿ, los primeros viajes o las cartas, y toca cualquier evento para saltar directo al pasaje." },
     // La fuente Q
-    { sec: "fuente-q", t: "¿Qué es la fuente Q?", d: "Mattáy y Lουκᾶς comparten más de 200 versos casi iguales que no están en Μᾶrκος. Muchos estudiosos llaman «Q» a esa posible colección compartida." },
+    { sec: "fuente-q", t: "¿Qué es la fuente Q?", d: "Mattáy y Lουκᾶς comparten más de 200 versos casi iguales que no están en Μᾶrκος. Muchos estudiosos llaman «Q» a esa posible colección compartida.", ir: { t: "Explorar Fuente Q", href: "#/fuente-q" } },
     { sec: "fuente-q", t: "Colores de coincidencia", d: "En la comparativa, los tonos dorados muestran palabras griegas idénticas y en el mismo orden; así puedes ver por ti mismo el parecido real." },
     // Constelación del léxico
-    { sec: "constelacion", t: "Un mapa vivo de conexiones", d: "Cada estrella es una raíz griega, una palabra o un libro. Toca cualquiera para abrir su ficha y ver cómo se enlaza." },
+    { sec: "constelacion", t: "Un mapa vivo de conexiones", d: "Cada estrella es una raíz griega, una palabra o un libro. Toca cualquiera para abrir su ficha y ver cómo se enlaza.", ir: { t: "Abrir Constelación", href: "#/constelacion" } },
     { sec: "constelacion", t: "Cómo moverte sin esfuerzo", d: "Arrastra el mapa con un dedo o el ratón, acerca con dos dedos o con + y −, y cambia de capa arriba entre Léxico, Referencias y Tus notas." },
     { sec: "constelacion", t: "Busca en español o griego", d: "En el buscador de arriba puedes escribir una palabra en español, una transliteración (como «agape» o «logos») o un libro para centrarlo." },
     // Mesa sinóptica libre
-    { sec: "sinopsis", t: "Compara dos pasajes a la vez", d: "Elige dos versos cualesquiera o toca uno de los ejemplos de arriba: las palabras con el mismo lema griego brillan en oro y las de la misma raíz en azul." },
+    { sec: "sinopsis", t: "Compara dos pasajes a la vez", d: "Elige dos versos cualesquiera o toca uno de los ejemplos de arriba: las palabras con el mismo lema griego brillan en oro y las de la misma raíz en azul.", ir: { t: "Abrir Mesa sinóptica", href: "#/sinopsis" } },
     { sec: "sinopsis", t: "Ilumina una palabra en ambos", d: "Toca cualquier ficha dorada o palabra griega para ver dónde reaparece en el otro pasaje, abrir su concordancia o guardar el par en tu diario." },
     // Atlas bíblico
-    { sec: "mapa", t: "Capas históricas vivas", d: "Cambia arriba entre el mapa completo, la vida de YēshŪ́aʿ, los viajes de Pαῦlος [Pablo] o las 7 convocaciones fuera [asambleas] de Ἀpοκάlυpsις; cada punto abre sus pasajes." },
+    { sec: "mapa", t: "Capas históricas vivas", d: "Cambia arriba entre el mapa completo, la vida de YēshŪ́aʿ, los viajes de Pαῦlος [Pablo] o las 7 convocaciones fuera [asambleas] de Ἀpοκάlυpsις; cada punto abre sus pasajes.", ir: { t: "Abrir Atlas bíblico", href: "#/mapa" } },
     { sec: "mapa", t: "Tu progreso en el mapa", d: "Los puntos en verde señalan lugares cuyos versos ya marcaste como leídos. Pellizca con dos dedos o usa + y − para acercarte." },
     // Repaso de raíces · 1 min
-    { sec: "repaso", t: "Un minuto que fija familias enteras", d: "Cada tarjeta muestra una raíz griega de la Nueva Voluntad. Al evaluar si la recordaste, el sistema espaciado programa su próximo repaso en 1, 2, 4, 8 o 16 días." },
+    { sec: "repaso", t: "Un minuto que fija familias enteras", d: "Cada tarjeta muestra una raíz griega de la Nueva Voluntad. Al evaluar si la recordaste, el sistema espaciado programa su próximo repaso en 1, 2, 4, 8 o 16 días.", ir: { t: "Abrir Repaso", href: "#/raices/repaso" } },
     { sec: "repaso", t: "Sincronizado con tu cuenta", d: "Tus cajas de repaso se guardan en tu dispositivo y se sincronizan con la nube al entrar en Escudriña, para continuar desde cualquier pantalla." },
     // Escudriña › Hoy
     { sec: "escudrina", t: "Aprender leyendo a tu ritmo", d: "Al leer un capítulo en BiEx y tocar «Leído» cuando termines un verso, sumas experiencia, dracmas y avanzas tus misiones sin presión." },
@@ -11531,9 +11538,9 @@
     { sec: "ajedrez", t: "Dos modos para entrenar la mente", d: "Enfrenta a 13 figuras bíblicas con dificultad progresiva o resuelve los Enigmas del Códice (que se abren tras leer 5 versos hoy)." },
     { sec: "ajedrez", t: "Pausa cuando quieras", d: "Cada jugada se guarda automáticamente en caché: puedes salir a leer un capítulo y volver después exactamente en el mismo movimiento." },
     // Planes, Juntos y App
-    { sec: "planes", t: "Planes cronológicos guiados", d: "Elige un recorrido de 30, 90 días o un año para leer la Nueva Voluntad en orden cronológico y marca cada jornada a tu propio ritmo." },
+    { sec: "planes", t: "Planes cronológicos guiados", d: "Elige un recorrido de 30, 90 días o un año para leer la Nueva Voluntad en orden cronológico y marca cada jornada a tu propio ritmo.", ir: { t: "Ver planes", href: "#/planes" } },
     { sec: "juntos", t: "Leer acompañado en vivo", d: "Crea una sala en Escudriña › Juntos o únete a una abierta para recorrer el mismo capítulo con otros lectores y ganar experiencia adicional." },
-    { sec: "app", t: "Lectura sin internet y avisos", d: "Desde aquí puedes guardar toda la Nueva Voluntad en tu dispositivo para leer sin conexión y activar avisos cuando haya eventos o misiones." },
+    { sec: "app", t: "Lectura sin internet y avisos", d: "Desde aquí puedes guardar toda la Nueva Voluntad en tu dispositivo para leer sin conexión y activar avisos cuando haya eventos o misiones.", ir: { t: "Ajustes de la app", href: "#/app" } },
   ];
   // PR #19 · Historial de consejos (máximo 2 impresiones por consejo en una ventana de 15 días) + consejos replegados por defecto
   const GUIA_HIST = (() => {
@@ -11582,11 +11589,18 @@
     const sumTit = h("span", { class: "guia-ctx-tit" });
     const descEl = h("p", { class: "guia-ctx-t" });
     const bOtro = h("button", { type: "button", title: "Ver otro consejo de esta sección", text: "Otro ↻" });
+    const bIr = h("button", { type: "button", class: "faro-tip-ir", hidden: true });
     const pintar = () => {
       sumTit.replaceChildren(h("b", { text: "Consejo · " }), actual.t);
       descEl.textContent = actual.d;
       const hayMas = !!GUIA_HIST.elegir(lista, GUIA_HIST.idDe(actual));
       bOtro.hidden = !hayMas;
+      const ir = actual.ir && !(actual.ir.href && (location.hash || "#/") === actual.ir.href) ? actual.ir : null;
+      bIr.hidden = !ir;
+      if (ir) {
+        bIr.replaceChildren(h("span", { text: ir.t }), svg(ICO.der));
+        bIr.onclick = (e) => { e.preventDefault(); e.stopPropagation(); FARO.abrirAcceso(ir); };
+      }
     };
     bOtro.onclick = (e) => {
       e.preventDefault(); e.stopPropagation();
@@ -11606,6 +11620,7 @@
       h("div", { class: "guia-ctx-cuerpo" },
         descEl,
         h("div", { class: "guia-ctx-acc" },
+          bIr,
           bOtro,
           h("button", { type: "button", title: "Ocultar consejos en esta sección", "aria-label": "Ocultar consejos en esta sección", onclick: (e) => {
             e.preventDefault(); e.stopPropagation();
@@ -11629,9 +11644,51 @@
     focoTimer: 0,
     ubicarTimer: 0,
     ubicarTimer2: 0,
+    leerSilencios() {
+      const raw = store.get("faroSilencio", null);
+      const ahora = Date.now(), limpio = {};
+      if (raw && typeof raw === "object") {
+        for (const [k, hasta] of Object.entries(raw)) {
+          if (typeof hasta === "number" && hasta > ahora) limpio[k] = hasta;
+        }
+      }
+      return limpio;
+    },
+    estaSilenciado(id, mapa) {
+      if (!id) return false;
+      const m = mapa || this.leerSilencios();
+      return !!(m[id] && m[id] > Date.now());
+    },
+    silenciar(id, ms) {
+      if (!id || !(ms > 0)) return;
+      const m = this.leerSilencios();
+      m[id] = Date.now() + ms;
+      store.set("faroSilencio", m);
+      this.actualizar();
+    },
+    restaurarSilencios() {
+      store.set("faroSilencio", {});
+      this.actualizar();
+    },
+    abrirAcceso(ir) {
+      if (!ir) return;
+      if (ir.acc === "apariencia") { if (modal.open) encima(() => abrirApariencia()); else abrirApariencia(); return; }
+      if (ir.acc === "opciones") { if (modal.open) empujar(vistaOpciones()); else abrirModal(vistaOpciones()); return; }
+      if (ir.acc === "buscar") { if (modal.open) encima(() => abrirBusqueda("")); else abrirBusqueda(""); return; }
+      if (ir.acc === "libros") { if (modal.open) encima(() => abrirLibros()); else abrirLibros(); return; }
+      if (ir.href) {
+        if (modal.open) irDesdeModal(ir.href, { reabrir: true });
+        else location.hash = ir.href;
+      }
+    },
     pendientes() {
       const out = [];
       const hoy = new Date().toISOString().slice(0, 10);
+      const sil = this.leerSilencios();
+      const sumar = (it, inicio) => {
+        if (!it || this.estaSilenciado(it.id, sil)) return;
+        if (inicio) out.unshift(it); else out.push(it);
+      };
       // 1) Plan de lectura activo con día pendiente
       try {
         const ep = estPlanes();
@@ -11643,7 +11700,8 @@
             const hoyHecho = Object.values(ep.fechas || {}).some((f) => String(f || "").slice(0, 10) === hoy);
             if (sig >= 0 && !hoyHecho) {
               const pri = ds[sig] && ds[sig][0];
-              out.push({
+              sumar({
+                id: "plan",
                 t: "Lectura de hoy en tu plan",
                 d: pl.t + " · día " + (sig + 1) + " de " + ds.length,
                 accion: "Abrir plan",
@@ -11655,27 +11713,14 @@
           }
         }
       } catch (e) {}
-      // 2) Partida de Ajedrez Bíblico guardada en caché por retomar
-      try {
-        const part = store.get("ajedrez:partida", null);
-        if (part && part.fen && !part.fin && part.rivalNom) {
-          out.push({
-            t: "Partida de Ajedrez en pausa",
-            d: "Frente a " + part.rivalNom + " · jugada " + Math.max(1, Math.ceil((part.hist ? part.hist.length : 0) / 2)) + " guardada en caché.",
-            accion: "Retomar",
-            href: "#/escudrina/ajedrez",
-            foco: ".aj-arena",
-            col: "#c598f2",
-          });
-        }
-      } catch (e) {}
-      // 3) Datos locales cacheados de Escudriña (Coloso con cargas, cesta/verso sin leer, misiones pendientes, puntos de Árbol)
+      // 2) Datos locales cacheados de Escudriña (Coloso con cargas, cesta/verso sin leer, misiones pendientes, puntos de Árbol)
       try {
         const tk = store.get("jg:t", null);
         if (tk) {
           const col = store.get("jg:coloso_snap", null);
           if (col && col.estado === "activo" && (col.vida | 0) > 0 && (col.cargas | 0) > 0) {
-            out.push({
+            sumar({
+              id: "coloso",
               t: "El Coloso de la Tradición te espera",
               d: (col.cargas | 0) + (col.cargas === 1 ? " carga lista" : " cargas listas") + " para apoyar a la comunidad.",
               accion: "Ir a la arena",
@@ -11687,7 +11732,8 @@
           const yo = store.get("jg:yo", null);
           const ultC = store.get("jg:cestaUlt", null);
           if (ultC && ultC.c && ultC.cap && ultC.v && !ultC.hecho && D && libroDe(ultC.c)) {
-            out.push({
+            sumar({
+              id: "cesta_verso",
               t: "Verso de tu cesta por leer",
               d: nombreLibro(libroDe(ultC.c)) + " " + ultC.cap + ":" + ultC.v + " te espera en La cosecha para marcarlo leído.",
               accion: "Ir a La cosecha",
@@ -11696,7 +11742,8 @@
               col: "#e8cf94",
             });
           } else if (yo && yo.co && yo.co.lleno && Date.now() >= yo.co.lleno) {
-            out.push({
+            sumar({
+              id: "cesta_llena",
               t: "Tu cesta de la cosecha está llena",
               d: "Recógela en Tu Árbol para recibir tu experiencia y un verso.",
               accion: "Recoger",
@@ -11711,7 +11758,8 @@
             if (ms.length) {
               const m0 = ms[0];
               const dMis = m0.titulo || m0.desc || (m0.tipo === "versos" && m0.meta ? "Leer " + m0.meta + " versos (" + (m0.prog | 0) + " de " + m0.meta + ")" : m0.tipo === "preguntas" ? "Responder una prueba al final de un capítulo." : "Suma experiencia y dracmas con tu lectura de hoy.");
-              out.push({
+              sumar({
+                id: "misiones",
                 t: ms.length === 1 ? "1 misión del día pendiente" : ms.length + " misiones del día pendientes",
                 d: dMis,
                 accion: "Ir a Misiones",
@@ -11722,7 +11770,8 @@
             }
             const libres = yo.av ? yo.av.pts | 0 : 0; // contrato: el servidor manda av.pts (poder.js, publicoAv)
             if (libres > 0) {
-              out.push({
+              sumar({
+                id: "atributos",
                 t: libres === 1 ? "Tienes 1 punto de atributo libre" : "Tienes " + libres + " puntos de atributo libres",
                 d: "Fortalece tu Ser interior y sube poder en Tu Árbol.",
                 accion: "Ir a Atributos",
@@ -11736,28 +11785,30 @@
           const sv = window.BiExJuego && window.BiExJuego.estadoSalaVence ? window.BiExJuego.estadoSalaVence() : null;
           if (sv && sv.aviso) {
             const av = sv.aviso, et = av.nom ? "«" + av.nom + "»" : "Sala " + av.cod;
-            out.unshift({
+            sumar({
+              id: "sala_vence",
               t: "Tu sala cerrará pronto por inactividad",
               d: et + " cerrará automáticamente en " + av.faltaTxt + " si sigue sin actividad (límite de 7 días).",
               accion: "Ver sala",
               href: "#/escudrina/juntos",
               foco: ".jg-sala-av",
               col: "#f0b35a",
-            });
+            }, true);
           } else if (sv && sv.vencida && sv.vencida.c) {
             const v = sv.vencida, et = v.nombre ? "«" + v.nombre + "» (" + v.c + ")" : "La sala " + v.c;
-            out.unshift({
+            sumar({
+              id: "sala_cerrada",
               t: "Tu sala anterior se cerró tras 7 días",
               d: et + " venció por inactividad. Puedes crear una nueva cuando quieras volver a leer en compañía.",
               accion: "Crear otra",
               href: "#/escudrina/juntos",
               foco: ".jg-sala-av",
               col: "#e8cf94",
-            });
+            }, true);
           }
         }
       } catch (e) {}
-      // 3b) Repaso breve de raíces (solo si el lector ya comenzó sus cajas y tiene tarjetas vencidas hoy)
+      // 3) Repaso breve de raíces (solo si el lector ya comenzó sus cajas y tiene tarjetas vencidas hoy)
       try {
         const rep = (leerEstudio().repasoRaices) || {};
         const ahora = Date.now();
@@ -11766,9 +11817,10 @@
           if (k === "_hoy" || !v || typeof v !== "object") continue;
           if ((+v.prox || 0) <= ahora) venc++;
         }
-        const hechoHoy = rep._hoy && rep._hoy.f === hoy && (rep._hoy.n | 0) >= 6;
+        const hechoHoy = rep._hoy && rep._hoy.f === hoy && (rep._hoy.n | 0) >= 5;
         if (venc > 0 && !hechoHoy) {
-          out.push({
+          sumar({
+            id: "repaso",
             t: venc === 1 ? "1 raíz griega lista para repasar" : venc + " raíces griegas listas para repasar",
             d: "Ronda rápida de 1 minuto con repaso espaciado.",
             accion: "Repasar",
@@ -11785,7 +11837,8 @@
           const yo = store.get("jg:yo", null);
           const leyoHoy = yo && yo.hoy && yo.hoy.f === hoy && (yo.hoy.versos | 0) > 0;
           if (ult && ult.c && D && libroDe(ult.c) && !leyoHoy && store.get("jg:t", null)) {
-            out.push({
+            sumar({
+              id: "continuar",
               t: "Continúa donde quedaste",
               d: nombreLibro(libroDe(ult.c)) + " " + ult.cap + (ult.v ? ":" + ult.v : "") + " · un par de versos ya suman hoy.",
               accion: "Seguir leyendo",
@@ -11796,7 +11849,25 @@
           }
         } catch (e) {}
       }
-      return out.slice(0, 5);
+      // 5) Partida de Ajedrez Bíblico guardada en caché: por decisión de BiEx (30-nov), nunca queda primera sino siempre al final
+      try {
+        const part = store.get("ajedrez:partida", null);
+        if (part && part.fen && !part.fin && part.rivalNom) {
+          sumar({
+            id: "ajedrez",
+            esAjedrez: true,
+            t: "Partida de Ajedrez en pausa",
+            d: "Frente a " + part.rivalNom + " · jugada " + Math.max(1, Math.ceil((part.hist ? part.hist.length : 0) / 2)) + " guardada en caché.",
+            accion: "Retomar",
+            href: "#/escudrina/ajedrez",
+            foco: ".aj-arena",
+            col: "#c598f2",
+          });
+        }
+      } catch (e) {}
+      const otros = out.filter((x) => !x.esAjedrez);
+      const aj = out.filter((x) => x.esAjedrez);
+      return otros.slice(0, aj.length ? 4 : 5).concat(aj).slice(0, 5);
     },
     ubicar() {
       const vh = window.innerHeight || 800;
@@ -11921,7 +11992,7 @@
         : /^#\/app/.test(hh) ? "app"
         : (esc.modo === "a" ? "analisis" : "lectura");
       const evitar = this.ultTipId || null;
-      const deSec = !siguiente ? FARO_TIPS.filter((x) => x.sec === sec) : [];
+      const deSec = !siguiente ? FARO_TIPS.filter((x) => x.sec === sec || x.sec === "ui") : [];
       const elegido = GUIA_HIST.elegir(deSec, evitar) || GUIA_HIST.elegir(FARO_TIPS, evitar);
       if (!elegido) return null;
       this.ultTipId = GUIA_HIST.idDe(elegido);
@@ -11962,54 +12033,117 @@
         this.ubicarTimer2 = setTimeout(() => this.ubicar(), 680);
       }
     },
+    vistaModal() {
+      return () => {
+        const lista = this.pendientes();
+        const tipP = h("p", {});
+        const bIrTip = h("button", { type: "button", class: "faro-tip-ir", hidden: true });
+        const tpIni = this.elegirTip(false);
+        const bMasTip = h("button", { type: "button", class: "faro-tip-mas", text: "Otro consejo ↻" });
+        const pintarTip = (tp) => {
+          if (!tp) { tipP.hidden = true; bMasTip.hidden = true; bIrTip.hidden = true; return; }
+          tipP.hidden = false;
+          tipP.replaceChildren(h("b", { text: tp.t + ": " }), tp.d);
+          bMasTip.hidden = !GUIA_HIST.elegir(FARO_TIPS, GUIA_HIST.idDe(tp));
+          const ir = tp.ir && !(tp.ir.href && (location.hash || "#/") === tp.ir.href) ? tp.ir : null;
+          bIrTip.hidden = !ir;
+          if (ir) {
+            bIrTip.replaceChildren(h("span", { text: ir.t }), svg(ICO.der));
+            bIrTip.onclick = () => this.abrirAcceso(ir);
+          }
+        };
+        bMasTip.onclick = () => pintarTip(this.elegirTip(true));
+        pintarTip(tpIni);
+        const guiasOcultas = Object.keys(store.get("guiasOff", null) || {}).length > 0;
+        const tipCaja = (tpIni || guiasOcultas) ? h("div", { class: "faro-tip" },
+          tpIni ? h("div", { class: "faro-tip-cab" },
+            h("span", { class: "faro-tip-et", text: "Consejo de BiEx" }),
+            bMasTip) : null,
+          tpIni ? tipP : null,
+          tpIni ? bIrTip : null,
+          guiasOcultas ? h("button", { type: "button", class: "faro-tip-mas", style: "margin-top:6px", onclick: (ev) => {
+            store.set("guiasOff", {});
+            ev.currentTarget.remove();
+            avisar("Consejos en secciones activados de nuevo");
+          }, text: "Mostrar consejos en secciones" }) : null) : null;
+        const silActivos = Object.keys(this.leerSilencios()).length;
+        const silPie = silActivos ? h("div", { class: "faro-sil-pie" },
+          h("span", { text: silActivos === 1 ? "1 recordatorio pausado" : silActivos + " recordatorios pausados" }),
+          h("button", { type: "button", class: "faro-tip-mas", onclick: () => {
+            this.restaurarSilencios();
+            avisar("Recordatorios del Faro activados de nuevo");
+            reemplazar(this.vistaModal());
+          }, text: "Volver a mostrar" })) : null;
+        const sopNotif = BIEX_NOTIF.estadoSoporte();
+        const notifPie = sopNotif === "ok" ? h("div", { class: "faro-notif-pie" },
+          h("span", { text: BIEX_NOTIF.activa() ? "Avisos del dispositivo activos" : "¿Recibir avisos en tu dispositivo?" }),
+          BIEX_NOTIF.activa()
+            ? h("button", { type: "button", class: "faro-notif-btn", onclick: () => irDesdeModal("#/app?avisos=1", { reabrir: true }) }, "Ajustar avisos")
+            : h("button", { type: "button", class: "faro-notif-btn", onclick: async (ev) => { const ok = await BIEX_NOTIF.activar(); if (ok && ev.currentTarget.isConnected) ev.currentTarget.textContent = "Activos ✓"; } }, "Activar avisos"))
+          : sopNotif === "embed" ? h("div", { class: "faro-notif-pie" },
+            h("span", { text: "Avisos disponibles en la app directa" }),
+            h("a", { class: "faro-notif-btn", href: APP_URL + "#/app?avisos=1", target: "_blank", rel: "noopener" }, "Abrir y activar ↗"))
+          : sopNotif === "ios_safari" ? h("div", { class: "faro-notif-pie" },
+            h("span", { text: "En iPhone/iPad: añade BiEx a inicio" }),
+            h("button", { type: "button", class: "faro-notif-btn", onclick: () => irDesdeModal("#/app?avisos=1", { reabrir: true }) }, "Ver pasos")) : null;
+        const aplicarSil = (it, n, uni) => {
+          const v = Math.max(1, Math.min(99, Math.round(+n || 1)));
+          const ms = uni === "d" ? v * 86400e3 : v * 3600e3;
+          const et = v + " " + (uni === "d" ? (v === 1 ? "día" : "días") : (v === 1 ? "hora" : "horas"));
+          this.silenciar(it.id, ms);
+          avisar("Dejará de recordarse durante " + et);
+          if (this.pendientes().length) reemplazar(this.vistaModal());
+          else cerrarModal();
+        };
+        const filaItem = (it) => {
+          const pan = h("div", { class: "faro-sil-pan", hidden: true });
+          const bSil = h("button", {
+            type: "button", class: "faro-it-sil",
+            title: "Dejar de recordarlo durante unas horas o días",
+            "aria-label": "Dejar de recordar «" + it.t + "» durante un tiempo",
+            "aria-expanded": "false",
+            onclick: () => {
+              const abrir = pan.hidden;
+              pan.hidden = !abrir;
+              bSil.setAttribute("aria-expanded", String(abrir));
+            },
+          }, "Posponer");
+          const numIn = h("input", { type: "number", class: "faro-sil-num", min: "1", max: "99", value: "2", inputmode: "numeric", "aria-label": "Cantidad de horas o días" });
+          const uniSel = h("select", { class: "faro-sil-uni", "aria-label": "Unidad de tiempo" },
+            h("option", { value: "h", text: "horas" }),
+            h("option", { value: "d", text: "días" }));
+          const rapido = (n, uni, txt) => h("button", { type: "button", class: "faro-sil-op", onclick: () => aplicarSil(it, n, uni) }, txt);
+          pan.append(
+            h("span", { class: "faro-sil-et", text: "Dejar de recordarlo durante las siguientes:" }),
+            h("div", { class: "faro-sil-ops" },
+              rapido(2, "h", "2 horas"), rapido(6, "h", "6 horas"), rapido(12, "h", "12 horas"),
+              rapido(1, "d", "1 día"), rapido(3, "d", "3 días"), rapido(7, "d", "7 días")),
+            h("div", { class: "faro-sil-pers" },
+              numIn, uniSel,
+              h("button", { type: "button", class: "faro-sil-ok", onclick: () => aplicarSil(it, numIn.value, uniSel.value) }, "Aplicar")));
+          return h("li", { class: "faro-it", style: "--fc:" + (it.col || "#e8cf94") },
+            h("div", { class: "faro-it-fila" },
+              h("button", { type: "button", class: "faro-it-btn", onclick: () => this.irA(it) },
+                h("i", { "aria-hidden": "true" }),
+                h("div", { class: "faro-it-t" }, h("b", { text: it.t }), h("small", { text: it.d })),
+                h("span", { class: "btn chico oro faro-go", "aria-hidden": "true" }, h("span", { text: it.accion }), svg(ICO.der))),
+              bSil),
+            pan);
+        };
+        return cajaModal(
+          cabModal("Tu faro de hoy", lista.length === 1 ? "1 paso sencillo disponible ahora" : lista.length + " pasos disponibles ahora"),
+          h("div", { class: "faro-mod" },
+            h("p", { class: "faro-calm", text: "Un paso a la vez: elige solo lo que quieras hacer ahora. Nada se pierde si avanzas con calma." }),
+            h("ul", { class: "faro-list" }, lista.map(filaItem)),
+            tipCaja,
+            silPie,
+            notifPie));
+      };
+    },
     abrir() {
       const lista = this.pendientes();
       if (!lista.length) { this.actualizar(); return; }
-      const tipP = h("p", {});
-      const tpIni = this.elegirTip(false);
-      const bMasTip = h("button", { type: "button", class: "faro-tip-mas", text: "Otro consejo ↻" });
-      const pintarTip = (tp) => {
-        if (!tp) { tipP.hidden = true; bMasTip.hidden = true; return; }
-        tipP.hidden = false;
-        tipP.replaceChildren(h("b", { text: tp.t + ": " }), tp.d);
-        bMasTip.hidden = !GUIA_HIST.elegir(FARO_TIPS, GUIA_HIST.idDe(tp));
-      };
-      bMasTip.onclick = () => pintarTip(this.elegirTip(true));
-      pintarTip(tpIni);
-      const guiasOcultas = Object.keys(store.get("guiasOff", null) || {}).length > 0;
-      const tipCaja = (tpIni || guiasOcultas) ? h("div", { class: "faro-tip" },
-        tpIni ? h("div", { class: "faro-tip-cab" },
-          h("span", { class: "faro-tip-et", text: "Consejo de BiEx" }),
-          bMasTip) : null,
-        tpIni ? tipP : null,
-        guiasOcultas ? h("button", { type: "button", class: "faro-tip-mas", style: "margin-top:6px", onclick: (ev) => {
-          store.set("guiasOff", {});
-          ev.currentTarget.remove();
-          avisar("Consejos en secciones activados de nuevo");
-        }, text: "Mostrar consejos en secciones" }) : null) : null;
-      const sopNotif = BIEX_NOTIF.estadoSoporte();
-      const notifPie = sopNotif === "ok" ? h("div", { class: "faro-notif-pie" },
-        h("span", { text: BIEX_NOTIF.activa() ? "Avisos del dispositivo activos" : "¿Recibir avisos en tu dispositivo?" }),
-        BIEX_NOTIF.activa()
-          ? h("button", { type: "button", class: "faro-notif-btn", onclick: () => irDesdeModal("#/app?avisos=1", { reabrir: true }) }, "Ajustar avisos")
-          : h("button", { type: "button", class: "faro-notif-btn", onclick: async (ev) => { const ok = await BIEX_NOTIF.activar(); if (ok && ev.currentTarget.isConnected) ev.currentTarget.textContent = "Activos ✓"; } }, "Activar avisos"))
-        : sopNotif === "embed" ? h("div", { class: "faro-notif-pie" },
-          h("span", { text: "Avisos disponibles en la app directa" }),
-          h("a", { class: "faro-notif-btn", href: APP_URL + "#/app?avisos=1", target: "_blank", rel: "noopener" }, "Abrir y activar ↗"))
-        : sopNotif === "ios_safari" ? h("div", { class: "faro-notif-pie" },
-          h("span", { text: "En iPhone/iPad: añade BiEx a inicio" }),
-          h("button", { type: "button", class: "faro-notif-btn", onclick: () => irDesdeModal("#/app?avisos=1", { reabrir: true }) }, "Ver pasos")) : null;
-      abrirModal(() => cajaModal(
-        cabModal("Tu faro de hoy", lista.length === 1 ? "1 paso sencillo disponible ahora" : lista.length + " pasos disponibles ahora"),
-        h("div", { class: "faro-mod" },
-          h("p", { class: "faro-calm", text: "Un paso a la vez: elige solo lo que quieras hacer ahora. Nada se pierde si avanzas con calma." }),
-          h("ul", { class: "faro-list" }, lista.map((it) => h("li", { class: "faro-it", style: "--fc:" + (it.col || "#e8cf94") },
-            h("button", { type: "button", class: "faro-it-btn", onclick: () => this.irA(it) },
-              h("i", { "aria-hidden": "true" }),
-              h("div", { class: "faro-it-t" }, h("b", { text: it.t }), h("small", { text: it.d })),
-              h("span", { class: "btn chico oro faro-go", "aria-hidden": "true" }, h("span", { text: it.accion }), svg(ICO.der)))))),
-          tipCaja,
-          notifPie)));
+      abrirModal(this.vistaModal());
     },
   };
   document.addEventListener("biex:faro", () => FARO.actualizar());
@@ -12943,7 +13077,7 @@
       return st;
     };
 
-    const armarRonda = (tam = 6) => {
+    const armarRonda = (tam = 5) => {
       const rep = leerRep().repasoRaices;
       const ahora = Date.now();
       const vencidas = [];
@@ -12973,7 +13107,7 @@
       return sel;
     };
 
-    let ronda = armarRonda(6);
+    let ronda = armarRonda(5);
     let idx = 0, revelada = false, aciertosRonda = 0;
 
     const statsBox = h("div", { class: "rr-stats" });
@@ -13033,7 +13167,7 @@
           h("h2", { text: "Ronda completada" }),
           h("p", { text: `Repasaste ${ronda.length} raíces griegas (${aciertosRonda} recordadas con firmeza). Cada tarjeta volverá justo antes de olvidarse.` }),
           h("div", { class: "rr-enlaces" },
-            h("button", { type: "button", class: "btn oro", onclick: () => { ronda = armarRonda(6); idx = 0; revelada = false; aciertosRonda = 0; pintarCarta(); } }, svg(ICO.tarjetas), h("span", { text: "Otra ronda (6 raíces)" })),
+            h("button", { type: "button", class: "btn oro", onclick: () => { ronda = armarRonda(5); idx = 0; revelada = false; aciertosRonda = 0; pintarCarta(); } }, svg(ICO.tarjetas), h("span", { text: "Otra ronda (5 raíces)" })),
             h("a", { class: "btn", href: "#/raices" }, svg(ICO.raiz), h("span", { text: "Diccionario de raíces" })),
             h("a", { class: "btn", href: "#/" }, svg(ICO.libro), h("span", { text: "Volver al inicio" })))));
         return;
@@ -13105,7 +13239,7 @@
       cabPanel(
         h("span", { class: "eyebrow", text: "Repaso espaciado · 1 min al día" }),
         h("h1", { text: "Tarjetas de raíces griegas" }),
-        h("p", { class: "nota-ui", text: "Rondas breves de 6 raíces reales de la Nueva Voluntad. Memoriza la raíz y reconoce de golpe toda su familia de palabras." })),
+        h("p", { class: "nota-ui", text: "Rondas breves de 5 raíces reales de la Nueva Voluntad. Memoriza la raíz y reconoce de golpe toda su familia de palabras." })),
       guiaSeccion("repaso"),
       statsBox,
       barraPro,
