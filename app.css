@@ -1979,6 +1979,7 @@ body { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/
 html[data-mov="no"] .sello-tam { animation: none; opacity: 1; }
 /* al volver atrás, la vista se muestra cuando ya está en su sitio exacto (unos pocos fotogramas) */
 html.volviendo #vista { opacity: 0; transition: opacity 0s linear .09s; } /* 15-nov-2026: se oculta solo si la vuelta tarda más de 90 ms */
+html.volviendo.recarga-inm #vista { opacity: 0; transition: none !important; } /* P10: al recargar con posición guardada no asoma el tope antes de restaurar */
 #vista { transition: opacity .18s ease-out; } /* al volver, la vista aparece con un fundido breve en lugar de un golpe */
 html.volviendo .barra, html.volviendo .barra-hoja { transition: none !important; }
 /* PR #22 · Ir Atrás (gesto o flecha): aprovechar caché y omitir animaciones de despliegue inicial (0 flasheo, ahorro de GPU/batería) */
@@ -2420,7 +2421,11 @@ html[data-mov="no"] .btn::after { animation: none !important; }
 /* Primera carga (10-nov-2026): igual a la de la inserción del sitio oficial (centrada en la pantalla, misma letra y mismo
    giro) y sin el pie a media pantalla, para que al abrir el lector no haya brinco */
 .cargando.inicio { position: fixed; inset: 0; z-index: 1; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 24px; margin: 0; pointer-events: none;
-  font: 400 15px/1.4 "Cormorant Garamond", Georgia, serif; letter-spacing: .2em; text-transform: uppercase; color: #9d968a; }
+  font: 400 15px/1.4 "Cormorant Garamond", Georgia, serif; letter-spacing: .2em; text-transform: uppercase; color: #9d968a;
+  opacity: 0; animation: inicio-espera .2s ease-out .16s forwards; }
+@keyframes inicio-espera { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .cargando.inicio { animation-duration: .01s; } }
+html[data-mov="no"] .cargando.inicio { animation-duration: .01s; }
 .cargando.inicio::before { width: 32px; height: 32px; margin: 0; border-color: rgba(201, 168, 101, .26); border-top-color: #c9a865; }
 .pagina:has(> .cargando.inicio) ~ .pie { visibility: hidden; }
 /* Fluidez de Herramientas y de toda ventana (10-nov-2026): la ventana ya no desenfoca lo de atrás por su cuenta (lo hace su
@@ -2538,7 +2543,7 @@ html[data-mov="no"] .btn::after { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { .bq-linea::before, .bq-linea::after { animation: none; } }
 html[data-mov="no"] .bq-linea::before, html[data-mov="no"] .bq-linea::after { animation: none; }
 /* (R10, 12-nov-2026) la vista entra con un fundido breve al levantarse el velo de la vuelta */
-html.aparece #vista { animation: vista-aparece .26s ease-out both; }
+html.aparece #vista { transition: none !important; animation: vista-aparece .2s ease-out both; }
 @keyframes vista-aparece { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { html.aparece #vista { animation: none; } }
 html[data-mov="no"].aparece #vista { animation: none; }
@@ -3779,6 +3784,39 @@ html.con-modal .hero .acciones > .btn,
 }
 .fv-cmp-col p { margin: 0; font: 400 .91rem/1.55 var(--f-texto); color: var(--tinta); }
 .fv-cmp-col p.gr { font-size: .96rem; color: var(--oro-vivo); }
+
+/* C4 · Opciones del texto por verso o perícopa dentro del menú del verso (.fv-opc) */
+.fv-opc {
+  border: 1px solid color-mix(in srgb, var(--oro) 22%, var(--linea-2));
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--hoja-2) 68%, transparent);
+  overflow: hidden;
+}
+.fv-opc > summary {
+  list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 13px; font: 600 .76rem/1.2 var(--f-ui); letter-spacing: .09em; text-transform: uppercase;
+  color: var(--oro-vivo); user-select: none; min-height: 36px;
+}
+.fv-opc > summary::-webkit-details-marker { display: none; }
+.fv-opc > summary span { display: inline-flex; align-items: center; gap: 8px; }
+.fv-opc > summary svg { width: 15px; height: 15px; flex: none; }
+.fv-opc > summary small { font: 400 .72rem/1 var(--f-ui); letter-spacing: .02em; text-transform: none; color: var(--tenue); }
+.fv-opc-c { padding: 0 13px 13px; display: grid; gap: 10px; }
+.fv-opc-f { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
+.fv-opc-l { font: 500 .76rem/1.2 var(--f-ui); color: var(--tinta-2); }
+.fv-opc-g { display: flex; flex-wrap: wrap; gap: 5px; }
+.fv-opc-b {
+  min-height: 28px; min-width: 34px; padding: 4px 10px; border-radius: 999px;
+  border: 1px solid var(--linea-2); background: var(--hoja); color: var(--tinta-2);
+  font: 500 .75rem/1.15 var(--f-ui); cursor: pointer; transition: border-color .15s, background-color .15s, color .15s;
+}
+.fv-opc-b[aria-pressed="true"] {
+  border-color: var(--oro); background: color-mix(in srgb, var(--oro) 16%, var(--hoja)); color: var(--oro-vivo);
+}
+:root[data-theme="light"] .fv-opc-b[aria-pressed="true"] { color: var(--oro); }
+.fv-opc-acc { display: flex; flex-wrap: wrap; gap: 7px; padding-top: 2px; }
+.fv-opc-nota { margin: 0; font-size: .76rem; line-height: 1.48; color: var(--tenue); }
+.fv-opc-nota a { color: var(--oro); text-decoration: underline; text-underline-offset: 2px; }
 
 /* PR #16 · Diagnóstico y reparación limpia de caché en #/app */
 .app-diag { display: grid; gap: 9px; margin-top: 10px; }
