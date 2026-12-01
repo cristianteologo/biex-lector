@@ -697,19 +697,47 @@
 .ap-gr-b{position:absolute;width:14%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:0;background:none;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .ap-gr-b:focus-visible{outline:2px solid rgba(255,120,144,.8);outline-offset:3px}
 .co-c{display:grid;gap:12px;justify-items:center;text-align:center}
-.co-cesta{position:relative;width:min(220px,58vw);aspect-ratio:200/160}
-.co-cesta svg{position:relative;display:block;width:100%;height:100%}
-.co-cesta::before{content:"";position:absolute;inset:-18% -10% -6%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,214,120,.28),rgba(255,214,120,0));opacity:calc(.25 + var(--f,0) * .75);pointer-events:none}
-.co-cesta.llena::before{animation:ap-gr1 3.9s ease-in-out infinite alternate}
+.co-cesta-esc{position:relative;display:grid;place-items:center;padding:8px 0 4px}
+.co-cesta{position:relative;width:min(228px,60vw);aspect-ratio:200/160;isolation:isolate}
+.co-cesta-aura{position:absolute;inset:-20% -14% -8%;z-index:-2;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,rgba(255,214,120,.34),rgba(232,164,64,.12) 56%,rgba(255,214,120,0));opacity:calc(.26 + var(--f,0) * .74);transform:scale(.94);will-change:transform,opacity;animation:co-aura-respira 9.6s ease-in-out infinite}
+.co-cesta.llena .co-cesta-aura{background:radial-gradient(closest-side,rgba(255,226,142,.48),rgba(232,148,58,.18) 54%,rgba(255,214,120,0));animation:co-aura-plena 7.8s cubic-bezier(.4,0,.3,1) infinite}
+.co-cesta-sombra{position:absolute;left:14%;right:14%;bottom:3%;height:14%;z-index:-1;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,rgba(0,0,0,.58),rgba(0,0,0,.18) 60%,transparent);will-change:transform,opacity;animation:co-sombra-flota 7.8s ease-in-out infinite}
+.co-cesta-cuerpo{position:relative;width:100%;height:100%;will-change:transform;animation:co-cesta-flota 7.8s ease-in-out infinite}
+.co-cesta-cuerpo svg{position:relative;display:block;width:100%;height:100%}
+.co-cesta-luz{position:absolute;inset:8% 12% 24%;border-radius:50%;pointer-events:none;mix-blend-mode:color-dodge;opacity:0;background:linear-gradient(112deg,transparent 24%,rgba(255,244,200,.42) 48%,rgba(255,208,124,.28) 56%,transparent 76%);transform:translate3d(-34%,0,0) scale(.92);will-change:transform,opacity}
+.co-cesta.media .co-cesta-luz,.co-cesta.llena .co-cesta-luz{animation:co-cesta-destello 10.8s cubic-bezier(.4,0,.2,1) 1.2s infinite}
+.co-cesta-motas{position:absolute;inset:-8% 8% 30%;pointer-events:none;opacity:0}
+.co-cesta.casi .co-cesta-motas,.co-cesta.llena .co-cesta-motas{opacity:1}
+.co-cesta-motas i{position:absolute;bottom:14%;width:4px;height:4px;border-radius:50%;background:radial-gradient(circle,#fff9dc,#f2be54 68%,transparent);opacity:0;will-change:transform,opacity;animation:co-mota-sube 5.4s ease-out infinite}
+.co-cesta-motas i:nth-child(1){left:24%;animation-delay:.2s;animation-duration:5.2s}
+.co-cesta-motas i:nth-child(2){left:46%;width:5px;height:5px;animation-delay:1.9s;animation-duration:6.1s}
+.co-cesta-motas i:nth-child(3){left:66%;animation-delay:3.3s;animation-duration:4.9s}
+.co-cesta-motas i:nth-child(4){left:54%;width:3.5px;height:3.5px;animation-delay:4.1s;animation-duration:5.7s}
+@keyframes co-cesta-flota{0%,100%{transform:translate3d(0,0,0) rotate(0deg)}38%{transform:translate3d(0,-3.5px,0) rotate(-.65deg)}72%{transform:translate3d(0,-1.2px,0) rotate(.55deg)}}
+@keyframes co-sombra-flota{0%,100%{transform:scale(1);opacity:.78}38%{transform:scale(.91);opacity:.54}72%{transform:scale(.96);opacity:.68}}
+@keyframes co-aura-respira{0%,100%{transform:scale(.92);opacity:calc(.24 + var(--f,0) * .54)}44%{transform:scale(1.04);opacity:calc(.34 + var(--f,0) * .66)}76%{transform:scale(.96);opacity:calc(.28 + var(--f,0) * .58)}}
+@keyframes co-aura-plena{0%,100%{transform:scale(.94);opacity:.72}26%{transform:scale(1.1);opacity:1}54%{transform:scale(.97);opacity:.78}79%{transform:scale(1.07);opacity:.95}}
+@keyframes co-cesta-destello{0%,16%{opacity:0;transform:translate3d(-34%,0,0) scale(.92)}26%{opacity:.78;transform:translate3d(8%,-2%,0) scale(1.02)}38%,100%{opacity:0;transform:translate3d(40%,0,0) scale(.96)}}
+@keyframes co-mota-sube{0%{opacity:0;transform:translate3d(0,6px,0) scale(.5)}18%{opacity:.88;transform:translate3d(3px,-10px,0) scale(1)}75%{opacity:.42;transform:translate3d(-4px,-34px,0) scale(.8)}100%{opacity:0;transform:translate3d(2px,-46px,0) scale(.4)}}
+.co-cesta-esc.jg-pausa-vis .co-cesta-aura,.co-cesta-esc.jg-pausa-vis .co-cesta-sombra,.co-cesta-esc.jg-pausa-vis .co-cesta-cuerpo,.co-cesta-esc.jg-pausa-vis .co-cesta-luz,.co-cesta-esc.jg-pausa-vis .co-cesta-motas i{animation-play-state:paused!important}
 .co-txt{margin:0;max-width:560px;font-size:.9rem;line-height:1.5}
 .co-est{margin:0;font-size:.82rem;color:var(--tinta-2);font-variant-numeric:tabular-nums}
-.co-medidor{position:relative;width:min(300px,78vw);aspect-ratio:240/140;filter:drop-shadow(0 10px 18px rgba(0,0,0,.45))}
-/* AC5 (15-nov-2026): al detenerse la aguja, un barrido de luz cruza el cristal una vez (solo opacidad y traslado) */
-.co-destello{position:absolute;inset:6% 10% 18%;border-radius:50% 50% 0 0/100% 100% 0 0;overflow:hidden;pointer-events:none}
-.co-destello::before{content:"";position:absolute;top:0;bottom:0;left:-40%;width:30%;background:linear-gradient(100deg,transparent,rgba(255,244,214,.28),transparent);opacity:0;transform:translateX(0)}
-.co-medidor.brilla .co-destello::before{animation:co-barre 1.3s ease-out .1s 1 both}
-@keyframes co-barre{0%{opacity:0;transform:translateX(0)}20%{opacity:1}100%{opacity:0;transform:translateX(480%)}}
-html[data-mov="no"] .co-medidor.brilla .co-destello::before{animation:none}
+.co-med-esc{position:relative;display:grid;place-items:center;padding:6px 0 2px;isolation:isolate}
+.co-med-aura{position:absolute;inset:-14% -10% -6%;z-index:-1;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,rgba(244,196,92,.24),rgba(214,52,79,.1) 52%,transparent 76%);opacity:.55;transform:scale(.92);transition:opacity .6s ease,transform .6s ease;will-change:transform,opacity}
+.co-med-esc.brilla .co-med-aura{opacity:.95;transform:scale(1.06)}
+.co-med-esc.plena .co-med-aura{background:radial-gradient(closest-side,rgba(255,222,126,.44),rgba(232,64,96,.24) 50%,transparent 78%);animation:co-aura-plena 6.4s ease-in-out infinite}
+.co-medidor{position:relative;width:min(316px,84vw);aspect-ratio:240/146;filter:drop-shadow(0 16px 26px rgba(0,0,0,.62))}
+.co-med-onda{position:absolute;left:50%;top:82.2%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;border:1.6px solid rgba(255,226,144,.82);pointer-events:none;opacity:0;transform:scale(.4);will-change:transform,opacity}
+.co-medidor.brilla .co-med-onda{animation:co-onda 1.15s cubic-bezier(.18,.78,.24,1) 1 both}
+.co-medidor.plena .co-med-onda{border-color:rgba(255,118,144,.92)}
+@keyframes co-onda{0%{opacity:.92;transform:scale(.38)}65%{opacity:.34;transform:scale(2.55)}100%{opacity:0;transform:scale(3.2)}}
+/* AC5 (15-nov-2026 + pulido 3x): al detenerse la aguja, un barrido prismático cruza el cristal una vez (solo opacidad y traslado) */
+.co-destello{position:absolute;inset:7% 7% 17%;border-radius:50% 50% 0 0/100% 100% 0 0;overflow:hidden;pointer-events:none;mix-blend-mode:color-dodge}
+.co-destello::before{content:"";position:absolute;top:0;bottom:0;left:-42%;width:32%;background:linear-gradient(102deg,transparent,rgba(255,246,216,.52) 48%,rgba(255,198,120,.28) 64%,transparent);opacity:0;transform:translate3d(0,0,0)}
+.co-medidor.brilla .co-destello::before{animation:co-barre 1.35s cubic-bezier(.22,.8,.28,1) .08s 1 both}
+@keyframes co-barre{0%{opacity:0;transform:translate3d(0,0,0)}22%{opacity:1}100%{opacity:0;transform:translate3d(490%,0,0)}}
+html[data-mov="no"] .co-cesta-aura,html[data-mov="no"] .co-cesta-sombra,html[data-mov="no"] .co-cesta-cuerpo,html[data-mov="no"] .co-cesta-luz,html[data-mov="no"] .co-cesta-motas i,html[data-mov="no"] .co-med-aura,html[data-mov="no"] .co-med-onda,html[data-mov="no"] .co-medidor.brilla .co-destello::before{animation:none!important}
+@media (prefers-reduced-motion:reduce){.co-cesta-aura,.co-cesta-sombra,.co-cesta-cuerpo,.co-cesta-luz,.co-cesta-motas i,.co-med-aura,.co-med-onda,.co-medidor.brilla .co-destello::before{animation:none!important}}
 /* AC5 y AC6: el verso de la Lectura que acompaña la cosecha y el reparto */
 .jg-vl{position:relative;display:grid;gap:6px;justify-items:center;text-align:center;max-width:34rem;margin:4px auto 0;padding:14px 16px 12px;border-radius:16px;overflow:hidden;isolation:isolate;
  background:linear-gradient(180deg,color-mix(in srgb,var(--oro) 9%,transparent),transparent 60%),color-mix(in srgb,var(--hoja-2) 86%,transparent);border:1px solid color-mix(in srgb,var(--oro) 34%,transparent);box-shadow:0 10px 26px -18px rgba(0,0,0,.6);transition:opacity .5s ease,transform .5s ease}
@@ -743,9 +771,9 @@ html[data-mov="no"] .co-medidor.brilla .co-destello::before{animation:none}
 .jg-rp-p b{font:500 1.35rem/1 var(--f-display);color:var(--oro-vivo);margin-left:4px;font-variant-numeric:lining-nums tabular-nums}
 html[data-mov="no"] .jg-rp-m{transition:none}
 .co-medidor svg,.co-aguja{position:absolute;inset:0;width:100%;height:100%}
-.co-aguja{transform-origin:50% 85.7%;transform:rotate(-90deg);will-change:transform}
+.co-aguja{transform-origin:50% 82.2%;transform:rotate(-90deg);will-change:transform}
 .co-res{margin:0;display:grid;gap:2px}
-.co-res b{font-size:1.6rem;font-family:var(--f-display,inherit);letter-spacing:.02em;color:#ffd77a}
+.co-res b{font-size:1.72rem;font-family:var(--f-display,inherit);letter-spacing:.02em;color:var(--oro-vivo);text-shadow:0 2px 14px color-mix(in srgb,var(--oro) 38%,transparent)}
 .co-res small{font-size:.8rem;color:var(--tinta-2)}
 /* Tablero horológico interactivo «Tu avance» (Argon, 23-nov-2026: cabecera simétrica en 2 celdas para eliminar vacío a la izquierda) */
 .av-z{display:grid;gap:12px;margin-top:12px}
@@ -2800,10 +2828,9 @@ html[data-mov="no"] .jg-jp-hero::before,html[data-mov="no"] .jg-jp-hero::after,h
 .jg-fila.jg-fila-jug:hover{background:color-mix(in srgb,var(--oro) 10%,var(--hoja-2))}
 .jg-fila.jg-fila-jug.yo:hover{background:color-mix(in srgb,var(--oro) 18%,var(--hoja-2))}
 
-/* Cosecha post-recolección: profundidad 2.5D elegante en pedestal con reflejo de bisel */
-.co-medidor{width:min(312px,82vw);aspect-ratio:240/144;border-radius:20px;border:1px solid color-mix(in srgb,var(--oro) 44%,var(--linea-2));background:radial-gradient(110% 88% at 50% 8%,color-mix(in srgb,var(--oro) 18%,transparent),transparent 66%),linear-gradient(175deg,color-mix(in srgb,var(--hoja-2) 94%,transparent),color-mix(in srgb,var(--hoja) 98%,transparent));box-shadow:inset 0 1px 0 rgba(255,248,224,.32),inset 0 -12px 22px -14px rgba(0,0,0,.64),0 24px 40px -22px rgba(0,0,0,.86);transform:perspective(660px) rotateY(calc(var(--px25,0)*6.5deg)) rotateX(calc(var(--py25,0)*-5deg));transition:transform .16s ease-out;transform-style:preserve-3d;filter:none;overflow:hidden}
-.co-medidor::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(124deg,rgba(255,248,224,.18) 0%,transparent 34%,transparent 64%,color-mix(in srgb,var(--oro) 16%,transparent) 100%);transform:translate3d(calc(var(--px25,0)*10px),calc(var(--py25,0)*6px),0)}
-:root[data-theme="light"] .co-medidor{box-shadow:inset 0 1px 0 rgba(255,255,255,.92),inset 0 -10px 18px -12px rgba(80,58,20,.22),0 20px 36px -22px rgba(60,42,14,.38)}
+/* Cosecha post-recolección: instrumento semicircular de alta relojería en 2.5D limpio (sin caja rectangular gris) */
+.co-medidor{width:min(316px,84vw);aspect-ratio:240/146;border:0;border-radius:0;background:transparent;box-shadow:none;transform:perspective(660px) rotateY(calc(var(--px25,0)*7deg)) rotateX(calc(var(--py25,0)*-5.5deg));transition:transform .16s ease-out;transform-style:preserve-3d;filter:drop-shadow(0 16px 24px rgba(0,0,0,.64));overflow:visible}
+:root[data-theme="light"] .co-medidor{filter:drop-shadow(0 14px 22px rgba(56,38,12,.34))}
 
 /* Fruto del espíritu holográfico nítido (cero velo lechoso) + profundidad + 3× giroscopio */
 .ap-gr-b{width:17.8%;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;transform:translate(-50%,-50%) perspective(480px) rotateY(calc(var(--px25,0)*16.5deg)) rotateX(calc(var(--py25,0)*-14.5deg)) translate3d(calc(var(--px25,0)*5px),calc(var(--py25,0)*4px),0);transition:transform .14s ease-out;transform-style:preserve-3d;overflow:visible}
@@ -7027,41 +7054,73 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     CACHE_CESTA.set(f, out);
     return out;
   }
-  // AC5 (BiEx, 15-nov-2026: «híper realista y épico»): instrumento de joyería en vector (nítido a cualquier densidad): bisel de
-  // oro cepillado con su brillo, esfera honda de esmalte negro con grabado de rayas, escala mayor y menor grabadas, arco de
-  // gemas del ámbar al rubí con su resplandor, cifras en la letra de los títulos y un cristal con su reflejo. La aguja de
-  // metal y su eje de gema van en la capa que gira (medidorAguja).
+  // AC5 (BiEx, 15-nov-2026 + pulido 3×): instrumento de alta relojería en vector (nítido a cualquier densidad):
+  // doble bisel de oro bruñido con engastes, esfera honda de esmalte obsidiana con anillos guilloché (cero rayos solares),
+  // escala de precisión grabada, arco de gemas del ámbar al rubí con resplandor, base metálica curva y cristal de zafiro.
   function medidorSVG() {
-    const C = 120, R0 = 104, P = (r, a) => (C + r * Math.cos(a)).toFixed(2) + " " + (C - r * Math.sin(a)).toFixed(2);
-    let esc = "";
-    for (let i = 0; i <= 30; i++) { const a = Math.PI * (1 - i / 30), m = i % 5 === 0;
-      esc += '<path d="M' + P(m ? 70 : 74, a) + "L" + P(m ? 83 : 80, a) + '" stroke="' + (m ? "#f6dc9a" : "#cfae6a") + '" stroke-opacity="' + (m ? 0.95 : 0.55) + '" stroke-width="' + (m ? 2.2 : 1.1) + '" stroke-linecap="round"/>'; }
-    const cif = [0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5].map((x, i) => { const a = Math.PI * (1 - i / 6); return '<text x="' + (C + 58 * Math.cos(a)).toFixed(1) + '" y="' + (C - 58 * Math.sin(a) + 3.6).toFixed(1) + '" text-anchor="middle" font-size="' + (i % 3 === 0 ? 9.6 : 7.6) + '" fill="#f2dfb0" fill-opacity="' + (i % 3 === 0 ? 0.92 : 0.6) + '" style="font-family:var(--f-display);letter-spacing:.02em">' + String(x.toFixed(2)).replace(".", ",") + "</text>"; }).join("");
-    const rayas = Array.from({ length: 36 }, (_, i) => { const a = Math.PI * (i / 35); return '<path d="M' + P(18, a) + "L" + P(96, a) + '" stroke="#ffffff" stroke-opacity=".025" stroke-width="2.2"/>'; }).join("");
+    const C = 120, CY = 120, R0 = 104;
+    const P = (r, a) => (C + r * Math.cos(a)).toFixed(2) + " " + (CY - r * Math.sin(a)).toFixed(2);
+    let esc = "", engastes = "";
+    for (let i = 0; i <= 30; i++) {
+      const a = Math.PI * (1 - i / 30), m = i % 5 === 0;
+      esc += '<path d="M' + P(m ? 67 : 72.5, a) + "L" + P(m ? 82 : 79, a) + '" stroke="' + (m ? "#fff0c4" : "#d8b468") + '" stroke-opacity="' + (m ? 0.96 : 0.56) + '" stroke-width="' + (m ? 2.1 : 1.0) + '" stroke-linecap="round"/>';
+    }
+    for (let i = 0; i <= 10; i++) {
+      const a = Math.PI * (1 - i / 10), x = (C + 105.5 * Math.cos(a)).toFixed(1), y = (CY - 105.5 * Math.sin(a)).toFixed(1);
+      engastes += '<circle cx="' + x + '" cy="' + y + '" r="2.0" fill="#2c1a06" opacity=".65"/><circle cx="' + x + '" cy="' + y + '" r="1.45" fill="url(#co-rem)"/>';
+    }
+    const cif = [0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5].map((x, i) => {
+      const a = Math.PI * (1 - i / 6), maj = i % 3 === 0;
+      return '<text x="' + (C + 54.5 * Math.cos(a)).toFixed(1) + '" y="' + (CY - 54.5 * Math.sin(a) + 3.4).toFixed(1) + '" text-anchor="middle" font-size="' + (maj ? 9.4 : 7.4) + '" font-weight="' + (maj ? 600 : 400) + '" fill="' + (maj ? "#fff1cc" : "#e2c892") + '" fill-opacity="' + (maj ? 0.96 : 0.68) + '" style="font-family:var(--f-display);letter-spacing:.03em">' + String(x.toFixed(2)).replace(".", ",") + "</text>";
+    }).join("");
+    // anillos concéntricos guilloché muy finos (sin rayos solares)
+    const anillos = [30, 40, 50, 62, 76, 91].map((r, i) =>
+      '<path d="M' + P(r, Math.PI) + "A" + r + " " + r + " 0 0 1 " + P(r, 0) + '" fill="none" stroke="#f7df9c" stroke-opacity="' + (i % 2 ? ".07" : ".045") + '" stroke-width=".65"/>').join("");
     return '<defs>' +
-      '<linearGradient id="co-bisel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2c4"/><stop offset=".22" stop-color="#e2b55a"/><stop offset=".5" stop-color="#8a5a1a"/><stop offset=".74" stop-color="#d8a648"/><stop offset="1" stop-color="#5b3a10"/></linearGradient>' +
-      '<radialGradient id="co-esfera" cx=".5" cy=".95" r=".95"><stop offset="0" stop-color="#2a1e12"/><stop offset=".55" stop-color="#140f0a"/><stop offset="1" stop-color="#060504"/></radialGradient>' +
-      '<linearGradient id="co-gema" x1="0" x2="1"><stop offset="0" stop-color="#b9772a"/><stop offset=".35" stop-color="#e8a640"/><stop offset=".62" stop-color="#d6344f"/><stop offset="1" stop-color="#ff6f8a"/></linearGradient>' +
-      '<linearGradient id="co-cristal" x1="0" y1="0" x2=".2" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".22"/><stop offset=".45" stop-color="#ffffff" stop-opacity=".04"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient>' +
-      '<filter id="co-brillo" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="3.2"/></filter></defs>' +
-      // bisel y esfera
-      '<path d="M' + P(R0 + 8, Math.PI) + "A" + (R0 + 8) + " " + (R0 + 8) + " 0 0 1 " + P(R0 + 8, 0) + "L" + P(R0 - 8, 0) + "A" + (R0 - 8) + " " + (R0 - 8) + ' 0 0 0 ' + P(R0 - 8, Math.PI) + 'Z" fill="url(#co-bisel)"/>' +
-      '<path d="M' + P(R0 + 8, Math.PI) + "A" + (R0 + 8) + " " + (R0 + 8) + " 0 0 1 " + P(R0 + 8, 0) + '" fill="none" stroke="#fff6d8" stroke-opacity=".55" stroke-width=".9"/>' +
-      '<path d="M' + P(R0 - 8, Math.PI) + "A" + (R0 - 8) + " " + (R0 - 8) + " 0 0 1 " + P(R0 - 8, 0) + 'L' + P(R0 - 8, 0) + 'Z" fill="url(#co-esfera)"/>' + rayas +
-      // arco de gemas con su resplandor
-      '<path d="M' + P(88, Math.PI) + "A88 88 0 0 1 " + P(88, 0) + '" fill="none" stroke="url(#co-gema)" stroke-width="7" stroke-linecap="round" filter="url(#co-brillo)" opacity=".55"/>' +
-      '<path d="M' + P(88, Math.PI) + "A88 88 0 0 1 " + P(88, 0) + '" fill="none" stroke="url(#co-gema)" stroke-width="4.2" stroke-linecap="round"/>' +
-      '<path d="M' + P(89.6, Math.PI - 0.05) + "A89.6 89.6 0 0 1 " + P(89.6, 0.05) + '" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width=".7"/>' +
+      '<linearGradient id="co-bisel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7da"/><stop offset=".2" stop-color="#e5b95c"/><stop offset=".46" stop-color="#7c4f15"/><stop offset=".72" stop-color="#e2b352"/><stop offset=".9" stop-color="#fff0c0"/><stop offset="1" stop-color="#58370e"/></linearGradient>' +
+      '<linearGradient id="co-bisel2" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#4e300c"/><stop offset=".35" stop-color="#c9953b"/><stop offset=".55" stop-color="#fff1c4"/><stop offset="1" stop-color="#6b4412"/></linearGradient>' +
+      '<linearGradient id="co-base" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2812"/><stop offset=".28" stop-color="#1a1209"/><stop offset="1" stop-color="#090704"/></linearGradient>' +
+      '<radialGradient id="co-esfera" cx=".5" cy=".96" r=".96"><stop offset="0" stop-color="#2c2013"/><stop offset=".48" stop-color="#140f09"/><stop offset=".85" stop-color="#0a0806"/><stop offset="1" stop-color="#050403"/></radialGradient>' +
+      '<linearGradient id="co-gema" x1="0" x2="1"><stop offset="0" stop-color="#b87624"/><stop offset=".34" stop-color="#f2b84a"/><stop offset=".66" stop-color="#de3552"/><stop offset="1" stop-color="#ff6e8c"/></linearGradient>' +
+      '<radialGradient id="co-rem" cx=".32" cy=".28" r=".7"><stop offset="0" stop-color="#fff8de"/><stop offset=".55" stop-color="#d8a544"/><stop offset="1" stop-color="#5a380c"/></radialGradient>' +
+      '<linearGradient id="co-cristal" x1="0" y1="0" x2=".28" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".28"/><stop offset=".36" stop-color="#fff6de" stop-opacity=".07"/><stop offset=".62" stop-color="#ffffff" stop-opacity="0"/></linearGradient>' +
+      '<filter id="co-brillo" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="3.4"/></filter></defs>' +
+      // bisel exterior de oro bruñido + bisel interior hundido
+      '<path d="M' + P(R0 + 10, Math.PI) + "A" + (R0 + 10) + " " + (R0 + 10) + " 0 0 1 " + P(R0 + 10, 0) + "L" + P(R0 - 9, 0) + "A" + (R0 - 9) + " " + (R0 - 9) + ' 0 0 0 ' + P(R0 - 9, Math.PI) + 'Z" fill="url(#co-bisel)" stroke="#2c1a06" stroke-width=".9"/>' +
+      '<path d="M' + P(R0 + 9.2, Math.PI) + "A" + (R0 + 9.2) + " " + (R0 + 9.2) + " 0 0 1 " + P(R0 + 9.2, 0) + '" fill="none" stroke="#fff8de" stroke-opacity=".65" stroke-width=".9"/>' +
+      '<path d="M' + P(R0 - 2.5, Math.PI) + "A" + (R0 - 2.5) + " " + (R0 - 2.5) + " 0 0 1 " + P(R0 - 2.5, 0) + "L" + P(R0 - 9, 0) + "A" + (R0 - 9) + " " + (R0 - 9) + ' 0 0 0 ' + P(R0 - 9, Math.PI) + 'Z" fill="url(#co-bisel2)"/>' +
+      engastes +
+      // esfera honda obsidiana + anillos guilloché
+      '<path d="M' + P(R0 - 9, Math.PI) + "A" + (R0 - 9) + " " + (R0 - 9) + " 0 0 1 " + P(R0 - 9, 0) + 'Z" fill="url(#co-esfera)"/>' + anillos +
+      // arco de gemas con resplandor y filete cristalino
+      '<path d="M' + P(87, Math.PI) + "A87 87 0 0 1 " + P(87, 0) + '" fill="none" stroke="url(#co-gema)" stroke-width="8.5" stroke-linecap="round" filter="url(#co-brillo)" opacity=".62"/>' +
+      '<path d="M' + P(87, Math.PI) + "A87 87 0 0 1 " + P(87, 0) + '" fill="none" stroke="url(#co-gema)" stroke-width="4.6" stroke-linecap="round"/>' +
+      '<path d="M' + P(88.8, Math.PI - 0.04) + "A88.8 88.8 0 0 1 " + P(88.8, 0.04) + '" fill="none" stroke="#fff" stroke-opacity=".46" stroke-width=".75"/>' +
       esc + cif +
-      // cristal
-      '<path d="M' + P(R0 - 9, Math.PI - 0.02) + "A" + (R0 - 9) + " " + (R0 - 9) + " 0 0 1 " + P(R0 - 9, 0.02) + 'Q120 40 ' + P(R0 - 9, Math.PI - 0.02) + 'Z" fill="url(#co-cristal)"/>';
+      // base metálica curva de relojería que cierra el instrumento con elegancia
+      '<path d="M6 120H234C234 132 225 139 212 139H28C15 139 6 132 6 120Z" fill="url(#co-base)" stroke="url(#co-bisel)" stroke-width="1.4"/>' +
+      '<line x1="16" y1="121.5" x2="224" y2="121.5" stroke="#fff2c8" stroke-opacity=".28" stroke-width=".7"/>' +
+      '<circle cx="22" cy="129.5" r="2.2" fill="url(#co-rem)" stroke="#241506" stroke-width=".5"/><circle cx="218" cy="129.5" r="2.2" fill="url(#co-rem)" stroke="#241506" stroke-width=".5"/>' +
+      '<text x="120" y="135.5" text-anchor="middle" font-size="6.4" fill="#d8b46a" fill-opacity=".8" style="font-family:var(--f-ui);letter-spacing:.26em">COSECHA</text>' +
+      // cristal de zafiro abombado
+      '<path d="M' + P(R0 - 10, Math.PI - 0.03) + "A" + (R0 - 10) + " " + (R0 - 10) + " 0 0 1 " + P(R0 - 10, 0.03) + 'Q120 42 ' + P(R0 - 10, Math.PI - 0.03) + 'Z" fill="url(#co-cristal)"/>';
   }
   function medidorAguja() {
-    return '<defs><linearGradient id="co-ag" x1="0" x2="1"><stop offset="0" stop-color="#8f6420"/><stop offset=".5" stop-color="#fff0c2"/><stop offset="1" stop-color="#a87628"/></linearGradient>' +
-      '<radialGradient id="co-eje" cx=".38" cy=".32" r=".7"><stop offset="0" stop-color="#ffd9e2"/><stop offset=".35" stop-color="#e0405e"/><stop offset="1" stop-color="#5e0c1c"/></radialGradient></defs>' +
-      '<path d="M120 26L123.4 118L120 132L116.6 118Z" fill="url(#co-ag)" stroke="#3a2608" stroke-width=".6"/>' +
-      '<path d="M120 26L121 118" stroke="#fffbe8" stroke-opacity=".7" stroke-width=".6"/>' +
-      '<circle cx="120" cy="120" r="10" fill="#1a1208" stroke="url(#co-ag)" stroke-width="2.4"/><circle cx="120" cy="120" r="6.2" fill="url(#co-eje)"/><circle cx="118" cy="118" r="1.8" fill="#fff" fill-opacity=".8"/>';
+    return '<defs>' +
+      '<linearGradient id="co-ag-l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffbe6"/><stop offset=".6" stop-color="#f5d27e"/><stop offset="1" stop-color="#b8842c"/></linearGradient>' +
+      '<linearGradient id="co-ag-r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9953b"/><stop offset=".6" stop-color="#8b5c18"/><stop offset="1" stop-color="#4e3009"/></linearGradient>' +
+      '<radialGradient id="co-eje" cx=".34" cy=".28" r=".72"><stop offset="0" stop-color="#ffe4ec"/><stop offset=".34" stop-color="#e83d5e"/><stop offset=".75" stop-color="#8f122a"/><stop offset="1" stop-color="#3f0612"/></radialGradient></defs>' +
+      // sombra proyectada sutil de la aguja + dos planos facetados tipo dauphine
+      '<path d="M121.4 25L125.4 119L121.4 134L117.6 119Z" fill="#000" opacity=".36"/>' +
+      '<path d="M120 23L120 133L116.2 118Z" fill="url(#co-ag-l)" stroke="#3a2408" stroke-width=".45"/>' +
+      '<path d="M120 23L123.8 118L120 133Z" fill="url(#co-ag-r)" stroke="#3a2408" stroke-width=".45"/>' +
+      '<line x1="120" y1="24" x2="120" y2="112" stroke="#fffef2" stroke-opacity=".78" stroke-width=".55"/>' +
+      // eje central de joyería con doble aro de oro y cabujón rubí
+      '<circle cx="120" cy="120" r="11.4" fill="#181008" stroke="url(#co-ag-l)" stroke-width="2.4"/>' +
+      '<circle cx="120" cy="120" r="8.8" fill="none" stroke="#fff4cc" stroke-opacity=".34" stroke-width=".6"/>' +
+      '<circle cx="120" cy="120" r="6.8" fill="url(#co-eje)"/>' +
+      '<ellipse cx="117.8" cy="117.6" rx="2.1" ry="1.3" transform="rotate(-32 117.8 117.6)" fill="#fff" fill-opacity=".86"/>' +
+      '<circle cx="122.2" cy="122.6" r=".8" fill="#ffb8c8" fill-opacity=".6"/>';
   }
   function medidorSVGViejo() {
     let t = "";
@@ -7246,12 +7305,27 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   function tarjetaCosecha(y, rehacer) {
     const co = y.co; if (!co || !co.lleno) return null;
     const dur = Math.max(1, co.lleno - co.t), fr = () => Math.max(0, Math.min(1, (Date.now() - co.t) / dur));
-    const cesta = h("div", { class: "co-cesta", "aria-hidden": "true" }), est = h("p", { class: "co-est" }), txt = h("p", { class: "co-txt" });
+    const cestaCuerpo = h("div", { class: "co-cesta-cuerpo" });
+    const cesta = h("div", { class: "co-cesta", "aria-hidden": "true" },
+      h("span", { class: "co-cesta-aura", "aria-hidden": "true" }),
+      h("span", { class: "co-cesta-sombra", "aria-hidden": "true" }),
+      cestaCuerpo,
+      h("span", { class: "co-cesta-luz", "aria-hidden": "true" }),
+      h("span", { class: "co-cesta-motas", "aria-hidden": "true" }, h("i"), h("i"), h("i"), h("i")));
+    const cestaEsc = observarFlotantes(h("div", { class: "co-cesta-esc" }, cesta));
+    const est = h("p", { class: "co-est" }), txt = h("p", { class: "co-txt" });
     const btn = h("button", { class: "btn oro", type: "button" }, h("span", { text: "Recoger" })), zona = h("div", { class: "co-c" });
     let fUlt = -1;
     const pintar = () => {
       const f = fr(), lleno = f >= 1;
-      if (Math.abs(f - fUlt) >= 0.004 || lleno !== fUlt >= 1) { fUlt = f; cesta.replaceChildren(A.svg(cestaSVG(f), "0 0 200 160")); cesta.style.setProperty("--f", f.toFixed(3)); cesta.classList.toggle("llena", lleno); }
+      if (Math.abs(f - fUlt) >= 0.004 || lleno !== fUlt >= 1) {
+        fUlt = f;
+        cestaCuerpo.replaceChildren(A.svg(cestaSVG(f), "0 0 200 160"));
+        cesta.style.setProperty("--f", f.toFixed(3));
+        cesta.classList.toggle("media", f >= 0.45);
+        cesta.classList.toggle("casi", f >= 0.75);
+        cesta.classList.toggle("llena", lleno);
+      }
       if (lleno && A.notificar) A.notificar("biex-cosecha-llena", "Tu cesta de la cosecha está llena", "Recógela en Tu Árbol para recibir tu experiencia y un verso para tu lectura.", "#/escudrina/arbol", "cosecha");
       const falta = co.lleno - Date.now();
       txt.replaceChildren(lleno ? "Tu cesta está llena: recógela. Mientras no la recojas, no se llena más." : "Se llena en " + horas(falta) + ". A las 18 h se detiene hasta que la recojas; puedes recogerla antes, cuantas veces quieras.");
@@ -7266,16 +7340,19 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       revelar(r);
     };
     function revelar(r) {
-      const med = h("div", { class: "co-medidor", role: "img", "aria-label": "Tocó el " + pctTxt(r.p) + " de lo sembrado" }), ag = h("div", { class: "co-aguja", "aria-hidden": "true" });
-      med.append(A.svg(medidorSVG(), "0 0 240 140")); ag.append(A.svg(medidorAguja(), "0 0 240 140")); med.append(ag, h("i", { class: "co-destello", "aria-hidden": "true" }));
+      const med = h("div", { class: "co-medidor" + (r.plena ? " plena" : ""), role: "img", "aria-label": "Tocó el " + pctTxt(r.p) + " de lo sembrado" }), ag = h("div", { class: "co-aguja", "aria-hidden": "true" });
+      med.append(A.svg(medidorSVG(), "0 0 240 146"));
+      ag.append(A.svg(medidorAguja(), "0 0 240 146"));
+      med.append(ag, h("span", { class: "co-med-onda", "aria-hidden": "true" }), h("i", { class: "co-destello", "aria-hidden": "true" }));
+      const medEsc = h("div", { class: "co-med-esc" + (r.plena ? " plena" : "") }, h("span", { class: "co-med-aura", "aria-hidden": "true" }), med);
       const cifra = h("b", { text: "+0" }), res = h("p", { class: "co-res", "aria-live": "polite" }, cifra, h("small", { text: "de experiencia · " + pctTxt(r.p) + " de lo sembrado" + (r.f < 0.999 ? " · cesta al " + Math.round(r.f * 100) + " %" : "") }));
       res.style.opacity = "0";
       const vers = tarjetaVerso("Un verso para tu cosecha", { claveGuarda: "jg:cestaUlt" }); vers.classList.add("espera");
-      zona.replaceChildren(med, res, h("p", { class: "co-est", text: (r.plena ? "¡Cosecha plena! " : "") + "Tu fruto del espíritu (" + plural(r.F || 0, "nivel", "niveles") + ") sube la probabilidad de lo alto." }),
+      zona.replaceChildren(medEsc, res, h("p", { class: "co-est", text: (r.plena ? "¡Cosecha plena! " : "") + "Tu fruto del espíritu (" + plural(r.F || 0, "nivel", "niveles") + ") sube la probabilidad de lo alto." }),
         vers, h("div", { class: "jg-acciones" }, h("button", { class: "btn", type: "button", onclick: () => rehacer() }, h("span", { text: "Ver mi cesta" }))));
       sonar("cosecha");
       const T = -90 + (180 * Math.max(0, Math.min(1, (r.p - 0.002) / 0.003)));
-      const fin = () => { ag.style.transform = "rotate(" + T.toFixed(1) + "deg)"; res.style.opacity = "1"; med.classList.add("brilla"); contarRapido(cifra, r.xp, 900, "+"); chispas(r.plena ? 30 : 16); if (r.plena) vibrar([20, 40, 20]); setTimeout(() => { vers.classList.remove("espera"); if (vers._visto) vers._visto(); }, 650); };
+      const fin = () => { ag.style.transform = "rotate(" + T.toFixed(1) + "deg)"; res.style.opacity = "1"; med.classList.add("brilla"); medEsc.classList.add("brilla"); contarRapido(cifra, r.xp, 900, "+"); chispas(r.plena ? 32 : 18, med); if (r.plena) vibrar([20, 40, 20]); setTimeout(() => { vers.classList.remove("espera"); if (vers._visto) vers._visto(); }, 650); };
       if (sinAnim() || !ag.animate) return fin();
       ag.animate([{ transform: "rotate(-90deg)" }, { transform: "rotate(" + Math.min(84, T + 70).toFixed(1) + "deg)", offset: 0.55 }, { transform: "rotate(" + (T - 6).toFixed(1) + "deg)", offset: 0.8 }, { transform: "rotate(" + T.toFixed(1) + "deg)" }],
         { duration: 1900, easing: "cubic-bezier(.25,.8,.25,1)", fill: "forwards" }).finished.then(fin, fin);
@@ -7291,10 +7368,10 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       },
     }, ico("marca"), h("span", { text: "Leer último verso (" + nombreLibro(ultCesta.c).split(" [")[0] + " " + ultCesta.cap + ":" + ultCesta.v + ")" })) : null;
     const citaC = A.nombreLibro("JHN") + " 4:36-38";
-    zona.append(cesta, txt, est, h("div", { class: "jg-acciones" }, btn, btnUltVerso),
+    zona.append(cestaEsc, txt, est, h("div", { class: "jg-acciones" }, btn, btnUltVerso),
       h("p", { class: "co-est" }, "Uno siembra y otro siega: la medida de tu cesta crece con lo que siembran todos los estudiantes · ", h("button", { class: "ap-cita", type: "button", title: "Ver lo que dice", "aria-label": "Ver " + citaC, onclick: () => verCita("JHN", 4, 36, 38) }, h("i", { class: "ap-lumbre", "aria-hidden": "true" }), citaC)));
     const sec = tarjeta("La cosecha", ico("arbol"), zona); sec.id = "jg-cosecha";
-    enVivo(sec, 30e3, async () => { if (zona.contains(cesta)) pintar(); });
+    enVivo(sec, 30e3, async () => { if (zona.contains(cestaEsc)) pintar(); });
     return sec;
   }
   // V16 + AF33 (Neon, 22-nov-2026): medallón de alta relojería para el poder: gema facetada (sin cruz ni estrella),
