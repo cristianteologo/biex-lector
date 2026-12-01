@@ -1584,6 +1584,17 @@ html.oculto .jg-sala-p i.on::after{animation-play-state:paused}
 .jg-props{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .jg-adm-zona{display:contents}
 .jg-adm-res{display:grid;gap:10px}
+.jg-rcu{display:grid;gap:12px;justify-items:stretch;text-align:left}.jg-rcu .jg-in{width:100%;box-sizing:border-box}.jg-rcu>p:first-child{text-align:center}
+.jg-rcu-campo{display:grid;gap:6px;min-width:0;justify-items:stretch;font:500 .86rem/1.35 var(--f-ui);color:var(--tinta-2)}.jg-rcu-campo .jg-check{justify-self:start}
+.jg-rcu-dos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.jg-rcu-cap{display:grid;grid-template-columns:minmax(0,1fr) 7.5em;gap:8px}
+@media (max-width:380px){.jg-rcu-dos{grid-template-columns:minmax(0,1fr)}.jg-rcu-cap{grid-template-columns:minmax(0,1fr) 6em}}
+.jg-rcu-ya{margin:0 0 8px;font:400 .92rem/1.45 var(--f-ui);color:var(--tinta-2)}
+.jg-rcu-link{all:unset;cursor:pointer;color:var(--oro);text-decoration:underline dotted;text-underline-offset:3px}
+.jg-rcu-link:focus-visible{outline:2px solid var(--oro);outline-offset:2px;border-radius:4px}
+.jg-rcu-alerta{display:block;border-color:color-mix(in srgb,var(--oro) 55%,transparent)}.jg-rcu-alerta .btn{margin-top:8px}
+.jg-rfx{width:100%;max-width:30em;text-align:left}.jg-rfx>summary{cursor:pointer;font:500 .9rem/1.4 var(--f-ui);color:var(--oro);text-align:center}
+.jg-rfx-c{display:grid;gap:8px;margin-top:10px}.jg-rfx-c .jg-in{width:100%;box-sizing:border-box;resize:vertical}.jg-rfx-c .jg-seg{grid-template-columns:repeat(3,minmax(0,1fr))}
 .jg-prueba-tag{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);transform:translateX(-50%);z-index:2147483000;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 16px);box-sizing:border-box;padding:4px 5px 4px 12px;border-radius:999px;border:1px solid var(--oro);background:rgba(10,8,4,.88);color:var(--oro);font:600 .72rem/1.2 Jost,system-ui,sans-serif;letter-spacing:.04em;white-space:nowrap}
 :root[data-theme="light"] .jg-prueba-tag{background:rgba(255,250,240,.94)}
 .jg-prueba-tag button{appearance:none;border:1px solid currentColor;background:none;color:inherit;font:inherit;border-radius:999px;padding:3px 10px;cursor:pointer}
@@ -3181,15 +3192,19 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       h("button", { class: "btn", type: "button", onclick: () => { formCodigo.hidden = !formCodigo.hidden; if (!formCodigo.hidden) codigo.focus(); } }, ico("codigo"), h("span", { text: "Entrar con mi código" })),
       formCodigo, pistaC,
       puedeLlave() ? h("button", { class: "btn", type: "button", onclick: (e) => entrarConLlave(e.currentTarget, pistaC) }, ico("llave"), h("span", { text: "Entrar con una llave de acceso" })) : null,
-      cfg.google ? h("button", { class: "btn", type: "button", onclick: () => conectar("google", "entrar", pistaC) }, ico("google"), h("span", { text: "Entrar con Google" })) : null);
+      cfg.google ? h("button", { class: "btn", type: "button", onclick: () => conectar("google", "entrar", pistaC) }, ico("google"), h("span", { text: "Entrar con Google" })) : null,
+      h("button", { class: "btn", type: "button", onclick: () => abrirRecuperar("") }, ico("llave"), h("span", { text: "Perdí mi código" })));
     marco(cont, cabecera(),
-      avisoEnApp(), franjaInv, franjaGrupo, tarjetaPrerregistro(entrada),
+      avisoEnApp(), tarjetaRecPendiente(), franjaInv, franjaGrupo, tarjetaPrerregistro(entrada),
       tarjeta("Cómo se juega", null,
         h("p", { text: "Lee la Nueva Voluntad y cada verso que de verdad lees te da experiencia. Cada día tienes de 2 a 5 misiones pequeñas, a tu ritmo y sin culpa. Al leer puedes hallar, muy de vez en cuando, uno de los doce cantos [bloques] del fundamento o un lauro trenzado incorruptible." }),
         h("p", { class: "jg-mini", text: "Hay clasificaciones por ciudad, departamento o estado, país y continente, separadas por rango para que nadie compita en desventaja, y el prestigio local de cada ciudad. Cada persona que llega con tu enlace hace crecer tu árbol de la siembra. Puedes crear tu cuenta oficial, o sencillamente participar con un código de invitado, sin necesidad de correo, nombre ni contraseña." }),
         h("div", { class: "jg-acciones" }, h("a", { class: "btn", href: "#/escudrina/guia", onclick: () => { S.guiaPaso = 0; } }, ico("jugar"), h("span", { text: "Ver cómo se juega, paso a paso" })))),
       h("div", { class: "jg-dos" },
-        tarjeta("Empezar con un apodo", null, h("div", { class: "jg-form" }, entrada, btn), pista,
+        tarjeta("Empezar con un apodo", null,
+          // M2b: antes de crear una cuenta nueva, la pregunta por la que ya se tenía (cada persona tiene un solo lugar)
+          h("p", { class: "jg-rcu-ya" }, "¿Ya tenías una cuenta? ", h("button", { class: "jg-rcu-link", type: "button", onclick: () => abrirRecuperar(entrada.value) }, "Recupérala aquí"), " en vez de crear otra."),
+          h("div", { class: "jg-form" }, entrada, btn), pista,
           h("p", { class: "jg-mini", text: "Recibirás un código único para entrar desde otros dispositivos; después podrás asegurar tu avance con una llave de acceso o con Google." }),
           cfg.google ? h("div", { class: "jg-empezar-con" }, h("p", { class: "jg-mini", text: "O empieza de una vez con tu cuenta oficial: tu lugar queda asegurado desde el primer momento y no tienes que guardar ningún código." }),
             h("div", { class: "jg-entrar" },
@@ -3634,6 +3649,12 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     micro: (a) => a.a + " confirmó su lugar en tu " + (a.g === 2 ? "segunda" : "tercera") + " generación" + (a.via ? " (llegó por " + a.via + ")" : "") + ": +" + a.min + " min de experiencia doble.",
     adoptados: (a) => (a.n === 1 ? "1 persona que llegó con lo que compartiste antes de tener cuenta ya está en tu árbol de la siembra." : fmt(a.n) + " personas que llegaron con lo que compartiste antes de tener cuenta ya están en tu árbol de la siembra."), propuesta: (a) => "Tu propuesta se hizo realidad: +" + a.h + " h de experiencia doble. ¡Gracias por construir Escudriña!",
     // M2 (30-nov-2026): cortesía semanal y destellos de dracma
+    // M2b (1-dic-2026): recuperación de la cuenta y reflexiones
+    recPedido: (a) => "Alguien pidió recuperar tu cuenta y el equipo lo aprobó: se entregará en otro aparato" + (a.hasta ? " el " + fechaHoraRec(a.hasta) : "") + ". Si no fuiste tú, cancélalo en Cuenta.",
+    recCancelada: () => "Cancelaste el pedido para recuperar tu cuenta: sigue solo contigo.",
+    recEntregada: () => "Tu cuenta se recuperó en otro aparato con un código nuevo: el anterior ya no sirve.",
+    reflexion: (a) => "Gracias por tu reflexión: +" + (a.min | 0) + " min de experiencia doble.",
+    respuesta: (a) => "El equipo respondió tu " + ({ duda: "duda", curiosidad: "curiosidad" }[a.tipo] || "reflexión") + (a.lc ? " sobre " + nombreLibro(String(a.lc).split(".")[0]) + " " + String(a.lc).split(".")[1] : "") + ": «" + (a.r || "") + "»",
     cortesia: (a) => "Cortesía de la semana" + (a.s ? " del " + diaSemanaCorta(a.s) : "") + ": +" + fmt(a.dr) + " dracmas por haber leído. Gracias por perseverar.",
     destello: (a) => "Un destello al marcar un verso: +" + fmt(a.dr) + (a.dr === 1 ? " dracma." : " dracmas."),
     // M1 (29-nov-2026): recuperación única de recompensas y misiones que se cumplieron al cerrar el día
@@ -4065,7 +4086,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       salaInv,
       y.practica ? h("div", { class: "jg-aviso" }, h("b", { text: "Práctica antes del lanzamiento. " }),
         "Todo funciona de verdad. El " + fechaDia(y.lanzamiento) + " empieza el juego oficial y nada se pierde del todo: conservarás, de forma aleatoria, " + textoConserva() + " de tu experiencia, tus dracmas y tus hallazgos de práctica (los porcentajes altos son los más difíciles de alcanzar). Se conservan enteros tu cuenta, tu apodo, tu número de Primicia, tu escalera, tu árbol de la siembra, tu perseverancia y tus horas de experiencia doble; y por inscribirte antes recibirás 3 horas más.") : null];
-    marco(cont, cabeceraJuego(sec), ...partes);
+    marco(cont, cabeceraJuego(sec), avisoRecCuenta(y), ...partes);
   }
 
   // ================================================================== navegadores dentro de otras aplicaciones
@@ -8626,6 +8647,158 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       h("p", { class: "jg-mini", text: "1080 × 1350 píxeles, el tamaño exacto de las publicaciones verticales: se ve nítida en Instagram, Facebook, WhatsApp y las demás redes." }))));
   }
 
+  // --- M2b (BiEx, 30-nov-2026) · recuperar una cuenta sin Google ni llave de acceso, y reflexiones tras la prueba
+  // Contrato con el servidor (biex-juego, propuesta #10: index.js, registro.js y recuperar.js):
+  //   POST /recuperar/metodos { apodo } → { google, llave }
+  //   POST /recuperar/pedir { disp, sec, apodo, mes, pais, caps[], invito, nadie, comp, sala } → { id, estado: revision | insuficiente }
+  //   POST /recuperar/estado { id, sec } → { estado, hasta, ahora }   ·   POST /recuperar/recibir { id, sec } → { token, codigo, yo }
+  //   con sesión: POST /cuenta/recuperacion/cancelar { id } → { ok }; en /yo, yo.rec = { id, hasta } mientras un pedido aprobado espera
+  //   POST /reflexion { lc, tipo: reflexion | duda | curiosidad, texto } → { ok, premio } (minutos de experiencia doble, una vez al día)
+  // El secreto de cada pedido lo crea y lo guarda solo este aparato (jg:rec): con él se consulta y se recibe la cuenta; el servidor
+  // guarda solo su huella. Nada de lo que se pide es un dato personal: es lo que solo quien usaba la cuenta sabría.
+  const REC_K = "jg:rec";
+  const LIBROS_NV = ["MAT", "MRK", "LUK", "JHN", "ACT", "ROM", "1CO", "2CO", "GAL", "EPH", "PHP", "COL", "1TH", "2TH", "1TI", "2TI", "TIT", "PHM", "HEB", "JAS", "1PE", "2PE", "1JN", "2JN", "3JN", "JUD", "REV"];
+  const PAISES_REC = ["AR", "BO", "BR", "CA", "CL", "CO", "CR", "CU", "DE", "DO", "EC", "ES", "FR", "GB", "GQ", "GT", "HN", "IT", "MX", "NI", "PA", "PE", "PH", "PR", "PT", "PY", "SV", "US", "UY", "VE"];
+  const fechaHoraRec = (ms) => { try { return new Date(ms).toLocaleString("es", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }); } catch (e) { return new Date(ms).toLocaleString(); } };
+  function abrirRecuperar(apodoIni) {
+    const st = { paso: 1, met: null, msj: "", bien: false };
+    const pista = h("p", { class: "jg-pista", role: "status" });
+    const dice = (t, bien) => { pista.textContent = t; pista.className = "jg-pista " + (bien ? "bien" : "mal"); };
+    const ap = h("input", { class: "jg-in", type: "text", maxlength: "20", value: String(apodoIni || "").trim(), placeholder: "El apodo de tu cuenta", "aria-label": "El apodo de tu cuenta", autocomplete: "off", spellcheck: "false" });
+    const hoyMes = new Date().toISOString().slice(0, 7);
+    const mes = h("input", { class: "jg-in", type: "month", min: "2026-10", max: hoyMes, "aria-label": "Mes aproximado en que la creaste" });
+    const pais = h("select", { class: "jg-in", "aria-label": "País desde donde la usabas" }, h("option", { value: "", text: "No lo recuerdo" }),
+      PAISES_REC.map((c) => [c, nombrePais(c)]).sort((a, b) => a[1].localeCompare(b[1], "es")).map(([c, n]) => h("option", { value: c, text: n })));
+    const filaCap = (i) => {
+      const lib = h("select", { class: "jg-in", "aria-label": "Libro del capítulo " + i }, h("option", { value: "", text: "Libro" }), LIBROS_NV.map((c) => h("option", { value: c, text: nombreLibro(c) })));
+      const cap = h("input", { class: "jg-in", type: "number", min: "1", max: "50", inputmode: "numeric", placeholder: "Cap.", "aria-label": "Número del capítulo " + i });
+      return { lib, cap, el: h("div", { class: "jg-rcu-cap" }, lib, cap) };
+    };
+    const caps = [filaCap(1), filaCap(2), filaCap(3)];
+    const invito = h("input", { class: "jg-in", type: "text", maxlength: "20", placeholder: "Apodo de quien te invitó", "aria-label": "Apodo de quien te invitó", autocomplete: "off", spellcheck: "false" });
+    const nadie = h("input", { type: "checkbox", onchange: () => { invito.disabled = nadie.checked; } });
+    const comp = h("input", { class: "jg-in", type: "text", maxlength: "40", placeholder: "Nombre o código de tu compañía", "aria-label": "Nombre o código de tu compañía", autocomplete: "off" });
+    const sala = h("input", { class: "jg-in", type: "text", maxlength: "8", placeholder: "Código de una sala que creaste", "aria-label": "Código de una sala que creaste", autocomplete: "off", autocapitalize: "characters" });
+    const campo = (t, ...x) => h("label", { class: "jg-rcu-campo" }, h("span", { text: t }), ...x);
+    const seguir = async (ev) => {
+      const a = ap.value.trim(); if (a.length < 3) { dice("Escribe el apodo de tu cuenta (3 a 20 letras)."); ap.focus(); return; }
+      const b = ev.currentTarget; b.disabled = true;
+      const r = await pedir("/recuperar/metodos", { metodo: "POST", cuerpo: { apodo: a }, sin: true }); b.disabled = false;
+      if (r.error) return dice(r.error === "limite" ? "Demasiados intentos seguidos: espera un rato." : mensaje(r));
+      st.met = r; st.paso = r.google || r.llave ? 2 : 3; pista.textContent = ""; A.reemplazarModal(vista);
+    };
+    const enviar = async (ev) => {
+      const lcs = caps.map((c) => (c.lib.value && (c.cap.value | 0) > 0 ? c.lib.value + "." + (c.cap.value | 0) : "")).filter(Boolean);
+      const sec = b64u(crypto.getRandomValues(new Uint8Array(24)));
+      const b = ev.currentTarget; b.disabled = true;
+      const r = await pedir("/recuperar/pedir", { metodo: "POST", sin: true, cuerpo: { disp: dispositivo(), sec, apodo: ap.value.trim(), mes: mes.value || "", pais: pais.value, caps: lcs,
+        invito: nadie.checked ? "" : invito.value.trim(), nadie: nadie.checked, comp: comp.value.trim(), sala: sala.value.trim() } }); b.disabled = false;
+      if (r.error) return dice(r.error === "limite" ? "Ya hiciste 3 pedidos hoy desde este aparato: mañana puedes intentarlo de nuevo." : r.error === "activa" ? "Esa cuenta ya tiene un pedido de recuperación en curso." : mensaje(r));
+      if (r.estado !== "revision") return dice("Con estos datos no pudimos comprobar que la cuenta es tuya. Revisa lo que recuerdes y añade más (los capítulos que leíste hace poco ayudan mucho): puedes intentarlo hasta 3 veces al día.");
+      A.store.set(REC_K, { id: r.id, sec, apodo: ap.value.trim(), t: Date.now() });
+      st.paso = 4; A.reemplazarModal(vista);
+    };
+    const cuerpoR = () => {
+      if (st.paso === 1) return h("div", { class: "jg-cel jg-rcu" },
+        h("p", { text: "Escribe el apodo de la cuenta que tenías. Si la aseguraste con Google o con una llave de acceso, entra con eso: es lo más rápido." }),
+        h("div", { class: "jg-form" }, ap, h("button", { class: "btn oro", type: "button", onclick: seguir }, h("span", { text: "Seguir" }))), pista);
+      if (st.paso === 2) return h("div", { class: "jg-cel jg-rcu" },
+        h("p", { text: "Esa cuenta está asegurada" + (st.met.google && st.met.llave ? " con Google y con una llave de acceso" : st.met.google ? " con Google" : " con una llave de acceso") + ": entra con eso y la recuperas al instante." }),
+        h("div", { class: "jg-entrar" },
+          st.met.google && (S.cfg || {}).google ? h("button", { class: "btn oro", type: "button", onclick: () => conectar("google", "entrar", pista) }, ico("google"), h("span", { text: "Entrar con Google" })) : null,
+          st.met.llave && puedeLlave() ? h("button", { class: "btn oro", type: "button", onclick: (e) => entrarConLlave(e.currentTarget, pista) }, ico("llave"), h("span", { text: "Entrar con mi llave de acceso" })) : null,
+          h("button", { class: "btn", type: "button", onclick: () => { st.paso = 3; A.reemplazarModal(vista); } }, h("span", { text: "No puedo entrar así" }))), pista);
+      if (st.paso === 3) return h("div", { class: "jg-cel jg-rcu" },
+        h("p", { text: "Responde lo que recuerdes; no hace falta todo. No pedimos ningún dato personal: solo lo que sabría quien usaba la cuenta." }),
+        campo("Apodo de la cuenta (exacto o parecido)", ap),
+        h("div", { class: "jg-rcu-dos" }, campo("Mes aproximado en que la creaste", mes), campo("País desde donde la usabas", pais)),
+        h("div", { class: "jg-rcu-campo" }, h("span", { text: "Capítulos que leíste hace poco" }), caps.map((c) => c.el)),
+        campo("¿Quién te invitó?", invito, h("span", { class: "jg-check" }, nadie, h("span", { text: "Nadie me invitó" }))),
+        h("div", { class: "jg-rcu-dos" }, campo("Tu compañía", comp), campo("Una sala que creaste", sala)),
+        h("div", { class: "jg-aviso tenue" }, "Si los datos coinciden, el equipo lo revisa. Aprobado, la cuenta queda avisada durante 72 horas (si no fuiste tú, se puede cancelar desde ella) y después llega aquí, a este aparato, con un código nuevo: el anterior deja de servir."),
+        h("button", { class: "btn oro", type: "button", onclick: enviar }, h("span", { text: "Enviar para revisión" })), pista);
+      return h("div", { class: "jg-cel jg-rcu" },
+        h("p", { text: "¡Recibido! El equipo lo revisa a mano. Si se aprueba, la cuenta queda avisada durante 72 horas y después podrás recibirla aquí, en este aparato." }),
+        h("p", { class: "jg-mini", text: "Vuelve a Escudriña en este mismo navegador para ver cómo va: el pedido solo se puede recibir desde aquí." }),
+        h("button", { class: "btn oro", type: "button", onclick: () => { A.cerrarModal(); repintar(); } }, h("span", { text: "Entendido" })));
+    };
+    const vista = () => A.cajaModal(A.cabModal("Recuperar tu cuenta", "Escudriña"), cuerpoR());
+    A.abrirModal(vista);
+    setTimeout(() => { try { ap.focus({ preventScroll: true }); } catch (e) { /* sin foco */ } }, 120);
+  }
+  // Sin sesión: cómo va el pedido de este aparato y, pasada la espera, recibir la cuenta
+  function tarjetaRecPendiente() {
+    const p = A.store.get(REC_K, null); if (!p || !p.id || !p.sec) return null;
+    const zona = h("div", {}, h("p", { class: "cargando", text: "Consultando tu pedido…" }));
+    const quitar = () => { A.store.set(REC_K, null); repintar(); };
+    const recibirC = async (ev) => {
+      const b = ev.currentTarget; b.disabled = true;
+      const r = await pedir("/recuperar/recibir", { metodo: "POST", cuerpo: { id: p.id, sec: p.sec }, sin: true }); b.disabled = false;
+      if (r.error || !r.token) return A.avisar(r.error === "espera" ? "Todavía no: falta poco." : mensaje(r));
+      A.store.set(REC_K, null); guardarSesion(r.token, r.yo); S.codigoNuevo = r.codigo;
+      A.avisar("¡Recuperaste tu cuenta, " + r.yo.apodo + "! Guarda tu código nuevo"); repintar();
+    };
+    pedir("/recuperar/estado", { metodo: "POST", cuerpo: { id: p.id, sec: p.sec }, sin: true }).then((r) => {
+      if (r.error === "no_existe") return quitar();
+      if (r.error) return zona.replaceChildren(h("p", { text: mensaje(r) }));
+      const ap = h("b", { text: p.apodo || "tu cuenta" });
+      if (r.estado === "revision") return zona.replaceChildren(h("p", {}, "Tu pedido para recuperar ", ap, " está en revisión: el equipo lo revisa a mano."));
+      if (r.estado === "espera") {
+        const listo = (r.ahora || Date.now()) >= r.hasta;
+        return zona.replaceChildren(h("p", {}, "Tu pedido para recuperar ", ap, listo ? " fue aprobado y ya puedes recibirla." : " fue aprobado. Por seguridad, la cuenta quedó avisada: si nadie lo cancela, podrás recibirla aquí el " + fechaHoraRec(r.hasta) + "."),
+          h("button", { class: "btn oro", type: "button", disabled: !listo, onclick: recibirC }, h("span", { text: "Recibir mi cuenta" })));
+      }
+      const T = { rechazada: "El equipo no pudo comprobar que la cuenta es tuya.", cancelada: "Quien usa la cuenta canceló el pedido.", vencida: "El pedido venció.", entregada: "Ese pedido ya se entregó.", insuficiente: "Con esos datos no pudimos comprobar la cuenta." };
+      zona.replaceChildren(h("p", {}, "Pedido para recuperar ", ap, ": " + (T[r.estado] || r.estado)), h("button", { class: "btn chico", type: "button", onclick: quitar }, h("span", { text: "Quitar este aviso" })));
+    });
+    return tarjeta("Recuperar tu cuenta", ico("llave"), zona);
+  }
+  // Con sesión: alguien pidió recuperar esta cuenta y el equipo lo aprobó. La dueña lo cancela con su sesión
+  // (en Cuenta, adonde lleva la notificación, se consulta al servidor: el estado guardado puede ser de antes del aviso)
+  function avisoRecCuenta(y, consultar) {
+    if (consultar && S.token && !(y && y.rec)) {
+      const lugar = h("div", { hidden: true });
+      pedir("/cuenta/recuperaciones").then((r) => { const x = !r.error && (r.lista || []).find((e) => e.estado === "espera"); if (x && lugar.isConnected) { lugar.replaceWith(avisoRecCuenta({ rec: { id: x.id, hasta: x.hasta } })); } });
+      return lugar;
+    }
+    const rc = y && y.rec; if (!rc || !rc.id) return null;
+    const cancelar = async (ev) => {
+      const b = ev.currentTarget;
+      if (!(await confirmar("¿Cancelar el pedido?", "Nadie recibirá tu cuenta en otro aparato. Si fuiste tú quien lo pidió, podrás volver a pedirlo.", "Cancelar el pedido", "Volver"))) return;
+      b.disabled = true;
+      const r = await pedir("/cuenta/recuperacion/cancelar", { metodo: "POST", cuerpo: { id: rc.id } }); b.disabled = false;
+      if (r.error && r.error !== "estado") return A.avisar(mensaje(r));
+      A.avisar("Pedido cancelado: tu cuenta sigue solo contigo"); const x = await pedir("/yo"); if (!x.error) actualizarYo(x.yo); repintar();
+    };
+    return h("div", { class: "jg-aviso jg-rcu-alerta", role: "alert" }, h("b", { text: "Alguien pidió recuperar tu cuenta. " }),
+      "El equipo lo aprobó y, si no lo cancelas, se entregará en otro aparato " + (rc.hasta > Date.now() ? "el " + fechaHoraRec(rc.hasta) : "en cuanto lo recojan") + ", con un código nuevo. Si no fuiste tú, cancélalo ahora. ",
+      h("button", { class: "btn chico oro", type: "button", onclick: cancelar }, h("span", { text: "Cancelar el pedido" })));
+  }
+  // Reflexión, duda o curiosidad tras la prueba del capítulo o la del sello (opcional y privada: solo el equipo la lee)
+  const REFLX = new Map();
+  function cajaReflexion(lib, cap) {
+    const lc = lib + "." + cap; if (REFLX.has(lc)) return REFLX.get(lc);
+    const tipo = { v: "reflexion" };
+    const PH = { reflexion: "Lo que este capítulo te dejó…", duda: "Lo que no entendiste o te gustaría que te expliquemos…", curiosidad: "Algo que te llamó la atención…" };
+    const area = h("textarea", { class: "jg-in", rows: "3", maxlength: "1500", placeholder: PH.reflexion, "aria-label": "Tu reflexión, duda o curiosidad" });
+    const seg = h("div", { class: "jg-seg fila", role: "group", "aria-label": "Qué es" }, [["reflexion", "Reflexión"], ["duda", "Duda"], ["curiosidad", "Curiosidad"]].map(([k, t]) => h("button", { type: "button", "aria-pressed": String(k === tipo.v),
+      onclick: (e) => { tipo.v = k; for (const b of seg.children) b.setAttribute("aria-pressed", String(b === e.currentTarget)); area.placeholder = PH[k]; } }, t)));
+    const pista = h("p", { class: "jg-pista", role: "status" });
+    const enviarR = async (e) => {
+      const t = area.value.trim(); if (t.length < 3) { pista.textContent = "Escribe un poco más."; pista.className = "jg-pista mal"; return; }
+      const b = e.currentTarget; b.disabled = true;
+      const r = await pedir("/reflexion", { metodo: "POST", cuerpo: { lc, tipo: tipo.v, texto: t } }); b.disabled = false;
+      if (r.error) { pista.textContent = r.error === "limite" ? "Ya enviaste varias hoy: mañana puedes enviar más." : mensaje(r); pista.className = "jg-pista mal"; return; }
+      area.value = ""; area.disabled = true; b.hidden = true;
+      pista.textContent = "¡Gracias! Solo el equipo la lee; si la respondemos, te llegará como aviso." + (r.premio ? " +" + r.premio + " min de experiencia doble." : ""); pista.className = "jg-pista bien"; sonar("chispa");
+    };
+    const caja = h("details", { class: "jg-rfx" }, h("summary", { text: "¿Una reflexión, duda o curiosidad? (opcional y privada)" }),
+      h("div", { class: "jg-rfx-c" }, seg, area, h("button", { class: "btn", type: "button", onclick: enviarR }, h("span", { text: "Enviar al equipo" })), pista,
+        h("p", { class: "jg-mini", text: "Una vez al día, la primera te da 15 minutos de experiencia doble." })));
+    REFLX.set(lc, caja); if (REFLX.size > 6) REFLX.delete(REFLX.keys().next().value);
+    return caja;
+  }
+
   // --- construir Escudriña con la comunidad: opiniones, propuestas y votos
   function tarjetaOpinion(conSesion) {
     const intro = h("p", { text: "Escudriña se construye con quienes lo juegan. Propón una mecánica nueva, avísanos de un error o déjanos un comentario: el equipo lo lee todo. Las propuestas que se publican las vota la comunidad, y si una se hace realidad, quien la propuso recibe 2 horas de experiencia doble." });
@@ -8718,7 +8891,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
         return zona.replaceChildren(h("p", { text: "No hay conexión con el servidor del juego. Revisa tu conexión e inténtalo de nuevo." }));
       }
       zona.replaceChildren(r.lista.length ? h("ul", { class: "jg-props" }, r.lista.map((p) => fila(p, k))) : h("p", { text: "El buzón está vacío por ahora." }));
-      zonaAdm.replaceChildren(tarjetaPruebas(k), tarjetaRestaurar(k), tarjetaErrores(k));
+      zonaAdm.replaceChildren(tarjetaRecuperarAdm(k), tarjetaReflexionesAdm(k), tarjetaPruebas(k), tarjetaRestaurar(k), tarjetaRecompensasAdm(k), tarjetaErrores(k));
     };
     marco(cont, cabSub("Buzón del equipo", "Opiniones, errores y propuestas de la comunidad. Las propuestas marcadas «Pública» aparecen para votar.", "#/escudrina/mas"),
       tarjeta(null, null, h("div", { class: "jg-form" }, h("div", { class: "jg-adm-clave" }, clave, ojo), h("button", { class: "btn", type: "button", onclick: () => { A.store.set("jg:admin", clave.value.trim()); abrirB(); } }, h("span", { text: "Abrir" })))), tarjeta(null, null, zona), zonaAdm);
@@ -8818,6 +8991,121 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     return tarjeta("Cuentas de prueba", null,
       h("p", { class: "jg-mini", text: "No gastan Primicia y no salen en clasificaciones, ligas, presencia, salas, compañías ni en el Coloso. Créala en una ventana privada (o en otro navegador): este navegador entra en ella sin ningún código. Sirve para probar, por ejemplo, restaurar y deshacer." }),
       h("button", { class: "btn oro", type: "button", onclick: crear }, h("span", { text: "Crear cuenta de prueba y entrar" })), lista);
+  }
+  // M2b (BiEx, 30-nov-2026): pedidos de recuperación de cuentas, con su puntaje y desglose; la decisión es de BiEx.
+  // Contrato (biex-juego #10): GET /admin/recuperar → { lista[{ id, t, j, datos{ apodo, mes, pais, caps[], invito, nadie, comp, sala },
+  // puntos, desglose{ apodo, mes, pais, caps, invito, comp, sala }, estado, hasta, nota, tdec, tfin, apodo, n, creada }], estados[{ estado, n }],
+  // umbral, espera }; POST /admin/recuperar/decidir { id, aprobar, nota } → { ok, hasta }.
+  function tarjetaRecuperarAdm(k) {
+    const zona = h("div", { class: "jg-adm-res" });
+    const fecha = (ms) => new Date(ms).toLocaleString("es", { dateStyle: "medium", timeStyle: "short" });
+    const EST = { revision: "por revisar", espera: "aprobado, en espera", rechazada: "rechazado", cancelada: "cancelado por la dueña", entregada: "entregado", vencida: "vencido", insuficiente: "no alcanzó" };
+    const DES = { apodo: "apodo", mes: "mes de creación", pais: "país", caps: "capítulos", invito: "quién invitó", comp: "compañía", sala: "sala" };
+    const ver = async () => {
+      zona.replaceChildren(h("p", { class: "jg-mini", text: "Cargando…" }));
+      const r = await pedir("/admin/recuperar", { sin: true, cab: { "x-biex-admin": k } });
+      if (r.error) return zona.replaceChildren(h("p", { text: "No se pudo abrir la lista (" + r.error + ")." }));
+      const l = r.lista || [];
+      const cuenta = (r.estados || []).map((x) => (EST[x.estado] || x.estado) + ": " + fmt(x.n)).join(" · ");
+      zona.replaceChildren(h("p", { class: "jg-mini", text: (cuenta || "Sin pedidos todavía.") + " · umbral " + r.umbral + " de 100" }),
+        !l.length ? null : h("ul", { class: "jg-adm-bit" }, l.map((x) => {
+          const d = x.datos || {}, nota = h("input", { class: "jg-in", type: "text", maxlength: "300", placeholder: "Nota (opcional, solo para el equipo)", "aria-label": "Nota" });
+          const decidir = async (aprobar) => {
+            if (aprobar && !(await confirmar("¿Aprobar el pedido n.º " + x.id + "?", "La cuenta de " + (x.apodo || "?") + " queda avisada durante 72 horas (en la cuenta y con una notificación a sus aparatos) y puede cancelarlo. Después, el aparato que pidió recibe la sesión y un código nuevo.", "Aprobar"))) return;
+            const y = await pedir("/admin/recuperar/decidir", { metodo: "POST", sin: true, cab: { "x-biex-admin": k }, cuerpo: { id: x.id, aprobar, nota: nota.value } });
+            A.avisar(y.error ? "No se pudo (" + y.error + ")" : aprobar ? "Aprobado: se entrega el " + fecha(y.hasta) : "Rechazado"); ver();
+          };
+          const caps = (d.caps || []).map((lc) => { const [lb, c] = lc.split("."); return nombreLibro(lb) + " " + c; }).join(", ");
+          return h("li", {},
+            h("p", {}, h("b", { text: "N.º " + x.id + " · " + (EST[x.estado] || x.estado) }), " · " + fecha(x.t) + (x.estado === "espera" && x.hasta ? " · se entrega el " + fecha(x.hasta) : "")),
+            h("p", { class: "jg-mini", text: "Cuenta: " + (x.apodo ? x.apodo + " · n.º " + fmt(x.n) + " · creada el " + fecha(x.creada) : "ninguna parecida") }),
+            h("p", { class: "jg-mini", text: "Dice: apodo «" + (d.apodo || "") + "»" + (d.mes ? " · creada en " + d.mes : "") + (d.pais ? " · " + nombrePais(d.pais) : "") + (caps ? " · leyó " + caps : "") +
+              (d.invito ? " · la invitó " + d.invito : d.nadie ? " · nadie la invitó" : "") + (d.comp ? " · compañía " + d.comp : "") + (d.sala ? " · sala " + d.sala : "") }),
+            h("p", { class: "jg-mini", text: "Puntaje " + (x.puntos | 0) + ": " + Object.entries(x.desglose || {}).map(([kk, v]) => (DES[kk] || kk) + " " + v).join(", ") }),
+            x.nota ? h("p", { class: "jg-mini", text: "Nota: " + x.nota }) : null,
+            x.estado === "revision" ? h("div", { class: "jg-form" }, nota, h("div", { class: "jg-acciones" },
+              h("button", { class: "btn chico oro", type: "button", onclick: () => decidir(true) }, h("span", { text: "Aprobar" })),
+              h("button", { class: "btn chico", type: "button", onclick: () => decidir(false) }, h("span", { text: "Rechazar" })))) : null);
+        })));
+    };
+    return tarjeta("Recuperar cuentas", null,
+      h("p", { class: "jg-mini", text: "Pedidos de quien perdió su código y no tenía Google ni llave. Solo llegan aquí los que alcanzan el puntaje; cada dato que coincide suma. Aprobado, la cuenta queda avisada 72 horas antes de entregarse." }),
+      h("button", { class: "btn chico", type: "button", onclick: ver }, h("span", { text: "Ver pedidos" })), zona);
+  }
+  // M2b: reflexiones, dudas y curiosidades tras la prueba (privadas), su respuesta (llega como aviso a la cuenta) y el informe del mes.
+  // Contrato (biex-juego #10): GET /admin/reflexiones[?estado=nueva|respondida|leida] → { lista[{ id, t, j, apodo, lc, tipo, texto, estado,
+  // resp, tr }], estados[{ estado, n }] }; POST /admin/reflexion { id, resp } → { ok }; GET /admin/reflexiones/informe?mes=AAAA-MM →
+  // { mes, total, personas, respondidas, largo, tipos[{ tipo, n }], libros[{ lib, n }], caps[{ lc, n }] }.
+  function tarjetaReflexionesAdm(k) {
+    const zona = h("div", { class: "jg-adm-res" }), zonaInf = h("div", { class: "jg-adm-res" });
+    const fecha = (ms) => new Date(ms).toLocaleString("es", { dateStyle: "short", timeStyle: "short" });
+    const TIPO = { reflexion: "Reflexión", duda: "Duda", curiosidad: "Curiosidad" }, EST = { nueva: "nuevas", respondida: "respondidas", leida: "leídas" };
+    const filtro = h("select", { class: "jg-in", "aria-label": "Cuáles ver" }, [["nueva", "Nuevas"], ["", "Todas"], ["respondida", "Respondidas"], ["leida", "Leídas"]].map(([v, t]) => h("option", { value: v, text: t })));
+    const lcTexto = (lc) => { const [lb, c] = String(lc || "").split("."); return nombreLibro(lb) + " " + c; };
+    const ver = async () => {
+      zona.replaceChildren(h("p", { class: "jg-mini", text: "Cargando…" }));
+      const r = await pedir("/admin/reflexiones" + (filtro.value ? "?estado=" + filtro.value : ""), { sin: true, cab: { "x-biex-admin": k } });
+      if (r.error) return zona.replaceChildren(h("p", { text: "No se pudo abrir (" + r.error + ")." }));
+      const l = r.lista || [];
+      zona.replaceChildren(h("p", { class: "jg-mini", text: (r.estados || []).map((x) => fmt(x.n) + " " + (EST[x.estado] || x.estado)).join(" · ") || "Sin reflexiones todavía." }),
+        !l.length ? null : h("ul", { class: "jg-adm-bit" }, l.map((x) => {
+          const resp = h("textarea", { class: "jg-in", rows: "2", maxlength: "1200", placeholder: "Respuesta (llega como aviso a su cuenta)", "aria-label": "Respuesta" });
+          const marcar = async (conResp) => {
+            const t = conResp ? resp.value.trim() : ""; if (conResp && t.length < 3) return A.avisar("Escribe la respuesta");
+            const y = await pedir("/admin/reflexion", { metodo: "POST", sin: true, cab: { "x-biex-admin": k }, cuerpo: { id: x.id, resp: t } });
+            A.avisar(y.error ? "No se pudo (" + y.error + ")" : conResp ? "Respondida: le llega como aviso" : "Marcada como leída"); if (!y.error) ver();
+          };
+          return h("li", {}, h("p", {}, h("b", { text: (TIPO[x.tipo] || x.tipo) + " · " + lcTexto(x.lc) }), " · " + (x.apodo || "?") + " · " + fecha(x.t)),
+            h("p", { text: x.texto }), x.resp ? h("p", { class: "jg-mini", text: "Respuesta: " + x.resp }) : null,
+            x.estado === "nueva" ? h("div", { class: "jg-form" }, resp, h("div", { class: "jg-acciones" },
+              h("button", { class: "btn chico oro", type: "button", onclick: () => marcar(true) }, h("span", { text: "Responder" })),
+              h("button", { class: "btn chico", type: "button", onclick: () => marcar(false) }, h("span", { text: "Marcar leída" })))) : null);
+        })));
+    };
+    const mes = h("input", { class: "jg-in", type: "month", value: new Date().toISOString().slice(0, 7), "aria-label": "Mes del informe" });
+    const informe = async () => {
+      const r = await pedir("/admin/reflexiones/informe?mes=" + encodeURIComponent(mes.value), { sin: true, cab: { "x-biex-admin": k } });
+      if (r.error) return zonaInf.replaceChildren(h("p", { text: "No se pudo (" + r.error + ")." }));
+      const txt = "Reflexiones de " + r.mes + "\n" + fmt(r.total) + " en total, de " + plural(r.personas, "persona", "personas") + "; " + fmt(r.respondidas) + " respondidas; largo medio " + fmt(r.largo) + " letras.\n" +
+        "Por tipo: " + (r.tipos || []).map((x) => (TIPO[x.tipo] || x.tipo) + " " + x.n).join(", ") + "\nPor libro: " + (r.libros || []).map((x) => nombreLibro(x.lib) + " " + x.n).join(", ") +
+        "\nCapítulos con más: " + (r.caps || []).map((x) => lcTexto(x.lc) + " (" + x.n + ")").join(", ");
+      zonaInf.replaceChildren(h("pre", { class: "jg-adm-pila", text: txt }), h("button", { class: "btn chico", type: "button", onclick: () => copiar(txt, "Informe copiado") }, h("span", { text: "Copiar informe" })));
+    };
+    return tarjeta("Reflexiones tras la prueba", null,
+      h("p", { class: "jg-mini", text: "Lo que escriben al terminar la prueba de un capítulo (privado: solo se ve aquí). Una respuesta curada le llega como aviso a su cuenta." }),
+      h("div", { class: "jg-form" }, filtro, h("button", { class: "btn chico", type: "button", onclick: ver }, h("span", { text: "Ver" }))), zona,
+      h("div", { class: "jg-form" }, mes, h("button", { class: "btn chico", type: "button", onclick: informe }, h("span", { text: "Informe del mes" }))), zonaInf);
+  }
+  // M1 (BiEx, 29-nov-2026): la lista de recuperaciones de recompensas y «repasar» todas las cuentas (de a 100, por orden de alta).
+  // Contrato (biex-juego, index.js y registro.js): GET /admin/recuperaciones → { recuperaciones[{ j, apodo, xp, dr, aj, mis, dias, t, push,
+  // n, disp }], total{ cuentas, xp, dr, aj, mis }, cuentas }; POST /admin/recuperaciones/repasar { desde } → { repasadas, hechas, siguiente, fin }.
+  function tarjetaRecompensasAdm(k) {
+    const zona = h("div", { class: "jg-adm-res" }), prog = h("p", { class: "jg-mini", role: "status" });
+    const fecha = (ms) => new Date(ms).toLocaleString("es", { dateStyle: "short", timeStyle: "short" });
+    const ver = async () => {
+      zona.replaceChildren(h("p", { class: "jg-mini", text: "Cargando…" }));
+      const r = await pedir("/admin/recuperaciones", { sin: true, cab: { "x-biex-admin": k } });
+      if (r.error) return zona.replaceChildren(h("p", { text: "No se pudo abrir (" + r.error + ")." }));
+      const t = r.total || {}, l = r.recuperaciones || [];
+      zona.replaceChildren(h("p", { class: "jg-mini", text: fmt(t.cuentas) + " de " + fmt(r.cuentas) + " cuentas recibieron su recuperación: +" + fmt(t.xp) + " de experiencia, +" + fmt(t.dr) + " dracmas, " + plural(t.aj | 0, "victoria de ajedrez", "victorias de ajedrez") + ", " + plural(t.mis | 0, "misión", "misiones") + "." }),
+        !l.length ? null : h("ul", { class: "jg-adm-bit" }, l.slice(0, 200).map((x) => h("li", {}, h("p", { text: (x.apodo || "?") + (x.n ? " · n.º " + fmt(x.n) : "") + " · " + fecha(x.t) }),
+          h("p", { class: "jg-mini", text: "+" + fmt(x.xp) + " exp. · +" + fmt(x.dr) + " dr. · " + plural(x.aj | 0, "victoria", "victorias") + " · " + plural(x.mis | 0, "misión", "misiones") + " · aviso: " + (x.push > 0 ? "llegó a " + plural(x.push, "aparato", "aparatos") : x.disp ? "sin respuesta" : "sin notificaciones activas") })))));
+    };
+    const repasar = async (ev) => {
+      if (!(await confirmar("¿Repasar todas las cuentas?", "Cada cuenta que aún no recibió su recuperación la recibe ahora, con su aviso (de a 100 cuentas, por orden de alta).", "Repasar"))) return;
+      const b = ev.currentTarget; b.disabled = true; let desde = 0, tot = 0, hechas = 0;
+      for (let i = 0; i < 200; i++) {
+        const r = await pedir("/admin/recuperaciones/repasar", { metodo: "POST", sin: true, cab: { "x-biex-admin": k }, cuerpo: { desde }, timeout: 60000 });
+        if (r.error) { prog.textContent = "Se detuvo (" + r.error + ") tras " + fmt(tot) + " cuentas."; break; }
+        tot += r.repasadas | 0; hechas += r.hechas | 0; prog.textContent = "Repasadas " + fmt(tot) + " cuentas (" + fmt(hechas) + " abiertas bien)…";
+        if (r.fin || r.siguiente == null) { prog.textContent = "Listo: " + fmt(tot) + " cuentas repasadas."; break; }
+        desde = r.siguiente;
+      }
+      b.disabled = false; ver();
+    };
+    return tarjeta("Recuperación de recompensas", null,
+      h("p", { class: "jg-mini", text: "A quién se le devolvió qué (M1) y, si hace falta, repasar todas las cuentas para que cada una reciba lo suyo aunque no entre." }),
+      h("div", { class: "jg-acciones" }, h("button", { class: "btn chico", type: "button", onclick: ver }, h("span", { text: "Ver la lista" })), h("button", { class: "btn chico", type: "button", onclick: repasar }, h("span", { text: "Repasar cuentas" }))), prog, zona);
   }
   // AM6 (27-nov-2026): los errores reales que mandan los navegadores, agrupados por mensaje, archivo y línea, con «Copiar informe».
   // Contrato (registro.js, erroresJs): GET /admin/errores → { errores[{ m, a, l, v, s, d, r, n, t1, t2 }] }.
@@ -9099,7 +9387,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     const estado = [v.llave ? plural(v.llave, "llave de acceso", "llaves de acceso") : null, v.google ? "Google" : null, v.facebook ? "vínculo anterior conservado" : null].filter(Boolean);
     const borrarIn = h("input", { type: "text", placeholder: "Escribe BORRAR", "aria-label": "Escribe BORRAR para confirmar", autocomplete: "off" });
     marco(cont, h("div", { class: "panel-cab" }, enlaceVolver("#/escudrina/mas"), h("h1", { class: "texto", text: "Cuenta" })),
-      tarjetaApodo(false), tarjetaLugar(false),
+      avisoRecCuenta(y, true), tarjetaApodo(false), tarjetaLugar(false),
       tarjeta("Emblema", null, h("div", { class: "jg-perfil" }, vista, h("p", { class: "jg-mini", text: "Elige una letra hebrea o griega y un color. Así te verán en las clasificaciones." })), letras, colores),
       tarjeta("Formas de entrar", ico("llave"), h("p", { text: estado.length ? "Tu avance está asegurado con: " + estado.join(", ") + "." : "Tu avance todavía depende solo de tu código." })),
       tarjetaAsegurar(true),
@@ -10833,6 +11121,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
           sl && !sl.ok ? h("button", { class: "btn oro", type: "button", onclick: () => { A.cerrarModal(); setTimeout(pruebaSello, 260); } }, h("span", { text: "Intentar con otras preguntas" })) : null,
           h("p", { class: "jg-mini", text: resultado.aciertos === n ? "¡Todas! Cada verso que respondiste bien quedó marcado como leído." : resultado.aciertos ? "Los versos que respondiste bien quedaron marcados como leídos." : "Vuelve a leer el capítulo con calma: los versos completos están arriba." }),
           resultado.cofre ? cofreBloque(resultado.cofre) : null,
+          cajaReflexion(lib, cap), // M2b: reflexión, duda o curiosidad (opcional y privada)
           h("button", { class: "btn oro", type: "button", onclick: () => A.cerrarModal() }, h("span", { text: "Seguir leyendo" })));
       } else {
         btnVer = h("button", { class: "btn oro jg-grande jg-qz-ver", type: "button", disabled: true, onclick: async (e) => {
