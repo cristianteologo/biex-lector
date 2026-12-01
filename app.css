@@ -2907,7 +2907,7 @@ html.con-modal .vq-bar, html.desplazando .vq-bar { opacity: 0; pointer-events: n
 /* Botón flotante de marcador rápido encima de Compartir (.saltos-rap) para móvil: cero conflicto con la selección nativa */
 .sr-btn.sr-mk[hidden] { display: none; }
 .sr-btn.sr-mk.on { border-color: var(--mkc, var(--oro-vivo)); color: var(--mkc, var(--oro-vivo)); box-shadow: inset 0 1px 0 rgba(255, 246, 214, .24), 0 0 14px -2px color-mix(in srgb, var(--mkc, var(--oro)) 62%, transparent); }
-.sr-mk-pan { position: absolute; right: calc(100% + 10px); bottom: 78px; width: min(268px, calc(100vw - 68px)); padding: 12px 13px; border-radius: 16px;
+.sr-mk-pan { position: absolute; right: calc(100% + 10px); bottom: 78px; width: min(304px, calc(100vw - 68px)); padding: 12px 13px; border-radius: 16px;
   border: 1px solid color-mix(in srgb, var(--oro) 46%, var(--linea-2));
   background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--oro) 13%, transparent), transparent 64%), color-mix(in srgb, var(--hoja) 96%, transparent);
   box-shadow: inset 0 1px 0 rgba(255, 246, 214, .2), 0 18px 38px -14px rgba(0, 0, 0, .86);
@@ -2923,9 +2923,17 @@ html.con-modal .vq-bar, html.desplazando .vq-bar { opacity: 0; pointer-events: n
 .sr-mk-paso button:hover, .sr-mk-paso button:focus-visible { border-color: var(--oro); color: var(--oro-vivo); outline: none; }
 .sr-mk-paso button:disabled { opacity: .32; pointer-events: none; }
 .sr-mk-paso svg { width: 13px; height: 13px; }
-.sr-mk-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); justify-items: center; gap: 8px 5px; }
-.sr-mk-grid .vq-dot { width: 24px; height: 24px; }
-@media (max-width: 310px) { .sr-mk-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.sr-mk-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.sr-mk-chip { appearance: none; display: flex; align-items: center; gap: 7px; min-width: 0; padding: 6px 8px; border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--mkc, var(--linea)) 36%, var(--linea-2));
+  background: color-mix(in srgb, var(--mkc, var(--hoja-2)) 11%, var(--hoja-2));
+  color: var(--tinta); font: 500 .72rem/1.2 var(--f-ui); text-align: left; cursor: pointer;
+  transition: border-color .15s, background-color .15s, transform .12s; -webkit-tap-highlight-color: transparent; }
+.sr-mk-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sr-mk-dot { width: 12px; height: 12px; flex: none; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--mkc, var(--oro)) 85%, #fff); background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, .56), transparent 46%), var(--mkc, var(--oro)); }
+.sr-mk-chip:hover, .sr-mk-chip:focus-visible { border-color: var(--mkc, var(--oro-vivo)); background: color-mix(in srgb, var(--mkc, var(--oro)) 19%, var(--hoja-2)); outline: none; }
+.sr-mk-chip:active { transform: scale(.97); }
+.sr-mk-chip.sel { border-color: var(--mkc, var(--oro-vivo)); background: color-mix(in srgb, var(--mkc, var(--oro)) 24%, var(--hoja)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mkc, var(--oro-vivo)) 55%, transparent); font-weight: 600; }
 .sr-mk-acc { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding-top: 8px; border-top: 1px solid color-mix(in srgb, var(--oro) 18%, var(--linea-2)); }
 .sr-mk-acc .fv-rap-b { min-height: 32px; padding: 5px 8px; font-size: .72rem; border-radius: 10px; }
 /* Teclado virtual en móvil: fija el diálogo exactamente al visualViewport para que el encabezado y la parte superior nunca queden ocultos */
