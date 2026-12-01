@@ -199,33 +199,34 @@
     JHN: ["jn", "jua", "joh", "jhn", "yoh", "juan", "john", "yohanan", "evangelio de juan"],
     ACT: ["hch", "hech", "hec", "hc", "act", "hechos", "hechos de los apostoles", "acts", "actos", "praxeis", "hechos del espiritu santo"],
     ROM: ["ro", "rom", "rm", "rms", "romanos", "romans", "carta a los romanos"],
-    "1CO": ["1co", "1cor", "1c", "1 corintios", "1 corinthians"],
-    "2CO": ["2co", "2cor", "2c", "2 corintios", "2 corinthians"],
+    "1CO": ["1co", "1cor", "1c", "1 corintios", "1 corinthians", "1 korinthioi", "1 corintioi", "1 korinthios"],
+    "2CO": ["2co", "2cor", "2c", "2 corintios", "2 corinthians", "2 korinthioi", "2 corintioi", "2 korinthios"],
     GAL: ["ga", "gal", "galatas", "galatians"],
     EPH: ["ef", "efe", "efs", "eph", "efesios", "ephesians"],
     PHP: ["flp", "fil", "filip", "fp", "php", "phil", "filipenses", "philippians"],
     COL: ["col", "cl", "cls", "colosenses", "colossians"],
-    "1TH": ["1ts", "1tes", "1th", "1tess", "1 tesalonicenses", "1 thessalonians"],
-    "2TH": ["2ts", "2tes", "2th", "2tess", "2 tesalonicenses", "2 thessalonians"],
-    "1TI": ["1ti", "1tim", "1tm", "1 timoteo", "1 timothy"],
-    "2TI": ["2ti", "2tim", "2tm", "2 timoteo", "2 timothy"],
+    "1TH": ["1ts", "1tes", "1th", "1tess", "1 tesalonicenses", "1 thessalonians", "1 thessalonikeis", "1 tesalonikeis"],
+    "2TH": ["2ts", "2tes", "2th", "2tess", "2 tesalonicenses", "2 thessalonians", "2 thessalonikeis", "2 tesalonikeis"],
+    "1TI": ["1ti", "1tim", "1tm", "1 timoteo", "1 timothy", "1 timotheos", "1 timodseos"],
+    "2TI": ["2ti", "2tim", "2tm", "2 timoteo", "2 timothy", "2 timotheos", "2 timodseos"],
     TIT: ["tit", "tt", "tito", "titus"],
     PHM: ["flm", "fm", "phm", "filem", "filemon", "philemon"],
     HEB: ["heb", "hb", "hebreos", "hebrews", "ivrim"],
     JAS: ["stg", "st", "sgo", "stgo", "sant", "jc", "jac", "jas", "jm", "jms", "santiago", "jacobo", "james", "yaaqov"],
-    "1PE": ["1p", "1pe", "1ped", "1pd", "1pt", "1pet", "1 pedro", "1 peter"],
-    "2PE": ["2p", "2pe", "2ped", "2pd", "2pt", "2pet", "2 pedro", "2 peter"],
-    "1JN": ["1jn", "1jua", "1jo", "1j", "1 juan", "1 john"],
-    "2JN": ["2jn", "2jua", "2jo", "2j", "2 juan", "2 john"],
-    "3JN": ["3jn", "3jua", "3jo", "3j", "3 juan", "3 john"],
+    "1PE": ["1p", "1pe", "1ped", "1pd", "1pt", "1pet", "1 pedro", "1 peter", "1 petros", "1 kefa"],
+    "2PE": ["2p", "2pe", "2ped", "2pd", "2pt", "2pet", "2 pedro", "2 peter", "2 petros", "2 kefa"],
+    "1JN": ["1jn", "1jua", "1jo", "1j", "1 juan", "1 john", "1 yohanan", "1 ioannes"],
+    "2JN": ["2jn", "2jua", "2jo", "2j", "2 juan", "2 john", "2 yohanan", "2 ioannes"],
+    "3JN": ["3jn", "3jua", "3jo", "3j", "3 juan", "3 john", "3 yohanan", "3 ioannes"],
     JUD: ["jud", "jd", "jds", "judas", "jude", "yehudah"],
     REV: ["ap", "apoc", "apc", "rv", "apocalipsis", "rev", "revelacion", "revelation", "hazon", "hitgalut"],
   };
   function claveLibro(s) {
+    const sinTipo = (x) => x.replace(/^(evangelio|carta|epistola|libro) (segun |de |a |del )?(san |los |las |el |la )?/, "");
     let k = BQ.norm(s).replace(/[.,;:]/g, " ").replace(/\s+/g, " ").trim();
-    k = k.replace(/^(el |la |los |las )/, "").replace(/^(evangelio|carta|epistola|libro) (segun |de |a |del )?(san |los |las |el |la )?/, "");
+    k = sinTipo(k.replace(/^(el |la |los |las )/, ""));
     const m = k.match(/^(primera|primero|primer|segunda|segundo|tercera|tercero|1a|1ra|2a|2da|3a|3ra|iii|ii|i)\s+(de |a )?(.*)$/);
-    if (m) k = ORD[m[1]] + " " + m[3].replace(/^(los |las |el |la )/, "");
+    if (m) k = ORD[m[1]] + " " + sinTipo(m[3]).replace(/^(los |las |el |la )/, "");
     k = k.replace(/^([123])\s*/, "$1 ");
     return k;
   }
@@ -487,6 +488,8 @@
       if (b && BQ.palabras(mf[1]).length) { out.filtro = b; consulta = mf[1]; }
     }
     if (ctx.filtro) out.filtro = ctx.filtro;
+    const selSet = ctx.librosSel && ctx.librosSel.size ? ctx.librosSel : null;
+    if (selSet) out.libros = out.libros.filter((b) => selSet.has(b.c));
     // 3. griego escrito en griego
     const lemas = [];
     if (ctx.griego) for (const w of BQ.palabras(consulta).filter(BQ.griego)) {
@@ -500,8 +503,9 @@
       for (const it of (ctx.escenas || []).concat(ctx.ayuda || [])) for (const t of BQ.terminosEs([it.t, it.k, it.p].filter(Boolean).join(" "))) ctx._vocab.add(t);
     }
     if (!(out.cita && out.cita.cap)) {
-      const v = BQ.versos(R, consulta, { conceptos: ctx.conceptos, lemas, latin: ctx.griego && ctx.griego.latin, vocab: ctx._vocab });
+      const v = BQ.versos(R, consulta, { conceptos: ctx.literal ? null : ctx.conceptos, lemas, latin: ctx.griego && ctx.griego.latin, vocab: ctx._vocab });
       if (out.filtro) v.res = v.res.filter((x) => R.versos[x.d][0] === out.filtro.c);
+      if (selSet) v.res = v.res.filter((x) => selSet.has(R.versos[x.d][0]));
       out.versos = v;
     }
     // 5. escenas: por sus palabras y por los versos encontrados dentro de ellas
@@ -520,6 +524,7 @@
       const lista = [];
       for (const [it, e] of porEscena) {
         if (out.filtro && !(it._r || (it._r = BQ.rangos(it.r))).some((r) => r[0] === out.filtro.c)) continue;
+        if (selSet && !(it._r || (it._r = BQ.rangos(it.r))).some((r) => selSet.has(r[0]))) continue;
         const s = e.kw + 0.4 * Math.min(1.5, e.v);
         if (s >= 0.45) lista.push({ it, s });
       }
