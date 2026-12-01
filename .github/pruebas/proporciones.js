@@ -34,6 +34,8 @@ const LIM = {
   tituloBase: [1.0, 5.0], tituloRenglones: 4, tituloMin: 9,
   // M9 (simetría, barras, rejillas y ritmo vertical): margen lateral máximo de contenedores centrados, desfase vertical en barras y hueco máximo entre tarjetas
   simetriaPx: 5, barraCentro: 5, huecoMax: 120,
+  // #110 (guardas ampliadas): diferencia máxima de alto entre controles hermanos de una barra (incluidos <select>) y alto máximo de un aviso flotante
+  barraAltoDif: 6, avisoAltoMax: 112,
 };
 // Casos conocidos que no bloquean (⚠), con su motivo. Quien corrija uno lo quita de aquí. (1-dic-2026: vaciado tras #95.)
 const CONOCIDOS = [];
@@ -202,10 +204,27 @@ function medir([raizSel, LIM]) {
         if (ovX > 2 && ovY > 4) mal("solape en barra · " + cadena(bar), "solape en barra de " + ovX.toFixed(1) + "×" + ovY.toFixed(1) + " px (" + nombre(ord[i - 1].el) + " / " + nombre(ord[i].el) + ") · " + cadena(bar));
       }
     }
-    if (bar.matches("header.barra, .barra-hoja, .m-cab, .jg-muelle")) {
+    if (bar.matches("header.barra, .barra-hoja, .m-cab, .jg-muelle, [data-sim-barra]")) {
       for (const el of items) {
         const r = el.getBoundingClientRect();
         if (r.top < br.top - 3 || r.bottom > br.bottom + 3) mal("desborde en barra · " + cadena(el), "elemento sobresale verticalmente de su barra · " + cadena(el));
+      }
+      // 9) #110 · Filas huérfanas en barras compactas (p. ej. un botón solo cayendo a otra fila)
+      if (items.length >= 3 && fBar.length >= 2) {
+        for (const f of fBar) {
+          if (f.els.length === 1 && f.els[0].r.width < br.width * 0.72) {
+            mal("fila huérfana en barra · " + cadena(bar), "elemento huérfano solo en una fila de la barra (" + nombre(f.els[0].el) + ") · " + cadena(bar));
+          }
+        }
+      }
+      // 10) #110 · Altura uniforme entre controles hermanos de una barra (incluidos <select>, .mm-btn y grupos segmentados)
+      for (const f of fBar) {
+        const ctrls = f.els.filter((x) => x.el.matches("button, select, a.btn, .mm-btn, .seg-ico, .seg-modo, .cap-grupo, .filtro-niv"));
+        if (ctrls.length < 2) continue;
+        const hs = ctrls.map((x) => x.r.height), minH = Math.min(...hs), maxH = Math.max(...hs);
+        if (maxH - minH > LIM.barraAltoDif) {
+          mal("control desigual en barra · " + cadena(bar), "controles de una barra con alturas desiguales (" + Math.round(minH) + "–" + Math.round(maxH) + " px) · " + cadena(bar));
+        }
       }
     }
   }
@@ -246,12 +265,63 @@ function medir([raizSel, LIM]) {
       else if (gap > LIM.huecoMax) mal("hueco vertical · " + cadena(hs[i]), "hueco vertical excesivo de " + Math.round(gap) + " px tras " + nombre(hs[i - 1]) + " · " + cadena(hs[i]));
     }
   }
+  // 11) #110 · Palabras únicas y apodos partidos en 2+ renglones (p. ej. «KristianZalgad / o»)
+  const sinPartir = [...raiz.querySelectorAll(".jg-nombre, .jg-fila .n b, .jg-jp-id h3, .jg-podio-n, [data-sin-partir], button, a.btn, .jg-muelle a")].filter(visible);
+  for (const el of sinPartir) {
+    if (el.children.length > 0 && !el.matches(".jg-nombre, .jg-fila .n b, .jg-jp-id h3, .jg-podio-n, [data-sin-partir]")) continue;
+    const tx = (el.textContent || "").trim();
+    if (tx.length < 4 || tx.length > 28 || /[\s\-\/·]/.test(tx)) continue;
+    const n = renglones(el);
+    if (n >= 2) mal("palabra partida · " + cadena(el), "palabra o apodo partido en " + n + " renglones («" + tx.slice(0, 22) + "») · " + cadena(el));
+  }
+  // 12) #110 · Texto recortado silenciosamente dentro de controles de 1 línea (sin elipsis ni salto)
+  const ctrlTxt = [...raiz.querySelectorAll("button, a.btn, .jg-muelle a, [data-sim-recorte]")].filter(visible);
+  for (const el of ctrlTxt) {
+    const cs = getComputedStyle(el);
+    const tx = (el.textContent || "").trim();
+    if (!tx || cs.textOverflow === "ellipsis" || el.clientWidth < 12) continue;
+    if (cs.overflowX === "hidden" && cs.whiteSpace === "nowrap" && el.scrollWidth > el.clientWidth + 4) {
+      mal("texto recortado · " + cadena(el), "texto recortado dentro de control (" + el.scrollWidth + " > " + el.clientWidth + " px) · " + cadena(el));
+    }
+  }
+  // 13) #110 · Flotantes sin salirse del cuadro ni colisionar entre sí
+  const H = window.innerHeight;
+  const ambitoFlot = raizSel ? raiz : document;
+  const flots = [...ambitoFlot.querySelectorAll(".aviso-flot.af-vis, .aviso-version.av-vis, .dsl, .jg-muelle, .jg-sala-p:not(.en-pie), .cont-prog, .btn-cont-salir, .jg-lb:not(.fuera):not(.en-pie), .jg-lbp:not(.fuera):not(.en-pie), [data-sim-flot]")]
+    .filter((e) => visible(e) && parseFloat(getComputedStyle(e).opacity) > 0.15);
+  const rFlots = flots.map((el) => ({ el, r: el.getBoundingClientRect() }));
+  for (const { el, r } of rFlots) {
+    if (r.left < -1 || r.right > W + 1 || r.top < -1 || r.bottom > H + 1) {
+      mal("flotante fuera · " + cadena(el), "flotante sobresale de la pantalla (" + Math.round(r.left) + ".." + Math.round(r.right) + " / " + Math.round(r.top) + ".." + Math.round(r.bottom) + ") · " + cadena(el));
+    }
+  }
+  for (let i = 0; i < rFlots.length; i++) for (let j = i + 1; j < rFlots.length; j++) {
+    const a = rFlots[i], b = rFlots[j];
+    if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
+    const ovX = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
+    const ovY = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+    if (ovX > 2 && ovY > 2) {
+      mal("flotante solapado · " + cadena(a.el), "flotantes solapados (" + nombre(a.el) + " / " + nombre(b.el) + ") · " + cadena(a.el));
+    }
+  }
+  // 14) #110 · Simetría, margen y balance de avisos flotantes
+  const avisosVis = [...ambitoFlot.querySelectorAll(".aviso-flot.af-vis, .aviso-version.av-vis, [data-sim-aviso]")]
+    .filter((e) => visible(e) && parseFloat(getComputedStyle(e).opacity) > 0.15);
+  for (const el of avisosVis) {
+    const r = el.getBoundingClientRect(), izq = r.left, der = W - r.right;
+    if (Math.abs(izq - der) > 8) mal("aviso descentrado · " + cadena(el), "aviso flotante descentrado (izq " + Math.round(izq) + " vs der " + Math.round(der) + " px) · " + cadena(el));
+    if (izq < 10 || der < 10) mal("aviso pegado al borde · " + cadena(el), "aviso flotante sin respiro lateral (" + Math.round(Math.min(izq, der)) + " px) · " + cadena(el));
+    if (el.matches(".aviso-flot.af-vis, [data-sim-aviso]") && getComputedStyle(el).textAlign !== "center") {
+      mal("aviso sin centrar · " + cadena(el), "texto del aviso flotante no está centrado · " + cadena(el));
+    }
+    if (r.height > LIM.avisoAltoMax) mal("aviso alto · " + cadena(el), "aviso flotante demasiado alto (" + Math.round(r.height) + " px) · " + cadena(el));
+  }
   return { hall, datos };
 }
 
 // Datos simulados locales de Escudriña (fieles al contrato del servidor; cero llamadas a internet)
 const JUEGO_YO = {
-  apodo: "LectorPrueba", inv: "abc123", nv: 7, nivel: 7, rangoNombre: "Brote", xp: 1420, xpNivel: 220, xpSig: 600, dr: 48.5,
+  apodo: "KristianZalgado", inv: "abc123", nv: 7, nivel: 7, rangoNombre: "Brote", xp: 1420, xpNivel: 220, xpSig: 600, dr: 48.5,
   pers: 12, persMejor: 19, desc: 2, renMed: 1, dob: 3600e3, asegurado: true, emb: { l: "α", c: 2 }, vc: 420, vt: 420,
   hoy: { f: "2026-12-01", v: 14, m: 18, c: 1, xp: 180 },
   mis: [{ id: "m1", t: "Lee 10 versos", p: 10, n: 10, hecha: true, xp: 80, dr: 1 }, { id: "m2", t: "Lee 15 minutos", p: 12, n: 15, hecha: false, xp: 100, dr: 1.5 }],
@@ -317,11 +387,11 @@ function juegoMock(url) {
   if (path === "/coloso") return { estado: "activo", nombre: "El Coloso de la Tradición", vida: 64000, vidaMax: 100000, cargas: 3, cargasMax: 5, fase: 2, brecha: "muro", fin: Date.now() + 864e5 * 4, top: [{ a: "Ana", d: 1200, e: "α1" }] };
   if (path === "/salas") return { salas: [{ c: "AB12CD", nombre: "Estudio nocturno", lc: "MRK.2", anf: "Esteban", emb: "β2", n: 3, conectados: 3 }] };
   if (path === "/presentes") return { total: 7, libros: { MAT: 2, MRK: 3, JHN: 2 }, caps: { "MRK.2": 3 }, lectores: [{ a: "Esteban", e: "β2", nv: 8, l: "MRK.2" }] };
-  if (path === "/clasificacion") return { lista: [{ p: 1, a: "Ana", nv: 9, xp: 2400, e: "α1", pa: "CO" }, { p: 2, a: "LectorPrueba", nv: 7, xp: 1420, e: "α2", pa: "CO", yo: true }], yo: { p: 2 } };
+  if (path === "/clasificacion") return { lista: [{ p: 1, a: "Ana", nv: 9, xp: 2400, e: "α1", pa: "CO" }, { p: 2, a: "KristianZalgado", nv: 7, xp: 1420, e: "α2", pa: "CO", yo: true }], yo: { p: 2 } };
   if (path === "/prestigio") return { lista: [{ p: 1, ciu: "Bogotá", pa: "CO", xp: 18500, n: 12 }] };
   if (path === "/vivo") return { total: 7, hoy: 42 };
   if (path === "/poder") return JUEGO_PODER;
-  if (path === "/arbol") return { raiz: { propia: true, a: "LectorPrueba", d: 2, dc: 1, c: "abc123" }, gens: [[1, 2, 1]], nodos: [{ c: "n1", p: "abc123", k: 1, a: "Pedro", ok: 1, d: 1, h: 0, nv: 3 }] };
+  if (path === "/arbol") return { raiz: { propia: true, a: "KristianZalgado", d: 2, dc: 1, c: "abc123" }, gens: [[1, 2, 1]], nodos: [{ c: "n1", p: "abc123", k: 1, a: "Pedro", ok: 1, d: 1, h: 0, nv: 3 }] };
   if (path === "/arbol/vivo") return { activos: [] };
   if (path === "/campana") return { total: 120, meta: 500 };
   if (path === "/campana/mia") return { aperturas: 5, inscritos: 2 };
@@ -346,15 +416,23 @@ async function autoprueba() {
       <h2 style="font-size:20px;margin:0">Nivel dos</h2><h3 style="font-size:30px;margin:0">Nivel tres mayor</h3><h4 style="font-size:7px;text-transform:none;margin:0">Diminuto</h4>
       <div data-sim-centro style="width:200px;height:30px;margin-left:80px">Desplazado</div>
       <div data-sim-barra style="display:flex;align-items:flex-start;height:60px"><button type="button" style="height:26px">A</button><button type="button" style="height:26px;margin-top:12px;margin-left:-10px">B</button></div>
+      <div data-sim-barra style="display:flex;flex-wrap:wrap;width:220px;gap:6px"><button type="button" style="width:95px;height:34px">B1</button><div class="seg-ico" style="width:105px;height:46px;flex:none">Filtro</div><button type="button" style="width:42px;height:34px">B3</button></div>
       <div style="display:grid;grid-template-columns:100px 100px"><div style="width:120px;height:30px">G1</div><div style="width:100px;height:30px">G2</div></div>
-      <div data-sim-flujo><div style="height:30px">V1</div><div style="height:30px;margin-top:-12px">V2</div><div style="height:30px;margin-top:150px">V3</div></div>`;
+      <div data-sim-flujo><div style="height:30px">V1</div><div style="height:30px;margin-top:-12px">V2</div><div style="height:30px;margin-top:150px">V3</div></div>
+      <div data-sin-partir style="width:90px;font:600 18px/1.2 sans-serif;overflow-wrap:anywhere">KristianZalgado</div>
+      <button type="button" data-sim-recorte style="display:block;width:64px;height:30px;overflow:hidden;white-space:nowrap;font:14px sans-serif">DemasiadoLargo</button>
+      <div data-sim-flot style="position:fixed;left:20px;top:60px;width:120px;height:32px;background:#222">F1</div>
+      <div data-sim-flot style="position:fixed;left:80px;top:64px;width:120px;height:32px;background:#333">F2</div>
+      <div data-sim-aviso style="position:fixed;left:6px;top:120px;width:200px;height:36px;text-align:left;background:#111">Aviso chueco</div>`;
     document.querySelector("#vista").prepend(c);
   });
   await p.evaluate(() => document.fonts && document.fonts.ready);
   const r = await p.evaluate(medir, ["#ap-prueba", LIM]); await b.close();
   const esperadas = ["griego más grande", "botón desmedido", "botón diminuto", "botón de solo ícono no cuadrado", "botones o etiquetas de una fila con alturas distintas",
     "etiqueta con alto fuera de medida", "título de nivel 3 más grande", "título de solo",
-    "asimetría lateral", "alineación vertical desfasada", "solape en barra", "celdas solapadas en rejilla", "solape vertical", "hueco vertical excesivo"];
+    "asimetría lateral", "alineación vertical desfasada", "solape en barra", "celdas solapadas en rejilla", "solape vertical", "hueco vertical excesivo",
+    "elemento huérfano solo en una fila", "controles de una barra con alturas desiguales", "palabra o apodo partido", "texto recortado dentro de control",
+    "flotantes solapados", "aviso flotante descentrado", "texto del aviso flotante no está centrado"];
   let faltan = 0;
   for (const e of esperadas) { const ok = r.hall.some((x) => x.m.includes(e)); if (!ok) faltan++; console.log((ok ? "✓ ve: " : "✗ NO ve: ") + e); }
   console.log(faltan ? "✗ autoprueba: " + faltan + " caso(s) que la prueba no detecta" : "✓ autoprueba: la prueba detecta los " + esperadas.length + " casos puestos a propósito");
@@ -369,8 +447,9 @@ else (async () => {
     for (const { k, m } of lista) { if (!hallazgos.has(k)) hallazgos.set(k, { m, en: [] }); hallazgos.get(k).en.push(donde); }
   };
   const pasar = async ([w, h, movil]) => {
-    const correr = async (tema, tam, soloEscudrina) => {
-      const ctx = await b.newContext({ viewport: { width: w, height: h }, isMobile: movil, hasTouch: movil, reducedMotion: "reduce", bypassCSP: !!soloEscudrina });
+    const correr = async (tema, tam, soloEscudrina, anchoCustom, rutasCustom) => {
+      const ww = anchoCustom || w, hh = anchoCustom ? 800 : h;
+      const ctx = await b.newContext({ viewport: { width: ww, height: hh }, isMobile: movil, hasTouch: movil, reducedMotion: "reduce", bypassCSP: !!soloEscudrina });
       if (soloEscudrina) await ctx.route("**/api/juego/**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(juegoMock(r.request().url())) }));
       await ctx.addInitScript(([tam, tema, yo]) => {
         try {
@@ -384,9 +463,11 @@ else (async () => {
           }
         } catch (e) {}
       }, [tam, tema, soloEscudrina ? JUEGO_YO : null]);
-      const p = await ctx.newPage(); const et = w + " px · " + (tema === "light" ? "Pergamino" : "oscuro") + " · tamaño " + tam;
+      const p = await ctx.newPage(); const et = ww + " px · " + (tema === "light" ? "Pergamino" : "oscuro") + " · tamaño " + tam;
       p.on("pageerror", (e) => anotar(et, [{ k: "error de la página · " + e.message, m: "error de la página · " + e.message }]));
-      await p.goto(URL + (soloEscudrina ? "#/escudrina" : "#/")); await p.waitForSelector("#vista > *");
+      const dest0 = URL + (soloEscudrina ? "#/escudrina" : "#/");
+      await p.goto(dest0, { waitUntil: "domcontentloaded" }).catch(() => p.goto(dest0, { waitUntil: "domcontentloaded" }));
+      await p.waitForSelector("#vista > *");
       const puesto = await p.evaluate(() => document.documentElement.dataset.tam);
       if (puesto !== String(tam)) throw new Error("la preferencia no se aplicó: " + puesto + " en " + et);
       const asentar = async () => {
@@ -395,12 +476,12 @@ else (async () => {
         await p.waitForTimeout(350);
       };
       const registrar = (donde, r) => { anotar(donde, r.hall); if (EXPLORAR) for (const d of r.datos) todos.push({ donde, ...d }); };
-      const listaRutas = soloEscudrina ? RUTAS_JUEGO : RUTAS;
+      const listaRutas = rutasCustom || (soloEscudrina ? RUTAS_JUEGO : RUTAS);
       for (const r of listaRutas) {
         await p.evaluate((r) => { location.hash = r; }, r); await asentar();
         registrar(et + " " + r, await p.evaluate(medir, [null, LIM]).catch((e) => ({ hall: [{ k: "no se pudo medir " + r, m: "no se pudo medir " + r + ": " + e.message }], datos: [] })));
       }
-      if (!soloEscudrina) {
+      if (!soloEscudrina && !rutasCustom) {
         const ventana = async (nom, ruta, abrir) => {
           await p.evaluate((r) => { location.hash = r; }, ruta); await asentar();
           if (abrir && !(await p.evaluate(abrir))) { anotar(et, [{ k: "no se pudo abrir la ventana · " + nom, m: "no se pudo abrir la ventana · " + nom }]); return; }
@@ -417,6 +498,15 @@ else (async () => {
         await ventana("Manuscritos", "#/2CO/1/l/24/m", null);
         await ventana("Aa", "#/MRK/3", clic(".btn-aa"));
         await ventana("buscar", "#/MRK/4", clic(".btn-buscar"));
+        // #110: Modo Contemplar + aviso flotante visible en tamaño medio y grande
+        if (tam === 5 || tam === 9) {
+          await p.evaluate(() => { location.hash = "#/MRK/1"; }); await asentar();
+          await p.evaluate(() => { const b = document.querySelector(".btn-cont"); if (b) b.click(); });
+          await p.waitForTimeout(350);
+          registrar(et + " Contemplar+aviso", await p.evaluate(medir, [null, LIM]));
+          await p.evaluate(() => { const b = document.querySelector(".btn-cont-salir"); if (b) b.click(); });
+          await p.waitForTimeout(200);
+        }
       }
       await ctx.close();
     };
@@ -427,6 +517,13 @@ else (async () => {
         await correr("light", tam, false);
         await correr("dark", tam, true);
         await correr("light", tam, true);
+      }
+    }
+    // #110: repaso adicional en teléfono angosto real (360 px) para barra de lectura y apodos largos
+    if (w === 412 && !process.env.RUTAS) {
+      for (const tam of TAMS.filter((t) => [5, 9].includes(t))) {
+        await correr("dark", tam, false, 360, ["#/", "#/MRK/1", "#/MRK/1/a"]);
+        await correr("dark", tam, true, 360, ["#/escudrina", "#/escudrina/mundo"]);
       }
     }
     console.log("· " + w + " px repasado");
