@@ -77,13 +77,18 @@ la pone solo cuando BiEx acordó ese cambio; un colaborador la pide.
   Una excepción se anota en la misma prueba, con el texto exacto y su motivo.
 - `node .github/pruebas/enlaces.js` y `node .github/pruebas/nombres.js`: ningún archivo propio que falte y ningún nombre sin
   declarar (ESLint `no-undef`; necesita `eslint@9` y `globals`).
+- `node .github/pruebas/proporciones.js`: nada desproporcionado entre lo que va junto, en cada vista y ventana, con los 9 tamaños de
+  letra (412 y 1280 px; puerto 8766; `ANCHOS=412`, `TAMS=1,5,9` o `RUTAS='#/planes'` repasan una parte): el griego frente a la letra base
+  (por la altura de la «o»), botones (ni menores de 24 px ni desmedidos, los de una fila iguales, los de solo ícono cuadrados),
+  etiquetas y títulos (cada nivel menor que el anterior, ninguno de más de 4 renglones). `AUTOPRUEBA=1` comprueba que la prueba ve lo
+  desproporcionado puesto a propósito. Cada caso conocido está en la misma prueba con su motivo y lo que falta para quitarlo.
 - `node .github/pruebas/calidad.js`: en cada vista, ningún 404, ninguna imagen ni lienzo ampliado a 3× y axe-core WCAG A y AA
   (puerto 8766; necesita `axe-core@4.14.1`; `PASES='412 dark'` o `RUTAS='#/planes'` repasan una parte). Cada caso conocido
   está en la misma prueba con su motivo.
 - `node .github/pruebas/css.js`: ninguna clase nueva compartida entre `app.css` y el CSS de `juego.js`, ningún `:has()` sobre
   la raíz de la página, animaciones solo de `transform` y `opacity` y sin nombres repetidos (necesita `css-tree@3`).
 - `.github/workflows/revision.yml`: la revisión automática de cada propuesta (sintaxis, JSON, sello, prueba de humo, contrato de
-  datos, contrato de envío, lenguaje, archivos, nombres, CSS, Atrás, pantallas, calidad y archivos protegidos).
+  datos, contrato de envío, lenguaje, archivos, nombres, CSS, Atrás, pantallas, proporciones, calidad y archivos protegidos).
 - `node .github/pruebas/envio.js`: contrato de envío (necesita `acorn` y `acorn-walk`). Falla si la página manda al servidor, en el
   cuerpo de un POST o un PUT, un nombre que esa ruta no lee, o llama a una ruta que el servidor no tiene. Si la página va a mandar
   algo nuevo, se rehace `.github/contrato/envio.json` con `node .github/pruebas/envio.js --servidor <carpeta de biex-juego>` (lo
