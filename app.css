@@ -1419,7 +1419,22 @@ html.contemplar .jg-lb, html.contemplar .jg-lbp { left: max(12px, env(safe-area-
 html.contemplar .jg-lbp { bottom: calc(46px + env(safe-area-inset-bottom, 0px)); }
 html.contemplar .jg-lb.fuera, html.contemplar .jg-lbp.fuera { transform: translate3d(0, 12px, 0); }
 html.contemplar .jg-lb:active, html.contemplar .jg-lbp:active { transform: scale(.96); }
+.cont-prog { position: fixed; z-index: 63; left: 50%; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); display: inline-flex; align-items: center; gap: 7px; min-height: 32px; padding: 0 12px 0 10px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--oro) 34%, var(--linea-2)); background: color-mix(in srgb, var(--hoja) 92%, transparent); color: var(--tinta-2); font: 500 .7rem/1 var(--f-ui); letter-spacing: .03em; box-shadow: 0 8px 22px -12px rgba(0, 0, 0, .5); pointer-events: none; opacity: 0; transform: translate3d(-50%, 10px, 0); transition: opacity .3s ease, transform .35s cubic-bezier(.2, .8, .2, 1); white-space: nowrap; }
+.cont-prog svg { width: 14px; height: 14px; color: var(--oro); flex: none; }
+.cont-prog .cp-bar { width: 42px; height: 3px; border-radius: 999px; background: color-mix(in srgb, var(--oro) 22%, var(--linea-2)); overflow: hidden; flex: none; }
+.cont-prog .cp-bar i { display: block; width: 100%; height: 100%; border-radius: inherit; background: var(--oro); transform-origin: 0 50%; transform: scaleX(0); will-change: transform; }
+.cont-prog .cp-pct { font-weight: 600; color: var(--tinta); font-variant-numeric: tabular-nums; }
+.cont-prog .cp-min { color: var(--tenue); font-variant-numeric: tabular-nums; }
+html.contemplar:not(.con-modal) .cont-prog { opacity: .9; transform: translate3d(-50%, 0, 0); }
+@media (max-width: 560px) {
+  .cont-prog { left: max(12px, env(safe-area-inset-left, 0px)); transform: translate3d(0, 10px, 0); gap: 6px; padding: 0 10px 0 9px; max-width: calc(100vw - 110px); }
+  .cont-prog .cp-bar { width: 26px; }
+  html.contemplar:not(.con-modal) .cont-prog { transform: none; }
+  html.contemplar .jg-lb { bottom: calc(46px + env(safe-area-inset-bottom, 0px)); }
+  html.contemplar .jg-lbp { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+}
 @media (max-width: 440px) { .btn-cont-salir .btn-cont-x { display: none; } .btn-cont-salir { padding: 0 11px 0 9px; } }
+@media (max-width: 320px) { .cont-prog .cp-bar { display: none; } }
 /* al volver a una posición guardada las barras quedan en su sitio en el mismo cuadro (sin deslizarse): atrás es exacto */
 html.restaurando .barra, html.restaurando .barra-hoja { transition: none !important; }
 
