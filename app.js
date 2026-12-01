@@ -1810,9 +1810,13 @@
     if (!fn) return;
     M.nav = null; M.navV = null;
     if (modal.open) guardarScrollM();
-    const avisos = [...modal.querySelectorAll(":scope > .aviso-version, :scope > .aviso-flot")];
+    const avisos = [...modal.querySelectorAll(":scope > .aviso-version, :scope > .aviso-flot, :scope > [data-capa-sup]")];
     modal.replaceChildren(fn());
-    if (avisos.length) { modal.append(...avisos); alzarAvisos(); }
+    if (avisos.length) {
+      modal.append(...avisos); alzarAvisos();
+      // las capas del juego (p. ej., «Recibir») siguen a la vista y tocables al cambiar de paso
+      for (const el of avisos) if (el.hasAttribute("data-capa-sup") && el.showPopover && el.hasAttribute("popover")) { try { if (!el.matches(":popover-open")) el.showPopover(); } catch (er) { /* sin capa superior */ } }
+    }
     // AH + PR #14: las ventanas breves del juego y Tu faro flotan centradas a la medida de su contenido
     const esFaro = !!modal.querySelector(":scope > .m-caja > .m-cuerpo > .faro-mod");
     modal.classList.toggle("flot", esFaro || !!modal.querySelector(":scope > .m-caja > .m-cuerpo > :is(.jg-cel, .flot-cel)"));
@@ -5276,7 +5280,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "3bb45c2d30", juego: "62704aec6f", paralelos: "cd471c493a", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "3bb45c2d30", juego: "3e795ed86c", paralelos: "cd471c493a", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
