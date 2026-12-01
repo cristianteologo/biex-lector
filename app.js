@@ -91,7 +91,8 @@
     fechas: '<path d="M7 4.5h10a2 2 0 0 1 2 2v11.5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2z" ' + L1 + '/><path d="M8.5 9h7M8.5 12.5h5" ' + L1 + '/><circle cx="15.5" cy="16" r="1.6" ' + L1 + '/>',
     filtro: '<path d="M4.5 5.5h15l-5.8 7v5.3l-3.4 1.7v-7z" ' + L1 + '/>',
     voz: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" ' + L1 + '/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" ' + L1 + '/>',
-    contemplar: '<path d="M4 8.2V6.2A2.2 2.2 0 0 1 6.2 4h2M15.8 4h2A2.2 2.2 0 0 1 20 6.2v2M20 15.8v2a2.2 2.2 0 0 1-2.2 2.2h-2M8.2 20h-2A2.2 2.2 0 0 1 4 17.8v-2" ' + L1 + '/><path d="M7.8 9.6c1.4-.8 2.9-.8 4.2.2 1.3-1 2.8-1 4.2-.2v5.6c-1.4-.8-2.9-.8-4.2.2-1.3-1-2.8-1-4.2-.2z M12 9.8v5.6" ' + L1 + '/>',
+    // O104 / V4: monograma Alef–Omega (mitad izquierda de א uniéndose a la mitad derecha de Ω) para Modo Contemplar
+    contemplar: '<path d="M4.2 5.6h2.1M4.6 5.8c2.9 2.7 5.5 6.1 7.6 10.1.5.9.7 1.8.4 2.7h-2.3M8.2 11.4c-1.5 1.9-2.8 4.2-3.4 7.2M3.8 18.6h2.8" ' + L1 + '/><path d="M11.6 5.2c4.7 0 8 2.9 8 6.9 0 2.9-1.9 5.2-4.5 6.5h4.5" ' + L1 + '/>',
     ojo: '<path d="M2.6 12s3.6-6 9.4-6 9.4 6 9.4 6-3.6 6-9.4 6-9.4-6-9.4-6z" ' + L1 + '/><circle cx="12" cy="12" r="2.7" ' + L1 + '/>',
     constelacion: '<circle cx="12" cy="11.5" r="2.3" fill="currentColor"/><circle cx="5.2" cy="6.8" r="1.7" ' + L1 + '/><circle cx="19" cy="6.2" r="1.7" ' + L1 + '/><circle cx="6.2" cy="18" r="1.7" ' + L1 + '/><circle cx="18.2" cy="17.5" r="1.7" ' + L1 + '/><path d="M6.8 7.8l3.3 2.3M17.4 7.2l-3.6 2.9M7.6 16.8l3-3.6M16.7 16.3l-3.1-3.2M6.9 6.6l10.4-.4" ' + L1 + ' opacity=".82"/>',
     tarjeta: '<rect x="4" y="3.5" width="16" height="17" rx="2.4" ' + L1 + '/><path d="M7.5 8.5h9M7.5 12h9M7.5 15.5h5.2" ' + L1 + '/><circle cx="16.2" cy="15.5" r="1.15" fill="currentColor"/>',
@@ -8967,8 +8968,28 @@
   let yInm = window.scrollY, tInm = 0, tDesp = 0;
   // (con la lupa puesta las barras no se retiran: la del capítulo va en el flujo y su cambio de altura movería la página)
   const inmersivo = (si) => { if (si && document.documentElement.classList.contains("lupa")) si = false; if (si) { medirBarraHoja(); marcarPegada(); } document.documentElement.classList.toggle("inmersivo", !!si); };
-  // A9 · Modo «Contemplar» (Neon, 23-nov-2026): solo el texto sagrado, sin barras ni distracciones; sale con el botón discreto o Esc
-  let btnContSalir = null;
+  // A9 + O104 / V4 · Modo «Contemplar»: solo el texto sagrado, monograma Alef–Omega y avance con tiempo aproximado restante abajo
+  let btnContSalir = null, contProg = null, contProgFill = null, contProgPct = null, contProgMin = null, contProgRaf = 0, contPalRuta = "", contPalN = 0;
+  function medirContProg() {
+    contProgRaf = 0;
+    if (!contProg || !document.documentElement.classList.contains("contemplar")) return;
+    const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    const p = max <= 4 ? 1 : Math.min(1, Math.max(0, window.scrollY / max));
+    const pctNum = Math.round(p * 100);
+    if (contPalRuta !== location.hash || !contPalN) {
+      contPalRuta = location.hash;
+      const hoja = document.querySelector("#vista .hoja") || vista();
+      contPalN = hoja ? (hoja.textContent.match(/[\p{L}\p{N}]+/gu) || []).length : 0;
+    }
+    const rest = p >= 0.98 ? 0 : Math.ceil((contPalN * (1 - p)) / 180);
+    const txtMin = p >= 0.98 ? "· fin" : rest <= 1 ? "· ≈ 1 min" : "· ≈ " + rest + " min";
+    if (contProgFill) contProgFill.style.transform = "scaleX(" + p.toFixed(3) + ")";
+    if (contProgPct && contProgPct.textContent !== pctNum + " %") contProgPct.textContent = pctNum + " %";
+    if (contProgMin && contProgMin.textContent !== txtMin) contProgMin.textContent = txtMin;
+  }
+  const pedirMedirCont = () => {
+    if (!contProgRaf && document.documentElement.classList.contains("contemplar")) contProgRaf = requestAnimationFrame(medirContProg);
+  };
   function ponerContemplar(si, silencioso) {
     const on = !!si;
     if (on && !btnContSalir) {
@@ -8976,8 +8997,19 @@
         svg(ICO.contemplar), h("span", { class: "btn-cont-lbl" }, h("span", { text: "Salir" }), h("span", { class: "btn-cont-x", text: "\u00a0de Contemplar" })));
       document.body.append(btnContSalir);
     }
+    if (on && !contProg) {
+      contProgFill = h("i");
+      contProgPct = h("b", { class: "cp-pct", text: "0 %" });
+      contProgMin = h("span", { class: "cp-min", text: "" });
+      contProg = h("div", { class: "cont-prog", role: "status", "aria-live": "off", "aria-label": "Avance de lectura y tiempo aproximado restante" },
+        svg(ICO.contemplar), h("span", { class: "cp-bar", "aria-hidden": "true" }, contProgFill), contProgPct, contProgMin);
+      document.body.append(contProg);
+      window.addEventListener("scroll", pedirMedirCont, { passive: true });
+      window.addEventListener("resize", pedirMedirCont, { passive: true });
+      window.addEventListener("hashchange", () => { contPalRuta = ""; setTimeout(pedirMedirCont, 260); });
+    }
     document.documentElement.classList.toggle("contemplar", on);
-    if (on) inmersivo(false);
+    if (on) { inmersivo(false); contPalRuta = ""; pedirMedirCont(); setTimeout(pedirMedirCont, 320); }
     for (const b of document.querySelectorAll(".btn-cont")) b.setAttribute("aria-pressed", String(on));
     if (!silencioso) avisar(on ? "Modo Contemplar: solo el texto sagrado · Esc o toca abajo para salir" : "Saliste del modo Contemplar");
   }
