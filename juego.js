@@ -885,13 +885,13 @@ html[data-mov="no"] .av-pozo i{animation:none}
 .ap-cifras small{font:400 .7rem/1.2 var(--f-ui);color:var(--tinta-2)}
 .ap-foto{justify-content:center}
 /* Cabecera simétrica de Atributos (Neon, 23-nov-2026): en móvil (<520 px) puntos centrados arriba y dracmas + Poder equilibrados debajo; en pantallas anchas todo en una fila limpia */
-.ap-cab{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px 10px;padding:11px 12px;border-radius:15px;border:1px solid color-mix(in srgb,var(--oro) 22%,var(--linea-2));background:linear-gradient(180deg,color-mix(in srgb,var(--oro) 7%,transparent),transparent);box-shadow:inset 0 1px 0 rgba(255,248,224,.06)}
+.ap-cab{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 12px;padding:11px 12px;border-radius:15px;border:1px solid color-mix(in srgb,var(--oro) 22%,var(--linea-2));background:linear-gradient(180deg,color-mix(in srgb,var(--oro) 7%,transparent),transparent);box-shadow:inset 0 1px 0 rgba(255,248,224,.06)}
 .ap-cab-l{display:contents}
-.ap-pts{grid-column:1/-1;width:100%;text-align:center;padding-bottom:8px;border-bottom:1px solid color-mix(in srgb,var(--oro) 16%,transparent);font:500 .88rem/1.25 var(--f-ui);color:var(--tinta)}
+.ap-pts{flex:1 1 100%;width:100%;text-align:center;padding-bottom:8px;border-bottom:1px solid color-mix(in srgb,var(--oro) 16%,transparent);font:500 .88rem/1.25 var(--f-ui);color:var(--tinta)}
 .ap-pts b{font-size:1.2rem;color:var(--oro-vivo);margin-right:3px;font-variant-numeric:tabular-nums}
-.ap-cab .ap-saldo{justify-self:start}
-@media (min-width:520px){.ap-cab{grid-template-columns:minmax(0,1fr) auto;gap:10px 14px;padding:10px 14px}.ap-cab-l{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-width:0}.ap-pts{grid-column:auto;width:auto;text-align:left;padding-bottom:0;border-bottom:0}}
-@media (max-width:305px){.ap-cab{grid-template-columns:1fr;justify-items:center}.ap-cab .ap-saldo,.ap-cab-r{justify-self:center}}
+.ap-cab .ap-saldo,.ap-cab-r{min-width:0;max-width:100%}
+.ap-cab-r{display:flex;justify-content:center}
+@media (min-width:520px){.ap-cab{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 14px;padding:10px 14px}.ap-cab-l{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-width:0}.ap-pts{flex:none;width:auto;text-align:left;padding-bottom:0;border-bottom:0}.ap-cab-r{justify-self:end}}
 /* AF33 (Neon, 22-nov-2026): medallón de alta relojería para el botón de Poder; gema tallada sin cruz ni estrella, filo de oro labrado, reflejo metálico por compositor y descargas finas */
 .ap-poder{position:relative;display:inline-flex;align-items:center;gap:8px;padding:6px 13px 6px 8px;border-radius:999px;border:1.25px solid transparent;cursor:pointer;isolation:isolate;-webkit-tap-highlight-color:transparent;
   background:radial-gradient(120% 150% at 22% -35%,rgba(255,244,210,.22),transparent 58%) padding-box,linear-gradient(180deg,#1a1610,#0d0b08 62%,#16120c) padding-box,linear-gradient(135deg,#fff6d6,#cfa042 24%,#5e3f10 49%,#e6c26e 76%,#fff4cc) border-box;
@@ -1920,8 +1920,8 @@ html.jg-con-muelle .jg-sala-p{bottom:calc(88px + env(safe-area-inset-bottom,0px)
 .g-menu .luz{position:absolute;left:6px;top:6px;bottom:6px;width:calc((100% - 12px)/6);border-radius:14px;background:color-mix(in srgb,var(--oro) 26%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--oro) 46%,transparent);animation:g-menu 7.5s cubic-bezier(.3,1.3,.5,1) infinite}
 @keyframes g-menu{0%,12%{transform:translate3d(0,0,0)}16%,28%{transform:translate3d(100%,0,0)}32%,44%{transform:translate3d(200%,0,0)}48%,60%{transform:translate3d(300%,0,0)}64%,76%{transform:translate3d(400%,0,0)}80%,94%{transform:translate3d(500%,0,0)}100%{transform:translate3d(0,0,0)}}
 .jg-enapp .jg-acciones{margin-top:10px}
-@media (prefers-reduced-motion:reduce){.ap-fig .fa-luz.on{animation:none;opacity:.85}.jg-epica .jg-brasa,.jg-epica .jg-brasa::after,.ap-lumbre::after{animation:none}.jg-escena *,.jg-escena *::after,.jg-yo .jg-emb::after,.jg-yo .jg-barra>i::after,.jg-llave::before,.jg-llave .jg-codigo span,.jg-muelle,.jg-tiembla{animation:none!important}.g-versos i::after{transform:none}.g-mis b::after,.g-dias i::after{transform:scale(1)}.g-xp{opacity:1}}
-html[data-mov="no"] .ap-fig .fa-luz.on{animation:none;opacity:.85}html[data-mov="no"] .jg-epica .jg-brasa,html[data-mov="no"] .jg-epica .jg-brasa::after,html[data-mov="no"] .ap-lumbre::after{animation:none}html[data-mov="no"] .jg-escena *,html[data-mov="no"] .jg-escena *::after,html[data-mov="no"] .jg-yo .jg-emb::after,html[data-mov="no"] .jg-yo .jg-barra>i::after,html[data-mov="no"] .jg-llave::before,html[data-mov="no"] .jg-llave .jg-codigo span,html[data-mov="no"] .jg-muelle,html[data-mov="no"] .jg-tiembla{animation:none!important}
+@media (prefers-reduced-motion:reduce){.ap-fig .fa-luz.on{animation:none;opacity:.85}.jg-epica .jg-brasa,.jg-epica .jg-brasa::after,.ap-lumbre::after{animation:none}.jg-escena *,.jg-escena *::after,.jg-yo .jg-emb::after,.jg-yo .jg-barra>i::after,.jg-llave::before,.jg-llave .jg-codigo span,.jg-muelle,.jg-tiembla,.jg-rec-sello,.jg-rec-sello::before{animation:none!important}.g-versos i::after{transform:none}.g-mis b::after,.g-dias i::after{transform:scale(1)}.g-xp{opacity:1}}
+html[data-mov="no"] .ap-fig .fa-luz.on{animation:none;opacity:.85}html[data-mov="no"] .jg-epica .jg-brasa,html[data-mov="no"] .jg-epica .jg-brasa::after,html[data-mov="no"] .ap-lumbre::after{animation:none}html[data-mov="no"] .jg-escena *,html[data-mov="no"] .jg-escena *::after,html[data-mov="no"] .jg-yo .jg-emb::after,html[data-mov="no"] .jg-yo .jg-barra>i::after,html[data-mov="no"] .jg-llave::before,html[data-mov="no"] .jg-llave .jg-codigo span,html[data-mov="no"] .jg-muelle,html[data-mov="no"] .jg-tiembla,html[data-mov="no"] .jg-rec-sello,html[data-mov="no"] .jg-rec-sello::before{animation:none!important}
 /* N10 + Nitidez HD (Neon, 23-nov-2026): sombra aplicada solo al SVG (no al padre) para que NIVEL, cifra y bonos
    se dibujen nítidos a densidad real sin pasar por capa rasterizada de filtro; tipografía en px fijos inmune a --k */
 .jg-med{position:fixed;z-index:61;left:calc(10px + env(safe-area-inset-left,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));width:50px;height:59px;display:block;text-decoration:none;-webkit-tap-highlight-color:transparent;--m1:#fbe7a6;--m2:#d1a640;--m3:#6f5016;--mg:rgba(209,166,64,.55);transition:opacity .14s ease,transform .16s ease}
@@ -2111,7 +2111,10 @@ html.jg-sube .jg-lbp{animation:jgLbSube linear both;animation-timeline:--jg-fin;
 .jg-rec{position:fixed;inset:0;z-index:95;display:grid;place-items:center;padding:20px}
 .jg-rec-velo{position:absolute;inset:0;background:rgba(6,5,3,.62)}
 .jg-rec-c{position:relative;width:min(420px,100%);display:grid;justify-items:center;gap:10px;padding:22px 18px 18px;border-radius:22px;border:1px solid color-mix(in srgb,var(--oro-vivo) 45%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--oro) 12%,transparent),transparent 42%),color-mix(in srgb,var(--hoja) 94%,transparent);box-shadow:inset 0 1px 0 var(--vidrio-filo,rgba(255,255,255,.12)),0 30px 60px -24px rgba(0,0,0,.8)}
-.jg-rec-sello{width:56px;height:56px;display:grid;place-items:center;filter:drop-shadow(0 6px 14px rgba(255,200,90,.35))}.jg-rec-sello svg{width:100%;height:100%}
+.jg-rec-sello{position:relative;width:56px;height:56px;display:grid;place-items:center;filter:drop-shadow(0 6px 14px rgba(255,200,90,.35));animation:jg-rec-flota 7.4s ease-in-out infinite;will-change:transform}.jg-rec-sello svg{width:100%;height:100%}
+.jg-rec-sello::before{content:"";position:absolute;inset:-10px;z-index:-1;border-radius:50%;pointer-events:none;opacity:0;transform:scale(.82);background:radial-gradient(circle closest-side,transparent 52%,rgba(255,232,168,.55) 70%,rgba(160,224,236,.36) 84%,transparent 100%);animation:jg-rec-respira 11.8s cubic-bezier(.4,0,.3,1) .5s infinite;will-change:transform,opacity}
+@keyframes jg-rec-flota{0%,100%{transform:translate3d(0,0,0) rotate(0deg)}36%{transform:translate3d(0,-3.5px,0) rotate(-1.2deg)}71%{transform:translate3d(0,-1.5px,0) rotate(1.1deg)}}
+@keyframes jg-rec-respira{0%{opacity:0;transform:scale(.82)}11%{opacity:.62;transform:scale(1.16)}23%{opacity:0;transform:scale(1.34)}38%{opacity:0;transform:scale(.82)}45%{opacity:.34;transform:scale(1.08)}54%{opacity:0;transform:scale(1.22)}74%{opacity:0;transform:scale(.82)}86%{opacity:.68;transform:scale(1.24)}98%,100%{opacity:0;transform:scale(1.38)}}
 .jg-rec-c h3{margin:0;font:500 1.42rem/1.15 var(--f-display);color:var(--oro-vivo);letter-spacing:.02em}
 .jg-rec-l{list-style:none;margin:2px 0 4px;padding:0;width:100%;display:grid;gap:6px}
 .jg-rec-it{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;border:1px solid var(--linea-2);background:color-mix(in srgb,var(--hoja-2) 80%,transparent)}
@@ -6454,7 +6457,13 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       const d = ini + x + " " + (yy - 12), dS = ini + x + " " + (yy - 46);
       raices += '<path d="' + d + '" stroke="' + col + '" stroke-width="' + f1(w + 10) + '" opacity=".14" fill="none" stroke-linecap="round"/><path d="' + d + '" stroke="' + col + '" stroke-width="' + f1(w) + '" opacity="' + op + '" fill="none" stroke-linecap="round"/>';
       raizD.push([d, col, val, x, yy]); // (AF28, 21-nov-2026) la savia sigue la MISMA curva dibujada (dS, con otro final, se apartaba de ella)
-      med += '<g class="ap-med" style="color:' + col + '"><circle cx="' + x + '" cy="' + yy + '" r="44" fill="#0d0b08" stroke="' + col + '" stroke-width="3" stroke-opacity="' + op + '"/><circle cx="' + x + '" cy="' + yy + '" r="38" fill="' + col + '" opacity=".1"/>' +
+      med += '<g class="ap-med" style="color:' + col + '">' +
+        '<ellipse cx="' + x + '" cy="' + (yy + 46) + '" rx="38" ry="8" fill="url(#ap-med-somb)"/>' +
+        '<circle cx="' + x + '" cy="' + yy + '" r="44" fill="url(#ap-med-esf)" stroke="' + col + '" stroke-width="3" stroke-opacity="' + op + '"/>' +
+        '<circle cx="' + x + '" cy="' + yy + '" r="39" fill="' + col + '" opacity=".14"/>' +
+        '<circle cx="' + x + '" cy="' + yy + '" r="39.5" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="1"/>' +
+        '<circle cx="' + x + '" cy="' + yy + '" r="37" fill="none" stroke="#000" stroke-opacity=".42" stroke-width="1.2"/>' +
+        '<ellipse cx="' + x + '" cy="' + (yy - 20) + '" rx="26" ry="14" fill="url(#ap-med-refl)"/>' +
         '<g transform="translate(' + (x - 15) + " " + (yy - 30) + ') scale(1.25)">' + ATR_ICO[k] + '</g><text x="' + x + '" y="' + (yy + 25) + '" text-anchor="middle" font-size="25" font-weight="600" fill="currentColor" style="font-family:var(--f-ui)">' + val + '</text>' +
         '<text x="' + x + '" y="' + (yy + 76) + '" text-anchor="middle" font-size="' + (k === "r" ? 19 : 22) + '" fill="var(--tinta-2)" style="font-family:var(--f-ui);letter-spacing:.04em">' + nombres[k] + "</text></g>";
     });
@@ -6504,6 +6513,9 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       '<linearGradient id="ap-tronco" x1="0" x2="1"><stop offset="0" stop-color="#4a3415"/><stop offset=".45" stop-color="#b8873a"/><stop offset=".6" stop-color="#e2b55a"/><stop offset="1" stop-color="#3b2a10"/></linearGradient>' +
       '<linearGradient id="ap-oro" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff2c4"/><stop offset=".5" stop-color="#f2c14e"/><stop offset="1" stop-color="#a8701a"/></linearGradient>' +
       '<radialGradient id="ap-copa" cx=".5" cy=".55" r=".5"><stop offset="0" stop-color="#ffe08a" stop-opacity=".30"/><stop offset=".6" stop-color="#f5c64e" stop-opacity=".1"/><stop offset="1" stop-color="#f5c64e" stop-opacity="0"/></radialGradient>' +
+      '<radialGradient id="ap-med-esf" cx=".36" cy=".28" r=".72"><stop offset="0" stop-color="#2a2216"/><stop offset=".55" stop-color="#14100a"/><stop offset="1" stop-color="#070503"/></radialGradient>' +
+      '<linearGradient id="ap-med-refl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".55" stop-color="#fff" stop-opacity=".04"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>' +
+      '<radialGradient id="ap-med-somb" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000" stop-opacity=".58"/><stop offset=".7" stop-color="#000" stop-opacity=".22"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>' +
       '<radialGradient id="ap-fruto" cx=".38" cy=".35" r=".7"><stop offset="0" stop-color="#fff6d6"/><stop offset=".45" stop-color="#f5c64e"/><stop offset="1" stop-color="#9a5f12"/></radialGradient></defs>' +
       '<ellipse cx="500" cy="420" rx="500" ry="440" fill="url(#ap-halo)"/>' +
       '<ellipse cx="500" cy="300" rx="430" ry="250" fill="url(#ap-copa)" opacity=".85"/>' +

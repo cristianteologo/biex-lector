@@ -5277,7 +5277,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "3bb45c2d30", juego: "a69b637440", paralelos: "4f264a0303", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "3bb45c2d30", juego: "218436e941", paralelos: "4f264a0303", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -12894,7 +12894,7 @@
       return st;
     };
 
-    const armarRonda = (tam = 6) => {
+    const armarRonda = (tam = 5) => {
       const rep = leerRep().repasoRaices;
       const ahora = Date.now();
       const vencidas = [];
@@ -12924,7 +12924,7 @@
       return sel;
     };
 
-    let ronda = armarRonda(6);
+    let ronda = armarRonda(5);
     let idx = 0, revelada = false, aciertosRonda = 0;
 
     const statsBox = h("div", { class: "rr-stats" });
@@ -12984,7 +12984,7 @@
           h("h2", { text: "Ronda completada" }),
           h("p", { text: `Repasaste ${ronda.length} raíces griegas (${aciertosRonda} recordadas con firmeza). Cada tarjeta volverá justo antes de olvidarse.` }),
           h("div", { class: "rr-enlaces" },
-            h("button", { type: "button", class: "btn oro", onclick: () => { ronda = armarRonda(6); idx = 0; revelada = false; aciertosRonda = 0; pintarCarta(); } }, svg(ICO.tarjetas), h("span", { text: "Otra ronda (6 raíces)" })),
+            h("button", { type: "button", class: "btn oro", onclick: () => { ronda = armarRonda(5); idx = 0; revelada = false; aciertosRonda = 0; pintarCarta(); } }, svg(ICO.tarjetas), h("span", { text: "Otra ronda (5 raíces)" })),
             h("a", { class: "btn", href: "#/raices" }, svg(ICO.raiz), h("span", { text: "Diccionario de raíces" })),
             h("a", { class: "btn", href: "#/" }, svg(ICO.libro), h("span", { text: "Volver al inicio" })))));
         return;
@@ -13056,7 +13056,7 @@
       cabPanel(
         h("span", { class: "eyebrow", text: "Repaso espaciado · 1 min al día" }),
         h("h1", { text: "Tarjetas de raíces griegas" }),
-        h("p", { class: "nota-ui", text: "Rondas breves de 6 raíces reales de la Nueva Voluntad. Memoriza la raíz y reconoce de golpe toda su familia de palabras." })),
+        h("p", { class: "nota-ui", text: "Rondas breves de 5 raíces reales de la Nueva Voluntad. Memoriza la raíz y reconoce de golpe toda su familia de palabras." })),
       guiaSeccion("repaso"),
       statsBox,
       barraPro,
