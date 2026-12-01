@@ -2797,12 +2797,15 @@
     let tCarga = 0;
     if (!sinVeloCarga) {
       hojaHecha = "";
-      // P10: si lectura(c) llega de caché HTTP/SW en <110 ms, el capítulo pinta directo en un solo paso sin flash de «Cargando…»
-      tCarga = setTimeout(() => {
-        if (esc.libro !== c || esc.cap !== cap || esc.modo !== modo) return;
-        ponerLibro(estructuraLibro(b, cap, modo, null, [cargando()]));
-        if (v == null && !document.documentElement.classList.contains("recarga-inm")) { if (irIni) saltarA(0); else alTope(); }
-      }, 110);
+      // P10: si lectura(c) llega de caché HTTP/SW en <110 ms, el capítulo pinta directo en un solo paso sin flash de «Cargando…»;
+      // en vuelta atrás (restaurando/RP.esVuelta) no se inyecta placeholder para no interrumpir la restauración exacta de scroll
+      if (!restaurando() && !RP.esVuelta) {
+        tCarga = setTimeout(() => {
+          if (esc.libro !== c || esc.cap !== cap || esc.modo !== modo || restaurando()) return;
+          ponerLibro(estructuraLibro(b, cap, modo, null, [cargando()]));
+          if (v == null && !document.documentElement.classList.contains("recarga-inm")) { if (irIni) saltarA(0); else alTope(); }
+        }, 110);
+      }
     }
     let Lc, A = null;
     try {
