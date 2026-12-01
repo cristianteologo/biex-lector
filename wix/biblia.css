@@ -1,32 +1,39 @@
-/* Páginas rastreables de BiEx (/biblia/, /comunidad/): negro, marfil y oro; texto y CSS (alta definición, sin barras ni
-   movimiento lateral). Las mismas letras del lector. */
+/* Páginas rastreables de BiEx (/biblia/, /comunidad/, /escudrina/ y los 15 pilares de estudio): negro, marfil y oro;
+   texto y CSS en alta definición, sin barras ni movimiento lateral. Las mismas letras del lector. */
 @font-face { font-family: "BiEx Texto"; src: url("/fuentes/biex-texto.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
 @font-face { font-family: "BiEx Texto"; src: url("/fuentes/biex-texto-it.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
 @font-face { font-family: "BiEx Titular"; src: url("/fuentes/biex-titular.woff2") format("woff2"); font-weight: 300 700; font-style: normal; font-display: swap; }
 @font-face { font-family: "BiEx Interfaz"; src: url("/fuentes/biex-interfaz.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
-:root { --fondo: #09090a; --hoja: #121214; --hoja-2: #18181b; --tinta: #efe9dc; --tinta-2: #c9c2b4; --tenue: #8e877a; --oro: #c9a45c; --oro-vivo: #e8cf94; --linea: rgba(201, 164, 92, .28); --azul: #a8c0f5; --anadido: #c4a7f2; color-scheme: dark; }
+:root { --fondo: #09090a; --hoja: #121214; --hoja-2: #18181b; --tinta: #efe9dc; --tinta-2: #d2cabd; --tenue: #a59d8f; --oro: #c9a45c; --oro-vivo: #e8cf94; --linea: rgba(201, 164, 92, .28); --azul: #a8c0f5; --anadido: #c4a7f2; color-scheme: dark; }
 * { box-sizing: border-box; }
 html, body { margin: 0; overflow-x: clip; scrollbar-width: none; }
 html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
 body { background: radial-gradient(1200px 600px at 50% -10%, rgba(201, 164, 92, .10), transparent 60%), var(--fondo); color: var(--tinta); font: 400 1.06rem/1.7 "BiEx Texto", Georgia, serif; -webkit-text-size-adjust: 100%; text-rendering: optimizeLegibility; }
 a { color: var(--oro-vivo); text-decoration-color: rgba(232, 207, 148, .45); text-underline-offset: 3px; }
-.b-cab { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px)); background: rgba(9, 9, 10, .92); border-bottom: 1px solid var(--linea); }
-.b-marca { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--tinta); min-width: 0; }
+a:focus-visible, summary:focus-visible { outline: 2px solid var(--oro-vivo); outline-offset: 2px; border-radius: 6px; }
+.b-cab { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px max(14px, env(safe-area-inset-right, 0px)) 10px max(14px, env(safe-area-inset-left, 0px)); background: rgba(9, 9, 10, .94); border-bottom: 1px solid var(--linea); }
+.b-marca { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--tinta); min-width: 0; flex-shrink: 0; }
 .b-sello { display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--oro); color: var(--oro-vivo); font: 500 .86rem/1 "BiEx Titular", serif; letter-spacing: .02em; }
 .b-nom { font: 500 1.06rem/1 "BiEx Titular", serif; letter-spacing: .16em; text-transform: uppercase; white-space: nowrap; }
-.b-nav { display: flex; align-items: center; gap: 6px; font: 500 .78rem/1 "BiEx Interfaz", system-ui, sans-serif; }
+.b-nav { display: flex; align-items: center; gap: 4px; font: 500 .78rem/1 "BiEx Interfaz", system-ui, sans-serif; min-width: 0; }
 .b-nav a { padding: 8px 10px; border-radius: 999px; text-decoration: none; color: var(--tinta-2); white-space: nowrap; }
 .b-nav a.b-abrir { color: #1a1408; background: linear-gradient(180deg, #f0d79d, #c9a45c); }
-@media (max-width: 560px) { .b-nom { display: none; } .b-nav a:not(.b-abrir) { padding: 8px 7px; } }
-.b-hoja { width: min(760px, 100%); margin: 0 auto; padding: 22px 18px 34px; }
+@media (max-width: 640px) { .b-nom { display: none; } .b-nav a:not(.b-abrir) { padding: 8px 7px; } }
+@media (max-width: 390px) { .b-nav .b-opt { display: none; } .b-cab { gap: 6px; } .b-nav a { padding: 7px 8px; font-size: .74rem; } }
+.b-hoja { width: min(780px, 100%); margin: 0 auto; padding: 22px 18px 36px; overflow-wrap: break-word; }
 .b-migas { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font: 400 .74rem/1.4 "BiEx Interfaz", system-ui, sans-serif; color: var(--tenue); letter-spacing: .04em; }
 .b-migas a { color: var(--tinta-2); text-decoration: none; }
-h1 { margin: 14px 0 6px; font: 400 clamp(2rem, 7vw, 2.9rem)/1.08 "BiEx Titular", serif; letter-spacing: .01em; }
-.b-t { color: var(--tinta); } .b-tn { display: inline-block; font-size: .42em; letter-spacing: .26em; text-transform: uppercase; color: var(--oro); vertical-align: .55em; margin-left: .2em; } .b-cap { color: var(--oro-vivo); }
-.b-intro { margin: 10px 0 14px; color: var(--tinta-2); font-size: .98rem; }
+.b-kicker { margin: 14px 0 0; font: 600 .72rem/1.3 "BiEx Interfaz", system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--oro); }
+h1 { margin: 10px 0 8px; font: 400 clamp(1.85rem, 6.2vw, 2.85rem)/1.1 "BiEx Titular", serif; letter-spacing: .01em; }
+.b-t { color: var(--tinta); } .b-tn { display: inline-block; font-size: .44em; letter-spacing: .12em; color: var(--oro); vertical-align: .42em; margin-left: .22em; } .b-cap { color: var(--oro-vivo); }
+.b-intro { margin: 10px 0 16px; color: var(--tinta-2); font-size: 1rem; }
 .b-accion { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 22px; }
-.b-btn { display: inline-flex; align-items: center; min-height: 40px; padding: 8px 18px; border-radius: 999px; text-decoration: none; color: #1a1408; background: linear-gradient(180deg, #f0d79d, #c9a45c); font: 600 .82rem/1 "BiEx Interfaz", system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; box-shadow: 0 10px 24px -14px rgba(232, 207, 148, .6); }
+.b-btn { display: inline-flex; align-items: center; min-height: 42px; padding: 9px 18px; border-radius: 999px; text-decoration: none; color: #1a1408; background: linear-gradient(180deg, #f0d79d, #c9a45c); font: 600 .8rem/1.15 "BiEx Interfaz", system-ui, sans-serif; letter-spacing: .07em; text-transform: uppercase; box-shadow: 0 10px 24px -14px rgba(232, 207, 148, .6); }
 .b-btn.b-btn2 { color: var(--oro-vivo); background: transparent; border: 1px solid var(--linea); box-shadow: none; }
+.b-datos { list-style: none; margin: 0 0 22px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); gap: 8px; }
+.b-datos li { padding: 12px 14px; border-radius: 14px; border: 1px solid var(--linea); background: linear-gradient(180deg, rgba(201, 164, 92, .06), transparent 65%), var(--hoja); display: grid; gap: 2px; }
+.b-datos strong { font: 500 1.4rem/1.1 "BiEx Titular", serif; color: var(--oro-vivo); font-variant-numeric: lining-nums tabular-nums; }
+.b-datos span { font: 400 .75rem/1.35 "BiEx Interfaz", system-ui, sans-serif; color: var(--tinta-2); }
 .b-texto { padding: 18px 18px 8px; border-radius: 18px; border: 1px solid var(--linea); background: linear-gradient(180deg, rgba(255, 255, 255, .03), transparent 30%), var(--hoja); }
 .b-v { margin: 0 0 .7em; color: var(--azul); }
 .b-v .b-n { display: inline-block; min-width: 1.5em; margin-right: .2em; color: var(--oro); font: 500 .74em/1 "BiEx Interfaz", system-ui, sans-serif; vertical-align: .32em; text-decoration: none; }
@@ -38,11 +45,31 @@ h1 { margin: 14px 0 6px; font: 400 clamp(2rem, 7vw, 2.9rem)/1.08 "BiEx Titular",
 .b-caps a { display: grid; place-items: center; height: 3.2rem; border-radius: 12px; border: 1px solid var(--linea); background: var(--hoja); text-decoration: none; font: 500 1rem/1 "BiEx Interfaz", system-ui, sans-serif; color: var(--tinta); font-variant-numeric: tabular-nums; }
 .b-libros { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: 8px; }
 .b-libros a { display: grid; gap: 2px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--linea); background: var(--hoja); text-decoration: none; }
-.b-libros b { font: 500 1.14rem/1.2 "BiEx Titular", serif; color: var(--tinta); } .b-libros small { font: 400 .74rem/1.3 "BiEx Interfaz", system-ui, sans-serif; color: var(--tenue); }
-.b-sec { padding: 14px 16px; margin: 10px 0; border-radius: 16px; border: 1px solid var(--linea); background: var(--hoja); }
-.b-sec .b-h2 { margin: 0 0 6px; font-size: 1.2rem; } .b-sec p { margin: 0; color: var(--tinta-2); }
-.b-pie-sitio { width: min(760px, 100%); margin: 0 auto; padding: 18px 18px 40px; border-top: 1px solid var(--linea); text-align: center; }
+.b-libros b { font: 500 1.14rem/1.2 "BiEx Titular", serif; color: var(--tinta); } .b-libros small { font: 400 .76rem/1.35 "BiEx Interfaz", system-ui, sans-serif; color: var(--tenue); }
+.b-sec { padding: 16px 18px; margin: 12px 0; border-radius: 16px; border: 1px solid var(--linea); background: var(--hoja); }
+.b-sec .b-h2 { margin: 0 0 8px; font-size: 1.28rem; } .b-sec p { margin: 0 0 10px; color: var(--tinta-2); } .b-sec p:last-child { margin-bottom: 0; }
+.b-lista { margin: 8px 0 0; padding-left: 1.2em; color: var(--tinta-2); }
+.b-lista li { margin: 0 0 6px; }
+.b-lista strong { color: var(--tinta); font-weight: 600; }
+.b-ejemplo { margin: 14px 0; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--linea); border-left: 3px solid var(--oro); background: var(--hoja-2); }
+.b-ejemplo .b-ej-eti { display: block; margin-bottom: 6px; font: 600 .72rem/1.3 "BiEx Interfaz", system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--oro); }
+.b-ejemplo .b-ej-gr { margin: 0 0 4px; color: var(--oro-vivo); font-size: 1.05rem; }
+.b-ejemplo .b-ej-tr { margin: 0 0 4px; color: var(--tinta); font-style: italic; }
+.b-ejemplo .b-ej-es { margin: 0; color: var(--azul); }
+.b-faq { margin: 8px 0; border-radius: 14px; border: 1px solid var(--linea); background: var(--hoja); padding: 0; overflow: hidden; }
+.b-faq summary { cursor: pointer; list-style: none; padding: 13px 16px; font: 500 1.02rem/1.35 "BiEx Titular", serif; color: var(--tinta); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.b-faq summary::-webkit-details-marker { display: none; }
+.b-faq summary::after { content: "+"; color: var(--oro-vivo); font: 400 1.2rem/1 "BiEx Interfaz", system-ui, sans-serif; flex-shrink: 0; }
+.b-faq[open] summary::after { content: "−"; }
+.b-faq p { margin: 0; padding: 0 16px 14px; color: var(--tinta-2); border-top: 1px solid rgba(201, 164, 92, .14); padding-top: 10px; }
+.b-pilares { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.5rem), 1fr)); gap: 8px; }
+.b-pilares a { display: grid; gap: 4px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--linea); background: var(--hoja); text-decoration: none; height: 100%; }
+.b-pilares b { font: 500 1.06rem/1.22 "BiEx Titular", serif; color: var(--oro-vivo); }
+.b-pilares small { font: 400 .78rem/1.4 "BiEx Interfaz", system-ui, sans-serif; color: var(--tinta-2); }
+.b-pie-sitio { width: min(780px, 100%); margin: 0 auto; padding: 18px 18px 42px; border-top: 1px solid var(--linea); text-align: center; }
+.b-pie-nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 12px; margin: 0 0 14px; font: 400 .76rem/1.5 "BiEx Interfaz", system-ui, sans-serif; }
+.b-pie-nav a { color: var(--tinta-2); text-decoration: none; }
 .b-autoria { font: 400 .86rem/1.5 "BiEx Interfaz", system-ui, sans-serif; color: var(--tinta-2); }
 .b-autoria strong { font: 500 1rem/1 "BiEx Titular", serif; letter-spacing: .08em; color: var(--tinta); }
-.b-cred { font: 400 .62rem/1.6 "BiEx Interfaz", system-ui, sans-serif; color: var(--tenue); text-align: right; }
-@media (hover: hover) and (pointer: fine) { .b-caps a:hover, .b-libros a:hover { border-color: var(--oro); } .b-nav a:not(.b-abrir):hover { color: var(--oro-vivo); } }
+.b-cred { font: 400 .72rem/1.6 "BiEx Interfaz", system-ui, sans-serif; color: var(--tenue); text-align: right; }
+@media (hover: hover) and (pointer: fine) { .b-caps a:hover, .b-libros a:hover, .b-pilares a:hover { border-color: var(--oro); } .b-nav a:not(.b-abrir):hover, .b-pie-nav a:hover { color: var(--oro-vivo); } }
