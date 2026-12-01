@@ -4162,3 +4162,27 @@ html.mp-fs-on header.barra, html.mp-fs-on .faro-btn, html.mp-fs-on .jnm-fl, html
 .cmp-alc-x svg { width: 14px; height: 14px; }
 .cmp-alc-x:hover, .cmp-alc-x:focus-visible { color: var(--oro-vivo); outline: 2px solid color-mix(in srgb, var(--oro-vivo) 60%, transparent); outline-offset: 1px; }
 .cmp-alc-op.fv-cg-op { width: 100%; }
+
+/* ================================================================== Diccionarios de cada lema (bloque Akhos, 1-dic-2026): Abbott-Smith
+   y el LSJ completo en la ficha de la palabra; las fuentes del LSJ se abren al tocarlas y las citas bíblicas son enlaces. */
+.dic { display: grid; gap: 14px; min-width: 0; }
+.dic.dic-cargando { min-height: 9em; }
+.dic-gl { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font: 400 1rem/1.4 var(--f-texto); }
+.dic-gl small { font: 500 .66rem/1 var(--f-ui); letter-spacing: .14em; text-transform: uppercase; color: var(--tinta-2); }
+.dic-e { display: grid; gap: 6px; min-width: 0; padding-top: 10px; border-top: 1px solid var(--linea); }
+.dic-t { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.dic-t b { font: 600 .98rem/1.25 var(--f-display); color: var(--oro-vivo); }
+.dic-t small { font: 400 .74rem/1.3 var(--f-ui); color: var(--tinta-2); }
+.dic-cu { min-width: 0; font: 400 .93rem/1.62 var(--f-texto); overflow-wrap: anywhere; }
+.dic-cu.dic-plegado { max-height: 15em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 58%, transparent); mask-image: linear-gradient(#000 58%, transparent); }
+.dic-cu i { color: var(--tinta-2); }
+.dic-n { display: block; margin: 6px 0 0; }
+.dic-n2 { padding-left: 12px; } .dic-n3 { padding-left: 22px; } .dic-n4 { padding-left: 32px; }
+.dic-r { display: inline; }
+.dic-ref { appearance: none; display: inline; margin: 0 1px; padding: 0 8px; border: 1px solid color-mix(in srgb, var(--oro) 38%, var(--linea-2)); border-radius: 999px; background: color-mix(in srgb, var(--oro) 7%, transparent); color: var(--tinta-2); font: 500 .7rem/1.55 var(--f-ui); cursor: pointer; vertical-align: 1px; }
+.dic-ref[aria-expanded="true"] { color: var(--oro-vivo); border-color: color-mix(in srgb, var(--oro-vivo) 70%, transparent); }
+.dic-fu { padding: 0 4px; font: 400 .8rem/1.5 var(--f-ui); color: var(--tinta-2); }
+.dic-cita a { color: var(--oro-vivo); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; }
+.dic-mas { justify-self: start; appearance: none; border: 0; background: none; padding: 4px 0; color: var(--oro-vivo); font: 500 .8rem/1.3 var(--f-ui); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.dic-fuente { margin: 0; font: 400 .72rem/1.5 var(--f-ui); color: var(--tinta-2); }
+.dic-he { unicode-bidi: isolate; font-family: var(--f-hebreo, var(--f-texto)); }

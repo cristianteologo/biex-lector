@@ -4497,6 +4497,13 @@
       const lxFicha = () => bloqueRaiz(li, "ficha", strongTok(b.c, cap, v, ctx.i, li)).filter(Boolean);
       const cajaLx = h("div", { class: "lx-caja" }, LX ? lxFicha() : h("p", { class: "nota-ui", text: "Cargando…" }));
       if (!LX) lexico().then(() => cajaLx.replaceChildren(...lxFicha())).catch(() => cajaLx.replaceChildren(h("p", { class: "nota-ui", text: "No se pudo cargar el estudio de la palabra." })));
+      // Diccionarios (bloque Akhos, 1-dic-2026): Abbott-Smith y el LSJ completo del lema, con sus fuentes y citas bíblicas enlazadas
+      const cajaDic = h("div", { class: "dic dic-cargando" }, h("p", { class: "nota-ui", text: "Cargando los diccionarios…" }));
+      Promise.all([diccionario(li), avLibros().catch(() => null)]).then(([e, av]) => {
+        cajaDic.classList.remove("dic-cargando");
+        cajaDic.replaceChildren(...(e ? fichaDic(e, av) : [h("p", { class: "nota-ui", text: "Esta palabra aún no tiene entrada en los diccionarios." })]));
+        requestAnimationFrame(() => plegarDic(cajaDic));
+      }).catch(() => { cajaDic.classList.remove("dic-cargando"); cajaDic.replaceChildren(h("p", { class: "nota-ui", text: "No se pudieron cargar los diccionarios; inténtalo de nuevo en un momento." })); });
       const pie = h("div", { class: "m-pie" },
         h("a", { class: "btn chico", href: "#/lema/" + li }, svg(ICO.lista), "Concordancia del lema"),
         enCap ? h("button", { class: "btn chico oro", type: "button", onclick: () => { const k = ctx.i; cerrarModal(); setTimeout(() => destellarPalabra(v, k), 60); } }, svg(ICO.lupa), "Ver en el análisis del capítulo")
@@ -4524,6 +4531,7 @@
             h("div", { class: "bloque" }, h("h4", { text: "Lema" }),
               h("div", { class: "lema-l" }, h("span", { class: "g", lang: "grc", text: T.L[li] }), h("small", { text: T.LT[li] })),
               h("p", { class: "nota-ui", text: fmt(T.LN[li]) + " veces en la Nueva Voluntad; esta forma, " + fmt(T.FN[t[0]]) + "." })),
+            h("div", { class: "bloque" }, h("h4", { text: "Diccionarios" }), cajaDic),
             h("div", { class: "bloque" }, h("h4", { text: "Raíz y formación" }), cajaLx),
             h("div", { class: "bloque" }, h("h4", { text: "Formas del lema · " + fmt(par.length) + (par.length === 1 ? " forma" : " formas") }), tabla),
             pares.length ? h("div", { class: "bloque" }, h("h4", {}, h("a", { class: "h4-enl", href: "#/lema/" + li, text: "Dónde aparece" }), h("small", { class: "h4-n", text: " · por libro" })), h("div", { class: "barras enl" }, pares.slice(0, 10).map(([bi, k]) => {
@@ -5820,6 +5828,78 @@
   // de Open Scriptures, CC BY-SA); R: lemas relacionados cuando la formación no está traducida; H: palabra hebrea o aramea de base;
   // F: raíz de cada lema; B y P: base visible y prefijos de cada compuesto (familias morfológicas de BiEx).
   let LX = null, LXp = null;
+  // ------------------------------------------------------------------ diccionarios de cada lema (bloque Akhos, 1-dic-2026)
+  // datos/lexicos/lNN.json (100 lemas por archivo, en el orden de lexico.json): { d: { "<lema>": { s, g, a, l } } }. Abbott-Smith
+  // (1922) y el LSJ completo (1940) en la edición de Tyndale House (STEPBible.org, CC BY 4.0), que el Taller convierte en nodos
+  // (tools/lexicos/diccionarios.py): nunca se inserta HTML ajeno. Nodos: texto · 0 (salto) · ["b"|"i"|"u", …] · ["n", nivel, …]
+  // (acepción) · ["r", rótulo, citas] (fuentes del LSJ) · ["v"|"w", libro, [[cap, verso]…], texto] (Nueva y Antigua Voluntad).
+  const DIC = new Map();
+  function diccionario(li) {
+    const k = Math.floor(li / 100);
+    if (!DIC.has(k)) DIC.set(k, cargar("datos/lexicos/l" + String(k).padStart(2, "0") + ".json").catch((e) => { DIC.delete(k); throw e; }));
+    return DIC.get(k).then((x) => (x && x.d && x.d[li]) || null);
+  }
+  function citaDic(n, av) {
+    const [tipo, c, vs, orig] = n, nv = tipo === "v";
+    const b = nv ? libroDe(c) : null, ba = !nv && av && av.libros ? av.libros[c] : null;
+    if (nv ? !b : !ba) return orig || "";
+    const nom = nv ? nombreLibro(b) : ba.tl ? ba.tl + " [" + ba.n + "]" : ba.n;
+    const ir = (cap, v) => (nv ? "#/" + c + "/" + cap + "/l/" + v : "#/paralelos/" + c + "/" + cap + "/" + v);
+    const out = [];
+    vs.forEach(([cap, v], k) => {
+      const mismo = k > 0 && vs[k - 1][0] === cap;
+      if (k) out.push(mismo ? ", " : "; ");
+      out.push(h("a", { href: ir(cap, v), text: (k ? "" : nom + " ") + (mismo ? v : cap + ":" + v) }));
+    });
+    return out;
+  }
+  // el hebreo dentro del inglés va aislado en su propia dirección: así no desordena los números de las citas vecinas
+  const RE_HE_DIC = /([\u0590-\u05ff\ufb1d-\ufb4f]+(?:[ \u05be][\u0590-\u05ff\ufb1d-\ufb4f]+)*)/;
+  const textoDic = (t) => (RE_HE_DIC.test(t) ? t.split(RE_HE_DIC).map((x, k) => (k % 2 ? h("bdi", { lang: "he", dir: "rtl", class: "dic-he", text: x }) : x)) : t);
+  function nodosDic(nodos, av) {
+    const out = [];
+    for (const n of nodos || []) {
+      if (typeof n === "string") out.push(textoDic(n));
+      else if (n === 0) out.push(h("br"));
+      else if (!Array.isArray(n)) continue;
+      else if (n[0] === "b" || n[0] === "i" || n[0] === "u") out.push(h(n[0], {}, nodosDic(n.slice(1), av)));
+      else if (n[0] === "n") out.push(h("div", { class: "dic-n dic-n" + n[1] }, nodosDic(n.slice(2), av)));
+      else if (n[0] === "v" || n[0] === "w") out.push(h("span", { class: "dic-cita" }, citaDic(n, av)));
+      else if (n[0] === "r") {
+        const lista = h("span", { class: "dic-fu", hidden: true }, (n[2] || []).map((x, k) => [k ? " · " : "", Array.isArray(x) ? h("span", { class: "dic-cita" }, citaDic(x, av)) : x]));
+        const bt = h("button", { type: "button", class: "dic-ref", "aria-expanded": "false", text: n[1] });
+        bt.addEventListener("click", () => { const abrir = lista.hidden; lista.hidden = !abrir; bt.setAttribute("aria-expanded", String(abrir)); });
+        out.push(h("span", { class: "dic-r" }, bt, lista));
+      }
+    }
+    return out;
+  }
+  function fichaDic(e, av) {
+    const entrada = (titulo, sub, nodos) => {
+      if (!nodos || !nodos.length) return null;
+      const cu = h("div", { class: "dic-cu dic-plegado", lang: "en" }, nodosDic(nodos, av));
+      const mas = h("button", { type: "button", class: "dic-mas", "aria-expanded": "false", text: "Ver la entrada completa" });
+      mas.addEventListener("click", () => {
+        const plegar = !cu.classList.contains("dic-plegado");
+        cu.classList.toggle("dic-plegado", plegar);
+        mas.setAttribute("aria-expanded", String(!plegar)); mas.textContent = plegar ? "Ver la entrada completa" : "Ver menos";
+        if (plegar) { const r = cu.getBoundingClientRect(); if (r.top < 0) cu.scrollIntoView({ block: "start" }); }
+      });
+      return h("div", { class: "dic-e" }, h("div", { class: "dic-t" }, h("b", { text: titulo }), h("small", { text: sub })), cu, mas);
+    };
+    return [
+      e.g ? h("p", { class: "dic-gl" }, h("small", { text: "Glosa" }), h("span", { lang: "en", text: e.g })) : null,
+      entrada("Abbott-Smith", "el griego de la Nueva Voluntad · 1922", e.a),
+      entrada("Liddell-Scott-Jones", "todo el griego antiguo · 1940", e.l),
+      h("p", { class: "dic-fuente", text: "En inglés, como sus originales, en la edición de Tyndale House (STEPBible.org, CC BY 4.0). BiEx pone en español las etiquetas gramaticales y las fechas, enlaza las citas de la Nueva y la Antigua Voluntad y cambia «Jehovah» por יהוה [YHVH]." }),
+    ].filter(Boolean);
+  }
+  // las entradas breves no se pliegan (se mide una vez al dibujar, nunca al desplazarse)
+  function plegarDic(caja) {
+    for (const cu of caja.querySelectorAll(".dic-cu.dic-plegado")) {
+      if (cu.scrollHeight <= cu.clientHeight + 4) { cu.classList.remove("dic-plegado"); const m = cu.nextElementSibling; if (m && m.classList.contains("dic-mas")) m.remove(); }
+    }
+  }
   function lexico() {
     if (LX) return Promise.resolve(LX);
     return LXp || (LXp = Promise.all([cargar("datos/lexico.json"), tablas()]).then(([x]) => {
