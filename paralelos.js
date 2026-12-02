@@ -214,14 +214,17 @@
     const c = Math.max(1, Math.min(caps, parseInt(partes[1], 10) || 1));
     const v = parseInt(partes[2], 10) || 0;
     document.title = nombreTexto(lib) + " " + c + " · Textos en paralelo · BiEx";
-    vis.replaceChildren(h("div", { class: "in kp" }, X.cargando("Reuniendo los textos de " + nombreTexto(lib) + " " + c + "…")));
+    const yaCap = D.caps.has(lib + "/" + c);
+    if (!yaCap && !(X.restaurando && X.restaurando())) vis.replaceChildren(h("div", { class: "in kp" }, X.cargando("Reuniendo los textos de " + nombreTexto(lib) + " " + c + "…")));
     let d, J = null;
     let DH = null;
     try { [d, J, DH] = await Promise.all([capitulo(lib, c), junemann(lib).catch(() => null), P.dh === "friedman" && TORA.includes(lib) ? hipotesis().catch(() => null) : null]); } catch (e) { vis.replaceChildren(h("div", { class: "in" }, X.fallo("No se pudo cargar este capítulo."))); return; }
     d.dh = DH && DH.libros[lib] ? (DH.libros[lib][c] || {}) : null;
     if (!X.enRuta()) return;
     vis.replaceChildren(vistaCap(lib, c, d, J));
-    if (v) requestAnimationFrame(() => { irVerso(v, true); requestAnimationFrame(() => requestAnimationFrame(() => irVerso(v, true, true))); }); else X.alTope();
+    if (X.restaurando && X.restaurando()) X.intentarRestaurar();
+    else if (v) requestAnimationFrame(() => { if (X.restaurando && X.restaurando()) { X.intentarRestaurar(); return; } irVerso(v, true); requestAnimationFrame(() => requestAnimationFrame(() => { if (!(X.restaurando && X.restaurando())) irVerso(v, true, true); })); });
+    else X.alTope();
   }
 
   // ------------------------------------------------------------------ literatura apócrifa y gnóstica (en construcción)
@@ -246,7 +249,7 @@
     if (!lista.length) { vis.replaceChildren(h("div", { class: "in kp" }, h("p", { class: "kp-lead", text: "El texto base de esta obra está en construcción." }))); return; }
     cap = lista.includes(cap) ? cap : lista[0];
     document.title = o.es + " " + cap + " · BiEx";
-    vis.replaceChildren(h("div", { class: "in kp" }, X.cargando("Abriendo " + o.es + "…")));
+    if (!(X.restaurando && X.restaurando())) vis.replaceChildren(h("div", { class: "in kp" }, X.cargando("Abriendo " + o.es + "…")));
     let T;
     try { T = await X.cargar("datos/apocrifos/textos/" + c + ".json"); } catch (e) { vis.replaceChildren(h("div", { class: "in" }, X.fallo("No se pudo cargar esta obra."))); return; }
     if (!X.enRuta()) return;
@@ -548,7 +551,7 @@
     if (tiene("capas", "nv") && V.nv && V.nv.length) {
       insignias.push(h("span", { class: "kp-ins kp-ins-nv" }, X.svg(X.ICO.refs), "Citado en la Nueva Voluntad: ", V.nv.map((r, i) => {
         const b = X.libroDe && X.libroDe(r[0]);
-        return [i ? " · " : "", h("a", { href: "#/" + r[0] + "/" + r[1] + "/" + r[2], text: (b ? (b.t || b.n) : r[0]) + " " + r[1] + ":" + r[2] })];
+        return [i ? " · " : "", h("a", { href: "#/" + r[0] + "/" + r[1] + "/l/" + r[2], text: (b ? (b.t || b.n) : r[0]) + " " + r[1] + ":" + r[2] })];
       })));
     }
     const es = tiene("cols", "es") ? espanol(ctx, v, V) : null;
@@ -1232,7 +1235,8 @@
 .kp-per-b[aria-expanded="false"] .kp-per-fl { transform: rotate(-90deg); }
 html[data-mov="no"] .kp-per-fl { transition: none; }
 .kp-fila { border-top: 1px solid var(--linea-2); content-visibility: auto; contain-intrinsic-size: auto 200px; position: relative; }
-.kp-fila-cab { content-visibility: visible; border-top: 0; }
+.kp-fila.cv-vis, .kp-fila-cab { content-visibility: visible; }
+.kp-fila-cab { border-top: 0; }
 .kp-fv { display: grid; grid-template-columns: 46px repeat(var(--kp-n, 4), minmax(0, 1fr)); gap: 0 18px; padding: 14px 6px 6px; align-items: start; }
 .kp-colcab { display: grid; gap: 2px; justify-items: center; text-align: center; position: relative; padding-right: 22px; padding-left: 22px; }
 .kp-colcab b { font: 400 1.08rem/1.2 var(--f-display); } .kp-colcab small { font: .74rem/1.2 var(--f-ui); color: var(--tenue); }

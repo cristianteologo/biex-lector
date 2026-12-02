@@ -2086,32 +2086,35 @@ html[data-mov="no"] .jg-premio-fig{animation:none}
 @media (min-width:900px){.ap-vitrina{grid-template-columns:repeat(2,minmax(0,1fr))}.ap-uso{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}}.ap-raro{font:400 .68rem/1.3 var(--f-ui);color:var(--tenue);text-align:center}
 @media (prefers-reduced-motion:reduce){.ap-vitrina li .ap-mu::after{animation:none;opacity:0}}
 html[data-mov="no"] .ap-vitrina li .ap-mu::after{animation:none;opacity:0}
-.jg-lb,.jg-lbp{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px) + var(--jg-lb-alza,0px));z-index:63;transform:translate3d(-50%,0,0);display:inline-flex;align-items:center;justify-content:center;gap:.42rem;min-height:1.62rem;padding:.22rem .62rem .22rem .34rem;border-radius:999px;cursor:pointer;-webkit-tap-highlight-color:transparent;
+.jg-lb,.jg-lbp{position:fixed;left:50%;bottom:calc(var(--jg-lb-base,14px) + env(safe-area-inset-bottom,0px) + var(--jg-lb-alza,0px));z-index:63;transform:translate3d(-50%,0,0);display:inline-flex;align-items:center;justify-content:center;gap:.42rem;min-height:1.62rem;padding:.22rem .62rem .22rem .34rem;border-radius:999px;cursor:pointer;-webkit-tap-highlight-color:transparent;
   font:600 .72rem/1 var(--f-ui);letter-spacing:.05em;color:var(--oro-vivo);border:1px solid color-mix(in srgb,var(--oro-vivo) 58%,transparent);
   background:radial-gradient(120% 100% at 50% -30%,rgba(255,246,214,.3),transparent 62%),linear-gradient(180deg,color-mix(in srgb,var(--oro) 26%,var(--hoja)),color-mix(in srgb,var(--oro) 9%,var(--hoja)));
   box-shadow:inset 0 1px 0 rgba(255,246,214,.45),inset 0 -10px 16px -12px rgba(255,224,140,.6),0 12px 28px -10px rgba(0,0,0,.78),0 0 0 1px rgba(0,0,0,.22);
   will-change:opacity,transform;transition:opacity .26s ease,transform .28s cubic-bezier(.25,.9,.35,1)}
 .jg-lb::after,.jg-lbp::after{content:"";position:absolute;inset:-.6rem -.3rem}
 .jg-lb.fuera,.jg-lbp.fuera,.jg-lb.en-pie,.jg-lbp.en-pie{opacity:0;transform:translate3d(-50%,14px,0);pointer-events:none}
-html.contemplar .jg-lb.en-pie,html.contemplar .jg-lbp.en-pie{transform:translate3d(0,12px,0)}
+html.contemplar .jg-lb.en-pie,html.contemplar .jg-lbp.en-pie{transform:translate3d(-50%,12px,0)}
 .jg-lb:active,.jg-lbp:active{transform:translate3d(-50%,0,0) scale(.96)}
 /* B2 (BiEx, 29-nov-2026, Filēmōn [Filemón] 1): al llegar al final del capítulo, «Leído» y «Perícopa leída» suben con el bloque
    «Marcar el capítulo como leído» (quedan 6 px encima de él, junto a los últimos versos) en vez de apartarse con el pie: atados al
    desplazamiento en el compositor (solo translate), sin leer el diseño ni moverse a saltos.
-   B2b (BiEx, 30-nov-2026: «el "leído" queda tapando el último verso»; en su captura, «Perícopa leída» y «Repasado» uno encima del
-   otro): «Perícopa leída» empezaba a subir 2.25rem más tarde que «Leído» y terminaba a su misma altura; ahora suben juntos y la
-   perícopa queda siempre 2.25rem encima. Y el final reserva desde que se dibuja (con sesión, en la vista continua) el lugar de los
-   dos botones, para que al subir no queden sobre la última línea del capítulo */
+   B2b + Pulido (BiEx, 1-dic-2026): ambos usan --jg-lb-base (14 px normal, 48 px en Contemplar) para quedar siempre centrados y a
+   6 px exactos sobre «Marcar el capítulo como leído»; el margen superior del final reserva solo el espacio necesario (mitad cuando
+   solo se muestra «Leído», y crece limpiamente con .jg-con-lbp cuando también aparece «Perícopa leída») */
 @supports (animation-timeline:view()) and (timeline-scope:--jg-fin){
 html.jg-sube{timeline-scope:--jg-fin}
 html.jg-sube .hoja .fin-leido{view-timeline:--jg-fin block}
-html.jg-sube .jg-lb{animation:jgLbSube linear both;animation-timeline:--jg-fin;animation-range:entry calc(8px + var(--jg-lb-alza,0px)) entry calc(4008px + var(--jg-lb-alza,0px))}
-html.jg-sube .jg-lbp{animation:jgLbSube linear both;animation-timeline:--jg-fin;animation-range:entry calc(8px + var(--jg-lb-alza,0px)) entry calc(4008px + var(--jg-lb-alza,0px))}
-html.jg-sube .hoja:not(.jg-pies) .fin-leido.jg-fin{margin-top:calc(2.25rem + 1.5rem + 8px)}
+html.jg-sube .jg-lb{animation:jgLbSube linear both;animation-timeline:--jg-fin;animation-range:entry calc(var(--jg-lb-base,14px) - 6px + var(--jg-lb-alza,0px)) entry calc(4000px + var(--jg-lb-base,14px) - 6px + var(--jg-lb-alza,0px))}
+html.jg-sube .jg-lbp{animation:jgLbSube linear both;animation-timeline:--jg-fin;animation-range:entry calc(var(--jg-lb-base,14px) - 6px + var(--jg-lb-alza,0px)) entry calc(4000px + var(--jg-lb-base,14px) - 6px + var(--jg-lb-alza,0px))}
+html.jg-sube .hoja:not(.jg-pies) .fin-leido.jg-fin:not(.hecho){margin-top:calc(1.5rem + 16px)}
+html.jg-sube.jg-con-lbp .hoja:not(.jg-pies) .fin-leido.jg-fin:not(.hecho){margin-top:calc(var(--jg-lbp-gap,2.05rem) + 1.5rem + 12px)}
+html.jg-sube.contemplar .hoja:not(.jg-pies) .fin-leido.jg-fin:not(.hecho){margin-top:calc(32px + 14px)}
+html.jg-sube.contemplar.jg-con-lbp .hoja:not(.jg-pies) .fin-leido.jg-fin:not(.hecho){margin-top:calc(var(--jg-lbp-gap,38px) + 32px + 12px)}
+html.jg-sube .hoja:not(.jg-pies) .fin-leido.jg-fin.hecho{margin-top:14px}
 }
 @keyframes jgLbSube{from{translate:0 0}to{translate:0 -4000px}}
-/* X16: la perícopa entera, encima del botón del verso (vista continua) */
-.jg-lbp{bottom:calc(14px + env(safe-area-inset-bottom,0px) + var(--jg-lb-alza,0px) + 2.25rem);min-height:1.5rem;padding:.18rem .56rem .18rem .3rem;color:var(--tinta)}
+/* X16: la perícopa entera, encima del botón del verso (vista continua y Contemplar) */
+.jg-lbp{bottom:calc(var(--jg-lb-base,14px) + env(safe-area-inset-bottom,0px) + var(--jg-lb-alza,0px) + var(--jg-lbp-gap,2.05rem));min-height:1.5rem;padding:.18rem .56rem .18rem .3rem;color:var(--tinta)}
 .jg-lbp .jg-lb-i{width:1rem;height:1rem}
 /* X15: «Leído» al pie del verso (vista por versos), sobre el borde de la fila: no mueve el texto */
 /* (15-nov-2026, fluidez) el pie vive en la capa de la hoja y se coloca con una transformación: nunca cambia la fila mientras se lee */
@@ -2729,7 +2732,6 @@ html[data-mov="no"] .jg-jp-hero::before,html[data-mov="no"] .jg-jp-hero::after,h
 
 .aj-arena{display:grid;gap:14px;align-items:start}
 @media (min-width:900px){.aj-arena{grid-template-columns:minmax(320px,min(468px,calc(100dvh - 440px))) minmax(0,1fr);gap:18px}}
-@media (max-width:760px){html.jg-con-muelle .saltos-rap{opacity:0!important;pointer-events:none!important}}
 .aj-col-tab{display:grid;gap:9px;min-width:0}
 .aj-ult{display:flex;align-items:center;gap:8px;height:52px;box-sizing:border-box;padding:4px 6px;border-radius:13px;border:1px solid var(--linea-2);background:color-mix(in srgb,var(--hoja-2) 80%,transparent)}
 .aj-ult.rev{border-color:color-mix(in srgb,var(--oro-vivo) 62%,transparent)}
@@ -9986,7 +9988,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   function ponerLB(v, forzar, m, dos) {
     if (!LB.el) return;
     LB.modal = document.documentElement.classList.contains("con-modal");
-    if (!v || LB.modal) { const habia = LB.v; LB.v = 0; LB.m = 0; LB.mm = []; LB.clave = ""; LB.el.classList.add("fuera"); LB.el.tabIndex = -1; if (LB.ah) LB.ah.hidden = true; if (LB.pie) LB.pie.hidden = true; if (LB.pb) { LB.pb.classList.add("fuera"); LB.pb.tabIndex = -1; } document.documentElement.classList.remove("jg-con-lb"); quitarMeta(); if (habia && !LB.modal && R.lib) document.dispatchEvent(new CustomEvent("biex:verso-activo", { detail: { c: R.lib, cap: R.cap, v: 0 } })); return; }
+    if (!v || LB.modal) { const habia = LB.v; LB.v = 0; LB.m = 0; LB.mm = []; LB.clave = ""; LB.el.classList.add("fuera"); LB.el.tabIndex = -1; if (LB.ah) LB.ah.hidden = true; if (LB.pie) LB.pie.hidden = true; if (LB.pb) { LB.pb.classList.add("fuera"); LB.pb.tabIndex = -1; } document.documentElement.classList.remove("jg-con-lb", "jg-con-lbp"); quitarMeta(); if (habia && !LB.modal && R.lib) document.dispatchEvent(new CustomEvent("biex:verso-activo", { detail: { c: R.lib, cap: R.cap, v: 0 } })); return; }
     const el = document.getElementById("v" + v); if (!el) return;
     m = m || 0;
     // m: el verso al que va el «Leído» (0 = nada que marcar); dos: los dos versos que tocan la zona a la vez
@@ -10047,7 +10049,9 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     if (fila || !mm.length) { LB.el.classList.add("fuera"); LB.el.tabIndex = -1; }
     else if (LB.el.classList.contains("fuera")) { LB.el.classList.remove("fuera"); LB.el.tabIndex = LB.enPie ? -1 : 0; }
     const conLb = !LB.el.classList.contains("fuera") || !!(LB.pb && !LB.pb.classList.contains("fuera"));
+    const conLbp = !!(LB.pb && !LB.pb.classList.contains("fuera"));
     if (document.documentElement.classList.contains("jg-con-lb") !== conLb) document.documentElement.classList.toggle("jg-con-lb", conLb);
+    if (document.documentElement.classList.contains("jg-con-lbp") !== conLbp) document.documentElement.classList.toggle("jg-con-lbp", conLbp);
     if (!hoja) return;
     const f = LB.ah.firstChild, antes = LB.ah.hidden, ty = y0 - rh.top;
     const salto = antes || LB.y0 == null || Math.abs(ty - LB.y0) > innerHeight * 0.9;
