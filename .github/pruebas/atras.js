@@ -184,6 +184,8 @@ const URL = process.argv[2] || "http://127.0.0.1:8766/index.html";
         await p.goto(URL + "#/paralelos/DEU/32/35", { waitUntil: "networkidle" });
         await p.waitForSelector("#kp-v35 .kp-ins-nv a", { timeout: 8000 });
         await p.waitForTimeout(800);
+        await p.evaluate(() => { const a = document.querySelector("#kp-v35 .kp-ins-nv a"); if (a) a.scrollIntoView({ block: "center", behavior: "instant" }); });
+        await p.waitForTimeout(450);
         const y0 = await p.evaluate(() => { const el = document.getElementById("kp-v35"); return el ? el.getBoundingClientRect().top : null; });
         const href = await p.locator("#kp-v35 .kp-ins-nv a").first().getAttribute("href");
         const mHref = /^#\/([1-3A-Z]{3})\/(\d+)\/l\/(\d+)$/.exec(href || "");

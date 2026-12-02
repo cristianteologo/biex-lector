@@ -572,7 +572,7 @@ else (async () => {
           if (!(await p.$("dialog.modal[open]"))) { anotar(et, [{ k: "no se pudo abrir la ventana · " + nom, m: "no se pudo abrir la ventana · " + nom }]); return; }
           await p.evaluate(() => document.fonts && document.fonts.ready).catch(() => {});
           if (nom === "Libros") {
-            const hayComp = await p.evaluate(() => !!document.querySelector("dialog.modal[open] .m-cab .btn-comp"));
+            const hayComp = await p.evaluate(() => !!document.querySelector('dialog.modal[open] .m-cab button[title="Compartir"]'));
             if (!hayComp) anotar(et + " ventana Libros", [{ k: "falta compartir en Biblioteca", m: "falta el botón Compartir en la cabecera de Biblioteca" }]);
           }
           registrar(et + " ventana " + nom, await p.evaluate(medir, ["dialog.modal[open]", LIM]));
