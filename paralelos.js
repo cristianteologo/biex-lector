@@ -235,7 +235,19 @@
     if (!X.enRuta()) return;
     vis.replaceChildren(vistaCap(lib, c, d, J));
     if (X.restaurando && X.restaurando()) X.intentarRestaurar();
-    else if (v) requestAnimationFrame(() => { if (X.restaurando && X.restaurando()) { X.intentarRestaurar(); return; } irVerso(v, true); requestAnimationFrame(() => requestAnimationFrame(() => { if (!(X.restaurando && X.restaurando())) irVerso(v, true, true); })); });
+    else if (v) {
+      let movio = false;
+      const centrar = (sinD) => { if (!movio && X.enRuta() && !(X.restaurando && X.restaurando())) irVerso(v, true, sinD); };
+      const enFuente = () => requestAnimationFrame(() => centrar(true));
+      const parar = () => { movio = true; if (document.fonts && document.fonts.removeEventListener) document.fonts.removeEventListener("loadingdone", enFuente); };
+      window.addEventListener("pointerdown", parar, { once: true, passive: true });
+      window.addEventListener("wheel", parar, { once: true, passive: true });
+      requestAnimationFrame(() => { centrar(false); requestAnimationFrame(() => requestAnimationFrame(() => centrar(true))); });
+      if (document.fonts) {
+        if (document.fonts.ready) document.fonts.ready.then(enFuente);
+        if (document.fonts.addEventListener) { document.fonts.addEventListener("loadingdone", enFuente); setTimeout(parar, 2200); }
+      }
+    }
     else X.alTope();
   }
 
@@ -829,10 +841,18 @@
     if (!el) return;
     const per = el.closest(".kp-per");
     if (per && per.querySelector(".kp-per-c").hidden) abrirPer(per, true);
+    // (Neon, 2-dic-2026) materializar alturas hasta el verso destino evita que content-visibility:auto desplace #kp-vN miles de px al abrir enlaces directos
+    const tabla = el.closest(".kp-tabla");
+    if (tabla) {
+      for (const f of tabla.querySelectorAll(".kp-fila[data-v]")) {
+        const fv = +f.dataset.v;
+        if (fv <= v + 2) f.classList.add("cv-vis"); else break;
+      }
+    }
     const hb = document.querySelector("header.barra"), tope = hb ? hb.offsetHeight : 0, disp = Math.max(120, window.innerHeight - tope - 20), r = el.getBoundingClientRect();
     const margen = r.height <= disp * 0.85 ? Math.round((disp - r.height) / 2) : 14;
     const y = Math.max(0, r.top + window.scrollY - tope - Math.max(14, margen));
-    try { window.scrollTo({ top: y, left: 0, behavior: X.quieto() || marcar ? "auto" : "smooth" }); } catch (e) { window.scrollTo(0, y); }
+    try { window.scrollTo({ top: y, left: 0, behavior: X.quieto() || marcar ? "instant" : "smooth" }); } catch (e) { window.scrollTo(0, y); }
     if (!sinDestello) { el.classList.remove("kp-foco"); void el.offsetWidth; el.classList.add("kp-foco"); }
   }
 
