@@ -8,8 +8,8 @@
   let X = null;
   const RAIZ = "datos/paralelos/";
   const D = { fuentes: null, indice: null, rollos: null, strong: null, tramos: new Map(), griego: new Map(), caps: new Map(), jnm: new Map() };
-  const PREF0 = { cols: "tm,lxx,sp,q,es", strong: "si", dif: "lec", esc: "cuad", rec: "ten", cot: "si", ap: "no", capas: "num,nv,letras", tl: "no",
-    morf: "no", enf: "no", dh: "no", avorden: "crono", avescr: "escritura" };
+  const PREF0 = { cols: "tm,lxx,sp,q,es", strong: "si", dif: "lec", esc: "cuad", rec: "ten", cot: "si", ap: "no", capas: "num,nv,nombres,letras,hapax", tl: "no",
+    morf: "no", enf: "no", dh: "friedman", avorden: "crono", avescr: "escritura", kpv: 2 };
   const TORA = ["GEN", "EXO", "LEV", "NUM", "DEU"];
   let P = Object.assign({}, PREF0);
   // el canon hebreo: tŌrā́H, Nᵉḇîʾîm y Kᵉṯūḇîm (la tŌrā́H con las letras del Nombre en mayúscula, regla del Prompt B)
@@ -29,14 +29,26 @@
   const CORTO_COL = { tm: "Masorético", lxx: "Septuaginta", sp: "Samaritano", q: "Qumrā́n", es: "Jünemann" };
   const CLASE = { 0: "igual al Texto Masorético", 1: "ortografía: solo cambia una letra de apoyo", 2: "lectura distinta", 3: "de más frente al Texto Masorético", 9: "no se puede comparar (faltan letras)" };
 
+  const guardar = () => { try { X.store.set("kp:pref", P); } catch (e) { /* sin almacenamiento */ } };
+  // (Neon, 2-dic-2026) migra una sola vez los aparatos con los valores anteriores (capas parciales / dh "no") a todas las capas + Friedman por defecto
+  function leerPref() {
+    let g = null;
+    try { g = X.store.get("kp:pref", null); } catch (e) { g = null; }
+    P = Object.assign({}, PREF0, g || {});
+    if (g && (g.kpv | 0) < 2) {
+      if (!g.capas || g.capas === "num,nv,letras") P.capas = PREF0.capas;
+      if (!g.dh || g.dh === "no") P.dh = PREF0.dh;
+      P.kpv = 2;
+      guardar();
+    }
+  }
   function iniciar(ctx) {
     X = ctx;
-    try { P = Object.assign({}, PREF0, X.store.get("kp:pref", null) || {}); } catch (e) { P = Object.assign({}, PREF0); }
+    leerPref();
     if (!document.getElementById("kp-estilo")) document.head.append(X.h("style", { id: "kp-estilo" }, CSS));
   }
-  const guardar = () => { try { X.store.set("kp:pref", P); } catch (e) { /* sin almacenamiento */ } };
   // (30-nov-2026) la Biblioteca también elige los textos: se relee lo guardado cada vez que se abre una vista
-  const releer = () => { try { P = Object.assign({}, PREF0, X.store.get("kp:pref", null) || {}); } catch (e) { /* sin almacenamiento */ } };
+  const releer = () => leerPref();
   const h = (...a) => X.h(...a);
   const nf = (n) => Number(n || 0).toLocaleString("es-CO");
   const pc = (x, dec) => (x == null ? "—" : (dec != null ? Number(x).toFixed(dec) : String(x)).replace(".", ",") + " %");
@@ -209,7 +221,7 @@
     try { await base(); } catch (e) { vis.replaceChildren(h("div", { class: "in" }, X.fallo("No se pudieron cargar los textos en paralelo."))); return; }
     if (!X.enRuta()) return;
     const lib = String(partes[0] || "").toUpperCase();
-    if (!LIBS.includes(lib) || !D.indice.libros[lib]) { document.title = "Textos en paralelo · BiEx"; vis.replaceChildren(portada()); X.alTope(); return; }
+    if (!LIBS.includes(lib) || !D.indice.libros[lib]) { document.title = "Textos en paralelo · BiEx"; vis.replaceChildren(portada()); if (X.restaurando && X.restaurando()) X.intentarRestaurar(); else X.alTope(); return; }
     const caps = D.indice.libros[lib].caps;
     const c = Math.max(1, Math.min(caps, parseInt(partes[1], 10) || 1));
     const v = parseInt(partes[2], 10) || 0;
@@ -243,7 +255,8 @@
         h("header", { class: "kp-cab" }, h("span", { class: "eyebrow", text: "Biblioteca" }), h("h1", { class: "kp-h1", text: "Literatura apócrifa y gnóstica" }),
           h("p", { class: "kp-lead", text: "Las obras antiguas que quedaron fuera del canon: su nombre, su fecha aproximada, sus manuscritos y, poco a poco, su texto base sin traducir." })),
         X.panelApo(X.abrirModal)));
-      X.alTope(); return;
+      if (X.restaurando && X.restaurando()) X.intentarRestaurar(); else X.alTope();
+      return;
     }
     const lista = o.cl || [];
     if (!lista.length) { vis.replaceChildren(h("div", { class: "in kp" }, h("p", { class: "kp-lead", text: "El texto base de esta obra está en construcción." }))); return; }
@@ -266,7 +279,7 @@
       h("div", { class: "kp-banda", role: "note" }, h("span", { class: "kp-banda-sello", text: "En construcción" }), h("span", { class: "kp-banda-t", text: "Texto base " + (o.lengua.split(" (")[0]) + ", sin traducir · " + o.fecha + " · capítulos y versos de la edición; las perícopas se sumarán" })),
       h("ol", { class: "kp-obra-v", lang: "grc" }, (T.caps[String(cap)] || []).map(([v, t]) => h("li", { value: String(v), id: "kp-v" + v }, h("span", { class: "kp-numv", "aria-hidden": "true", text: v ? String(v) : "" }), h("span", { class: "kp-obra-t", text: t })))), // el verso 0 es el saludo de la carta, antes del verso 1 (sin número)
       h("footer", { class: "kp-pie" }, h("p", { text: T.fuente }))));
-    X.alTope();
+    if (X.restaurando && X.restaurando()) X.intentarRestaurar(); else X.alTope();
   }
 
   // ------------------------------------------------------------------ estado de la revisión (lo que el público debe saber)
@@ -349,8 +362,12 @@
   function pie() {
     const F = D.fuentes.fuentes;
     return h("footer", { class: "kp-pie" },
-      h("p", { text: [F.tm, F.lxx, F.sp, F.q].map((f) => f.nombre + ": " + f.licencia).join(" · ") + " · Versificación: STEPBible TVTMS, CC BY 4.0 · Análisis griego: STEPBible TAGNT y TBESG, CC BY 4.0 · Español: Septuaginta de Wilhelm [Guillermo] Jünemann Beckschäfer (1928, dominio público), cita de otra traducción." }),
-      h("p", { text: D.fuentes.aviso }));
+      h("details", { class: "kp-cred" },
+        h("summary", { text: "Créditos de los datos" }),
+        h("div", { class: "kp-cred-c" },
+          h("p", {}, [F.tm, F.lxx, F.sp, F.q].map((f) => f.nombre + ": " + f.licencia).join(" · ") + " · Versificación: STEPBible TVTMS, CC BY 4.0 · Análisis griego: STEPBible TAGNT y TBESG, CC BY 4.0 · Español: Septuaginta de Wilhelm [Guillermo] Jünemann Beckschäfer (1928, dominio público) —una de las 16 ediciones bíblicas menos mal traducidas según el ",
+            h("a", { href: "#/ranking", text: "ranking" }), " de BiEx—, cita de otra traducción."),
+          h("p", { text: D.fuentes.aviso }))));
   }
 
   // ------------------------------------------------------------------ capítulo
@@ -365,18 +382,28 @@
     const bosq = h("nav", { class: "kp-bosq", "aria-label": "Bosquejo del capítulo: sus perícopas" });
     const aviso = h("div", { class: "kp-aviso-tx", role: "note", hidden: true });
     const ctx = { lib, c, d, J, tabla, bosq, aviso };
+    const refrescar = async () => {
+      if (P.dh === "friedman" && TORA.includes(lib)) {
+        try { const DH = await hipotesis(); d.dh = DH && DH.libros[lib] ? (DH.libros[lib][c] || {}) : null; } catch (e) { d.dh = null; }
+      } else d.dh = null;
+      raiz.className = "in kp kp-capv" + clasesPref(d);
+      const leyAct = raiz.querySelector(".kp-ley-d");
+      if (leyAct) leyAct.replaceWith(leyenda(lib));
+      pintar(ctx);
+    };
     const raiz = h("div", { class: "in kp kp-capv" + clasesPref(d) },
       h("header", { class: "kp-cab kp-cab-cap" },
         h("a", { class: "eyebrow kp-volver", href: "#/paralelos", text: "Textos en paralelo" }),
         h("h1", { class: "kp-h1" }, nombreLibro(lib), " ", h("span", { class: "kp-h1-c", text: String(c) })),
         h("p", { class: "kp-h1-he" }, he(hebreoLibro(lib))),
         h("div", { class: "kp-nav" }, flecha(X.ICO.izq, "Capítulo anterior", c > 1 ? c - 1 : 0), sLib, sCap, flecha(X.ICO.der, "Capítulo siguiente", c < caps ? c + 1 : 0))),
-      barraHerr(ctx, () => { raiz.className = "in kp kp-capv" + clasesPref(d); pintar(ctx); }),
+      barraHerr(ctx, refrescar),
       aviso, bosq,
       leyenda(lib),
       tabla,
       estado(lib, true),
-      h("p", { class: "kp-cita-jnm", text: "Las líneas en español son una cita de otra traducción: la Septuaginta en español de Wilhelm [Guillermo] Jünemann Beckschäfer (1928, dominio público), en la numeración de las Biblias en español, mientras BiEx traduce la Antigua Voluntad." }),
+      h("p", { class: "kp-cita-jnm" }, "Las líneas en español son una cita de otra traducción: la Septuaginta en español de Wilhelm [Guillermo] Jünemann Beckschäfer (1928, dominio público) —una de las 16 ediciones bíblicas menos mal traducidas según el ",
+        h("a", { href: "#/ranking", text: "ranking" }), " de BiEx—, con la numeración de las Biblias en español, mientras BiEx traduce la Antigua Voluntad."),
       pie());
     ctx.raiz = raiz;
     pintar(ctx);
@@ -395,15 +422,27 @@
   // barra de herramientas: los textos a la vista, plegar y desplegar, configuración y guía
   // barra de herramientas (30-nov-2026, serena): arriba los cinco textos con su color; abajo, pocas herramientas, cada una con su ícono
   function barraHerr(ctx, alCambiar) {
-    const conmutar = (k, et, ico, titulo, despues) => h("button", { type: "button", class: "kp-btn kp-btn-s kp-sw", "aria-pressed": String(P[k] === "si"), title: titulo,
+    const conmutar = (k, et, ico, titulo, despues) => h("button", { type: "button", class: "kp-btn kp-btn-s kp-sw", "data-sw": k, "aria-pressed": String(P[k] === "si"), title: titulo,
       onclick: (e) => { P[k] = P[k] === "si" ? "no" : "si"; guardar(); e.currentTarget.setAttribute("aria-pressed", String(P[k] === "si")); if (despues) despues(); else alCambiar(); } }, X.svg(ico), et);
-    const plegados = () => [...ctx.tabla.querySelectorAll(".kp-per-c")].every((x) => x.hidden);
-    const bPleg = h("button", { type: "button", class: "kp-btn kp-btn-s", onclick: () => { const abrir = plegados(); for (const s of ctx.tabla.querySelectorAll(".kp-per")) abrirPer(s, abrir); bPleg.lastChild.textContent = abrir ? "Plegar todo" : "Desplegar todo"; } }, X.svg(X.ICO.subir), h("span", { text: "Plegar todo" }));
+    const todosAbiertos = () => { const xs = [...ctx.tabla.querySelectorAll(".kp-per-c")]; return xs.length > 0 && xs.every((x) => !x.hidden); };
+    const bEnf = conmutar("enf", "Enfoque", X.ICO.contemplar || X.ICO.libro, "Una perícopa a la vez: al abrir una, las demás se pliegan");
+    const bPleg = h("button", { type: "button", class: "kp-btn kp-btn-s", onclick: () => {
+      const abrir = !todosAbiertos();
+      if (abrir && P.enf === "si") {
+        P.enf = "no"; guardar();
+        bEnf.setAttribute("aria-pressed", "false");
+        if (ctx.raiz) ctx.raiz.classList.remove("kp-enf");
+      }
+      for (const s of ctx.tabla.querySelectorAll(".kp-per")) abrirPer(s, abrir);
+      syncPleg();
+    } }, X.svg(X.ICO.subir), h("span", { text: "Plegar todo" }));
+    const syncPleg = () => { bPleg.lastChild.textContent = todosAbiertos() ? "Plegar todo" : "Desplegar todo"; };
+    ctx.syncPleg = syncPleg;
     return h("div", { class: "kp-herr" },
       X.elegirTextos(P, () => { releer(); alCambiar(); }),
       h("div", { class: "kp-herr-d" },
         conmutar("morf", "Interlineal", X.ICO.lista, "Sobre cada palabra, su análisis (morfología) en colores y su número de Strong"),
-        conmutar("enf", "Enfoque", X.ICO.contemplar || X.ICO.libro, "Una perícopa a la vez: al abrir una, las demás se pliegan"),
+        bEnf,
         bPleg,
         h("button", { type: "button", class: "kp-btn kp-btn-s", onclick: () => configuracion(alCambiar) }, X.svg(X.ICO.opciones), "Configuración"),
         h("button", { type: "button", class: "kp-btn kp-btn-s", onclick: () => guia() }, X.svg(X.ICO.guia || X.ICO.info), "Cómo leer")));
@@ -441,7 +480,8 @@
   }
   function leyenda(lib) {
     const it = (cls, t, txt) => h("li", {}, h("span", { class: "kp-mu " + cls, lang: "he", text: txt || "אבג" }), h("span", { text: t }));
-    return h("details", { class: "kp-ley-d", open: P.dh !== "no" && TORA.includes(lib) ? true : null }, h("summary", {}, "Leyenda de las marcas"),
+    const conDH = P.dh !== "no" && TORA.includes(lib);
+    return h("details", { class: "kp-ley-d" }, h("summary", {}, conDH ? "Leyenda de las marcas y fuentes (" + (P.dh === "driver" ? "Driver" : "Friedman") + ")" : "Leyenda de las marcas"),
       h("ul", { class: "kp-ley", "aria-label": "Leyenda" },
         it("kp-k1", "ortografía (solo una letra de apoyo)"), it("kp-k2", "lectura distinta"), it("kp-k3", "de más"), it("kp-falta", "falta en otro texto"),
         it("kp-r", "reconstruido por el editor", "[אבג]"), h("li", {}, h("span", { class: "kp-traza", "aria-hidden": "true" }), h("span", { text: "trazo de una letra que no se puede leer" })),
@@ -449,7 +489,7 @@
       P.morf === "si" || P.strong === "si" ? h("ul", { class: "kp-ley kp-ley-morf", "aria-label": "Colores del análisis" },
         P.strong === "si" ? h("li", {}, h("span", { class: "kp-mu kp-sn-m", text: "H1234" }), h("span", { text: "número de Strong" })) : null,
         P.morf === "si" ? [["V", "verbo"], ["N", "sustantivo"], ["A", "adjetivo"], ["P", "pronombre"], ["R", "preposición"], ["C", "conjunción"], ["T", "artículo o partícula"], ["D", "adverbio"]].map(([k, t]) => h("li", {}, h("span", { class: "kp-mu kp-mt kp-pos-" + k, text: k }), h("span", { text: t }))) : null) : null,
-      P.dh !== "no" && TORA.includes(lib) ? leyendaDH() : null);
+      conDH ? leyendaDH() : null);
   }
   const DH_FUENTES = [["J", "Yahvista: llama a Dios por su Nombre, YHVH"], ["E", "Elohísta: lo llama ʾĔlōhî́m"], ["P", "Sacerdotal"], ["R", "Redactor"], ["Dtr1", "Deuteronomista 1"], ["Dtr2", "Deuteronomista 2"], ["Dtn", "Código deuteronómico"], ["Otro", "Otros textos"]];
   function leyendaDH() {
@@ -469,14 +509,40 @@
     }
     return out;
   }
-  function abrirPer(sec, abrir) {
+  function abrirPer(sec, abrir, opc) {
     const b = sec.querySelector(".kp-per-b"), cu = sec.querySelector(".kp-per-c");
     if (!b || !cu) return;
-    cu.hidden = !abrir; b.setAttribute("aria-expanded", String(abrir));
     const tabla = sec.parentNode;
-    if (abrir && P.enf === "si" && tabla) for (const o of tabla.querySelectorAll(".kp-per")) if (o !== sec) { const ob = o.querySelector(".kp-per-b"), oc = o.querySelector(".kp-per-c"); if (oc && !oc.hidden) { oc.hidden = true; ob.setAttribute("aria-expanded", "false"); } }
+    let cerroArriba = false;
+    cu.hidden = !abrir; b.setAttribute("aria-expanded", String(abrir));
+    if (abrir) {
+      const filas = cu.querySelectorAll(".kp-fila");
+      for (let i = 0; i < Math.min(6, filas.length); i++) filas[i].classList.add("cv-vis");
+      if (P.enf === "si" && tabla) {
+        let antes = true;
+        for (const o of tabla.querySelectorAll(".kp-per")) {
+          if (o === sec) { antes = false; continue; }
+          const ob = o.querySelector(".kp-per-b"), oc = o.querySelector(".kp-per-c");
+          if (oc && !oc.hidden) {
+            oc.hidden = true;
+            if (ob) ob.setAttribute("aria-expanded", "false");
+            const obq = document.querySelector('.kp-bosq [data-per="' + o.dataset.per + '"]');
+            if (obq) obq.setAttribute("aria-current", "false");
+            if (antes) cerroArriba = true;
+          }
+        }
+      }
+    }
     const bq = document.querySelector('.kp-bosq [data-per="' + sec.dataset.per + '"]');
     if (bq) bq.setAttribute("aria-current", String(abrir));
+    // (Neon, 2-dic-2026) en Enfoque, plegar una perícopa superior encoge el documento y dejaba la perícopa recién abierta fuera de pantalla (vista vacía)
+    if (abrir && opc && opc.enfocar) {
+      const hb = document.querySelector("header.barra"), tope = hb ? hb.offsetHeight : 0, r = sec.getBoundingClientRect();
+      if (cerroArriba || r.top < tope + 4 || r.top > window.innerHeight - 90) {
+        const y = Math.max(0, window.scrollY + r.top - tope - 10);
+        try { window.scrollTo({ top: y, left: 0, behavior: "instant" }); } catch (e) { window.scrollTo(0, y); }
+      }
+    }
   }
   function pintar(ctx) {
     const { lib, c, d, tabla } = ctx;
@@ -496,7 +562,7 @@
       const tipo = p.fin === "ס" ? "párrafo cerrado" : p.fin === "פ" ? "párrafo abierto" : p.z === Math.max(...Object.keys(d.v).map(Number)) ? "sigue en el capítulo siguiente" : "";
       const cuerpo = h("div", { class: "kp-per-c" });
       for (let v = p.a; v <= p.z; v++) if (d.v[v]) cuerpo.append(fila(ctx, v, d.v[v], vis));
-      const b = h("button", { type: "button", class: "kp-per-b", "aria-expanded": "true", onclick: (e) => { const s = e.currentTarget.closest(".kp-per"); abrirPer(s, s.querySelector(".kp-per-c").hidden); } },
+      const b = h("button", { type: "button", class: "kp-per-b", "aria-expanded": "true", onclick: (e) => { const s = e.currentTarget.closest(".kp-per"); abrirPer(s, s.querySelector(".kp-per-c").hidden, { enfocar: true }); if (ctx.syncPleg) ctx.syncPleg(); } },
         h("span", { class: "kp-per-par", "aria-hidden": "true", text: "§" }),
         h("span", { class: "kp-per-r", text: p.a === p.z ? "verso " + p.a : "versos " + p.a + "–" + p.z }),
         he(inc, "kp-per-inc"),
@@ -510,10 +576,11 @@
     const pers = pericopas(d);
     ctx.bosq.replaceChildren(h("span", { class: "kp-bosq-t", text: "Bosquejo" }), h("div", { class: "kp-bosq-l" }, pers.map((p, n) => h("button", { type: "button", class: "kp-bosq-b", "data-per": String(n + 1), "aria-current": "false",
       style: "flex-grow:" + Math.max(1, p.z - p.a + 1), title: "§" + (n + 1) + " · " + (p.a === p.z ? "verso " + p.a : "versos " + p.a + "–" + p.z),
-      onclick: () => { const sc = tabla.querySelector('.kp-per[data-per="' + (n + 1) + '"]'); if (sc) { abrirPer(sc, true); irVerso(p.a); } } },
+      onclick: () => { const sc = tabla.querySelector('.kp-per[data-per="' + (n + 1) + '"]'); if (sc) { abrirPer(sc, true); if (ctx.syncPleg) ctx.syncPleg(); irVerso(p.a); } } },
       h("b", { text: "§" + (n + 1) }), h("small", { text: p.a === p.z ? String(p.a) : p.a + "–" + p.z })))));
     if (P.enf === "si") secciones.forEach((sc, i) => abrirPer(sc, i === 0));
     else secciones.forEach((sc) => abrirPer(sc, true));
+    if (ctx.syncPleg) ctx.syncPleg();
   }
   function subtitulo(k, lib) {
     const f = D.fuentes.fuentes[k], m = (D.fuentes.medida.libros || {})[lib] || {};
@@ -1013,58 +1080,184 @@
     };
     X.abrirModal(pintarF(k));
   }
+  // (Neon, 2-dic-2026) análisis visual intuitivo y mnemotécnico: jerarquía clara, color por clase gramatical y bloques fáciles de escanear
+  const POS_NOM = { V: "Verbo", N: "Sustantivo", A: "Adjetivo", P: "Pronombre", R: "Preposición", C: "Conjunción", T: "Partícula", D: "Adverbio" };
+  function posClave(d) {
+    if (!d.morf) return "";
+    if (d.he) { const p = String(d.morf).replace(/^[HA]/, "").split("/").pop()[0]; return POS_NOM[p] ? p : ""; }
+    const p = String(d.morf).split("-")[0];
+    return { V: "V", N: "N", A: "A", P: "P", R: "P", D: "P", C: "P", X: "P", I: "P", F: "P", S: "P", K: "P", Q: "P", PREP: "R", CONJ: "C", COND: "C", T: "T", PRT: "T", ADV: "D", INJ: "D" }[p] || "";
+  }
+  function morfPiezas(d) {
+    if (!d.morf) return [];
+    if (d.he) {
+      const aram = d.morf[0] === "A";
+      const out = [];
+      if (aram) out.push({ k: "T", pos: "Arameo", rasgos: ["lengua del pasaje"] });
+      for (const p of d.morf.slice(1).split("/")) {
+        const t = p[0], r = p.slice(1), rasgos = [];
+        const g = (x) => MORF.gen[x], n = (x) => MORF.num[x], e = (x) => MORF.est[x];
+        if (t === "N") rasgos.push(MORF.N[r[0]], g(r[1]), n(r[2]), e(r[3]));
+        else if (t === "A") rasgos.push(MORF.A[r[0]], g(r[1]), n(r[2]), e(r[3]));
+        else if (t === "V") {
+          const [tl, sig] = binyan(aram, r[0]);
+          rasgos.push(tl + (sig ? " (" + sig + ")" : ""), MORF.tiempo[r[1]]);
+          if ("rs".includes(r[1])) rasgos.push(g(r[2]), n(r[3]), e(r[4]));
+          else rasgos.push(r[2] && /\d/.test(r[2]) ? r[2] + ".ª persona" : g(r[2]), /\d/.test(r[2] || "") ? g(r[3]) : n(r[3]), /\d/.test(r[2] || "") ? n(r[4]) : null);
+        } else if (t === "P" || t === "S") {
+          const x = (t === "P" ? MORF.P : MORF.S)[r[0]];
+          rasgos.push(Array.isArray(x) ? x.join(" ") : x, r[1] && /\d/.test(r[1]) ? r[1] + ".ª persona" : null, g(r[2]), n(r[3]));
+        } else if (t === "T") rasgos.push(MORF.T[r[0]]);
+        else if (t === "R" && r[0] === "d") rasgos.push("con artículo");
+        const k = POS_NOM[t] ? t : "T";
+        out.push({ k, pos: MORF.pos[t] || t, rasgos: rasgos.filter(Boolean) });
+      }
+      return out;
+    }
+    const partes = morfGr(d.morf).split(", ").filter(Boolean);
+    if (!partes.length) return [];
+    return [{ k: posClave(d) || "T", pos: partes[0], rasgos: partes.slice(1) }];
+  }
   async function llenarFicha(cuerpo, ctx, v, V, src, pid, t, d) {
-    const sec = (t1, ...kids) => h("section", { class: "kp-fs" }, h("h3", { class: "kp-fs-t", text: t1 }), ...kids);
+    const sec = (cls, t1, ...kids) => h("section", { class: "kp-fs" + (cls ? " " + cls : "") }, h("h3", { class: "kp-fs-t", text: t1 }), ...kids);
     const filas = [];
     let e = null;
     try { e = d.he ? await lemaHe(d.num) : await lemaGr(d.num); } catch (er) { e = null; }
-    if (d.he) {
-      const s = (e && e.s) || {};
-      filas.push(sec("Análisis",
-        h("p", { class: "kp-fs-tl" }, h("span", { class: "kp-fs-et", text: "Transliteración automática: " }), h("i", { class: "kp-tl", text: tlHe(src === "q" ? t[0].replace(/◌/g, "") : t[0]) }), h("small", { class: "kp-fs-nota2", text: " · regla del Prompt B, por revisar" })),
-        h("p", { class: "kp-fs-lema" }, h("span", { class: "kp-fs-et", text: "Lema: " }), he((e && e.l) || s.l || "—"), (e && (e.l || s.l)) ? h("i", { class: "kp-tl", text: " " + tlHe(sinAcentos((e && e.l) || s.l), { terminoSuelto: true }) }) : null, d.num ? h("small", { text: " · Strong H" + String(d.num).replace(/[A-Za-z]$/, "") + (/[A-Z]$/.test(d.num) ? " (STEPBible: H" + d.num + ")" : "") }) : null),
-        h("p", { class: "kp-fs-morf" }, h("span", { class: "kp-fs-et", text: "Morfología: " }), morfologia(d.morf) || "—"),
-        src === "tm" && t[3] & 32 ? h("p", { class: "kp-fs-nota" }, "Lo escrito (", T("כְּתִיב"), "): así está escrito en el códice; a su lado va lo que se lee.") : null,
-        src === "tm" && t[3] & 64 ? h("p", { class: "kp-fs-nota" }, "Lo leído (", T("קְרֵי"), "): así se lee, según la nota de los escribas en el margen.") : null,
-        src === "tm" && t[3] & 2048 ? h("p", { class: "kp-fs-nota", text: "Palabra única (hapax): su lema aparece una sola vez en toda la Antigua Voluntad." }) : null,
-        src === "tm" && t[3] & 4096 ? h("p", { class: "kp-fs-nota", text: "Lleva una letra o un signo especial del códice: ver el aparato del verso." }) : null,
-        src !== "tm" ? comparaTM(V, src, t, d) : null));
+    const pk = posClave(d), posEt = POS_NOM[pk] || (d.he ? "Hebreo" : "Griego");
+    const colorPos = pk ? "var(--kp-c-" + pk.toLowerCase() + ")" : "var(--oro)";
+    cuerpo.style.setProperty("--kp-fc", colorPos);
+    const strongNum = d.num ? (d.he ? "H" + sinLetra(d.num) : "G" + d.num) : "";
+    const strongExt = d.he && /[A-Z]$/.test(String(d.num || "")) ? "STEPBible: H" + d.num : "";
+    const nd = d.he && d.num ? NOMBRES_DIOS[parseInt(d.num, 10)] : null;
+
+    // 1. Tarjeta de identidad (resumen visual inmediato con código de color mnemotécnico)
+    const chips = [
+      h("span", { class: "kp-fchip kp-fchip-pos" }, h("i", { "aria-hidden": "true" }), posEt),
+      strongNum ? h("span", { class: "kp-fchip kp-fchip-st", title: strongExt || "Número de Strong" }, strongNum, strongExt ? h("small", { text: " · " + strongExt }) : null) : null,
+      h("span", { class: "kp-fchip kp-fchip-src kp-tx-" + src }, h("i", { class: "kp-pt kp-pt-" + src, "aria-hidden": "true" }), CORTO_COL[src] || NOMBRE_COL[src]),
+      nd ? h("span", { class: "kp-fchip kp-fchip-dios" }, nd === "yhvh" || nd === "yah" ? "El Nombre · YHVH" : "Título divino") : null,
+      d.he && src === "tm" && t[3] & 2048 ? h("span", { class: "kp-fchip kp-fchip-hapax", text: "Hapax · única" }) : null,
+      d.he && src === "tm" && t[3] & 32 ? h("span", { class: "kp-fchip kp-fchip-esp", text: "Lo escrito (Kᵉṯî́ḇ)" }) : null,
+      d.he && src === "tm" && t[3] & 64 ? h("span", { class: "kp-fchip kp-fchip-esp", text: "Lo leído (Qᵉrḗ)" }) : null,
+      d.he && src === "tm" && t[3] & 4096 ? h("span", { class: "kp-fchip kp-fchip-esp", text: "Signo del códice" }) : null,
+    ].filter(Boolean);
+    const sHe = (e && e.s) || {};
+    const lemaTxt = d.he ? ((e && e.l) || sHe.l || "—") : ((e && e.l) || "—");
+    const celdaLema = h("div", { class: "kp-fh-cel" },
+      h("span", { class: "kp-fh-et", text: "Lema (raíz de diccionario)" }),
+      h("div", { class: "kp-fh-val" },
+        d.he ? he(lemaTxt, "kp-fh-orig") : h("span", { lang: "grc", class: "kp-gr kp-fh-orig", text: lemaTxt }),
+        d.he && lemaTxt !== "—" ? h("i", { class: "kp-tl kp-fh-tl", text: tlHe(sinAcentos(lemaTxt), { terminoSuelto: true }) }) : null));
+    const celdaSonido = d.he
+      ? h("div", { class: "kp-fh-cel" },
+          h("span", { class: "kp-fh-et", text: "Cómo suena (transliteración)" }),
+          h("div", { class: "kp-fh-val" },
+            h("i", { class: "kp-tl kp-fh-pron", text: tlHe(src === "q" ? t[0].replace(/◌/g, "") : t[0]) }),
+            h("small", { class: "kp-fs-nota2", text: "automática, por revisar" })))
+      : h("div", { class: "kp-fh-cel" },
+          h("span", { class: "kp-fh-et", text: "Forma en el verso" }),
+          h("div", { class: "kp-fh-val" },
+            h("span", { lang: "grc", class: "kp-gr kp-fh-orig", text: t[0] }),
+            d.num ? h("small", { class: "kp-fs-nota2", text: d.aprox ? "análisis aproximado por forma" : "análisis automático por forma" }) : null));
+    filas.push(h("section", { class: "kp-fh", "aria-label": "Identidad de la palabra" },
+      h("div", { class: "kp-fchips" }, chips),
+      h("div", { class: "kp-fh-rej" }, celdaLema, celdaSonido)));
+
+    // 2. Morfología visual paso a paso (cada morfema con su color y rasgos en pastillas)
+    const mp = morfPiezas(d);
+    const morfNodos = [];
+    if (mp.length) {
+      morfNodos.push(h("div", { class: "kp-fm-lista" }, mp.map((m, idx) => h("div", { class: "kp-fm-fila kp-pos-" + m.k },
+        mp.length > 1 ? h("span", { class: "kp-fm-paso", "aria-hidden": "true", text: String(idx + 1) }) : null,
+        h("span", { class: "kp-fm-pos", text: m.pos }),
+        m.rasgos.length ? h("span", { class: "kp-fm-rasgos" }, m.rasgos.map((r) => h("span", { class: "kp-fm-tag", text: r }))) : null))));
     } else {
-      filas.push(sec("Análisis",
-        h("p", { class: "kp-fs-lema" }, h("span", { class: "kp-fs-et", text: "Lema: " }), h("span", { lang: "grc", class: "kp-gr", text: (e && e.l) || "—" }), d.num ? h("small", { text: " · Strong G" + d.num }) : null),
-        h("p", { class: "kp-fs-morf" }, h("span", { class: "kp-fs-et", text: "Morfología: " }), morfGr(d.morf) || (d.num ? "la forma coincide sin acentos con una de la Nueva Voluntad; sin morfología segura" : "—")),
-        h("p", { class: "kp-fs-nota", text: d.num ? (d.aprox ? "Análisis automático por la forma, aproximado: esta forma tiene más de un análisis en la Nueva Voluntad o coincide sin acentos; se tomó el más frecuente." : "Análisis automático por la forma: así se analiza esta misma forma en la Nueva Voluntad (STEPBible).") + " La Septuaginta aún no tiene un análisis propio revisado." : "Forma sin análisis todavía: no aparece en la Nueva Voluntad. Se sumará con el análisis propio de la Septuaginta." })));
-      if (e && e.h && e.h.length) filas.push(sec("En la Septuaginta suele traducir", h("p", { class: "kp-fs-heq" }, e.h.map((x, i) => [i ? " · " : "", he(x)])), h("small", { class: "kp-fs-cred", text: "Según el léxico de Abbott-Smith (1922 d.H.D., dominio público), por STEPBible." })));
+      morfNodos.push(h("p", { class: "kp-fs-nota", text: !d.he && d.num ? "La forma coincide sin acentos con una de la Nueva Voluntad; sin morfología segura todavía." : "Sin morfología disponible todavía." }));
     }
-    filas.push(sec("Traducción de BiEx", h("p", { class: "kp-fs-pend", text: "Por traducir. Esta entrada es parte del Strong de BiEx en preparación, corregido por morfología y raíces; la traducción, la raíz y los morfemas, las opciones evaluadas y las precisiones se publican aquí al aprobarse." })));
+    if (d.he && src === "tm") {
+      if (t[3] & 32) morfNodos.push(h("p", { class: "kp-fcall" }, "Lo escrito (", T("כְּתִיב"), "): así está escrito en el códice; a su lado va lo que se lee."));
+      if (t[3] & 64) morfNodos.push(h("p", { class: "kp-fcall" }, "Lo leído (", T("קְרֵי"), "): así se lee, según la nota de los escribas en el margen."));
+      if (t[3] & 2048) morfNodos.push(h("p", { class: "kp-fcall kp-fcall-hapax", text: "Palabra única (hapax): su lema aparece una sola vez en toda la Antigua Voluntad." }));
+      if (t[3] & 4096) morfNodos.push(h("p", { class: "kp-fcall", text: "Lleva una letra o un signo especial del códice: ver el aparato del verso." }));
+    }
+    if (d.he && src !== "tm") morfNodos.push(...comparaTM(V, src, t, d));
+    if (!d.he) {
+      morfNodos.push(h("p", { class: "kp-fcall", text: d.num ? (d.aprox ? "Análisis automático aproximado: esta forma tiene más de un análisis en la Nueva Voluntad o coincide sin acentos; se tomó el más frecuente." : "Análisis automático por la forma: así se analiza esta misma forma en la Nueva Voluntad (STEPBible).") + " La Septuaginta aún no tiene un análisis propio revisado." : "Forma sin análisis todavía: no aparece en la Nueva Voluntad. Se sumará con el análisis propio de la Septuaginta." }));
+    }
+    filas.push(sec("kp-fmorf", "Estructura gramatical", ...morfNodos));
+
+    if (!d.he && e && e.h && e.h.length) {
+      filas.push(sec("kp-fheq", "En la Septuaginta suele traducir",
+        h("div", { class: "kp-fheq-l" }, e.h.map((x) => h("span", { class: "kp-fheq-c" }, he(x)))),
+        h("small", { class: "kp-fs-cred", text: "Según el léxico de Abbott-Smith (1922 d.H.D., dominio público), por STEPBible." })));
+    }
+
+    // 3. Traducción de BiEx (destacada en oro)
+    filas.push(sec("kp-fbiex", "Traducción de BiEx",
+      h("div", { class: "kp-fbiex-c" },
+        h("span", { class: "kp-fbiex-sello", text: "En preparación · Strong de BiEx" }),
+        h("p", { class: "kp-fs-pend", text: "Por traducir. Esta entrada forma parte del Strong de BiEx, corregido por morfología y raíces; al aprobarse mostrará aquí su traducción exacta, raíz, morfemas y precisiones." }))));
+
+    // 4. Notas del aparato sobre esta palabra (evidencia textual antes de la base en inglés)
+    const notas = (V.ap || []).filter((a) => a[0] === src && (src === "lxx" ? String(a[3]).includes("«" + t[0] + "»") : String(a[1]) === String(pid)));
+    if (notas.length) filas.push(sec("kp-fap", "Notas del aparato", h("ul", { class: "kp-ap-l" }, notas.map((a) => { const ex = explicar(a, V); return h("li", { class: "kp-ap-e" }, h("div", { class: "kp-ap-tec" }, h("span", { class: "kp-ap-cat", text: CAT[a[2]] || a[2] }), texto(a[3])), ex ? h("div", { class: "kp-ap-llano" }, ex) : null); }))));
+
+    // 5. Uso y frecuencia (barras visuales + chips de versos navegables sin romper el modal)
     if (e && d.he) {
-      filas.push(sec("Uso en la Antigua Voluntad", h("p", {}, nf(e.n) + " veces · " + Object.entries(e.lib || {}).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([l, n]) => nombreTexto(l) + ": " + n).join(" · ")),
-        h("p", { class: "kp-fs-vs" }, (e.vs || []).map((r) => { const m = /^(\w+) (\d+):(\d+)$/.exec(r); return m ? h("a", { href: "#/paralelos/" + m[1] + "/" + m[2] + "/" + m[3], onclick: () => X.cerrarModal(), text: nombreTexto(m[1]) + " " + m[2] + ":" + m[3] }) : null; }).flatMap((a, j) => (j ? [" · ", a] : [a])))));
+      const libsTop = Object.entries(e.lib || {}).sort((a, b) => b[1] - a[1]).slice(0, 6);
+      const maxL = libsTop.length ? Math.max(1, libsTop[0][1]) : 1;
+      const vsNodos = (e.vs || []).map((r) => {
+        const m = /^(\w+) (\d+):(\d+)$/.exec(r);
+        if (!m) return null;
+        const dest = "#/paralelos/" + m[1] + "/" + m[2] + "/" + m[3];
+        return h("a", { class: "kp-fvs-a", href: dest, onclick: (ev) => { ev.preventDefault(); X.irDesdeModal(dest, { reabrir: true }); }, text: nombreTexto(m[1]) + " " + m[2] + ":" + m[3] });
+      }).filter(Boolean);
+      filas.push(sec("kp-fuso", "Uso en la Antigua Voluntad",
+        h("p", { class: "kp-fuso-tot" }, h("b", { text: nf(e.n) }), h("span", { text: e.n === 1 ? " vez en toda la Antigua Voluntad" : " veces en toda la Antigua Voluntad" })),
+        libsTop.length ? h("ul", { class: "kp-fbar-l" }, libsTop.map(([l, n]) => h("li", { class: "kp-fbar-i" },
+          h("span", { class: "kp-fbar-n", text: nombreTexto(l) }),
+          h("span", { class: "kp-fbar-t", role: "presentation" }, h("i", { style: "transform:scaleX(" + Math.max(0.06, n / maxL).toFixed(3) + ")" })),
+          h("b", { class: "kp-fbar-c", text: nf(n) })))) : null,
+        vsNodos.length ? h("div", { class: "kp-fvs-l", "aria-label": "Pasajes de ejemplo" }, vsNodos) : null));
+    } else if (e && !d.he) {
+      filas.push(sec("kp-fuso", "Frecuencia en los textos",
+        h("div", { class: "kp-fuso-gr" },
+          h("div", { class: "kp-fuso-k" }, h("b", { text: nf(e.n) }), h("span", { text: "en la Septuaginta" })),
+          h("div", { class: "kp-fuso-k" }, h("b", { text: nf(e.nv) }), h("span", { text: "en la Nueva Voluntad" })))));
+    }
+
+    // 6. Base léxica de referencia (sin revisar, en inglés) — estructurada y subordinada
+    if (e && d.he) {
       const s = e.s || {};
-      filas.push(sec("Base (sin revisar, en inglés)",
-        e.g ? h("p", { class: "kp-fs-base" }, h("span", { class: "kp-fs-et", text: "Glosa breve (STEPBible): " }), h("span", { lang: "en", text: e.g })) : null,
-        s.d ? h("p", { class: "kp-fs-base" }, h("span", { class: "kp-fs-et", text: "Strong (1890): " }), h("span", { lang: "en", text: s.d })) : null,
-        s.de ? h("p", { class: "kp-fs-base" }, h("span", { class: "kp-fs-et", text: "Formación según Strong: " }), h("span", { lang: "en" }, texto(s.de))) : null,
-        s.u ? h("p", { class: "kp-fs-base" }, h("span", { class: "kp-fs-et", text: "Opciones de Strong (King James): " }), h("span", { lang: "en", text: s.u })) : null,
+      const filaB = (et, val) => val ? h("div", { class: "kp-fbase-f" }, h("dt", { text: et }), h("dd", { lang: "en" }, val)) : null;
+      const items = [
+        filaB("Glosa breve (STEPBible)", e.g),
+        filaB("Strong (1890)", s.d),
+        filaB("Formación según Strong", s.de ? texto(s.de) : null),
+        filaB("Opciones de Strong (King James)", s.u),
+      ].filter(Boolean);
+      filas.push(sec("kp-fbase", "Base léxica de referencia (sin revisar, en inglés)",
+        items.length ? h("dl", { class: "kp-fbase-dl" }, items) : null,
         h("p", { class: "kp-fs-cred", text: "Strong (1890), dominio público · número extendido y glosa: STEPBible, CC BY 4.0 · lema y morfología: OSHB, CC BY 4.0. La base no explica el sentido: lo decide la revisión de BiEx." })));
     } else if (e && !d.he) {
-      filas.push(sec("Base (sin revisar, en inglés)", e.g ? h("p", { class: "kp-fs-base" }, h("span", { class: "kp-fs-et", text: "Glosa breve (STEPBible): " }), h("span", { lang: "en", text: e.g })) : null,
-        h("p", { class: "kp-fs-base", text: "En la Septuaginta de estos datos: " + nf(e.n) + " veces · en la Nueva Voluntad: " + nf(e.nv) + " veces." }),
+      filas.push(sec("kp-fbase", "Base léxica de referencia (sin revisar, en inglés)",
+        e.g ? h("dl", { class: "kp-fbase-dl" }, h("div", { class: "kp-fbase-f" }, h("dt", { text: "Glosa breve (STEPBible)" }), h("dd", { lang: "en", text: e.g }))) : null,
         h("p", { class: "kp-fs-cred", text: "STEPBible TBESG y TAGNT, CC BY 4.0." })));
     }
-    // las notas del aparato sobre esta palabra
-    const notas = (V.ap || []).filter((a) => a[0] === src && (src === "lxx" ? String(a[3]).includes("«" + t[0] + "»") : String(a[1]) === String(pid)));
-    if (notas.length) filas.push(sec("Notas del aparato", h("ul", { class: "kp-ap-l" }, notas.map((a) => { const ex = explicar(a, V); return h("li", { class: "kp-ap-e" }, h("div", { class: "kp-ap-tec" }, h("span", { class: "kp-ap-cat", text: CAT[a[2]] || a[2] }), texto(a[3])), ex ? h("div", { class: "kp-ap-llano" }, ex) : null); }))));
     cuerpo.replaceChildren(...filas);
   }
   // una palabra del Pentateuco samaritano o de un rollo frente al Masorético
   function comparaTM(V, src, t, d) {
     const out = [];
-    out.push(h("p", { class: "kp-fs-nota" }, d.tm ? ["En el Texto Masorético: ", he(d.tm[0]), " · ", CLASE[d.clase] || ""] : (d.clase === 3 ? "Esta palabra no tiene pareja en el Texto Masorético: es de más." : "Sin pareja segura en el Texto Masorético.")));
+    out.push(h("div", { class: "kp-fcall kp-fcall-cmp" },
+      h("b", { text: "Frente al Texto Masorético: " }),
+      d.tm ? [he(d.tm[0]), d.clase ? [" · ", CLASE[d.clase]] : " · igual"] : (d.clase === 3 ? "sin pareja en el Texto Masorético (palabra de más)." : "sin pareja segura en el Texto Masorético.")));
     if (src === "q" && t[1]) {
       const letras = Array.from(t[0]), ms = Array.from(t[1]);
-      const nom = { ".": "se conserva", r: "la repone el editor", m: "perdida", u: "dudosa", c: "corregida por el editor", a: "corregida por un escriba antiguo", x: "borrada en el rollo" };
-      out.push(h("p", { class: "kp-fs-nota" }, "Letra por letra: ", letras.map((ch, i) => [i ? " · " : "", ch === "◌" ? h("span", { class: "kp-traza" }) : he(ch), " " + (ch === "◌" ? "trazo ilegible" : nom[ms[i]] || "")])));
+      const nom = { ".": "se conserva", r: "repuesta", m: "perdida", u: "dudosa", c: "corregida (editor)", a: "corregida (escriba)", x: "borrada" };
+      out.push(h("div", { class: "kp-flet-l" }, letras.map((ch, i) => h("span", { class: "kp-flet kp-flet-" + (ch === "◌" ? "t" : ms[i] || "o") },
+        ch === "◌" ? h("span", { class: "kp-traza" }) : he(ch),
+        h("small", { text: ch === "◌" ? "trazo" : nom[ms[i]] || "" })))));
     }
     return out;
   }
@@ -1166,9 +1359,11 @@
   // ------------------------------------------------------------------ estilo (solo para esta sección)
   // Las letras siguen los ajustes del lector: tamaño (rem y --t-verso), interlineado (--lh) y letra del texto (--f-texto, --f-griego).
   const CSS = `
-.kp { --kp-he: "KP Hebreo", "KP Samaritano", "KP Fenicio", "Noto Serif Hebrew", "SBL Hebrew", "Ezra SIL", serif; --kp-k1: color-mix(in srgb, var(--oro) 70%, var(--tinta)); --kp-k2: var(--oro-vivo); --kp-k3: color-mix(in srgb, #3f8f6b 80%, var(--tinta));
-  --kp-t-he: calc(var(--t-verso) * 1.32); --kp-t-gr: calc(var(--t-verso) * 1.02); --kp-c-v: #c9a865; --kp-c-n: #7fa7d9; --kp-c-a: #8fbf8a; --kp-c-p: #c48fd0; --kp-c-r: #d99b6c; --kp-c-c: #9d968a; --kp-c-t: #b9b19f; --kp-c-d: #6cc0c0; }
-:root[data-theme="light"] .kp { --kp-c-v: #8c6a1f; --kp-c-n: #2f5d97; --kp-c-a: #3c7a37; --kp-c-p: #7a3d88; --kp-c-r: #9a5524; --kp-c-c: #6f665a; --kp-c-t: #6f665a; --kp-c-d: #1f7676; }
+:root, .kp { --kp-he: "KP Hebreo", "KP Samaritano", "KP Fenicio", "Noto Serif Hebrew", "SBL Hebrew", "Ezra SIL", serif; --kp-k1: color-mix(in srgb, var(--oro) 70%, var(--tinta)); --kp-k2: var(--oro-vivo); --kp-k3: color-mix(in srgb, #3f8f6b 80%, var(--tinta));
+  --kp-t-he: calc(var(--t-verso) * 1.32); --kp-t-gr: calc(var(--t-verso) * 1.02); --kp-sn: #8cc2ff; --kp-c-v: #c9a865; --kp-c-n: #7fa7d9; --kp-c-a: #8fbf8a; --kp-c-p: #c48fd0; --kp-c-r: #d99b6c; --kp-c-c: #9d968a; --kp-c-t: #b9b19f; --kp-c-d: #6cc0c0; }
+:root[data-theme="light"], :root[data-theme="light"] .kp { --kp-sn: #1d5fb8; --kp-c-v: #8c6a1f; --kp-c-n: #2f5d97; --kp-c-a: #3c7a37; --kp-c-p: #7a3d88; --kp-c-r: #9a5524; --kp-c-c: #6f665a; --kp-c-t: #6f665a; --kp-c-d: #1f7676; }
+:root:is([data-dal="rv"], [data-dal="az"]):not([data-theme="light"]) { --kp-c-v: #eedd88; --kp-c-n: #77aadd; --kp-c-a: #44bb99; --kp-c-p: #ee8866; --kp-c-r: #bbcc33; --kp-c-c: #99ddff; --kp-c-t: #dddddd; --kp-c-d: #ffaabb; }
+:root:is([data-dal="rv"], [data-dal="az"])[data-theme="light"] { --kp-c-v: #8c6a00; --kp-c-n: #1c5394; --kp-c-a: #007755; --kp-c-p: #a84222; --kp-c-r: #667300; --kp-c-c: #2b6d8a; --kp-c-t: #5c564c; --kp-c-d: #9a3355; }
 .kp .kp-he, .kp [lang="he"], .kp-ficha-c .kp-he, .kp-ff .kp-he, .kp-gu .kp-he, .m-tit .kp-he, .kp-conf .kp-he, .kp-palabras [lang="he"] { font-family: var(--kp-he); }
 .kp-tl { font-family: var(--f-texto); font-style: italic; }
 .kp-term .kp-he { font-size: 1.08em; }
@@ -1412,6 +1607,79 @@ html[data-mov="no"] .kp-foco::before { animation: none; opacity: 0; }
 .kp-obra-v li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 10px; align-items: baseline; padding-bottom: 10px; border-bottom: 1px solid var(--linea-2); }
 .kp-obra-t { font-family: var(--f-griego); font-size: var(--kp-t-gr); line-height: calc(1.7 * var(--lh)); color: var(--tinta); overflow-wrap: anywhere; }
 @media (max-width: 1023px) { .kp-c::before { color: var(--kp-x, var(--tenue)); } .kp-fv > .kp-c-tm, .kp-fv > .kp-c-sp, .kp-fv > .kp-c-q, .kp-fv > .kp-c-lxx { border-width: 0 0 0 3px; border-style: solid; border-color: color-mix(in srgb, var(--kp-x) 60%, transparent); padding: 0 0 0 10px; } }
+/* (Neon, 2-dic-2026) anclaje limpio de perícopas, créditos replegados, enlace al ranking y ficha de análisis mnemotécnica */
+.kp-tabla { overflow-anchor: none; }
+.kp-cita-jnm a, .kp-cred a { color: var(--oro); text-decoration: underline; text-underline-offset: .22em; }
+.kp-cred { max-width: 820px; margin: 0 auto; border: 1px solid var(--linea-2); border-radius: 14px; background: color-mix(in srgb, var(--hoja) 72%, transparent); padding: 8px 14px; text-align: left; }
+.kp-cred > summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: center; gap: 8px; font: 500 .78rem/1.3 var(--f-ui); color: var(--tinta-2); letter-spacing: .02em; }
+.kp-cred > summary::-webkit-details-marker { display: none; }
+.kp-cred > summary::after { content: "▾"; color: var(--oro); font-size: .85em; transition: transform .18s ease; }
+.kp-cred[open] > summary::after { transform: rotate(180deg); }
+.kp-cred-c { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--linea-2); font: .74rem/1.55 var(--f-ui); color: var(--tenue); text-align: center; display: grid; gap: 6px; }
+html[data-mov="no"] .kp-cred > summary::after { transition: none; }
+.kp-pal { border-top: 2.5px solid var(--k, var(--linea)) !important; }
+.kp-pal:hover, .kp-pal:focus-visible { background: color-mix(in srgb, var(--k, var(--oro)) 10%, var(--hoja-2)) !important; }
+.kp-ficha-c { display: grid; gap: 12px; }
+.kp-fh { display: grid; gap: 12px; padding: 14px 14px 13px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--kp-fc, var(--oro)) 38%, var(--linea-2)); border-left: 4px solid var(--kp-fc, var(--oro)); background: linear-gradient(135deg, color-mix(in srgb, var(--kp-fc, var(--oro)) 11%, var(--hoja)) 0%, var(--hoja) 72%); }
+.kp-fchips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.kp-fchip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font: 600 .72rem/1.2 var(--f-ui); letter-spacing: .02em; border: 1px solid var(--linea-2); background: var(--hoja-2); color: var(--tinta-2); }
+.kp-fchip-pos { color: var(--kp-fc, var(--oro)); border-color: color-mix(in srgb, var(--kp-fc, var(--oro)) 55%, transparent); background: color-mix(in srgb, var(--kp-fc, var(--oro)) 15%, var(--hoja)); text-transform: uppercase; letter-spacing: .06em; }
+.kp-fchip-pos i { width: 7px; height: 7px; border-radius: 50%; background: var(--kp-fc, var(--oro)); flex: none; }
+.kp-fchip-st { color: var(--kp-sn); border-color: color-mix(in srgb, var(--kp-sn) 48%, transparent); background: color-mix(in srgb, var(--kp-sn) 12%, var(--hoja)); font-variant-numeric: tabular-nums; }
+.kp-fchip-st small { font-weight: 400; opacity: .82; }
+.kp-fchip-dios { color: var(--oro); border-color: color-mix(in srgb, var(--oro) 58%, transparent); background: color-mix(in srgb, var(--oro) 14%, var(--hoja)); }
+.kp-fchip-hapax { color: var(--rara, #6fa3ff); border-color: color-mix(in srgb, var(--rara, #6fa3ff) 50%, transparent); background: color-mix(in srgb, var(--rara, #6fa3ff) 12%, var(--hoja)); }
+.kp-fchip-esp { color: var(--oro-vivo); border-color: color-mix(in srgb, var(--oro-vivo) 45%, transparent); }
+.kp-fh-rej { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.kp-fh-cel { display: grid; gap: 4px; align-content: start; padding: 9px 11px; border-radius: 10px; background: color-mix(in srgb, var(--hoja-2) 70%, transparent); border: 1px solid var(--linea-2); min-width: 0; }
+.kp-fh-et { font: 600 .66rem/1.2 var(--f-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--tenue); }
+.kp-fh-val { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; min-width: 0; overflow-wrap: anywhere; }
+.kp-fh-orig { font-size: 1.48rem; line-height: 1.25; color: var(--tinta); }
+.kp-fh-tl { font-size: .92rem; color: var(--tinta-2); }
+.kp-fh-pron { font-size: 1.12rem; color: var(--tinta); font-weight: 500; }
+.kp-ficha-c .kp-fs { padding: 12px 13px; border: 1px solid var(--linea-2); border-radius: 12px; background: color-mix(in srgb, var(--hoja) 78%, transparent); }
+.kp-ficha-c .kp-fs-t { font: 600 .72rem/1.2 var(--f-ui); letter-spacing: .1em; text-transform: uppercase; color: var(--oro); margin: 0 0 9px; display: flex; align-items: center; gap: 7px; }
+.kp-ficha-c .kp-fs-t::before { content: ""; width: 3px; height: 12px; border-radius: 99px; background: var(--kp-fc, var(--oro)); flex: none; }
+.kp-fbiex .kp-fs-t::before { background: var(--oro); }
+.kp-fm-lista { display: grid; gap: 7px; }
+.kp-fm-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 7px 10px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--kp-mc, var(--linea)) 36%, var(--linea-2)); border-left: 3px solid var(--kp-mc, var(--oro)); background: color-mix(in srgb, var(--kp-mc, var(--oro)) 8%, var(--hoja)); }
+.kp-fm-paso { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; font: 700 .66rem/1 var(--f-ui); color: var(--kp-mc, var(--oro)); background: color-mix(in srgb, var(--kp-mc, var(--oro)) 18%, var(--hoja)); flex: none; }
+.kp-fm-pos { font: 600 .8rem/1.2 var(--f-ui); color: var(--kp-mc, var(--tinta)); text-transform: capitalize; padding: 2px 8px; border-radius: 7px; background: color-mix(in srgb, var(--kp-mc, var(--oro)) 16%, transparent); }
+.kp-fm-rasgos { display: flex; flex-wrap: wrap; gap: 5px; }
+.kp-fm-tag { font: 500 .76rem/1.25 var(--f-ui); color: var(--tinta-2); padding: 2px 8px; border-radius: 7px; background: var(--hoja-2); border: 1px solid var(--linea-2); }
+.kp-fcall { margin: 8px 0 0; padding: 8px 10px; border-radius: 9px; border-left: 3px solid var(--oro); background: color-mix(in srgb, var(--oro) 8%, var(--hoja-2)); font: .82rem/1.5 var(--f-ui); color: var(--tinta-2); }
+.kp-fcall-hapax { border-left-color: var(--rara, #6fa3ff); background: color-mix(in srgb, var(--rara, #6fa3ff) 9%, var(--hoja-2)); }
+.kp-fcall-cmp { border-left-color: var(--kp-k2); }
+.kp-flet-l { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; direction: rtl; }
+.kp-flet { display: inline-grid; justify-items: center; gap: 2px; padding: 4px 7px; border-radius: 8px; border: 1px solid var(--linea-2); background: var(--hoja-2); min-width: 34px; }
+.kp-flet small { font: .62rem/1.1 var(--f-ui); color: var(--tenue); direction: ltr; }
+.kp-flet-r { opacity: .62; border-style: dashed; }
+.kp-fheq-l { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.kp-fheq-c { padding: 4px 10px; border-radius: 9px; border: 1px solid var(--linea-2); background: var(--hoja-2); font-size: 1.18rem; }
+.kp-fbiex { border-color: color-mix(in srgb, var(--oro) 44%, var(--linea-2)) !important; background: linear-gradient(180deg, color-mix(in srgb, var(--oro) 9%, var(--hoja)), var(--hoja)) !important; }
+.kp-fbiex-c { display: grid; gap: 6px; justify-items: start; }
+.kp-fbiex-sello { display: inline-block; padding: 3px 9px; border-radius: 999px; font: 600 .68rem/1.2 var(--f-ui); letter-spacing: .06em; text-transform: uppercase; color: var(--oro); border: 1px solid color-mix(in srgb, var(--oro) 50%, transparent); background: color-mix(in srgb, var(--oro) 12%, transparent); }
+.kp-fuso-tot { margin: 0 0 8px; font: .86rem/1.3 var(--f-ui); color: var(--tinta-2); }
+.kp-fuso-tot b { font: 400 1.4rem/1 var(--f-display); color: var(--oro); margin-right: 4px; font-variant-numeric: tabular-nums; }
+.kp-fbar-l { list-style: none; padding: 0; margin: 0 0 10px; display: grid; gap: 5px; }
+.kp-fbar-i { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(56px, 1fr) auto; align-items: center; gap: 8px; font: .76rem/1.3 var(--f-ui); }
+.kp-fbar-n { color: var(--tinta-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kp-fbar-t { display: block; height: 6px; border-radius: 99px; background: var(--linea-2); overflow: hidden; }
+.kp-fbar-t i { display: block; height: 100%; border-radius: inherit; background: var(--kp-fc, var(--oro)); transform-origin: left center; }
+.kp-fbar-c { font: 600 .76rem/1 var(--f-ui); color: var(--tinta); font-variant-numeric: tabular-nums; min-width: 2.2em; text-align: right; }
+.kp-fvs-l { display: flex; flex-wrap: wrap; gap: 6px; }
+.kp-fvs-a { display: inline-flex; align-items: center; padding: 5px 10px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--oro) 36%, var(--linea-2)); background: var(--hoja-2); color: var(--oro); font: 500 .76rem/1.1 var(--f-ui); text-decoration: none; }
+.kp-fvs-a:hover, .kp-fvs-a:focus-visible { border-color: var(--oro); background: color-mix(in srgb, var(--oro) 14%, var(--hoja-2)); }
+.kp-fuso-gr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.kp-fuso-k { display: grid; gap: 2px; padding: 10px; border-radius: 10px; border: 1px solid var(--linea-2); background: var(--hoja-2); text-align: center; }
+.kp-fuso-k b { font: 400 1.4rem/1 var(--f-display); color: var(--oro); font-variant-numeric: tabular-nums; }
+.kp-fuso-k span { font: .74rem/1.3 var(--f-ui); color: var(--tenue); }
+.kp-fbase { background: color-mix(in srgb, var(--hoja-2) 55%, transparent) !important; }
+.kp-fbase-dl { margin: 0 0 8px; display: grid; gap: 7px; }
+.kp-fbase-f { display: grid; grid-template-columns: minmax(110px, 145px) minmax(0, 1fr); gap: 4px 10px; font: .82rem/1.45 var(--f-ui); }
+.kp-fbase-f dt { color: var(--tenue); font-size: .75rem; }
+.kp-fbase-f dd { margin: 0; color: var(--tinta-2); overflow-wrap: anywhere; }
+@media (max-width: 520px) { .kp-fh-rej, .kp-fbase-f { grid-template-columns: minmax(0, 1fr); } .kp-fbar-i { grid-template-columns: minmax(0, 1.5fr) minmax(44px, .9fr) auto; } }
 `;
 
   window.BiExParalelos = { iniciar, mostrar };

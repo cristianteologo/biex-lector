@@ -2632,7 +2632,8 @@ html[data-mov="no"].aparece #vista { animation: none; }
    lo que no cabe se ajusta (cada vista se probó de 280 a 1280 px con los nueve tamaños); el recorte es solo la red de seguridad */
 html, body { overflow-x: clip; }
 html.lupa, html.lupa body { overflow-x: visible; } /* la lupa del escritorio (Ctrl + rueda o el panel) sí recorre la página a lo ancho */
-:root, html, body, * { scrollbar-width: none !important; scrollbar-color: transparent transparent !important; -ms-overflow-style: none !important; }
+/* Neon (2-dic-2026): nunca combinar scrollbar-color con scrollbar-width:none; en Chrome 121+ (Android), cualquier scrollbar-color != auto desactiva ::-webkit-scrollbar y hace reaparecer la regla vertical en iframes */
+:root, html, body, * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
 :root::-webkit-scrollbar, html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; background: transparent !important; }
 ::-webkit-scrollbar-thumb, ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { display: none !important; background: transparent !important; }
 /* Las cajas de los textos añadidos, idénticas en las dos vistas (verso por fila y perícopa): mismo ancho, márgenes y letra */
