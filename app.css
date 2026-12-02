@@ -4602,3 +4602,123 @@ html.oculto .jnm-fl::before, html.contemplar .jnm-fl::before, html.con-modal .jn
 .herr-ico-fechas { animation: herrFechas 6.4s ease-in-out infinite; }
 .herr-ico-anim.herr-quieta, html.oculto .herr-ico-anim, html[data-mov="no"] .herr-ico-anim { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .herr-ico-anim { animation: none; } }
+
+/* Ola 6 (Neon, 2-dic-2026): Lupa Interlineal de Manuscritos + deslizador cronológico */
+.ms-texto { align-items: stretch; }
+button.ms-u { min-width: 28px; min-height: 36px; align-content: start; transition: opacity .15s, transform .15s; }
+.ms-texto .ms-add { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; align-self: stretch; }
+button.ms-u:hover, button.ms-u:focus-visible { background: color-mix(in srgb, var(--oro) 13%, transparent); outline: none; box-shadow: 0 0 0 1px color-mix(in srgb, var(--oro) 50%, transparent); }
+button.ms-u.activa, button.ms-u.toca { background: color-mix(in srgb, var(--oro) 20%, transparent); box-shadow: 0 0 0 1.5px var(--oro); }
+.ms-crono { display: grid; gap: 8px; padding: 10px 12px; margin-bottom: 10px; border-radius: 12px; border: 1px solid var(--linea-2); background: var(--hoja-2); }
+.ms-crono-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 10px; }
+.ms-crono-est { font-family: var(--f-ui); font-size: .82rem; color: var(--tinta-2); font-variant-numeric: tabular-nums; }
+.ms-crono-pre { display: flex; flex-wrap: wrap; gap: 6px; }
+.ms-crono-b { display: inline-flex; align-items: center; justify-content: center; min-height: 30px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--linea-2); background: var(--hoja); color: var(--tinta-2); font-family: var(--f-ui); font-size: .74rem; line-height: 1.15; white-space: nowrap; cursor: pointer; }
+.ms-crono-b[aria-pressed="true"] { border-color: var(--oro); background: color-mix(in srgb, var(--oro) 18%, var(--hoja)); color: var(--tinta); font-weight: 600; }
+.ms-crono-r { width: 100%; accent-color: var(--oro); cursor: pointer; margin: 2px 0; }
+.ms-eje-velo { position: absolute; inset: 0; transform-origin: right center; transform: scaleX(0); background: color-mix(in srgb, var(--hoja) 72%, transparent); pointer-events: none; z-index: 1; transition: transform .18s ease-out; }
+.ms-punto.ms-fuera-corte { opacity: .24; }
+.ms-t.ms-fuera-corte { opacity: .42; }
+.ms-var.ms-var-post { opacity: .64; }
+.mv-post { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--oro) 16%, transparent); color: var(--oro-vivo); font-family: var(--f-ui); font-size: .72rem; font-weight: 500; }
+.ms-lupa[hidden] { display: none; }
+.ms-lupa { margin-top: 12px; padding: 14px 16px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--oro) 44%, var(--linea)); background: color-mix(in srgb, var(--hoja-2) 92%, var(--oro) 4%); display: grid; gap: 12px; }
+.ms-lupa-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.ms-lupa-et { display: block; font-family: var(--f-ui); font-size: .7rem; letter-spacing: .09em; text-transform: uppercase; color: var(--oro-vivo); font-weight: 600; }
+.ms-lupa-pal { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin-top: 3px; }
+.ms-lupa-pal b { font-family: var(--f-griego); font-size: 1.24rem; color: var(--tinta); font-weight: 600; }
+.ms-lupa-pal span { font-family: var(--f-ui); font-size: .88rem; color: var(--tinta-2); }
+.ms-lupa-x { width: 32px; height: 32px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; border: 1px solid var(--linea-2); background: var(--hoja); color: var(--tinta-2); cursor: pointer; }
+.ms-lupa-x svg { width: 15px; height: 15px; }
+.ms-lupa-x:hover, .ms-lupa-x:focus-visible { border-color: var(--oro); color: var(--tinta); }
+.ms-lupa-g { display: grid; gap: 6px; }
+.ms-lupa-sub { font-family: var(--f-ui); font-size: .76rem; font-weight: 600; color: var(--tinta-2); }
+.ms-lupa-n { margin: 0; }
+.ms-lupa-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ms-lupa-t { display: inline-flex; align-items: center; gap: 5px; min-height: 30px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--linea-2); background: var(--hoja); color: var(--tinta); font-family: var(--f-ui); font-size: .78rem; line-height: 1.15; cursor: pointer; }
+.ms-lupa-t b { font-family: var(--f-griego); font-weight: 600; }
+.ms-lupa-t small { font-size: .68rem; color: var(--tenue); }
+.ms-lupa-t.ms-lupa-ok { border-color: color-mix(in srgb, var(--oro) 48%, var(--linea)); }
+.ms-lupa-t.ms-lupa-sin { opacity: .68; border-style: dashed; }
+.ms-lupa-t:hover, .ms-lupa-t:focus-visible { border-color: var(--oro); }
+.ms-lupa-vars { display: grid; gap: 8px; }
+.ms-lupa-v { display: grid; gap: 6px; padding: 9px 11px; border-radius: 10px; background: var(--hoja); border-left: 3px solid var(--ms-c, var(--oro)); }
+.ms-lupa-v.v-om { --ms-c: var(--ms-om); } .ms-lupa-v.v-sust { --ms-c: var(--ms-sust); } .ms-lupa-v.v-add { --ms-c: var(--ms-add); } .ms-lupa-v.v-orden { --ms-c: var(--ms-orden); } .ms-lupa-v.v-ausente { --ms-c: var(--ms-aus); }
+.ms-lupa-vt { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }
+.ms-lupa-tp { font-family: var(--f-ui); font-size: .74rem; font-weight: 600; color: var(--ms-c, var(--oro-vivo)); text-transform: capitalize; }
+.ms-lupa-ap { font-family: var(--f-griego); font-size: .92rem; color: var(--tinta); }
+
+/* Ola 6 (Neon, 2-dic-2026): Hilos de Oro (recorridos cronológicos de 8 familias griegas en #/raices) */
+.ho-bloque[hidden] { display: none; }
+.ho-bloque { display: grid; gap: 14px; border-color: color-mix(in srgb, var(--oro) 34%, var(--linea-2)); }
+.ho-cab { display: grid; gap: 4px; }
+.ho-cab h2 { margin: 0; font-size: 1.24rem; }
+.ho-cab .nota-ui { margin: 2px 0 0; }
+.ho-tira { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.ho-btn { display: grid; justify-items: start; align-content: start; gap: 2px; padding: 10px 12px; min-height: 74px; border-radius: 12px; border: 1px solid var(--linea-2); background: var(--hoja-2); color: var(--tinta); text-align: left; cursor: pointer; font-family: var(--f-ui); }
+.ho-btn b { font-family: var(--f-griego); font-size: 1.02rem; color: var(--oro-vivo); line-height: 1.25; }
+.ho-btn span { font-size: .78rem; color: var(--tinta-2); line-height: 1.25; overflow-wrap: anywhere; }
+.ho-btn small { font-size: .68rem; color: var(--tenue); font-variant-numeric: tabular-nums; margin-top: 2px; }
+.ho-btn:hover, .ho-btn:focus-visible { border-color: color-mix(in srgb, var(--oro) 65%, var(--linea)); }
+.ho-btn[aria-pressed="true"] { border-color: var(--oro); background: color-mix(in srgb, var(--oro) 16%, var(--hoja-2)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--oro) 45%, transparent) inset; }
+.ho-visor { display: grid; gap: 14px; padding: 16px; border-radius: 14px; border: 1px solid var(--linea-2); background: color-mix(in srgb, var(--hoja-2) 78%, var(--hoja)); }
+.ho-v-cab { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.ho-v-tit { display: grid; gap: 4px; max-width: 44rem; }
+.ho-v-gr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+.ho-v-gr b { font-family: var(--f-griego); font-size: 1.38rem; color: var(--oro-vivo); }
+.ho-v-tl { font-family: var(--f-ui); font-size: .86rem; color: var(--tenue); font-style: italic; }
+.ho-v-tit h3 { margin: 2px 0 0; font-size: 1.08rem; color: var(--tinta); }
+.ho-v-tit .nota-ui { margin: 2px 0 0; }
+.ho-v-acc { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ho-hitos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ho-hito { display: grid; gap: 2px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--linea-2); background: var(--hoja); font-family: var(--f-ui); }
+.ho-hito.cumbre { border-color: color-mix(in srgb, var(--oro) 54%, var(--linea)); background: color-mix(in srgb, var(--oro) 10%, var(--hoja)); }
+.ho-hito span { font-size: .68rem; text-transform: uppercase; letter-spacing: .08em; color: var(--tenue); }
+.ho-hito b { font-size: .96rem; color: var(--tinta); }
+.ho-hito small { font-size: .74rem; color: var(--tinta-2); }
+.ho-fam { display: flex; flex-wrap: wrap; gap: 6px; }
+.ho-pal { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--linea-2); background: var(--hoja); color: var(--tinta); text-decoration: none; font-family: var(--f-ui); font-size: .78rem; line-height: 1.15; }
+.ho-pal b { font-family: var(--f-griego); color: var(--oro-vivo); font-size: .92rem; }
+.ho-pal span { color: var(--tinta-2); }
+.ho-pal em { font-style: normal; font-size: .72rem; color: var(--tenue); font-variant-numeric: tabular-nums; }
+.ho-pal:hover, .ho-pal:focus-visible { border-color: var(--oro); }
+.ho-crono-wrap { display: grid; gap: 8px; min-width: 0; }
+.ho-crono-et { margin: 0; font-family: var(--f-ui); font-size: .76rem; color: var(--tenue); }
+.ho-crono { display: flex; gap: 6px; overflow-x: auto; padding: 4px 2px 6px; scrollbar-width: none; }
+.ho-crono::-webkit-scrollbar { display: none; }
+.ho-paso { flex: 0 0 auto; min-width: 68px; padding: 8px 8px 7px; border-radius: 10px; border: 1px solid var(--linea-2); background: var(--hoja); color: var(--tinta); text-decoration: none; display: grid; justify-items: center; gap: 4px; font-family: var(--f-ui); }
+.ho-paso.cumbre { border-color: var(--oro); background: color-mix(in srgb, var(--oro) 14%, var(--hoja)); }
+.ho-paso:hover, .ho-paso:focus-visible { border-color: var(--oro); }
+.ho-bar { width: 14px; height: 34px; border-radius: 4px; background: color-mix(in srgb, var(--linea-2) 65%, transparent); display: flex; align-items: flex-end; overflow: hidden; }
+.ho-bar i { display: block; width: 100%; height: 100%; transform-origin: bottom center; background: var(--oro); border-radius: 3px; }
+.ho-paso b { font-size: .72rem; font-weight: 500; white-space: nowrap; max-width: 82px; overflow: hidden; text-overflow: ellipsis; }
+.ho-paso em { font-style: normal; font-size: .68rem; color: var(--tenue); font-variant-numeric: tabular-nums; }
+
+/* Ola 6 (Neon, 2-dic-2026): Constelación 3D «Viaje por la Red» */
+.cn-viaje[hidden] { display: none; }
+.cn-viaje { margin-top: 10px; padding: 12px 14px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--oro) 46%, var(--linea)); background: color-mix(in srgb, var(--hoja-2) 92%, var(--oro) 6%); display: grid; gap: 10px; }
+.cn-viaje-cab { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 12px; }
+.cn-viaje-et { display: block; font-family: var(--f-ui); font-size: .72rem; letter-spacing: .09em; text-transform: uppercase; color: var(--oro-vivo); font-weight: 600; }
+.cn-viaje-tit p { margin: 3px 0 0; }
+.cn-viaje-acc { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.cn-viaje-sug { display: flex; flex-wrap: wrap; gap: 6px; }
+.cn-viaje-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--linea-2); background: var(--hoja); color: var(--tinta); font-family: var(--f-ui); font-size: .78rem; line-height: 1.15; cursor: pointer; }
+.cn-viaje-chip b { font-weight: 600; }
+.cn-viaje-chip small { font-size: .68rem; color: var(--tenue); }
+.cn-viaje-chip:hover, .cn-viaje-chip:focus-visible { border-color: var(--oro); }
+.cn-viaje-ruta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cn-viaje-fl { color: var(--oro-vivo); font-family: var(--f-ui); font-size: .86rem; font-weight: 600; }
+.cn-viaje-paso { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 5px 11px 5px 8px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--oro) 50%, var(--linea)); background: var(--hoja); color: var(--tinta); font-family: var(--f-ui); font-size: .8rem; line-height: 1.15; cursor: pointer; }
+.cn-viaje-paso em { font-style: normal; width: 18px; height: 18px; border-radius: 999px; background: color-mix(in srgb, var(--oro) 22%, transparent); color: var(--oro-vivo); font-size: .68rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.cn-viaje-paso.activo { background: var(--oro); color: var(--sobre-oro); border-color: var(--oro); }
+.cn-viaje-paso.activo em { background: color-mix(in srgb, var(--sobre-oro) 22%, transparent); color: var(--sobre-oro); }
+.cn-viaje-paso:hover, .cn-viaje-paso:focus-visible { border-color: var(--oro); }
+@media (max-width: 720px) {
+  .ho-tira { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ho-hitos { grid-template-columns: 1fr; }
+}
+@media (max-width: 420px) {
+  .ms-lupa, .ho-visor, .cn-viaje { padding: 12px; }
+  .ho-btn { padding: 9px 10px; min-height: 68px; }
+}
+
