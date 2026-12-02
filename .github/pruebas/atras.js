@@ -177,6 +177,49 @@ const URL = process.argv[2] || "http://127.0.0.1:8766/index.html";
       if (!ok) fallos++;
       console.log((ok ? "✓ " : "✗ ") + nom + " " + et + " · " + f0[0] + "@" + f0[1].toFixed(1) + " (y " + f0[2] + ") → " + [f1, f2].map((f) => f[0] + "@" + f[1].toFixed(1) + " (y " + f[2] + ")").join(" | "));
     }
+    // Neon (2-dic-2026): Antigua Voluntad («Citado en la Nueva Voluntad:» aterriza en el verso exacto y Atrás vuelve al mismo kp-vN) y Apócrifos
+    {
+      const et = "Antigua Voluntad · cita exacta y Atrás";
+      if (!process.env.SOLO || et.includes(process.env.SOLO)) {
+        await p.goto(URL + "#/paralelos/DEU/32/35", { waitUntil: "networkidle" });
+        await p.waitForSelector("#kp-v35 .kp-ins-nv a", { timeout: 8000 });
+        await p.waitForTimeout(800);
+        const y0 = await p.evaluate(() => { const el = document.getElementById("kp-v35"); return el ? el.getBoundingClientRect().top : null; });
+        const href = await p.locator("#kp-v35 .kp-ins-nv a").first().getAttribute("href");
+        const mHref = /^#\/([1-3A-Z]{3})\/(\d+)\/l\/(\d+)$/.exec(href || "");
+        await p.locator("#kp-v35 .kp-ins-nv a").first().click();
+        await p.waitForTimeout(1600);
+        const destOk = mHref ? await p.evaluate((v) => {
+          const el = document.getElementById("v" + v);
+          if (!el) return false;
+          const r = el.getBoundingClientRect();
+          return r.bottom > 40 && r.top < window.innerHeight - 40;
+        }, mHref[3]) : false;
+        await p.goBack();
+        const ys = []; let t = 0;
+        for (const ms of [350, 800, 1500]) { await p.waitForTimeout(ms - t); t = ms; ys.push(await p.evaluate(() => { const el = document.getElementById("kp-v35"); return el ? el.getBoundingClientRect().top : null; })); }
+        const ok = !!mHref && destOk && y0 !== null && ys.every((y) => y !== null && Math.abs(y - y0) <= 2);
+        if (!ok) fallos++;
+        console.log((ok ? "✓ " : "✗ ") + nom + " " + et + " · enlace " + href + (destOk ? " (verso exacto)" : " (NO enfocó el verso)") + " · kp-v35@" + (y0 == null ? "null" : y0.toFixed(1)) + " → " + ys.map((y) => (y == null ? "null" : y.toFixed(1))).join(" | "));
+      }
+      const etApo = "Apócrifos · Atrás exacto";
+      if (!process.env.SOLO || etApo.includes(process.env.SOLO)) {
+        await p.goto(URL + "#/apocrifos/1CL/1", { waitUntil: "networkidle" });
+        await p.waitForSelector(".kp-obra-v li", { timeout: 8000 });
+        await p.waitForTimeout(500);
+        await p.evaluate(() => window.scrollTo({ top: Math.max(80, Math.round((document.documentElement.scrollHeight - innerHeight) * 0.5)), behavior: "instant" }));
+        await p.waitForTimeout(400);
+        const s0 = await p.evaluate(() => Math.round(window.scrollY));
+        await p.evaluate(() => { location.hash = "#/apocrifos"; });
+        await p.waitForTimeout(900);
+        await p.goBack();
+        await p.waitForTimeout(1000);
+        const s1 = await p.evaluate(() => Math.round(window.scrollY));
+        const okApo = s0 >= 40 && Math.abs(s1 - s0) <= 2;
+        if (!okApo) fallos++;
+        console.log((okApo ? "✓ " : "✗ ") + nom + " " + etApo + " · y " + s0 + " → " + s1);
+      }
+    }
     await ctx.close();
   }
   await b.close();
