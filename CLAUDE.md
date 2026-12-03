@@ -23,6 +23,13 @@ bibliaexacta.pages.dev en alrededor de un minuto y el sitio oficial lo muestra. 
 8. Si `main` cambió: `git fetch origin && git rebase origin/main`. Nunca `push --force` en ramas ajenas; en la propia,
    `--force-with-lease`.
 
+## Al cerrar cada chat (desde el 3-dic-2026; para todos: BiEx con su Claude, los colaboradores y cada sesión)
+1. Antes de la última respuesta se verifica lo pendiente: las propuestas abiertas de cada repositorio del proyecto al que tengas
+   acceso, el tablero de lo que sigue y las últimas entradas de las bitácoras (estas dos, en `biex-equipo`).
+2. La última respuesta da el orden sugerido de lo que sigue y dice que se puede hacer en el orden que BiEx determine.
+3. Cada cosa lleva su mensaje para seguir en su propio bloque de código, listo para copiar, con el modelo y el nivel con que se abre.
+4. Lo que espera una decisión de BiEx va aparte, como preguntas breves.
+
 ## Reglas de publicación (desde el 27-nov-2026)
 - Nada entra en `main` sin la revisión automática en verde, para nadie: ni BiEx, ni Neon, ni las sesiones de Claude. Nunca
   `--admin` ni otra manera de saltar la regla. Un tema por propuesta y propuestas pequeñas.
