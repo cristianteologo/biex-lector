@@ -7,7 +7,7 @@
 - Sitio oficial de la editorial: https://bibliaexacta.wixsite.com/biex
 - Idioma: español (sobre texto base en griego koiné y paralelos hebreos/griegos)
 - Cobertura de la Nueva Voluntad: 27 libros, 260 capítulos, 7.942 versos, 138.015 palabras griegas, 5.386 lemas y 18.961 formas flexionadas
-- Herramientas filológicas: 130 testigos manuscritos antiguos, 331 raíces y 995 familias de palabras, 256 vínculos hebreos/arameos, 42 enclaves en el Atlas bíblico, 58 perícopas de la fuente Q, 262 rollos de Qumrā́n en paralelos, 114 obras apócrifas/gnósticas catalogadas, 16 traducciones en español evaluadas, 16 falacias lógicas y 6 planes de lectura
+- Herramientas filológicas: 130 declarantes manuscritos antiguos, 331 raíces y 995 familias de palabras, 256 vínculos hebreos/arameos, 42 enclaves en el Atlas bíblico, 58 perícopas de la fuente Q, 262 rollos de Qumrā́n en paralelos, 114 obras apócrifas/gnósticas catalogadas, 16 traducciones en español evaluadas, 16 falacias lógicas y 6 planes de lectura
 - Acceso: 100 % gratuito, sin publicidad, instalable como aplicación web sin conexión (PWA)
 - Fuentes lingüísticas abiertas: TAGNT (STEPBible.org), MACULA Greek Linguistic Datasets y SBLGNT (CC BY 4.0)
 
