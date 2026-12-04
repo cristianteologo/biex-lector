@@ -127,8 +127,10 @@
     vias[n](marco);
     var este = marco;
     function siguiente() { if (!listo && marco === este) intentar(n + 1, inicio); }
-    // Si el marco cargó y la aplicación no avisó que arrancó, se prueba la vía siguiente
-    marco.addEventListener("load", function () { setTimeout(siguiente, 1500); });
+    // Si el marco cargó y la aplicación no avisó que arrancó, se prueba la vía siguiente. 4,5 s y no 1,5 (4-dic-2026): justo después
+    // de publicar, el arranque en frío pasaba de 1,5 s y se saltaba a la copia de respaldo de Wix, que es más antigua (pantalla negra y
+    // versión vieja el 2-dic). El orden de las vías se queda: la de este documento (srcdoc) carga primero lo último de Cloudflare.
+    marco.addEventListener("load", function () { setTimeout(siguiente, 4500); });
     velo.appendChild(marco);
     escalar();
     mostrarEstado(n ? "Abriendo por otra vía…" : "Abriendo el códice…");

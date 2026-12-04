@@ -112,7 +112,7 @@ marco.setAttribute("allow", "clipboard-write; web-share; fullscreen; publickey-c
 vias[n](marco);
 var este = marco;
 function siguiente() { if (!listo && marco === este) intentar(n + 1, inicio); }
-marco.addEventListener("load", function () { setTimeout(siguiente, 1500); });
+marco.addEventListener("load", function () { setTimeout(siguiente, 4500); });
 velo.appendChild(marco);
 escalar();
 mostrarEstado(n ? "Abriendo por otra vía…" : "Abriendo el códice…");
