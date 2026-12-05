@@ -10,6 +10,18 @@
  "/admin/prueba/borrar": [
   "j"
  ],
+ "/admin/recuperaciones/repasar": [
+  "desde"
+ ],
+ "/admin/recuperar/decidir": [
+  "aprobar",
+  "id",
+  "nota"
+ ],
+ "/admin/reflexion": [
+  "id",
+  "resp"
+ ],
  "/ajedrez/victoria": [
   "figura",
   "fuera",
@@ -71,6 +83,9 @@
   "verApodo",
   "verCiudad"
  ],
+ "/cuenta/recuperacion/cancelar": [
+  "id"
+ ],
  "/foto/reportar": [
   "f"
  ],
@@ -114,9 +129,23 @@
  "/mision/cambiar": [
   "i"
  ],
+ "/mision/recuperar": [
+  "f"
+ ],
+ "/mision/recuperar/cancelar": [],
  "/opinion": [
   "texto",
   "tipo"
+ ],
+ "/pedido": [
+  "cuenta",
+  "disp",
+  "texto",
+  "tipo"
+ ],
+ "/pedidos/apoyar": [
+  "disp",
+  "id"
  ],
  "/presencia": [
   "act",
@@ -134,6 +163,34 @@
  "/prueba/responder": [
   "id",
   "r"
+ ],
+ "/recuperar/estado": [
+  "id",
+  "sec"
+ ],
+ "/recuperar/metodos": [
+  "apodo"
+ ],
+ "/recuperar/pedir": [
+  "apodo",
+  "caps",
+  "comp",
+  "disp",
+  "invito",
+  "mes",
+  "nadie",
+  "pais",
+  "sala",
+  "sec"
+ ],
+ "/recuperar/recibir": [
+  "id",
+  "sec"
+ ],
+ "/reflexion": [
+  "lc",
+  "texto",
+  "tipo"
  ],
  "/sala/boleto": [
   "c"

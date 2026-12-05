@@ -3625,6 +3625,10 @@ html[data-mov="no"] .faro-btn .faro-onda { animation: none; display: none; }
 .faro-tip-ir[hidden] { display: none; }
 .faro-tip-ir svg { width: 12px; height: 12px; }
 .faro-tip-ir:hover, .faro-tip-ir:focus-visible { border-color: var(--oro-vivo); background: color-mix(in srgb, var(--oro) 22%, var(--hoja)); transform: translateY(-1px); }
+/* S (BiEx, 30-nov-2026): el buzón público al pie del Faro */
+.faro-pide { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 10px; padding: 10px 12px; border-radius: 12px; border: 1px dashed color-mix(in srgb, var(--oro) 45%, transparent); font: 500 .86rem/1.35 var(--f-ui); color: var(--oro); text-align: center; }
+.faro-pide svg { width: 18px; height: 18px; flex: none; }
+.faro-pide:hover, .faro-pide:focus-visible { background: color-mix(in srgb, var(--oro) 10%, transparent); outline: none; border-style: solid; }
 .faro-notif-pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; padding-top: 8px; border-top: 1px solid var(--linea-2); font: 400 .74rem/1.3 var(--f-ui); color: var(--tenue); }
 .faro-notif-btn { appearance: none; border: 1px solid color-mix(in srgb, var(--oro) 44%, var(--linea)); background: color-mix(in srgb, var(--oro) 12%, transparent); color: var(--oro-vivo); border-radius: 999px; padding: 4px 10px; font: 500 .7rem/1.15 var(--f-ui); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; }
 .faro-notif-btn:hover, .faro-notif-btn:focus-visible { border-color: var(--oro-vivo); }
@@ -4602,3 +4606,39 @@ html.oculto .jnm-fl::before, html.contemplar .jnm-fl::before, html.con-modal .jn
 .herr-ico-fechas { animation: herrFechas 6.4s ease-in-out infinite; }
 .herr-ico-anim.herr-quieta, html.oculto .herr-ico-anim, html[data-mov="no"] .herr-ico-anim { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .herr-ico-anim { animation: none; } }
+
+/* Tarjetas editoriales de DigiVatLib (Vat. gr. 1209 en 3 columnas) e INTF Münster (NTVMR) */
+.ms-fdoc { display: grid; gap: 10px; min-width: 0; padding: 13px 14px; border-radius: 14px; border: 1px solid var(--linea);
+  background: linear-gradient(158deg, color-mix(in srgb, var(--oro) 8%, var(--hoja)), var(--hoja)); }
+.ms-fdoc-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; min-width: 0; }
+.ms-fdoc-etiq { font: 600 .7rem/1.25 var(--f-ui); letter-spacing: .16em; text-transform: uppercase; color: var(--oro); }
+.ms-fdoc-sello { font: 500 .7rem/1.2 var(--f-ui); letter-spacing: .06em; padding: 3px 9px; border-radius: 999px;
+  border: 1px solid var(--linea); background: color-mix(in srgb, var(--oro) 11%, var(--hoja-2)); color: var(--oro-vivo); font-variant-numeric: tabular-nums; }
+.ms-fdoc-inst { margin: 0; font: 400 .78rem/1.45 var(--f-ui); color: var(--tenue); overflow-wrap: anywhere; }
+.ms-fdoc-zona { display: grid; gap: 10px; min-width: 0; }
+.ms-fdoc-zona:empty { display: none; }
+.ms-fdoc-folio { display: grid; gap: 8px; padding: 11px; border-radius: 11px; border: 1px solid var(--linea-2);
+  background: color-mix(in srgb, var(--bg-2) 86%, var(--hoja)); }
+.ms-fdoc-fcab { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; padding-bottom: 7px;
+  border-bottom: 1px solid var(--linea-2); font: 500 .68rem/1.25 var(--f-ui); letter-spacing: .1em; text-transform: uppercase; color: var(--oro); font-variant-numeric: tabular-nums; }
+.ms-fdoc-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.ms-fdoc-col { display: grid; gap: 3px; align-content: start; padding: 7px 6px; border-radius: 7px;
+  border: 1px solid var(--linea-2); background: color-mix(in srgb, var(--hoja) 74%, transparent); }
+.ms-fdoc-col-on { border-color: color-mix(in srgb, var(--oro) 72%, transparent); }
+.ms-fdoc-cn { font: 500 .62rem/1.15 var(--f-ui); letter-spacing: .1em; text-transform: uppercase; color: var(--tenue); text-align: center; margin-bottom: 2px; }
+.ms-fdoc-ln { display: block; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--tinta) 15%, transparent); }
+.ms-fdoc-luz { background: linear-gradient(90deg, var(--oro), var(--oro-vivo)); box-shadow: 0 0 8px color-mix(in srgb, var(--oro-vivo) 55%, transparent); }
+.ms-fdoc-meta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.ms-fdoc-m { display: grid; gap: 1px; padding: 7px 6px; border-radius: 9px; border: 1px solid var(--linea-2);
+  background: var(--hoja-2); text-align: center; min-width: 0; }
+.ms-fdoc-m small { font: 500 .64rem/1.2 var(--f-ui); letter-spacing: .1em; text-transform: uppercase; color: var(--tenue); }
+.ms-fdoc-m b { font: 600 .9rem/1.25 var(--f-ui); color: var(--oro-vivo); font-variant-numeric: tabular-nums; }
+.ms-fdoc-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 8px 13px;
+  border-radius: 10px; border: 1px solid var(--linea); background: color-mix(in srgb, var(--oro) 13%, var(--hoja-2));
+  color: var(--oro-vivo); text-decoration: none; font: 500 .8rem/1.3 var(--f-ui); text-align: center; overflow-wrap: anywhere;
+  transition: transform .16s ease, opacity .16s ease; }
+.ms-fdoc-btn svg { flex: none; width: 15px; height: 15px; color: var(--oro); }
+.ms-fdoc-btn:hover, .ms-fdoc-btn:focus-visible { transform: translateY(-1px); border-color: var(--oro); }
+:root[data-theme="light"] .ms-fdoc { background: linear-gradient(158deg, color-mix(in srgb, var(--oro) 7%, var(--hoja)), var(--hoja)); }
+:root[data-theme="light"] .ms-fdoc-btn { background: color-mix(in srgb, var(--oro) 11%, var(--hoja)); color: var(--oro-vivo); }
+@media (max-width: 360px) { .ms-fdoc { padding: 11px 10px; } .ms-fdoc-cols, .ms-fdoc-meta { gap: 5px; } }
