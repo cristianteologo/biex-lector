@@ -22,3 +22,4 @@ kp-hebreo.woff2, kp-samaritano.woff2 y kp-fenicio.woff2 (29-nov-2026, Textos en 
 Hebrew (instancia de peso 400, con los acentos de la cantilación), Noto Sans Samaritan y Noto Sans Phoenician (Copyright
 2022 The Noto Project Authors), con licencia SIL Open Font License 1.1 (OFL-NotoSerifHebrew.txt, OFL-NotoSansSamaritan.txt
 y OFL-NotoSansPhoenician.txt). Se cargan solo cuando la página muestra esas letras.
+- biex-tit-uncial-antiqua.woff2 (Uncial Antiqua, Astigmatic), biex-tit-tangerine-bold.woff2 (Tangerine Bold, Toshi Omagari) y biex-tit-cinzel-decorative.woff2 (Cinzel Decorative, Natanael Gama): titulares caligráficos, sin modificar. Licencia SIL Open Font License 1.1 (OFL-UncialAntiqua.txt, OFL-Tangerine.txt, OFL-CinzelDecorative.txt).

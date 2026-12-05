@@ -92,6 +92,16 @@ html[data-tit="casa"] { --f-display: "BiEx Titular", "Cormorant Garamond", Georg
 html[data-tit="calamo"] { --f-display: "BiEx Calamo", "BiEx Titular", Georgia, serif; }
 html[data-tit="calamo-suave"] { --f-display: "BiEx Calamo Suave", "BiEx Titular", Georgia, serif; }
 html[data-tit="tinta"] { --f-display: "BiEx Tinta", "BiEx Titular", Georgia, serif; }
+/* Titulares caligráficas artísticas opcionales (SIL OFL; solo se descargan si el lector las elige en Apariencia) */
+@font-face { font-family: "BiEx Cinzel Dec"; src: url("fuentes/biex-tit-cinzel-decorative.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "BiEx Tangerine"; src: url("fuentes/biex-tit-tangerine-bold.woff2") format("woff2"); font-weight: 400 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "BiEx Uncial"; src: url("fuentes/biex-tit-uncial-antiqua.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+html[data-tit="cinzel-dec"] { --f-display: "BiEx Cinzel Dec", "BiEx Titular", Georgia, serif; }
+html[data-tit="tangerine"] { --f-display: "BiEx Tangerine", "BiEx Titular", Georgia, serif; }
+html[data-tit="uncial"] { --f-display: "BiEx Uncial", "BiEx Titular", Georgia, serif; }
+.f-cinzel-dec { font-family: "BiEx Cinzel Dec", "BiEx Titular", serif; }
+.f-tangerine { font-family: "BiEx Tangerine", "BiEx Titular", cursive; font-size: 1.28em; }
+.f-uncial { font-family: "BiEx Uncial", "BiEx Titular", serif; }
 [lang="grc"] { font-family: var(--f-griego); }
 html[data-mov="no"] *, html[data-mov="no"] *::before, html[data-mov="no"] *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 html.con-modal { overflow: hidden; }
