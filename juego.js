@@ -207,7 +207,7 @@
     sincronizarNov3d(l);
     if (l.length) {
       A.store.set("jg:avT", Math.max(ult, ...l.map((a) => a.t || 0)));
-      const nuevos = ult ? l.filter((a) => a.t > ult && (a.k === "liga" || a.k === "compania" || a.k === "mision" || a.k === "beneficio" || a.k === "misCierre")) : [];
+      const nuevos = ult ? l.filter((a) => a.t > ult && (a.k === "liga" || a.k === "compania" || a.k === "mision" || a.k === "beneficio" || a.k === "misCierre" || a.k === "recMision" || a.k === "recVencida")) : [];
       if (nuevos.length) setTimeout(() => { for (const a of nuevos.reverse()) { if (a.k === "liga" && a.nvNuevo > a.nv) celebracion(Object.assign({ tipo: "liga" }, a)); else if (NOVEDAD[a.k]) A.avisar(NOVEDAD[a.k](a)); } }, 1300);
     }
     // M1b (BiEx, 29-nov-2026): la recuperación de recompensas se anuncia con su ventana épica, una vez en cada aparato y aunque
@@ -216,6 +216,9 @@
     if (rec) { A.store.set("jg:recVisto", rec.t); setTimeout(() => celebrarRecupera(rec), 1500); }
     // M2: la cortesía semanal se recibe con «Recibir» (una vez en cada aparato); sigue también en Novedades
     const cortV = Number(A.store.get("jg:cortVisto", 0)) || 0, cort = l.find((a) => a.k === "cortesia" && a.t > cortV && Date.now() - a.t < 14 * 864e5);
+    // M3: el día recuperado se recibe con «Recibir» (una vez en cada aparato; sigue también en Novedades)
+    const rdV = Number(A.store.get("jg:rdiaVisto", 0)) || 0, rdl = l.find((a) => a.k === "recuperado" && a.t > rdV && Date.now() - a.t < 14 * 864e5);
+    if (rdl && !rec) { A.store.set("jg:rdiaVisto", rdl.t); setTimeout(() => recibir([{ t: "¡Día recuperado!", d: cap1(diaMin(rdl.f)) + (rdl.bono ? " · con el bono de día completo" : "") + " · en total", xp: rdl.xp | 0, dr: Math.round(Number(rdl.dr) || 0), ico: "mision" }]), 1700); }
     if (cort && !rec) { A.store.set("jg:cortVisto", cort.t); setTimeout(() => recibir([{ t: "Cortesía de la semana", d: "Por haber leído" + (cort.s ? " la semana del " + diaSemanaCorta(cort.s) : " la semana pasada") + ". Gracias por perseverar.", xp: 0, dr: cort.dr | 0, ico: "mision" }]), 2200); }
     if (yo.inv) A.store.set("jg:mio", yo.inv);
     if (yo.miSala && yo.miSala.c) {
@@ -655,6 +658,15 @@
 .jg-mision .jg-pr.jg-pr-dr{color:#d4b572}
 :root[data-theme="light"] .jg-mision .jg-pr.jg-pr-dr{color:#73551a}
 .jg-mision .jg-cambiar{display:flex;align-items:center;min-height:24px;margin:2px 0 0 auto;background:none;border:0;color:var(--tenue);font:400 .74rem var(--f-ui);cursor:pointer;padding:4px 0;text-decoration:underline;text-underline-offset:3px}
+.jg-rdia-cab{margin:0;font:400 .95rem/1.4 var(--f-ui);color:var(--tinta)}
+.jg-rdia-cab b{color:var(--oro-vivo);font-weight:500}
+.jg-rdia-l{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.jg-rdia-d{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--hoja-2)}
+.jg-rdia-t{display:grid;gap:3px;min-width:0}
+.jg-rdia-t b{font:500 .95rem/1.3 var(--f-ui);color:var(--tinta)}
+.jg-rdia-f{font:400 .8rem/1.4 var(--f-ui);color:var(--tinta-2);overflow-wrap:anywhere}
+.jg-rdia-s{display:flex;align-items:flex-start;gap:6px;margin:0}
+.jg-rdia-s svg{flex:none;width:16px;height:16px;margin-top:2px;color:var(--oro)}
 .jg-piedras{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 6px}
 @media (min-width:560px){.jg-piedras{grid-template-columns:repeat(6,minmax(0,1fr))}}
 .jg-tarjeta>*{min-width:0}
@@ -3533,6 +3545,70 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     sec.id = "jg-misiones";
     return sec;
   }
+  // M3 · Recuperar días (BiEx, 2 y 4-dic-2026; servidor: juego #12, contrato v3 en biex-juego/pruebas/CONTRATO_RECUPERACION.md).
+  // Un día de los 14 anteriores en que se cumplió al menos una misión y no todas se puede completar después: cuenta lo que se lea
+  // desde que se activa, cada misión paga su premio y, al cumplirlas todas, el bono de día completo si ese día aún no lo tenía.
+  // Hasta 2 días por semana (de domingo a sábado), contados por la semana del día recuperado; uno a la vez. El botón sale con la
+  // misma condición que usa el servidor: sin recuperación en curso y con cupo en la semana de ese día (su «quedan»).
+  const diaMin = (f) => { const s = formatearDiaFecha(f); return s ? s.charAt(0).toLowerCase() + s.slice(1) : String(f || ""); };
+  const REC_MSG = { tope_semana: "De esa semana ya recuperaste 2 días.", ya_activa: "Ya tienes un día en recuperación: complétalo o déjalo para después.",
+    sin_activa: "No hay ningún día en recuperación.", fuera_de_ventana: "Ese día ya pasó de los 14 que se pueden recuperar.", completo: "Ese día ya está completo.",
+    ya_recuperado: "Ese día ya lo recuperaste.", no_pasado: "Solo se recuperan días anteriores a hoy.", sin_registro: "Ese día no tiene su registro de misiones.",
+    dudoso: "Ese día aparece dos veces en tu historial (por un cambio de zona horaria) y no se puede recuperar.", sin_presencia: "Se recuperan los días en que cumpliste al menos una misión." };
+  function tarjetaRecuperar(y) {
+    const R = y && y.rdia;
+    if (!R || typeof R !== "object") return null;
+    const act = R.activa || null, eleg = Array.isArray(R.elegibles) ? R.elegibles : [], sell = Array.isArray(R.selladas) ? R.selladas : [];
+    if (!act && !eleg.length && !sell.length) return null;
+    const tope = R.tope | 0 || 2, ventana = R.ventana | 0 || 14;
+    const partes = [];
+    if (act) {
+      const mis = Array.isArray(act.mis) ? act.mis : [], hechas = mis.filter((m) => m.hecha).length;
+      partes.push(h("p", { class: "jg-rdia-cab" }, "Recuperando el ", h("b", { text: diaMin(act.f) }), " · " + hechas + " de " + mis.length + (mis.length === 1 ? " misión" : " misiones")),
+        h("ul", { class: "jg-misiones" }, mis.map((m) => { const mm = m.hecha ? Object.assign({}, m, { prog: m.meta }) : m; return h("li", { class: "jg-mision" + (m.hecha ? " hecha" : "") },
+          h("span", { class: "jg-ok", "aria-hidden": "true" }, ico("marca")),
+          h(m.hecha ? "div" : "a", m.hecha ? {} : { class: "jg-mis-ir", href: destinoMision(m), title: "Ir a cumplirla" },
+            h("div", { class: "jg-mt", text: textoMision(m) }), h("div", { class: "jg-barra", "aria-hidden": "true" }, h("i", { style: "width:" + Math.min(100, (100 * mm.prog) / Math.max(1, mm.meta)).toFixed(0) + "%" })),
+            h("span", { class: "jg-mini", text: fmt(mm.prog) + " de " + fmt(mm.meta) + (m.hecha ? " · cumplida" : " · tócala para ir a cumplirla") })),
+          h("div", {})); })),
+        h("p", { class: "jg-mini", text: ((act.xp | 0) || act.dr ? "Llevas cobrado en este día: +" + fmt(act.xp | 0) + " de experiencia y +" + fmt(act.dr || 0) + " dracmas. " : "") +
+          "Lo que leas cuenta también para tus misiones de hoy. Puedes completarlo hasta el " + diaMin(act.vence) + "." }),
+        h("div", { class: "jg-acciones" }, h("button", { class: "btn chico", type: "button", onclick: (ev) => dejarRecuperacion(ev.currentTarget, act) }, h("span", { text: "Dejar para después" }))));
+    }
+    if (eleg.length) {
+      partes.push(h("p", { class: "jg-mini", text: act ? "Cuando completes este, podrás recuperar otro:" : "En estos días cumpliste parte de tus misiones. Completa las que faltaron y recibe su premio:" }),
+        h("ul", { class: "jg-rdia-l" }, eleg.map((d) => {
+          const puede = !act && (d.quedan | 0) > 0, faltan = (Array.isArray(d.mis) ? d.mis : []).map(([tipo, meta]) => textoMision({ tipo, meta }));
+          return h("li", { class: "jg-rdia-d" },
+            h("div", { class: "jg-rdia-t" }, h("b", { text: cap1(diaMin(d.f)) }),
+              h("span", { class: "jg-mini", text: "Cumpliste " + (d.hechas | 0) + " de " + (d.total | 0) + " · " + (d.faltan === 1 ? "falta 1" : "faltan " + (d.faltan | 0)) + " · hasta el " + diaMin(d.vence) }),
+              faltan.length ? h("span", { class: "jg-rdia-f", text: faltan.join(" · ") }) : null,
+              !act && !puede ? h("span", { class: "jg-mini", text: "De esa semana ya recuperaste " + tope + " días." }) : null),
+            puede ? h("button", { class: "btn chico oro", type: "button", onclick: (ev) => activarRecuperacion(ev.currentTarget, d.f) }, h("span", { text: "Recuperar" })) : null);
+        })));
+    }
+    if (sell.length) partes.push(h("p", { class: "jg-mini jg-rdia-s" }, ico("marca"), h("span", { text: (sell.length === 1 ? "Día recuperado: " : "Días recuperados: ") + sell.map((x) => diaMin(x.f)).join(", ") + "." })));
+    partes.push(h("p", { class: "jg-mini", text: "Puedes recuperar hasta " + tope + " días de cada semana (de domingo a sábado), de los " + ventana + " días anteriores y uno a la vez. Cuenta lo que leas desde que lo activas; cada misión paga su premio, como las de cada día, y al completarlas todas recibes el bono de día completo (500 de experiencia y 10 dracmas) si ese día aún no lo tenías. Lo que cobras nunca se pierde." }));
+    const sec = tarjeta("Recuperar días", ico("hoy"), ...partes);
+    sec.id = "jg-recuperar";
+    return sec;
+  }
+  async function activarRecuperacion(b, f) {
+    if (b) b.disabled = true;
+    const r = await pedir("/mision/recuperar", { metodo: "POST", cuerpo: { f } });
+    if (r.error) { if (b && b.isConnected) b.disabled = false; return A.avisar(REC_MSG[r.error] || mensaje(r)); }
+    actualizarYo(r.yo); repintar();
+    A.avisar("Recuperando el " + diaMin(f) + ": cuenta lo que leas desde ahora, también para tus misiones de hoy.");
+    const pm = premiosMisiones(r); if (pm.length) setTimeout(() => recibir(pm), 600);
+  }
+  async function dejarRecuperacion(b, act) {
+    if (!(await confirmar("¿Dejar el " + diaMin(act.f) + " para después?", "Lo que ya cobraste se queda y el cupo de esa semana vuelve. Podrás retomarlo hasta el " + diaMin(act.vence) + "; las misiones que van a medio camino empiezan de nuevo.", "Dejar para después", "Seguir recuperando"))) return;
+    if (b) b.disabled = true;
+    const r = await pedir("/mision/recuperar/cancelar", { metodo: "POST", cuerpo: {} });
+    if (r.error) { if (b && b.isConnected) b.disabled = false; return A.avisar(REC_MSG[r.error] || mensaje(r)); }
+    actualizarYo(r.yo); repintar();
+    A.avisar("Listo: el " + diaMin(act.f) + " queda para después.");
+  }
   // tiempo que falta para la medianoche de la zona horaria de la cuenta (allí cambian las misiones)
   function hastaCambio(tz) {
     let seg;
@@ -3707,6 +3783,10 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     destello: (a) => "Un destello al marcar un verso: +" + fmt(a.dr) + (a.dr === 1 ? " dracma." : " dracmas."),
     // M1 (29-nov-2026): recuperación única de recompensas y misiones que se cumplieron al cerrar el día
     recupera: (a) => "Recuperación de recompensas: por un fallo, " + [a.aj ? plural(a.aj | 0, "victoria de ajedrez", "victorias de ajedrez") : "", a.mis ? plural(a.mis | 0, "misión de minutos", "misiones de minutos") : ""].filter(Boolean).join(" y ") + " no se te habían sumado. Ya están en tu cuenta: +" + fmt(a.xp | 0) + " de experiencia y +" + fmt(a.dr | 0) + " dracmas. Gracias por tu paciencia.",
+    // M3 (juego #12): recuperar días
+    recMision: (a) => (a.n === 1 ? "Cumpliste una misión" : "Cumpliste " + (a.n | 0) + " misiones") + " del " + diaMin(a.f) + (a.faltan ? " (" + (a.faltan === 1 ? "falta 1" : "faltan " + (a.faltan | 0)) + ")" : "") + ". Llevas cobrado en ese día: +" + fmt(a.xp | 0) + " de experiencia y +" + fmt(a.dr || 0) + " dracmas.",
+    recuperado: (a) => "¡Recuperaste el " + diaMin(a.f) + "!" + (a.bono ? " Con el bono de día completo, en total" : " En total") + ": +" + fmt(a.xp | 0) + " de experiencia y +" + fmt(a.dr || 0) + " dracmas.",
+    recVencida: (a) => "El " + diaMin(a.f) + " llegó a su fecha límite para recuperarlo. Lo que cobraste se queda" + ((a.xp | 0) || a.dr ? " (+" + fmt(a.xp | 0) + " de experiencia y +" + fmt(a.dr || 0) + " dracmas)" : "") + " y el cupo de esa semana vuelve.",
     misCierre: (a) => (a.n === 1 ? "Una misión" : (a.n | 0) + " misiones") + " de tu día anterior se cumplieron al cerrarlo" + (a.dia ? ", también el día completo" : "") + ": +" + fmt(a.xp | 0) + " de experiencia y +" + fmt(a.dr | 0) + " dracmas.",
     nivel10: (a) => a.a + " llegó al nivel 10: +" + a.xp + ".", reparo: (a) => "Te devolvimos " + plural(a.pts | 0, "punto de atributo", "puntos de atributo") + (a.compras ? " (los " + a.compras + " que compraste por " + fmt(a.dr | 0) + " dracmas y los de tus niveles nuevos)" : " de tus niveles nuevos") + " que no se veían por un fallo. Ya puedes repartirlos.",
     libroInv: (a) => a.a + " terminó su primer libro" + (a.lib ? ", " + nombreLibro(a.lib) + "," : "") + " y tú recibes +" + fmt(a.xp) + " de experiencia.", libro: (a) => "Terminaste " + nombreLibro(a.lib) + ": +" + a.xp + ".",
@@ -3895,7 +3975,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     if (sec === "juntos") return JSON.stringify([y.comp, y.invi, y.miSala]);
     if (sec === "mas") return JSON.stringify([y.asegurado, y.apodo, y.emb]);
     const h0 = y.hoy ? [y.hoy.f, y.hoy.v, y.hoy.c, y.hoy.xp] : null;
-    return JSON.stringify([y.apodo, y.apodoProvisional, y.nivel, y.rangoNombre, y.xp, y.xpNivel, y.xpSig, y.dr, y.pers, y.desc, y.dob, y.imp, y.mis, h0, y.avisos, y.practica, y.emb, y.foto, y.marco]);
+    return JSON.stringify([y.apodo, y.apodoProvisional, y.nivel, y.rangoNombre, y.xp, y.xpNivel, y.xpSig, y.dr, y.pers, y.desc, y.dob, y.imp, y.mis, h0, y.avisos, y.practica, y.emb, y.foto, y.marco, y.rdia]);
   }
   async function pintarPanel(cont) {
     document.title = "Escudriña · BiEx";
@@ -4145,7 +4225,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       tarjetaOpinion(true), notaConstruccion()];
     else partes = [tarjetaPerfil(y), y.apodoProvisional ? tarjetaApodo(true) : null, botonSeguir(), A.guiaSeccion ? A.guiaSeccion("escudrina") : null, pend,
       A.store.get("jg:guia", 0) ? null : h("div", { class: "jg-aviso" }, h("b", { text: "¿Primera vez aquí? " }), "Conoce cómo se juega en un minuto, paso a paso. ", h("a", { href: "#/escudrina/guia", text: "Ver cómo se juega" })),
-      h("div", { class: "jg-dos" }, h("div", { class: "jg" }, tarjetaMisiones(y)), h("div", { class: "jg" }, tarjetaHoy(y), tarjetaNovedades(y))),
+      h("div", { class: "jg-dos" }, h("div", { class: "jg" }, tarjetaMisiones(y), tarjetaRecuperar(y)), h("div", { class: "jg" }, tarjetaHoy(y), tarjetaNovedades(y))),
       salaInv,
       y.practica ? h("div", { class: "jg-aviso" }, h("b", { text: "Práctica antes del lanzamiento. " }),
         "Todo funciona de verdad. El " + fechaDia(y.lanzamiento) + " empieza el juego oficial y nada se pierde del todo: conservarás, de forma aleatoria, " + textoConserva() + " de tu experiencia, tus dracmas y tus hallazgos de práctica (los porcentajes altos son los más difíciles de alcanzar). Se conservan enteros tu cuenta, tu apodo, tu número de Primicia, tu escalera, tu árbol de la siembra, tu perseverancia y tus horas de experiencia doble; y por inscribirte antes recibirás 3 horas más.") : null];

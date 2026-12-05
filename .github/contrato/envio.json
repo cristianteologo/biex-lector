@@ -114,6 +114,10 @@
  "/mision/cambiar": [
   "i"
  ],
+ "/mision/recuperar": [
+  "f"
+ ],
+ "/mision/recuperar/cancelar": [],
  "/opinion": [
   "texto",
   "tipo"
