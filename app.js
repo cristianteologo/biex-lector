@@ -5447,46 +5447,129 @@
       else if (primero) primero.scrollIntoView({ block: "center", behavior: "smooth" });
     };
     const texto = h("div", { class: "ms-texto" });
+    const lupa = h("div", { class: "ms-lupa", hidden: true, "aria-live": "polite" });
+    let palLupa = -1, corteAnio = 500;
+    const pres = X.w.map((w) => ({ t: Tg.testigos[w[0]], cob: w[1], txt: w[2], tramos: Array.isArray(w[3]) ? w[3] : null })).filter((x) => x.t);
+    const anioDe = (t) => (t && t.a != null && t.z != null ? Math.round((t.a + t.z) / 2) : 400);
+    const enTramo = (tramos, idx) => Array.isArray(tramos) && tramos.some(([a, z]) => idx >= a && idx <= z);
+    const pintarLupa = (k) => {
+      palLupa = k;
+      if (k < 0 || !toks[k]) { lupa.hidden = true; return; }
+      const tok = toks[k], gr = T.F[tok[0]], trd = T.TR[tok[3] || 0];
+      const ks = porPos.get(k) || [];
+      const activos = pres.filter((x) => anioDe(x.t) <= corteAnio);
+      const divergIds = new Set();
+      const lecturas = [];
+      for (const j of ks) {
+        const vx = vars[j];
+        const ids = ordenarTestigos(Tg, vx[3]).filter((id) => {
+          const tg = Tg.porId.get(idBase(id));
+          return !tg || anioDe(tg) <= corteAnio;
+        });
+        for (const id of ids) divergIds.add(idBase(id));
+        if (ids.length) lecturas.push({ tipo: vx[0], ap: lineaAparato(vx, toks, Tg), fr: frasePlana(vx, toks), ids });
+      }
+      const apoyan = [], lagunas = [];
+      for (const x of activos) {
+        if (divergIds.has(x.t.id)) continue;
+        if (x.tramos) {
+          if (enTramo(x.tramos, k)) apoyan.push(x); else lagunas.push(x);
+        } else if (x.cob > 0) apoyan.push(x);
+        else lagunas.push(x);
+      }
+      const chipDec = (id, tObj, clsExtra) => {
+        const tg = tObj || Tg.porId.get(idBase(id)) || {};
+        const af = tg.af && tg.af.b != null ? " · " + tg.af.b + " % afinidad con el texto base" : "";
+        return h("button", { type: "button", class: "ms-lupa-t" + (clsExtra ? " " + clsExtra : ""),
+          title: (tg.n || siglaDe(Tg, id)) + (tg.f ? " · " + sigloMs(tg) : "") + (aniosMs(tg) ? " (" + aniosMs(tg) + ")" : "") + af,
+          onclick: (e) => irAlMs(e.currentTarget, id) },
+          h("b", { lang: "grc", text: siglaDe(Tg, id) }),
+          tg.f ? h("small", { text: sigloMs(tg) }) : null);
+      };
+      lupa.hidden = false;
+      lupa.replaceChildren(
+        h("div", { class: "ms-lupa-cab" },
+          h("div", { class: "ms-lupa-w" },
+            h("span", { class: "ms-lupa-et", text: "Lupa interlineal" + (corteAnio < 500 ? " · hasta c. " + corteAnio + " " + ERA_D : "") }),
+            h("div", { class: "ms-lupa-pal" }, h("b", { lang: "grc", text: gr }), trd ? h("span", { text: "«" + trd + "»" }) : null)),
+          h("button", { type: "button", class: "ms-lupa-x", "aria-label": "Cerrar lupa interlineal", title: "Cerrar", onclick: () => { palLupa = -1; lupa.hidden = true; for (const x of $$(".ms-texto .toca", cuerpo)) x.classList.remove("toca", "activa"); } }, svg(ICO.cerrar))),
+        h("div", { class: "ms-lupa-g" },
+          h("span", { class: "ms-lupa-sub", text: "Apoyan el texto base (" + apoyan.length + ")" }),
+          apoyan.length
+            ? h("div", { class: "ms-lupa-chips" }, apoyan.map((x) => chipDec(x.t.id, x.t, "ms-lupa-ok")))
+            : h("p", { class: "nota-ui ms-lupa-n", text: "Ningún declarante activo hasta c. " + corteAnio + " " + ERA_D + " conserva esta palabra igual al texto base." })),
+        lecturas.length ? h("div", { class: "ms-lupa-g" },
+          h("span", { class: "ms-lupa-sub", text: "Lecturas distintas en esta palabra" }),
+          h("div", { class: "ms-lupa-vars" }, lecturas.map((L) => h("div", { class: "ms-lupa-v v-" + L.tipo },
+            h("div", { class: "ms-lupa-vt" }, h("span", { class: "ms-lupa-tp", text: TIPO_MS[L.tipo] || L.tipo }), h("span", { lang: "grc", class: "ms-lupa-ap", text: L.ap })),
+            h("div", { class: "ms-lupa-chips" }, L.ids.map((id) => chipDec(id, null, "ms-lupa-dif"))))))) : null,
+        lagunas.length ? h("div", { class: "ms-lupa-g ms-lupa-lag" },
+          h("span", { class: "ms-lupa-sub", text: "Sin texto legible aquí / laguna (" + lagunas.length + ")" }),
+          h("div", { class: "ms-lupa-chips" }, lagunas.map((x) => chipDec(x.t.id, x.t, "ms-lupa-sin")))) : null);
+    };
     const adds = (p) => { const ks = porPos.get("a" + p); if (ks) { const b2 = h("button", { type: "button", class: "ms-add", title: "Aquí algún manuscrito añade algo", "aria-label": "Aquí algún manuscrito añade algo", onclick: () => marcar(ks, b2) }, signo("add", false)); regEl(ks, b2); texto.append(b2); } };
     adds(-1);
-    // cada palabra con su traducción debajo (la del texto base), para ver de qué parte del verso se habla
+    // cada palabra con su traducción debajo (la del texto base); tocar cualquier palabra abre la Lupa Interlineal
     toks.forEach((t, k) => {
       const ks = porPos.get(k);
       const tipos = ks ? [...new Set(ks.map((j) => vars[j][0]))] : [];
       const trd = T.TR[t[3] || 0];
       const partes = [h("span", { class: "ms-g", lang: "grc" }, spanGk(T.F[t[0]]), punt(t[4]) ? punt(t[4]) : ""), h("span", { class: "ms-tr" + (trd ? "" : " sin"), text: trd || "·" })];
-      const el = ks ? h("button", { type: "button", class: "ms-w ms-u " + tipos.map((x) => "v-" + x).join(" "), "aria-label": T.F[t[0]] + (trd ? " (" + trd + ")" : "") + ": ver sus diferencias", onclick: () => marcar(ks, el) }, partes)
-        : h("span", { class: "ms-w ms-u" + (t[6] & 1 ? " fuera-na" : "") }, partes);
+      const el = h("button", { type: "button", class: "ms-w ms-u" + (ks ? " " + tipos.map((x) => "v-" + x).join(" ") : (t[6] & 1 ? " fuera-na" : "")),
+        "aria-label": T.F[t[0]] + (trd ? " (" + trd + ")" : "") + (ks ? ": ver lupa interlineal y diferencias" : ": ver qué declarantes apoyan esta palabra"),
+        onclick: () => {
+          if (ks) marcar(ks, el);
+          else {
+            limpiarLey();
+            for (const t2 of tarjetas) t2.classList.remove("sel", "pulso");
+            for (const x2 of $$(".ms-texto .toca", cuerpo)) x2.classList.remove("toca", "activa");
+            void el.offsetWidth; el.classList.add("toca", "activa");
+          }
+          pintarLupa(k);
+        } }, partes);
       if (ks) regEl(ks, el);
       texto.append(el);
       adds(k);
     });
-    // testigos en el tiempo (P19: cada sigla en el eje temporal abre e ilumina su manuscrito abajo)
-    const pres = X.w.map((w) => ({ t: Tg.testigos[w[0]], cob: w[1], txt: w[2] })).filter((x) => x.t);
+    // declarantes en el tiempo (P19 + Ola 6: deslizador cronológico 150–500 d.H.D.; velo al final para conservar carriles 3n en móvil)
     const min = 100, max = 500;
+    const veloEje = h("span", { class: "ms-eje-velo", "aria-hidden": "true" });
+    const puntosEje = pres.map((x) => {
+      const btn = h("button", { type: "button", class: "ms-punto" + (x.cob ? "" : " sin"), "data-anio": String(anioDe(x.t)),
+        style: "left:" + (((x.t.a + x.t.z) / 2 - min) / (max - min) * 100).toFixed(1) + "%",
+        title: x.t.s + " · " + (x.t.n || "") + " · " + sigloMs(x.t) + (aniosMs(x.t) ? " (" + aniosMs(x.t) + ")" : ""),
+        "aria-label": "Ir al manuscrito " + (x.t.n || x.t.s) + (x.t.f ? ", " + sigloMs(x.t) : ""),
+        onclick: (e) => irAlMs(e.currentTarget, x.t.id) }, x.t.s);
+      return [btn, x];
+    });
     const eje = h("div", { class: "ms-eje", role: "group", "aria-label": "Manuscritos en el tiempo" },
       // marcas en los límites de cada siglo y, debajo de cada tramo, el siglo con sus años (Y8)
       [100, 200, 300, 400, 500].map((a) => h("span", { class: "ms-marca", "aria-hidden": "true", style: "left:" + ((a - min) / (max - min) * 100) + "%" })),
       [[100, "II"], [200, "III"], [300, "IV"], [400, "V"]].map(([a, r]) => h("span", { class: "ms-sg", "aria-hidden": "true", style: "left:" + ((a + 50 - min) / (max - min) * 100) + "%" }, h("b", { text: "s. " + r }), h("small", { text: (a + 1) + "–" + (a + 100) }))),
-      pres.map((x) => h("button", { type: "button", class: "ms-punto" + (x.cob ? "" : " sin"), style: "left:" + (((x.t.a + x.t.z) / 2 - min) / (max - min) * 100).toFixed(1) + "%", title: x.t.s + " · " + (x.t.n || "") + " · " + sigloMs(x.t) + (aniosMs(x.t) ? " (" + aniosMs(x.t) + ")" : ""), "aria-label": "Ir al manuscrito " + (x.t.n || x.t.s) + (x.t.f ? ", " + sigloMs(x.t) : ""), onclick: (e) => irAlMs(e.currentTarget, x.t.id) }, x.t.s)));
+      puntosEje.map(([btn]) => btn),
+      veloEje);
     // diferencias
+    const varMeta = [];
     const lista = h("div", { class: "ms-vars" }, vars.length ? vars.map((x, k) => {
       const ids = ordenarTestigos(Tg, x[3]);
       const tienePal = (elsPorK.get(k) || []).length > 0;
+      const minAnio = ids.reduce((m, id) => { const tg = Tg.porId.get(idBase(id)); return Math.min(m, tg ? anioDe(tg) : 400); }, 500);
+      const postBadge = h("span", { class: "mv-post", hidden: true, text: "Solo en declarantes posteriores" });
       const t = h("div", { class: "ms-var v-" + x[0], "data-k": k, onclick: (e) => { if (!tienePal || (e.target && e.target.closest && e.target.closest("button, a"))) return; marcarDesdeVar(k); } },
         h("div", { class: "mv-cab" },
-          h("div", { class: "mv-tipo" }, h("i", { class: "mv-dot", "aria-hidden": "true" }), h("span", { text: TIPO_MS[x[0]] || x[0] })),
+          h("div", { class: "mv-tipo" }, h("i", { class: "mv-dot", "aria-hidden": "true" }), h("span", { text: TIPO_MS[x[0]] || x[0] }), postBadge),
           tienePal ? h("button", { type: "button", class: "mv-ir-tx", "aria-label": "Ver en el texto base", onclick: () => marcarDesdeVar(k) }, "Ver en el texto ↑") : null),
         h("p", { class: "mv-fr" }, frasePlana(x, toks)), h("div", { class: "mv-ap", lang: "grc" }, lineaAparato(x, toks, Tg)),
         // AA23 (BiEx, 14-nov-2026): cada sigla lleva a su manuscrito de abajo, que se abre y brilla
         h("div", { class: "mv-tes" }, ids.map((id) => { const tg = Tg.porId.get(idBase(id)) || {}; return h("button", { type: "button", class: "chip ms-ir", title: (tg.n || "") + (tg.f ? " · " + sigloMs(tg) : "") + (aniosMs(tg) ? " (" + aniosMs(tg) + ")" : "") + (/\*$/.test(id) ? " · primera mano" : /c$/.test(id) ? " · corrección posterior" : ""), "aria-label": "Ir al manuscrito " + (tg.n || siglaDe(Tg, id)), onclick: (e) => irAlMs(e.currentTarget, id) }, h("b", { text: siglaDe(Tg, id) }), tg.f ? h("small", { text: sigloMs(tg) }) : null); })));
       tarjetas.push(t);
+      varMeta.push({ el: t, minAnio, postBadge });
       return t;
     }) : h("p", { class: "nota-ui", text: "Los manuscritos antiguos que conservan este verso coinciden con el texto base, salvo detalles de ortografía (itacismos, ν final, letras dobles)." }));
-    // cada testigo
+    // cada declarante
     const sep = !!prefs.msEsp;
     const filas = h("div", { class: "ms-testigos" + (sep ? " sep" : "") }, pres.map((x) => {
-      const det = h("details", { class: "ms-t", "data-ms": x.t.id }); det._txt = x.txt;
+      const det = h("details", { class: "ms-t", "data-ms": x.t.id, "data-anio": String(anioDe(x.t)) }); det._txt = x.txt;
       const imBlock = () => bloqueImagenesMs(x.t.id, b.c, cap, v, x.cob);
       const mnemoMs = (t) => {
         const id = String(t.id || ""), s = String(t.s || "");
@@ -5511,6 +5594,39 @@
       });
       return det;
     }));
+    // Deslizador cronológico interactivo (150–500 d.H.D.)
+    const cronoEstado = h("span", { class: "ms-crono-est" });
+    const cronoRango = h("input", { type: "range", class: "ms-crono-r", min: "150", max: "500", step: "25", value: "500", "aria-label": "Filtrar declarantes hasta el año" });
+    const cronoBtns = [[200, "s. II (≤ 200)"], [300, "s. III (≤ 300)"], [400, "s. IV (≤ 400)"], [500, "Todos"]].map(([an, et]) =>
+      h("button", { type: "button", class: "ms-crono-b", "data-an": String(an), "aria-pressed": String(an === 500), text: et, onclick: () => aplicarCorte(an) }));
+    const aplicarCorte = (an) => {
+      corteAnio = Math.max(150, Math.min(500, +an || 500));
+      cronoRango.value = String(corteAnio);
+      for (const b2 of cronoBtns) b2.setAttribute("aria-pressed", String(+b2.dataset.an === corteAnio));
+      const pctV = Math.max(0, Math.min(100, ((corteAnio - min) / (max - min)) * 100));
+      veloEje.style.transform = "scaleX(" + (1 - pctV / 100).toFixed(4) + ")";
+      const vivos = [];
+      for (const [btn, x] of puntosEje) {
+        const fuera = anioDe(x.t) > corteAnio;
+        btn.classList.toggle("ms-fuera-corte", fuera);
+        if (!fuera && x.cob > 0) vivos.push(x.t.s);
+      }
+      for (const det of filas.children) det.classList.toggle("ms-fuera-corte", (+det.dataset.anio || 400) > corteAnio);
+      for (const vm of varMeta) {
+        const post = vm.minAnio > corteAnio;
+        vm.el.classList.toggle("ms-var-post", post);
+        vm.postBadge.hidden = !post;
+      }
+      cronoEstado.textContent = corteAnio >= 500
+        ? "Todos los declarantes antiguos (" + vivos.length + " conservan el verso)"
+        : "Hasta c. " + corteAnio + " " + ERA_D + " · " + (vivos.length ? vivos.length + (vivos.length === 1 ? " declarante" : " declarantes") + " (" + vivos.slice(0, 6).join(", ") + (vivos.length > 6 ? "…" : "") + ")" : "ninguno conserva este verso todavía");
+      if (palLupa >= 0) pintarLupa(palLupa);
+    };
+    cronoRango.addEventListener("input", () => aplicarCorte(+cronoRango.value));
+    const crono = h("div", { class: "ms-crono" },
+      h("div", { class: "ms-crono-cab" }, cronoEstado, h("div", { class: "ms-crono-pre", role: "group", "aria-label": "Corte por siglo" }, cronoBtns)),
+      cronoRango);
+    aplicarCorte(500);
     // dos maneras de leer cada manuscrito; al cambiar, solo se rehace la transcripción de los que están abiertos (siguen abiertos)
     const ponerSep = (si) => {
       if (!!prefs.msEsp === si) return;
@@ -5550,8 +5666,8 @@
       // AC22 (BiEx, 15-nov-2026): textos de la introducción y del porcentaje, tal como los pidió
       h("p", { class: "ms-intro" }, "Así se lee este verso en los manuscritos griegos más antiguos que se conservan, frente al texto base (edición crítica): cada diferencia va con su notación de aparato crítico y, debajo, explicada. ",
         resumen.length + (resumen.length === 1 ? " manuscrito lo conserva" : " manuscritos lo conservan") + (vars.length ? "; " + vars.length + (vars.length === 1 ? " diferencia." : " diferencias.") : "; coinciden con el texto base.")),
-      h("div", { class: "bloque" }, h("h4", { text: "En el tiempo · toca una sigla para ir al manuscrito" }), eje),
-      h("div", { class: "bloque" }, h("h4", { text: "El texto base" + (vars.length ? " · toca una palabra o un color" : "") }), texto,
+      h("div", { class: "bloque" }, h("h4", { text: "En el tiempo · desliza por siglo o toca una sigla" }), crono, eje),
+      h("div", { class: "bloque" }, h("h4", { text: "El texto base · toca cualquier palabra para abrir la lupa interlineal" }), texto, lupa,
         vars.length ? h("div", { class: "nota-ui ms-ley", role: "group", "aria-label": "Colores por tipo de diferencia" },
           btnLey("om", "v-om", h("span", { class: "ms-w v-om", text: "omitida" }), "omitida"),
           btnLey("sust", "v-sust", h("span", { class: "ms-w v-sust", text: "cambiada" }), "cambiada"),
@@ -7966,6 +8082,16 @@
   }
 
   // ------------------------------------------------------------------ diccionario de raíces
+  const HILOS_ORO = [
+    { k: "αγαπαω", sub: "benevolencia", tit: "Benevolencia que decide y permanece", nota: "De las exhortaciones tempranas de las cartas de Pαῦlος [Pablo] hasta convertirse en el eje de YÔḥānā́n [Juan]: una familia breve pero decisiva." },
+    { k: "πειθω", sub: "confiabilidad · fe", tit: "Persuadir, confiar y ser fiel", nota: "En griego, persuadir, confiar y permanecer fiel nacen del mismo tronco: recorre cómo se despliegan en orden de escritura." },
+    { k: "χαιρω", sub: "gozo · gracia", tit: "Gozo, gracia y gratitud", nota: "Alegría, favor gratuito y agradecimiento brotan de la misma raíz griega; sigue su huella desde las primeras cartas hasta los relatos de la vida de YēshŪ́aʿ." },
+    { k: "δικη", sub: "justicia · rectitud", tit: "Justicia y rectitud", nota: "Una de las familias más amplias del vocabulario griego: irrumpe con fuerza en Gαlάται [Gálatas] y ῾Hrōmαῖοι [Romanos] y atraviesa los demás libros." },
+    { k: "πνεω", sub: "soplo · espíritu", tit: "Soplo y espíritu", nota: "Del aliento a la vida en el espíritu: observa dónde se intensifica desde las cartas a las convocaciones fuera [asambleas] hasta Prάξsεις [Hechos] y los relatos." },
+    { k: "βασιλευς", sub: "rey · reino", tit: "Rey y reino", nota: "Predomina en los relatos sobre YēshŪ́aʿ [Jesús] y reaparece en las cartas y en Ἀpοκάlυpsις [Revelación] como horizonte final." },
+    { k: "καλεω", sub: "llamar · asamblea", tit: "Llamar, asamblea y consuelo", nota: "Llamamiento, convocación fuera [asamblea] y aliento cercano comparten un mismo origen griego: descubre en qué libros se concentra." },
+    { k: "αληθης", sub: "veracidad · verdad", tit: "Veracidad y fidelidad a lo real", nota: "Presente desde las primeras cartas hasta alcanzar su máxima densidad en el relato y las cartas de YÔḥānā́n [Juan]." },
+  ];
   async function vistaRaices() {
     document.title = "Diccionario de raíces · BiEx";
     navActual("#/buscar");
@@ -7986,6 +8112,84 @@
     let modo = store.get("raicesOrden", "fam"); if (!ORD[modo]) modo = "fam";
     let catF = store.get("raicesCat", ""); if (!["", "V", "N", "A", "O"].includes(catF)) catF = "";
     let letraF = "";
+    // Ola 6 · Hilos de Oro: 8 familias griegas en orden cronológico de escritura
+    const ordenEsc = CRONO && CRONO.ordenes && CRONO.ordenes.escritura ? CRONO.ordenes.escritura.map(libroDe).filter(Boolean) : D.libros;
+    const hilosRes = HILOS_ORO.map((ho) => {
+      const kh = claveGr(ho.k);
+      const idx = T.L.findIndex((l) => claveGr(String(l).split(/,\s*/)[0]) === kh);
+      if (idx < 0) return null;
+      const r = LX.F[idx];
+      const fam = (LX.fam.get(r) || [r]).slice().sort((a, b) => T.LN[b] - T.LN[a]);
+      const porC = new Map();
+      for (const li of fam) {
+        const lb = T.LB[li] || [];
+        for (let k = 0; k < lb.length; k += 2) {
+          const bk = D.libros[lb[k]];
+          if (bk) porC.set(bk.c, (porC.get(bk.c) || 0) + lb[k + 1]);
+        }
+      }
+      const pasos = ordenEsc.map((bk) => ({ b: bk, n: porC.get(bk.c) || 0 })).filter((x) => x.n > 0);
+      const totalH = pasos.reduce((s, x) => s + x.n, 0);
+      const maxN = pasos.reduce((m, x) => Math.max(m, x.n), 1);
+      const cumbre = pasos.reduce((m, x) => (!m || x.n > m.n ? x : m), null);
+      return { ...ho, r, fam, pasos, total: totalH, maxN, primero: pasos[0] || null, cumbre };
+    }).filter(Boolean);
+    const hoVisor = h("div", { class: "ho-visor", "aria-live": "polite" });
+    const hoBtns = [];
+    const pintarHilo = (idx) => {
+      const ho = hilosRes[idx];
+      if (!ho) return;
+      hoBtns.forEach((b2, j) => b2.setAttribute("aria-pressed", String(j === idx)));
+      const fechaDe = (bk) => {
+        const f = fechaEscrito(bk);
+        return f ? "c. " + f.replace(/^c\. /, "") + (/H\.D\./.test(f) ? "" : " " + ERA_D) : "";
+      };
+      const nomCorto = (bk) => bk.t || bk.n;
+      hoVisor.replaceChildren(
+        h("div", { class: "ho-v-cab" },
+          h("div", { class: "ho-v-tit" },
+            h("div", { class: "ho-v-gr" }, h("b", { lang: "grc", text: lemaCorto(ho.r) }), h("span", { class: "ho-v-tl", text: tlCorta(ho.r) })),
+            h("h3", { text: ho.tit }),
+            h("p", { class: "nota-ui", text: ho.nota })),
+          h("div", { class: "ho-v-acc" },
+            h("a", { class: "btn chico oro", href: "#/raiz/" + ho.r }, svg(ICO.raiz), h("span", { text: "Abrir raíz" })),
+            h("a", { class: "btn chico", href: "#/constelacion?raiz=" + ho.r }, svg(ICO.constelacion), h("span", { text: "Constelación 3D" })))),
+        h("div", { class: "ho-hitos" },
+          ho.primero ? h("div", { class: "ho-hito" }, h("span", { text: "Primer escrito" }), h("b", { text: nomCorto(ho.primero.b) }), h("small", { text: (fechaDe(ho.primero.b) ? fechaDe(ho.primero.b) + " · " : "") + fmt(ho.primero.n) + (ho.primero.n === 1 ? " uso" : " usos") })) : null,
+          ho.cumbre ? h("div", { class: "ho-hito cumbre" }, h("span", { text: "Cumbre en la Nueva Voluntad" }), h("b", { text: nomCorto(ho.cumbre.b) }), h("small", { text: fmt(ho.cumbre.n) + " usos en este libro" })) : null,
+          h("div", { class: "ho-hito" }, h("span", { text: "Alcance de la familia" }), h("b", { text: fmt(ho.fam.length) + (ho.fam.length === 1 ? " palabra" : " palabras") }), h("small", { text: fmt(ho.total) + " usos en " + ho.pasos.length + " libros" }))),
+        h("div", { class: "ho-fam", "aria-label": "Palabras principales de la familia" },
+          ho.fam.slice(0, 6).map((li) => h("a", { class: "ho-pal", href: "#/lema/" + li },
+            h("b", { lang: "grc", text: lemaCorto(li) }),
+            glosaBreve(li) ? h("span", { text: glosaBreve(li) }) : null,
+            h("em", { text: fmt(T.LN[li]) })))),
+        h("div", { class: "ho-crono-wrap" },
+          h("p", { class: "ho-crono-et", text: "Recorrido en orden de escritura · toca un libro para leerlo" }),
+          h("div", { class: "ho-crono", role: "list" }, ho.pasos.map((ps) => {
+            const pct = Math.max(12, Math.round((ps.n / ho.maxN) * 100));
+            const esCum = ho.cumbre && ps.b.c === ho.cumbre.b.c;
+            return h("a", { class: "ho-paso" + (esCum ? " cumbre" : ""), role: "listitem", href: "#/" + ps.b.c + "/1",
+              title: (ps.b.t ? ps.b.t + " [" + ps.b.n + "]" : ps.b.n) + (fechaDe(ps.b) ? " · " + fechaDe(ps.b) : "") + " · " + fmt(ps.n) + (ps.n === 1 ? " uso" : " usos") },
+              h("span", { class: "ho-bar", "aria-hidden": "true" }, h("i", { style: "transform:scaleY(" + (pct / 100).toFixed(3) + ")" })),
+              h("b", { text: nomCorto(ps.b) }),
+              h("em", { text: fmt(ps.n) }));
+          }))));
+    };
+    const hoBloque = hilosRes.length ? h("section", { class: "tarjeta ho-bloque", "aria-label": "Hilos de oro" },
+      h("div", { class: "ho-cab" },
+        h("span", { class: "eyebrow", text: "Hilos de oro · recorridos cronológicos" }),
+        h("h2", { text: "Ocho raíces a través del tiempo" }),
+        h("p", { class: "nota-ui", text: "Sigue cómo nacen, se expanden y culminan ocho familias griegas fundamentales en el orden en que se escribieron los libros." })),
+      h("div", { class: "ho-tira", role: "group", "aria-label": "Elegir un hilo de oro" }, hilosRes.map((ho, j) => {
+        const b2 = h("button", { type: "button", class: "ho-btn", "aria-pressed": String(j === 0), onclick: () => pintarHilo(j) },
+          h("b", { lang: "grc", text: lemaCorto(ho.r) }),
+          h("span", { text: ho.sub || glosaBreve(ho.r) || ho.tit }),
+          h("small", { text: fmt(ho.total) + " usos" }));
+        hoBtns.push(b2);
+        return b2;
+      })),
+      hoVisor) : null;
+    if (hilosRes.length) pintarHilo(0);
     const item = (r) => {
       const fam = LX.fam.get(r), g = glosaBreve(r);
       return h("li", {}, h("a", { class: "cc-it rz-it", href: "#/raiz/" + r },
@@ -8021,6 +8225,7 @@
       titulo.textContent = q ? (todas.length ? "Raíces que coinciden" : "Ninguna raíz coincide con «" + q + "»") : (todas.length ? fmt(todas.length) + " raíces" : "Ninguna raíz coincide");
       ords.hidden = !!q;
       filtros.hidden = !!q;
+      if (hoBloque) hoBloque.hidden = !!q;
       lista.replaceChildren(todas.length ? libroPaginas(todas, innerWidth < 700 ? 8 : 12, item, { clase: "rz-pag", etiqueta: "Páginas del diccionario de raíces", pag: pagGuardada(), alCambiar: guardarPag, pagina: (nodos) => h("ol", { class: "cc-lista" }, nodos) }) : "");
       try { history.replaceState(history.state, "", urlHash("#/raices" + (q ? "?" + encodeURIComponent(q) : ""))); } catch (e) { /* ignorar */ }
     };
@@ -8033,6 +8238,7 @@
         h("div", { style: "margin-top:12px;display:flex;flex-wrap:wrap;gap:9px;align-items:center" },
           h("a", { class: "btn chico oro", href: "#/raices/repaso" }, svg(ICO.tarjetas), h("span", { text: "Repaso diario · 1 min" })))),
       h("div", { class: "cc-buscar" }, svg(ICO.buscar), entrada),
+      hoBloque,
       h("div", { class: "tarjeta" }, h("div", { class: "apl-cab" }, titulo, ords), filtros, lista))));
     pintar();
     if (restaurando()) intentarRestaurar();
@@ -11566,8 +11772,9 @@
         estBadge,
         canvas),
       o.leyenda || null);
+    const viajeBox = !mini ? h("div", { class: "cn-viaje", hidden: true, "aria-live": "polite" }) : null;
     const insp = h("div", { class: "cn-insp", hidden: true });
-    cont.replaceChildren(escena, insp);
+    cont.replaceChildren(...[escena, viajeBox, insp].filter(Boolean));
 
     const ctx = canvas.getContext("2d");
     if (!ctx) return { enfocarTexto: () => false };
@@ -11650,6 +11857,44 @@
     let pinchD0 = 0, pinchK0 = 1;
     const ptUlt = new Map();
     let cajasHit = [];
+    // Ola 6 · Viaje por la Red: ruta más corta (BFS) entre dos estrellas de la esfera 3D
+    let viajeOrigen = null, viajeEsperando = false, viajeAviso = "";
+    let rutaLista = [];
+    const rutaNodos = new Set(), rutaAristas = new Set();
+    const claveAr = (id1, id2) => (id1 < id2 ? id1 + "|" + id2 : id2 + "|" + id1);
+    const caminoCorto = (idA, idB) => {
+      if (!idA || !idB || idA === idB || !adj.has(idA) || !adj.has(idB)) return null;
+      const cola = [idA], prev = new Map([[idA, null]]);
+      for (let i = 0; i < cola.length; i++) {
+        const u = cola[i];
+        if (u === idB) break;
+        for (const v of adj.get(u) || []) {
+          if (!prev.has(v)) { prev.set(v, u); cola.push(v); }
+        }
+      }
+      if (!prev.has(idB)) return null;
+      const out = [];
+      for (let cur = idB; cur != null; cur = prev.get(cur)) {
+        const nd = byId.get(cur);
+        if (nd) out.push(nd);
+      }
+      return out.reverse();
+    };
+    const sugerenciasViaje = (ori) => {
+      if (!ori) return [];
+      const dist = new Map([[ori.id, 0]]), cola = [ori.id];
+      for (let i = 0; i < cola.length; i++) {
+        const u = cola[i], du = dist.get(u);
+        if (du >= 4) continue;
+        for (const v of adj.get(u) || []) {
+          if (!dist.has(v)) { dist.set(v, du + 1); cola.push(v); }
+        }
+      }
+      const cands = [...dist.entries()].filter(([id, d]) => d >= 1 && byId.has(id))
+        .map(([id, d]) => ({ n: byId.get(id), d }))
+        .sort((a, b) => (b.d >= 2 ? 1 : 0) - (a.d >= 2 ? 1 : 0) || b.d - a.d || b.n.deg - a.n.deg);
+      return cands.slice(0, 6);
+    };
 
     const esClaro = () => document.documentElement.getAttribute("data-theme") === "light";
     const colNodo = (n) => n.color || (esClaro() ? CN_PAL_CLARO : CN_PAL_OSCURO)[n.tipo] || "#d0af6b";
@@ -11915,10 +12160,12 @@
         const z2 = ((ptUlt.get(e2.a.id)?.rz || 0) + (ptUlt.get(e2.b.id)?.rz || 0)) * 0.5;
         return z1 - z2;
       });
+      const conRuta = rutaNodos.size >= 2;
       for (let i = 0; i < EOrd.length; i++) {
         const e = EOrd[i];
         const p1 = ptUlt.get(e.a.id), p2 = ptUlt.get(e.b.id);
         if (!p1 || !p2) continue;
+        const enRuta = conRuta && rutaAristas.has(claveAr(e.a.id, e.b.id));
         const viva = !foco || e.a === foco || e.b === foco;
         const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2;
         const dx = p2.x - p1.x, dy = p2.y - p1.y;
@@ -11928,7 +12175,16 @@
         ctx.beginPath();
         ctx.moveTo(p1.x, p1.y);
         ctx.quadraticCurveTo(cx, cy, p2.x, p2.y);
-        if (foco && viva) {
+        if (enRuta) {
+          ctx.save();
+          ctx.strokeStyle = claro ? "rgba(181,126,18,.34)" : "rgba(255,222,128,.34)";
+          ctx.lineWidth = 6.2;
+          ctx.stroke();
+          ctx.strokeStyle = claro ? "rgba(143,96,10,.96)" : "rgba(255,238,176,.98)";
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+          ctx.restore();
+        } else if (!conRuta && foco && viva) {
           ctx.save();
           ctx.strokeStyle = claro ? "rgba(163,114,22,.22)" : "rgba(244,214,140,.24)";
           ctx.lineWidth = 4.8;
@@ -11938,7 +12194,7 @@
           ctx.stroke();
           ctx.restore();
         } else {
-          const al = foco ? (claro ? 0.05 : 0.045) : (claro ? 0.11 + profMed * 0.28 : 0.11 + profMed * 0.30);
+          const al = (conRuta || foco) ? (claro ? 0.05 : 0.045) : (claro ? 0.11 + profMed * 0.28 : 0.11 + profMed * 0.30);
           ctx.strokeStyle = claro ? "rgba(126,90,26," + al.toFixed(3) + ")" : "rgba(220,186,116," + al.toFixed(3) + ")";
           ctx.lineWidth = Math.max(0.65, Math.min(1.85, (0.68 + e.peso * 0.36) * (0.72 + profMed * 0.48)));
           ctx.stroke();
@@ -11951,17 +12207,25 @@
         const p = ptUlt.get(n.id);
         if (!p || p.x < -70 || p.x > W + 70 || p.y < -50 || p.y > H + 50) continue;
         const col = colNodo(n);
-        const esFoco = foco === n;
-        const esVec = !foco || esFoco || (vecFoco && vecFoco.has(n.id));
+        const enRuta = conRuta && rutaNodos.has(n.id);
+        const esOri = viajeEsperando && viajeOrigen === n;
+        const esFoco = foco === n || esOri;
+        const esVec = conRuta ? (enRuta || esFoco) : (!foco || esFoco || (vecFoco && vecFoco.has(n.id)));
         const rad = p.rad;
-        const atm = esFoco ? 1 : (0.38 + 0.62 * p.zn);
-        const sp = getOrbeSprite(col, claro, esFoco);
+        const atm = (esFoco || enRuta) ? 1 : (0.38 + 0.62 * p.zn);
+        const sp = getOrbeSprite(col, claro, esFoco || enRuta);
         const respH = tVivo ? (1 + 0.05 * Math.sin(tVivo * n.spH + n.phH)) : 1;
         const drawW = rad * 2 * sp.ratio * respH;
         ctx.save();
         ctx.globalAlpha = esVec ? atm : 0.12;
         ctx.drawImage(sp.c, p.x - drawW / 2, p.y - drawW / 2, drawW, drawW);
-        if (n.pivote || esFoco) {
+        if (enRuta || esOri) {
+          ctx.strokeStyle = claro ? "rgba(154,104,12,.92)" : "rgba(255,234,164,.96)";
+          ctx.lineWidth = 2.0;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, rad + 5.0, 0, Math.PI * 2);
+          ctx.stroke();
+        } else if (n.pivote || esFoco) {
           ctx.strokeStyle = esFoco ? (claro ? "#100d0a" : "#fff7dc") : (claro ? "rgba(16,13,10,.36)" : "rgba(255,244,212,.52)");
           ctx.lineWidth = esFoco ? 1.7 : 1;
           ctx.beginPath();
@@ -11971,11 +12235,11 @@
         ctx.restore();
       }
 
-      // 4) Capa de etiquetas sin colisiones (prioridad por foco, cercanía real en Z y grado)
+      // 4) Capa de etiquetas sin colisiones (prioridad por foco, ruta activa, cercanía real en Z y grado)
       const ordenEt = [...N].sort((a, b) => {
         const za = ptUlt.get(a.id)?.zn || 0.5, zb = ptUlt.get(b.id)?.zn || 0.5;
-        const pa = (foco === a ? 1000 : 0) + (foco && vecFoco && vecFoco.has(a.id) ? 300 : 0) + za * 65 + (a.pivote ? 48 : 0) + a.deg * 2.5 + a.r;
-        const pb = (foco === b ? 1000 : 0) + (foco && vecFoco && vecFoco.has(b.id) ? 300 : 0) + zb * 65 + (b.pivote ? 48 : 0) + b.deg * 2.5 + b.r;
+        const pa = (foco === a ? 1000 : 0) + (conRuta && rutaNodos.has(a.id) ? 650 : 0) + (foco && vecFoco && vecFoco.has(a.id) ? 300 : 0) + za * 65 + (a.pivote ? 48 : 0) + a.deg * 2.5 + a.r;
+        const pb = (foco === b ? 1000 : 0) + (conRuta && rutaNodos.has(b.id) ? 650 : 0) + (foco && vecFoco && vecFoco.has(b.id) ? 300 : 0) + zb * 65 + (b.pivote ? 48 : 0) + b.deg * 2.5 + b.r;
         return pb - pa;
       });
       const cajas = [];
@@ -11984,9 +12248,10 @@
       for (const n of ordenEt) {
         const p = ptUlt.get(n.id);
         if (!p || p.x < 16 || p.x > W - 16 || p.y < 16 || p.y > H - 22) continue;
-        const esFoco = foco === n;
-        const esVec = !foco || esFoco || (vecFoco && vecFoco.has(n.id));
-        if (foco && !esVec) continue;
+        const enRuta = conRuta && rutaNodos.has(n.id);
+        const esFoco = foco === n || enRuta;
+        const esVec = conRuta ? enRuta : (!foco || esFoco || (vecFoco && vecFoco.has(n.id)));
+        if ((conRuta || foco) && !esVec) continue;
         if (!esFoco && p.zn < 0.24 && N.length > 20) continue;
         const rad = p.rad;
         const fs = Math.round(Math.max(9.5, Math.min(15, (esFoco ? 13.5 : n.pivote ? 11.8 : 10.6) * Math.pow(cam.k, 0.22) * (0.82 + p.zn * 0.34))));
@@ -12008,8 +12273,8 @@
           : (claro ? "rgba(247,241,229,.86)" : "rgba(7,8,13,.82)");
         ctx.fill();
         if (esFoco || n.pivote) {
-          ctx.strokeStyle = esFoco ? (claro ? "rgba(143,101,20,.65)" : "rgba(244,222,168,.65)") : (claro ? "rgba(117,87,29,.22)" : "rgba(218,184,114,.22)");
-          ctx.lineWidth = esFoco ? 1.1 : 0.75;
+          ctx.strokeStyle = enRuta ? (claro ? "rgba(154,104,12,.85)" : "rgba(255,232,160,.85)") : esFoco ? (claro ? "rgba(143,101,20,.65)" : "rgba(244,222,168,.65)") : (claro ? "rgba(117,87,29,.22)" : "rgba(218,184,114,.22)");
+          ctx.lineWidth = enRuta ? 1.4 : esFoco ? 1.1 : 0.75;
           ctx.stroke();
         }
         ctx.textAlign = "center";
@@ -12049,6 +12314,76 @@
       const suf = dormido ? (sinAnimCn() ? " · 3D reposo" : " · Esfera 3D") : "";
       estBadge.lastChild.textContent = fmt(N.length) + " nodos · " + fmt(E.length) + " conexiones" + suf;
     };
+    const limpiarViaje = () => {
+      viajeOrigen = null; viajeEsperando = false; viajeAviso = "";
+      rutaLista = []; rutaNodos.clear(); rutaAristas.clear();
+      pintarViaje(); dibujar();
+    };
+    const iniciarViaje = (n) => {
+      if (!n || mini) return;
+      viajeOrigen = n; viajeEsperando = true; viajeAviso = "";
+      rutaLista = []; rutaNodos.clear(); rutaAristas.clear();
+      sel = n;
+      pintarViaje(); pintarInspector(n); dibujar();
+    };
+    const trazarViaje = (dest) => {
+      if (!viajeOrigen || !dest || dest === viajeOrigen) return;
+      const ruta = caminoCorto(viajeOrigen.id, dest.id);
+      if (!ruta || ruta.length < 2) {
+        viajeAviso = "No hay puente directo entre «" + viajeOrigen.et + "» y «" + dest.et + "» en esta vista; elige otra estrella.";
+        pintarViaje();
+        return;
+      }
+      viajeEsperando = false; viajeAviso = "";
+      rutaLista = ruta;
+      rutaNodos.clear(); rutaAristas.clear();
+      for (let i = 0; i < ruta.length; i++) {
+        rutaNodos.add(ruta[i].id);
+        if (i > 0) rutaAristas.add(claveAr(ruta[i - 1].id, ruta[i].id));
+      }
+      sel = dest; camManual = true;
+      pintarViaje(); pintarInspector(dest);
+      const mx = ruta.reduce((s, x) => s + x.x, 0) / ruta.length;
+      const my = ruta.reduce((s, x) => s + x.y, 0) / ruta.length;
+      irA(mx, my, Math.max(0.85, Math.min(cam.k, 1.2)));
+    };
+    const pintarViaje = () => {
+      if (!viajeBox) return;
+      if (viajeEsperando && viajeOrigen) {
+        const sugs = sugerenciasViaje(viajeOrigen);
+        viajeBox.hidden = false;
+        viajeBox.replaceChildren(
+          h("div", { class: "cn-viaje-cab" },
+            h("div", { class: "cn-viaje-tit" },
+              h("span", { class: "cn-viaje-et", text: "Viaje por la red · elige destino" }),
+              h("p", { class: "nota-ui", text: viajeAviso || ("Origen: «" + viajeOrigen.et + "». Toca otra estrella en la esfera o elige un destino sugerido:") })),
+            h("button", { type: "button", class: "btn chico", onclick: limpiarViaje }, h("span", { text: "Cancelar" }))),
+          sugs.length ? h("div", { class: "cn-viaje-sug" }, sugs.map(({ n: dn, d }) =>
+            h("button", { type: "button", class: "cn-viaje-chip", onclick: () => trazarViaje(dn) },
+              h("b", { text: dn.et }), h("small", { text: d + (d === 1 ? " salto" : " saltos") })))) : null);
+        return;
+      }
+      if (rutaLista.length >= 2) {
+        const saltos = rutaLista.length - 1;
+        viajeBox.hidden = false;
+        viajeBox.replaceChildren(
+          h("div", { class: "cn-viaje-cab" },
+            h("div", { class: "cn-viaje-tit" },
+              h("span", { class: "cn-viaje-et", text: "Viaje por la red · " + saltos + (saltos === 1 ? " salto" : " saltos") }),
+              h("p", { class: "nota-ui", text: "Puente dorado más corto desde «" + rutaLista[0].et + "» hasta «" + rutaLista[rutaLista.length - 1].et + "»." })),
+            h("div", { class: "cn-viaje-acc" },
+              h("button", { type: "button", class: "btn chico", onclick: () => iniciarViaje(rutaLista[0]) }, h("span", { text: "Otro destino" })),
+              h("button", { type: "button", class: "btn chico", onclick: limpiarViaje }, h("span", { text: "Limpiar" })))),
+          h("div", { class: "cn-viaje-ruta", role: "list" }, rutaLista.flatMap((nd, idx) => [
+            idx ? h("span", { class: "cn-viaje-fl", "aria-hidden": "true", text: "→" }) : null,
+            h("button", { type: "button", class: "cn-viaje-paso" + (sel === nd ? " activo" : ""), role: "listitem",
+              onclick: () => { sel = nd; camManual = true; pintarViaje(); pintarInspector(nd); irA(nd.x, nd.y, Math.max(cam.k, 1.18)); } },
+              h("em", { text: String(idx + 1) }), h("b", { text: nd.et })),
+          ]).filter(Boolean)));
+        return;
+      }
+      viajeBox.hidden = true;
+    };
     const pintarInspector = (n) => {
       if (!n) { insp.hidden = true; return; }
       insp.hidden = false;
@@ -12064,6 +12399,7 @@
         vecs.length ? h("div", { class: "cn-insp-vec" }, vecs.map((v) => h("button", { type: "button", class: "cn-pre", onclick: () => { sel = v; camManual = true; pintarInspector(v); irA(v.x, v.y, Math.max(cam.k, 1.18)); } }, v.et))) : null,
         h("div", { class: "cn-insp-acc" },
           h("button", { class: "btn chico oro", type: "button", onclick: () => abrirFicha(n) }, svg(ICO.der), h("span", { text: "Ver ficha" })),
+          !mini && N.length > 2 ? h("button", { class: "btn chico", type: "button", onclick: () => iniciarViaje(n) }, svg(ICO.constelacion), h("span", { text: "Viajar hacia…" })) : null,
           n.focoRaiz != null && o.alEnfocarRaiz ? h("button", { class: "btn chico", type: "button", onclick: () => o.alEnfocarRaiz(n.focoRaiz) }, svg(ICO.constelacion), h("span", { text: "Centrar familia aquí" })) : null,
           n.focoLibro && o.alEnfocarLibro ? h("button", { class: "btn chico", type: "button", onclick: () => o.alEnfocarLibro(n.focoLibro) }, svg(ICO.refs), h("span", { text: "Ver ecos de este libro" })) : null,
           h("button", { class: "btn chico", type: "button", onclick: () => { sel = null; pintarInspector(null); dibujar(); } }, h("span", { text: "Soltar foco" }))));
@@ -12235,13 +12571,17 @@
         const pt = ptRel(ev);
         const tocado = arrNodo || hitTest(pt.x, pt.y, esTacto);
         if (tocado) {
-          sel = tocado;
-          pintarInspector(sel);
-          // B2 (punto 6): acercamiento y ficha encadenados: la ficha se abre al terminar el viaje (no a los 90 ms, con la cámara a
-          // medio camino detrás del velo: armar la ficha toma un cuadro largo y el viaje se cortaba); si el viaje se interrumpe
-          // (otro gesto), no se abre. Siempre pasado el toque, para que su propio clic no la cierre.
-          const t0 = performance.now(), abrirYa = () => { if (canvas.isConnected) setTimeout(() => { if (canvas.isConnected) abrirFicha(tocado); }, Math.max(0, 90 - (performance.now() - t0))); };
-          irA(sel.x, sel.y, Math.max(cam.k, 1.05), ev.type === "pointerup" ? abrirYa : null);
+          if (viajeEsperando && viajeOrigen && tocado !== viajeOrigen) {
+            trazarViaje(tocado);
+          } else {
+            sel = tocado;
+            pintarInspector(sel);
+            // B2 (punto 6): acercamiento y ficha encadenados: la ficha se abre al terminar el viaje (no a los 90 ms, con la cámara a
+            // medio camino detrás del velo: armar la ficha toma un cuadro largo y el viaje se cortaba); si el viaje se interrumpe
+            // (otro gesto), no se abre. Siempre pasado el toque, para que su propio clic no la cierre.
+            const t0 = performance.now(), abrirYa = () => { if (canvas.isConnected) setTimeout(() => { if (canvas.isConnected) abrirFicha(tocado); }, Math.max(0, 90 - (performance.now() - t0))); };
+            irA(sel.x, sel.y, Math.max(cam.k, 1.05), ev.type === "pointerup" ? abrirYa : null);
+          }
         } else if (panOn || orbOn) {
           const ahora = performance.now();
           if (ahora - ultTap < 320) {
