@@ -4814,3 +4814,11 @@ html[data-mov="no"] .bib-nv .lib-chip::after, html[data-mov="no"] .sn-pal.foco, 
 .cod-cinta:hover, .cod-cinta:focus-visible { transform: translateY(2px); }
 html.contemplar .cod-cinta { opacity: .75; }
 :root[data-theme="light"] .cod-cinta { color: var(--oro); }
+
+/* Propuesta L · Respiro visual TDAH-friendly en Buscador y Concordancia (separadores suaves y ritmo descansado, 0 % CPU) */
+.res-sec + .res-sec { margin-top: 22px; padding-top: 18px; border-top: 1px solid transparent;
+  background-image: linear-gradient(90deg, transparent, color-mix(in srgb, var(--oro) 34%, transparent), transparent);
+  background-size: 100% 1px; background-repeat: no-repeat; background-position: top center; }
+.res-item, .res-lema { transition: border-color .16s ease, transform .16s ease; }
+.res-item:hover, .res-lema:hover { border-color: color-mix(in srgb, var(--oro) 52%, var(--linea-2)); }
+html[data-mov="no"] .res-item, html[data-mov="no"] .res-lema { transition: none !important; }
