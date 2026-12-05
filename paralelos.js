@@ -650,7 +650,7 @@
           fdv.length ? h("span", { class: "kp-dh-v", title: "Fuente según Friedman: " + fdv.join(" y ") }, fdv.map((f) => h("span", { class: "kp-dh-ins kp-dh-" + f, text: f }))) : null),
         vis.map((k) => cel[k]())),
       es,
-      h("div", { class: "kp-vpie" }, btnAp, btnPal, insignias),
+      h("div", { class: "kp-vpie" }, btnAp, btnPal, h("button", { type: "button", class: "kp-vb", title: "Crear tarjeta compartible HD", onclick: () => abrirTarjetaAV(ctx, v, V) }, h("span", { text: "Tarjeta HD" })), insignias),
       pal, ap);
     if (P.ap === "si") abrirAp(true);
     return el;
@@ -996,6 +996,69 @@
             return tarjeta(ctx, v, V, src, id, t, rep ? ord : 0, idx + 1);
           });
         })()));
+    });
+  }
+  // Propuesta J (Neon II) · Tarjeta compartible HD 3× (4:5 y 9:16) para versos de la Antigua Voluntad
+  function abrirTarjetaAV(ctx, v, V) {
+    const heTxt = (V.tm || []).map((t) => t[0]).join(" ").trim();
+    const refTit = nombreTexto(ctx.lib) + " " + ctx.c + ":" + v;
+    const TEMAS = {
+      obsidiana: { nom: "Obsidiana", bg1: "#0c0b09", bg2: "#050506", marco: "#d0af6b", tinta: "#f6f0e4", tenue: "#cfc2a8", oro: "#f4dea8" },
+      pergamino: { nom: "Pergamino", bg1: "#fbf6ea", bg2: "#efe6d3", marco: "#8e6a26", tinta: "#16120c", tenue: "#544838", oro: "#7a5718" },
+      indigo: { nom: "Códice índigo", bg1: "#080c15", bg2: "#0d1321", marco: "#dcba72", tinta: "#f3efe4", tenue: "#a5b0c7", oro: "#f5dea6" },
+    };
+    X.abrirModal(() => {
+      let tema = "obsidiana", fmt = "4:5";
+      const cv = h("canvas", { class: "tc-canvas", width: "1080", height: "1350", "aria-label": "Vista previa de tarjeta HD de Antigua Voluntad" });
+      const dividir = (cx, txt, maxW) => {
+        const ps = String(txt || "").split(/\s+/).filter(Boolean), out = [];
+        let act = "";
+        for (const w of ps) { const pr = act ? act + " " + w : w; if (cx.measureText(pr).width > maxW && act) { out.push(act); act = w; } else act = pr; }
+        if (act) out.push(act);
+        return out;
+      };
+      const pintar = () => {
+        const cx = cv.getContext("2d"); if (!cx) return;
+        const W = 1080, H = fmt === "9:16" ? 1920 : 1350, P = TEMAS[tema] || TEMAS.obsidiana;
+        if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+        const bg = cx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, P.bg1); bg.addColorStop(1, P.bg2);
+        cx.fillStyle = bg; cx.fillRect(0, 0, W, H);
+        cx.strokeStyle = P.marco; cx.globalAlpha = 0.56; cx.lineWidth = 2.4; cx.strokeRect(54, 54, W - 108, H - 108);
+        cx.globalAlpha = 0.25; cx.lineWidth = 1.3; cx.strokeRect(72, 72, W - 144, H - 144); cx.globalAlpha = 1;
+        cx.textAlign = "center"; cx.textBaseline = "middle";
+        cx.fillStyle = P.oro; cx.font = "500 24px 'BiEx Interfaz', system-ui, sans-serif";
+        cx.fillText("B i E x   ·   A N T I G U A   V O L U N T A D", W / 2, 148);
+        let fs = heTxt.length > 140 ? 44 : 54;
+        cx.font = "400 " + fs + "px 'KP Hebreo', 'BiEx Texto', Georgia, serif";
+        const ls = dividir(cx, heTxt, W - 210).slice(0, 10);
+        let y = Math.max(290, (H - 180 - ls.length * fs * 1.6) / 2 + 80);
+        cx.fillStyle = P.tinta;
+        for (const ln of ls) { cx.fillText(ln, W / 2, y); y += fs * 1.6; }
+        cx.fillStyle = P.oro; cx.font = "600 38px 'BiEx Titular', Georgia, serif";
+        cx.fillText("— " + refTit, W / 2, Math.min(H - 190, y + 48));
+        cx.fillStyle = P.tenue; cx.font = "400 21px 'BiEx Interfaz', system-ui, sans-serif";
+        cx.fillText("Texto Masorético · bibliaexacta.pages.dev", W / 2, H - 110);
+      };
+      const descargar = () => cv.toBlob((bl) => {
+        if (!bl) return;
+        const a = h("a", { href: URL.createObjectURL(bl), download: "biex-av-" + ctx.lib.toLowerCase() + "-" + ctx.c + "-" + v + ".png" });
+        document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+        X.avisar("Tarjeta HD (" + cv.width + " × " + cv.height + ") descargada");
+      }, "image/png", 1);
+      requestAnimationFrame(pintar);
+      return X.cajaModal(X.cabModal("Tarjeta compartible HD", refTit + " · Antigua Voluntad"),
+        h("div", { class: "tc-wrap" },
+          h("div", { class: "tc-prev-box" }, cv),
+          h("div", { class: "tc-temas", role: "group", "aria-label": "Acabado" },
+            Object.entries(TEMAS).map(([k, d]) => h("button", { type: "button", class: "tc-tema", "aria-pressed": String(k === tema), onclick: (ev) => {
+              tema = k; for (const bt of ev.currentTarget.parentNode.children) bt.setAttribute("aria-pressed", String(bt === ev.currentTarget)); pintar();
+            } }, h("span", { text: d.nom })))),
+          h("div", { class: "tc-temas tc-fmts", role: "group", "aria-label": "Formato" },
+            [["4:5", "4:5 Publicación"], ["9:16", "9:16 Historia"]].map(([fk, fn]) => h("button", { type: "button", class: "tc-tema", "aria-pressed": String(fk === fmt), onclick: (ev) => {
+              fmt = fk; for (const bt of ev.currentTarget.parentNode.children) bt.setAttribute("aria-pressed", String(bt === ev.currentTarget)); pintar();
+            } }, h("span", { text: fn })))),
+          h("div", { class: "tc-acc" },
+            h("button", { class: "btn oro", type: "button", onclick: descargar }, X.svg(X.ICO.descargar), h("span", { text: "Descargar PNG HD" })))));
     });
   }
   function abrirTarjetas(ctx, v, V, src) {
