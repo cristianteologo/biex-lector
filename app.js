@@ -10606,7 +10606,7 @@
       soltarTelon();
       return;
     }
-    const usarVt = typeof document.startViewTransition === "function" &&
+    const usarVt = typeof document.startViewTransition === "function" && window.self === window.top && !document.documentElement.classList.contains("incrustado") &&
       !RP.esVuelta && !restaurando() && !modal.open && origNorm && origNorm !== destNorm && !mismoCap &&
       document.documentElement.getAttribute("data-mov") !== "no" &&
       !document.documentElement.classList.contains("volviendo") &&
