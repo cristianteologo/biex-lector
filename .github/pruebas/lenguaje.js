@@ -15,6 +15,7 @@ const REGLAS = {
   poder: { re: re(L + "(?:tu|tus|mi|mis|su|sus|nuestr[oa]s?|vuestr[oa]s?)\\s+(?:propios?\\s+)?poder(?:es)?" + F), di: "ningún posesivo ante «poder»" },
   maestro: { re: re(L + "maestr[oa]s?" + F), di: "ningún «Maestro» en títulos, rangos ni textos de la interfaz" },
   originario: { re: re(L + "(?:idiomas?|lenguas?|textos?|manuscritos?)\\s+original(?:es)?" + F), di: "«originario» (o «texto base»), no «original»" },
+  interno: { re: re(L + "prompt\\s+[a-z]" + F), di: "ninguna mención interna de prompts en textos públicos" },
 };
 // Cada excepción: archivo, regla, un trozo exacto del texto y su motivo.
 const EXCEPCIONES = [
@@ -23,8 +24,8 @@ const EXCEPCIONES = [
   { en: "datos/estudios.json", regla: "originario", texto: "el texto original, la gramática, los manuscritos", motivo: "pendiente: se corrige en la herramienta que genera datos/, no a mano" },
 ];
 // Muestras que la prueba debe señalar y dejar pasar: si una regla se rompe, la revisión lo dice antes de mirar la página.
-const DEBE = { verso: "Lee un Versículo", voluntad: "El Nuevo Testamento", azar: "Sorteo semanal", fechas: "en el año 70 d.C.", poder: "Tu poder crece", maestro: "Gran Maestro", originario: "Idioma original" };
-const PASA = ["Washington, D.C.", "[Instituto para la Investigación del Nuevo Testamento]", "El poder en el ser interior", "para que se pueda poder", "70 d.H.D.", "versos de la Nueva Voluntad", "texto originario", "amaestrar", "suerte"];
+const DEBE = { verso: "Lee un Versículo", voluntad: "El Nuevo Testamento", azar: "Sorteo semanal", fechas: "en el año 70 d.C.", poder: "Tu poder crece", maestro: "Gran Maestro", originario: "Idioma original", interno: "regla del Prompt B" };
+const PASA = ["Washington, D.C.", "[Instituto para la Investigación del Nuevo Testamento]", "El poder en el ser interior", "para que se pueda poder", "70 d.H.D.", "versos de la Nueva Voluntad", "texto originario", "amaestrar", "suerte", "pronto volverá"];
 
 function hallar(texto) {
   const t = String(texto).normalize("NFC"), r = [];

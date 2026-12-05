@@ -316,6 +316,19 @@ function medir([raizSel, LIM]) {
     }
     if (r.height > LIM.avisoAltoMax) mal("aviso alto · " + cadena(el), "aviso flotante demasiado alto (" + Math.round(r.height) + " px) · " + cadena(el));
   }
+  // 15) Neon (2-dic-2026) · Cero regla lateral (barra vertical ni conflicto scrollbar-color que desactiva ::-webkit-scrollbar en Chrome 121+)
+  if (!raizSel) {
+    const csR = getComputedStyle(document.documentElement);
+    const canal = window.innerWidth - document.documentElement.clientWidth;
+    if (csR.scrollbarWidth !== "none" || csR.scrollbarColor !== "auto" || canal > 0) {
+      mal("regla lateral", "regla vertical o scrollbar-color activo (" + csR.scrollbarWidth + " / " + csR.scrollbarColor + " / +" + canal + " px)");
+    }
+  } else {
+    for (const el of raiz.querySelectorAll("[data-sim-regla]")) {
+      const csR = getComputedStyle(el);
+      if (csR.scrollbarColor !== "auto") mal("regla lateral · " + cadena(el), "regla vertical o scrollbar-color activo (" + csR.scrollbarColor + ") · " + cadena(el));
+    }
+  }
   return { hall, datos };
 }
 
@@ -423,7 +436,8 @@ async function autoprueba() {
       <button type="button" data-sim-recorte style="display:block;width:64px;height:30px;overflow:hidden;white-space:nowrap;font:14px sans-serif">DemasiadoLargo</button>
       <div data-sim-flot style="position:fixed;left:20px;top:60px;width:120px;height:32px;background:#222">F1</div>
       <div data-sim-flot style="position:fixed;left:80px;top:64px;width:120px;height:32px;background:#333">F2</div>
-      <div data-sim-aviso style="position:fixed;left:6px;top:120px;width:200px;height:36px;text-align:left;background:#111">Aviso chueco</div>`;
+      <div data-sim-aviso style="position:fixed;left:6px;top:120px;width:200px;height:36px;text-align:left;background:#111">Aviso chueco</div>
+      <div data-sim-regla style="scrollbar-color:transparent transparent">Regla</div>`;
     document.querySelector("#vista").prepend(c);
   });
   await p.evaluate(() => document.fonts && document.fonts.ready);
@@ -432,7 +446,7 @@ async function autoprueba() {
     "etiqueta con alto fuera de medida", "título de nivel 3 más grande", "título de solo",
     "asimetría lateral", "alineación vertical desfasada", "solape en barra", "celdas solapadas en rejilla", "solape vertical", "hueco vertical excesivo",
     "elemento huérfano solo en una fila", "controles de una barra con alturas desiguales", "palabra o apodo partido", "texto recortado dentro de control",
-    "flotantes solapados", "aviso flotante descentrado", "texto del aviso flotante no está centrado"];
+    "flotantes solapados", "aviso flotante descentrado", "texto del aviso flotante no está centrado", "regla vertical o scrollbar-color activo"];
   let faltan = 0;
   for (const e of esperadas) { const ok = r.hall.some((x) => x.m.includes(e)); if (!ok) faltan++; console.log((ok ? "✓ ve: " : "✗ NO ve: ") + e); }
   console.log(faltan ? "✗ autoprueba: " + faltan + " caso(s) que la prueba no detecta" : "✓ autoprueba: la prueba detecta los " + esperadas.length + " casos puestos a propósito");
@@ -481,6 +495,75 @@ else (async () => {
         await p.evaluate((r) => { location.hash = r; }, r); await asentar();
         registrar(et + " " + r, await p.evaluate(medir, [null, LIM]).catch((e) => ({ hall: [{ k: "no se pudo medir " + r, m: "no se pudo medir " + r + ": " + e.message }], datos: [] })));
       }
+      // #117 (Neon, 2-dic-2026) · Guardas permanentes para puntos ciegos críticos:
+      // A) Con sesión de Escudriña: botón Compartir visible en Escudriña + simetría/espacio al final del capítulo en Lectura y en Modo Contemplar
+      if (soloEscudrina && !rutasCustom && (tam === 1 || tam === 9)) {
+        await p.evaluate(() => { location.hash = "#/escudrina"; }); await asentar();
+        const compEsc = await p.evaluate(() => {
+          const b = document.querySelector(".saltos-rap .sr-comp");
+          if (!b) return "falta botón Compartir";
+          const cs = getComputedStyle(b), r = b.getBoundingClientRect();
+          if (parseFloat(cs.opacity) < 0.5 || r.width < 24 || r.right > window.innerWidth + 1) return "Compartir oculto o fuera (" + cs.opacity + ", " + Math.round(r.width) + " px)";
+          return "";
+        });
+        if (compEsc) anotar(et + " #/escudrina Compartir", [{ k: "compartir oculto en Escudriña", m: compEsc + " en #/escudrina" }]);
+        await p.evaluate(() => { location.hash = "#/HEB/3"; }); await asentar();
+        await p.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+        await p.waitForTimeout(450);
+        const finNormal = await p.evaluate(() => {
+          const out = [], W = document.documentElement.clientWidth;
+          const lb = document.querySelector(".jg-lb");
+          const vs = [...document.querySelectorAll("#vista .continuo .vs, #vista .lectura .vl")];
+          const ult = vs[vs.length - 1];
+          if (lb && getComputedStyle(lb).display !== "none" && parseFloat(getComputedStyle(lb).opacity) > 0.2) {
+            const r = lb.getBoundingClientRect();
+            const dif = Math.abs(r.left - (W - r.right));
+            if (dif > 8) out.push({ k: "leido descentrado", m: "botón Leído descentrado al final del capítulo (" + Math.round(dif) + " px)" });
+            if (ult) {
+              const gap = r.top - ult.getBoundingClientRect().bottom;
+              if (gap < -2) out.push({ k: "leido encima ultimo verso", m: "botón Leído solapado sobre el último verso (" + Math.round(gap) + " px)" });
+              if (gap > 56) out.push({ k: "espacio excesivo sobre leido", m: "espacio excesivo entre el último verso y Leído (" + Math.round(gap) + " px)" });
+            }
+          }
+          return out;
+        });
+        if (finNormal.length) anotar(et + " #/HEB/3 fin", finNormal);
+        await p.evaluate(() => { const b = document.querySelector(".btn-cont"); if (b) b.click(); });
+        await p.waitForTimeout(300);
+        await p.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+        await p.waitForTimeout(450);
+        const finCont = await p.evaluate(() => {
+          const out = [], W = document.documentElement.clientWidth;
+          const vis = (el) => el && getComputedStyle(el).display !== "none" && parseFloat(getComputedStyle(el).opacity) > 0.2 && el.getBoundingClientRect().height > 4;
+          const lb = document.querySelector(".jg-lb"), lbp = document.querySelector(".jg-lbp"), fin = document.querySelector(".fin-cap");
+          for (const [nom, el] of [["Leído", lb], ["Perícopa", lbp]]) {
+            if (!vis(el)) continue;
+            const r = el.getBoundingClientRect();
+            const dif = Math.abs(r.left - (W - r.right));
+            if (dif > 8) out.push({ k: "contemplar descentrado · " + nom, m: "botón " + nom + " descentrado en Contemplar (" + Math.round(dif) + " px)" });
+          }
+          if (vis(lb) && vis(lbp)) {
+            const r1 = lb.getBoundingClientRect(), r2 = lbp.getBoundingClientRect();
+            const sol = Math.min(r1.bottom, r2.bottom) - Math.max(r1.top, r2.top);
+            if (sol > 1) out.push({ k: "contemplar lb/lbp solapados", m: "Leído y Perícopa solapados en Contemplar (" + Math.round(sol) + " px)" });
+          }
+          if (fin) {
+            const rf = fin.getBoundingClientRect();
+            for (const sel of [".jg-lb", ".jg-lbp", ".cont-prog", ".btn-cont-salir"]) {
+              const el = document.querySelector(sel);
+              if (!vis(el)) continue;
+              const r = el.getBoundingClientRect();
+              const ovX = Math.min(r.right, rf.right) - Math.max(r.left, rf.left);
+              const ovY = Math.min(r.bottom, rf.bottom) - Math.max(r.top, rf.top);
+              if (ovX > 4 && ovY > 4) out.push({ k: "contemplar solapa fin-cap · " + sel, m: sel + " solapa .fin-cap al final en Contemplar (" + Math.round(ovX) + "×" + Math.round(ovY) + " px)" });
+            }
+          }
+          return out;
+        });
+        if (finCont.length) anotar(et + " #/HEB/3 Contemplar fin", finCont);
+        await p.evaluate(() => { const b = document.querySelector(".btn-cont-salir"); if (b) b.click(); });
+        await p.waitForTimeout(200);
+      }
       if (!soloEscudrina && !rutasCustom) {
         const ventana = async (nom, ruta, abrir) => {
           await p.evaluate((r) => { location.hash = r; }, ruta); await asentar();
@@ -488,6 +571,10 @@ else (async () => {
           await p.waitForSelector("dialog.modal[open]", { timeout: 4000 }).catch(() => {}); await p.waitForTimeout(500);
           if (!(await p.$("dialog.modal[open]"))) { anotar(et, [{ k: "no se pudo abrir la ventana · " + nom, m: "no se pudo abrir la ventana · " + nom }]); return; }
           await p.evaluate(() => document.fonts && document.fonts.ready).catch(() => {});
+          if (nom === "Libros") {
+            const hayComp = await p.evaluate(() => !!document.querySelector('dialog.modal[open] .m-cab button[title="Compartir"]'));
+            if (!hayComp) anotar(et + " ventana Libros", [{ k: "falta compartir en Biblioteca", m: "falta el botón Compartir en la cabecera de Biblioteca" }]);
+          }
           registrar(et + " ventana " + nom, await p.evaluate(medir, ["dialog.modal[open]", LIM]));
           await p.keyboard.press("Escape"); await p.waitForTimeout(300);
         };
@@ -506,6 +593,55 @@ else (async () => {
           registrar(et + " Contemplar+aviso", await p.evaluate(medir, [null, LIM]));
           await p.evaluate(() => { const b = document.querySelector(".btn-cont-salir"); if (b) b.click(); });
           await p.waitForTimeout(200);
+        }
+        // #117 (Neon, 2-dic-2026): Antigua Voluntad (capas+Friedman por defecto, créditos replegados, ranking, ficha de análisis y perícopas en Enfoque) + Apócrifos
+        if ((tema === "dark" && tam === 5) || (tema === "light" && tam === 1)) {
+          await p.evaluate(() => { localStorage.removeItem("biex:kp:pref"); location.hash = "#/paralelos/GEN/1"; });
+          await p.waitForSelector("#kp-v1", { timeout: 8000 }).catch(() => {}); await asentar();
+          const avOk = await p.evaluate(() => {
+            const out = [], cap = document.querySelector(".kp-capv");
+            if (!cap) return [{ k: "av no carga", m: "Antigua Voluntad GEN/1 no cargó" }];
+            for (const c of ["kp-con-dh", "kp-capa-nombres", "kp-capa-letras", "kp-capa-hapax"]) {
+              if (!cap.classList.contains(c)) out.push({ k: "av defecto · " + c, m: "falta capa/Friedman por defecto: " + c });
+            }
+            if (!document.querySelector('.kp-cita-jnm a[href="#/ranking"]')) out.push({ k: "av sin ranking", m: "falta enlace #/ranking en la cita de Jünemann" });
+            const cred = document.querySelector(".kp-cred");
+            if (!cred || cred.open) out.push({ k: "av creditos abiertos", m: "Créditos de los datos falta o no inicia replegado" });
+            const comp = document.querySelector(".saltos-rap .sr-comp");
+            if (!comp || parseFloat(getComputedStyle(comp).opacity) < 0.5) out.push({ k: "av sin compartir", m: "botón Compartir oculto en Antigua Voluntad" });
+            return out;
+          });
+          if (avOk.length) anotar(et + " #/paralelos/GEN/1", avOk);
+          await p.evaluate(() => { const w = document.querySelector("#kp-v1 .kp-c-tm .kp-w"); if (w) w.click(); });
+          await p.waitForSelector("dialog.modal[open] .kp-fh", { timeout: 5000 }).catch(() => {}); await p.waitForTimeout(300);
+          if (await p.$("dialog.modal[open] .kp-fh")) {
+            registrar(et + " ventana AV palabra", await p.evaluate(medir, ["dialog.modal[open]", LIM]));
+            await p.keyboard.press("Escape"); await p.waitForTimeout(250);
+          } else anotar(et + " ventana AV palabra", [{ k: "no abrio ficha AV", m: "no se pudo abrir la ficha de Análisis en Antigua Voluntad" }]);
+          // Perícopas (párrafo abierto §2 y párrafo cerrado §3) en Modo Enfoque: jamás vista vacía
+          await p.evaluate(() => { location.hash = "#/paralelos/JDG/1"; });
+          await p.waitForSelector(".kp-per[data-per='3']", { timeout: 8000 }).catch(() => {}); await asentar();
+          await p.evaluate(() => { const b = document.querySelector('.kp-herr-d button[data-sw="enf"]'); if (b && b.getAttribute("aria-pressed") !== "true") b.click(); });
+          await p.waitForTimeout(200);
+          for (const [nPer, vId, tipo] of [[2, "kp-v8", "párrafo abierto"], [3, "kp-v16", "párrafo cerrado"]]) {
+            await p.evaluate((n) => { const b = document.querySelector('.kp-per[data-per="' + n + '"] .kp-per-b'); if (b) { b.scrollIntoView({ block: "center", behavior: "instant" }); b.click(); } }, nPer);
+            await p.waitForTimeout(200);
+            const perErr = await p.evaluate(([n, vid, tipo]) => {
+              const hb = document.querySelector("header.barra"), tope = hb ? hb.offsetHeight : 0;
+              const s = document.querySelector('.kp-per[data-per="' + n + '"]'), cu = s && s.querySelector(".kp-per-c"), v = document.getElementById(vid);
+              if (!s || !cu || cu.hidden) return "perícopa §" + n + " (" + tipo + ") no abrió";
+              const rs = s.getBoundingClientRect(), rv = v ? v.getBoundingClientRect() : null;
+              if (rs.top < tope - 6 || rs.top > tope + 90) return "perícopa §" + n + " (" + tipo + ") quedó fuera de foco (top " + Math.round(rs.top) + " px)";
+              if (!rv || rv.top > window.innerHeight - 40 || rv.height < 30) return "primer verso de §" + n + " (" + tipo + ") invisible tras abrir";
+              return "";
+            }, [nPer, vId, tipo]);
+            if (perErr) anotar(et + " #/paralelos/JDG/1 §" + nPer, [{ k: "pericopa enfoque · " + nPer, m: perErr }]);
+          }
+          // Apócrifos carga contenido real
+          await p.evaluate(() => { location.hash = "#/apocrifos/1CL/1"; });
+          await p.waitForSelector(".kp-obra-v li", { timeout: 8000 }).catch(() => {}); await asentar();
+          const nApo = await p.locator(".kp-obra-v li").count();
+          if (nApo < 1) anotar(et + " #/apocrifos/1CL/1", [{ k: "apocrifo vacio", m: "#/apocrifos/1CL/1 cargó vacío" }]);
         }
       }
       await ctx.close();
