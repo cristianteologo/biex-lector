@@ -3,6 +3,7 @@
 // La página recorta lo que se sale (overflow-x: clip en html y body), así que medir el ancho del documento no basta: se busca
 // cada texto, botón o imagen que quede fuera de la pantalla sin un contenedor propio que lo recorte, y cada barra horizontal.
 // Uso: python3 -m http.server 8766 (en la raíz del repositorio) y node .github/pruebas/pantallas.js [url]
+// También: ningún texto recortado con puntos suspensivos (5-dic-2026).
 // Opcional: ANCHOS=280,390  RUTAS='#/planes'  (para repasar solo una parte)
 const { chromium } = require("playwright");
 const URL = process.argv[2] || "http://127.0.0.1:8766/index.html";
@@ -13,7 +14,12 @@ const VISTAS = [[280, 653, true], [390, 844, true], [412, 915, true], [1280, 800
   .filter((v) => !process.env.ANCHOS || process.env.ANCHOS.split(",").includes(String(v[0])));
 const PASES = [...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((t) => [t, "dark"]), ...[1, 4, 9].map((t) => [t, "light"])];
 // Casos conocidos que no bloquean (⚠), con su motivo. Quien corrija uno lo quita de aquí.
-const CONOCIDOS = [];
+const CONOCIDOS = [
+  { que: /^texto recortado · .*span\.mm-tx /, motivo: "selectores propios a 280 px: la opción elegida no cabe junto a los demás controles de su fila (falta un rótulo corto o pasar la fila a dos renglones)" },
+  { que: /^texto recortado · .*cc-et «Reordenamiento»/, motivo: "280 px con tamaño 6 o más: la palabra no cabe ni sola en su renglón (falta una forma corta)" },
+  { que: /^texto recortado · button\.bh-tit /, motivo: "título del libro en la barra a 280 px con tamaño 8 y 9 (falta que pase a dos renglones)" },
+  { que: /^texto recortado · .*aj-ult-j/, motivo: "Escudriña · ajedrez a 280 px con tamaño 3 o más: «Aquí verás las últimas jugadas» (falta en el CSS del juego)" },
+];
 
 function medir(raizSel) {
   const W = document.documentElement.clientWidth, malos = [];
@@ -42,6 +48,9 @@ function medir(raizSel) {
       if ((ox === "auto" || ox === "scroll") && getComputedStyle(e).scrollbarWidth !== "none" && !oculto(e) &&
           getComputedStyle(e, "::-webkit-scrollbar").display !== "none") malos.push("barra horizontal · " + cadena(e) + " (+" + (e.scrollWidth - e.clientWidth) + " px)");
     }
+    // 3) texto recortado con puntos suspensivos (BiEx, 5-dic-2026: «REVISI…», «REORDENAM…», «Todos los v…»): lo que se ve se lee entero
+    if (e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 0 && getComputedStyle(e).textOverflow === "ellipsis" && getComputedStyle(e).overflowX !== "visible" &&
+        e.textContent.trim() && !oculto(e)) malos.push("texto recortado · " + cadena(e) + " «" + e.textContent.trim().slice(0, 28) + "»");
     // 2) contenido fuera de la pantalla
     if (r.right <= W + 1.5 && r.left >= -1.5) continue;
     const conTexto = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
