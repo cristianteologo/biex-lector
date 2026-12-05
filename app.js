@@ -4962,7 +4962,7 @@
   function enlacesImagen(id, c, cap, v) {
     const out = [];
     if (id === "01" && SINAITICO[c]) out.push(["Ver este verso en el manuscrito", "https://codexsinaiticus.org/en/manuscript.aspx?book=" + SINAITICO[c] + "&chapter=" + cap + "&lid=en&side=r&verse=" + v + "&zoomSlider=0", "Codex [Códice] Sinaiticus"]);
-    if (id === "03") out.push(["Ver el manuscrito completo", "https://digi.vatlib.it/view/MSS_Vat.gr.1209", "DigiVatLib · Bibliotheca Apostolica [Biblioteca Apostólica] Vaticana (Vat. gr. 1209)"]);
+    if (id === "03") out.push(["Ver el manuscrito completo", "https://digi.vatlib.it/view/MSS_Vat.gr.1209", "DigiVatLib · Bibliotheca [Biblioteca] Apostolica [Apostólica] Vaticana (Vat. gr. 1209: Vaticanus graecus [griego] 1209)"]);
     if (id === "05") out.push(["Ver el manuscrito completo", "https://cudl.lib.cam.ac.uk/view/MS-NN-00002-00041/1", "Cambridge Digital Library [Biblioteca Digital]"]);
     const doc = /^P\d+$/.test(id) ? 10000 + +id.slice(1) : /^0\d+$/.test(id) ? 20000 + +id : null;
     if (doc) out.push(["Imágenes y transcripción", "https://ntvmr.uni-muenster.de/manuscript-workspace?docID=" + doc, "Institut für Neutestamentliche Textforschung [Instituto para la Investigación Textual del Nuevo Testamento], Münster"]);
@@ -4998,7 +4998,7 @@
           h("div", { class: "ms-fdoc-cab" },
             h("span", { class: "ms-fdoc-etiq", text: "DigiVatLib · Vat. gr. 1209" }),
             h("span", { class: "ms-fdoc-sello", text: "B / 03" })),
-          h("p", { class: "ms-fdoc-inst", text: "Bibliotheca Apostolica [Biblioteca Apostólica] Vaticana · se abre en el visor oficial de la biblioteca." }),
+          h("p", { class: "ms-fdoc-inst", text: "Bibliotheca [Biblioteca] Apostolica [Apostólica] Vaticana · signatura Vat. gr. 1209 (Vaticanus graecus [griego] 1209) · se abre en el visor oficial de la biblioteca." }),
           h("div", { class: "ms-fdoc-zona" }),
           h("a", { class: "ms-fdoc-btn", href: u, target: "_blank", rel: "noopener" },
             svg(ICO.externo), h("span", { text: t })));
