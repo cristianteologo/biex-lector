@@ -4656,6 +4656,7 @@ html[data-mov="no"] .bib-nv .lib-chip::after, html[data-mov="no"] .sn-pal.foco, 
   color-scheme: dark;
 }
 
+
 /* Propuesta F · Emblemas vectoriales de los 27 libros de la Nueva Voluntad (100 % Regla 12, HD 3×) */
 .banda-ey { display: inline-flex; align-items: center; gap: 9px; flex-wrap: wrap; max-width: 100%; }
 .emb-lib { display: inline-grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 50%;
@@ -4743,55 +4744,6 @@ html.contemplar .fin-cap::before { content: ""; display: block; width: min(120px
 .kp-ap-sn { margin-top: 4px; font: 400 .78rem/1.45 var(--f-ui); color: var(--tenue); }
 .libro[data-c="ACT"] .hoja { background-image: radial-gradient(90% 34% at 50% 0%, color-mix(in srgb, #b8844c 7%, transparent), transparent 72%); }
 .libro[data-c="REV"] .hoja { background-image: radial-gradient(90% 34% at 50% 0%, color-mix(in srgb, #6d8fd8 8%, transparent), transparent 72%); }
-
-/* Propuesta D · Biblioteca (oro bruñido color-dodge), Línea del tiempo (bandas de época) y Mesa Sinóptica (pulso de convergencia) */
-.bib-nv .lib-chip { position: relative; overflow: hidden; transition: transform .18s ease, border-color .18s ease; }
-.bib-nv .lib-chip::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; mix-blend-mode: color-dodge;
-  background: linear-gradient(118deg, transparent 22%, color-mix(in srgb, var(--oro-vivo) 22%, transparent) 50%, transparent 78%);
-  transform: translate3d(-18%, 0, 0); transition: opacity .24s ease, transform .32s ease; }
-.bib-nv .lib-chip:hover::after, .bib-nv .lib-chip[aria-current="true"]::after { opacity: 1; transform: translate3d(0, 0, 0); }
-.bib-nv .lib-chip:hover { transform: translateY(-1px); }
-:root[data-theme="light"] .bib-nv .lib-chip::after { mix-blend-mode: normal;
-  background: linear-gradient(118deg, transparent 24%, color-mix(in srgb, var(--oro) 11%, transparent) 50%, transparent 76%); }
-
-.tl-mapa { background: linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--oro) 5%, transparent) 28%, transparent 54%, color-mix(in srgb, var(--oro) 6%, transparent) 78%, transparent 100%);
-  border-radius: 12px; }
-.te-p { transition: transform .18s ease, opacity .18s ease; }
-.te-p:hover, .te-p:focus-visible, .te-p.act { transform: scale(1.22); }
-
-@keyframes bcsPulso { 0% { transform: scale(1); opacity: .78; } 45% { transform: scale(1.06); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
-.sn-pal.foco, .sn-pal.sel, .sn-chip[aria-pressed="true"] { animation: bcsPulso .38s ease 1; }
-html[data-mov="no"] .bib-nv .lib-chip::after, html[data-mov="no"] .sn-pal.foco, html[data-mov="no"] .sn-pal.sel, html[data-mov="no"] .sn-chip[aria-pressed="true"] { animation: none !important; transition: none !important; }
-@media (prefers-reduced-motion: reduce) {
-  .bib-nv .lib-chip::after, .sn-pal.foco, .sn-pal.sel, .sn-chip[aria-pressed="true"] { animation: none !important; transition: none !important; }
-}
-
-
-/* Propuesta E · Papeles de lectura adicionales (Sepia nocturno y Códice índigo, WCAG AAA) */
-:root[data-theme="sepia"] {
-  --bg: #120e0a; --bg-2: #19140e; --hoja: #1f1912; --hoja-2: #282018; --hoja-3: #33291f;
-  --tinta: #efe2cc; --tinta-2: #d8c7ab; --tenue: #a9987e; --sobre-oro: #120e0a;
-  --oro: #d5aa61; --oro-vivo: #f0d295; --oro-2: #98773f; --oro-suave: rgba(213, 170, 97, .14);
-  --linea: rgba(213, 170, 97, .3); --linea-2: rgba(239, 226, 204, .1);
-  color-scheme: dark;
-}
-:root[data-theme="indigo"] {
-  --bg: #0b101b; --bg-2: #101727; --hoja: #141d30; --hoja-2: #1b263e; --hoja-3: #24324f;
-  --tinta: #ece7db; --tinta-2: #ced4e2; --tenue: #99a5bd; --sobre-oro: #0b101b;
-  --oro: #d4b26a; --oro-vivo: #f0d79c; --oro-2: #927742; --oro-suave: rgba(212, 178, 106, .14);
-  --linea: rgba(212, 178, 106, .3); --linea-2: rgba(236, 231, 219, .11);
-  color-scheme: dark;
-}
-
-
-/* Propuesta F · Emblemas vectoriales de los 27 libros de la Nueva Voluntad (100 % Regla 12, HD 3×) */
-.banda-ey { display: inline-flex; align-items: center; gap: 9px; flex-wrap: wrap; max-width: 100%; }
-.emb-lib { display: inline-grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 50%;
-  border: 1px solid color-mix(in srgb, var(--oro) 58%, transparent);
-  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--oro-vivo) 20%, transparent), transparent 68%), var(--hoja);
-  color: var(--oro-vivo); }
-.emb-lib svg { width: 17px; height: 17px; display: block; }
-:root[data-theme="light"] .emb-lib { color: var(--oro); background: var(--hoja); }
 
 /* L2 punto 2 · Brillo de palabra seleccionada en Antigua Voluntad (igual que Nueva Voluntad) y marca de aparición repetida */
 .kp-pal[aria-pressed="true"] { border-color: var(--oro-vivo); background: color-mix(in srgb, var(--oro) 16%, var(--hoja-2)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--oro) 32%, transparent); }

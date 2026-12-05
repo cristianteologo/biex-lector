@@ -243,6 +243,8 @@
       hoy,
       es: (c, cap, v) => !!(d[k(c, cap)] && d[k(c, cap)][v]),
       cuantos: (c, cap) => Object.keys(d[k(c, cap)] || {}).length,
+      // Propuesta I (sello del libro completado): versos marcados de todo un libro
+      cuentaLibro: (c) => { let n = 0; const p = c + "."; for (const [kk, m] of Object.entries(d)) if (kk.startsWith(p)) n += Object.keys(m).length; return n; },
       marcar(c, cap, vs, si) {
         const m = d[k(c, cap)] || (d[k(c, cap)] = {}), h0 = hoy();
         for (const v of vs) { if (si) { if (!m[v]) m[v] = h0; } else delete m[v]; }
@@ -5957,7 +5959,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "003f0e3761", juego: "eeb43a6a66", paralelos: "fc3624ed13", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "003f0e3761", juego: "bb32d6917b", paralelos: "0784187bd4", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];

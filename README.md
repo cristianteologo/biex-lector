@@ -36,3 +36,5 @@ Buscador: para reconocer el vocabulario con que se recuerda un verso, el índice
 Fechas de escritura de la línea del tiempo: John Arthur Thomas Robinson [J. A. T. Robinson], *Redating the New Testament* [Nueva datación de la Nueva Voluntad] (1976).
 
 Traducción, transliteración y análisis: BiEx – Biblia Exacta ©™. Todos los derechos reservados.
+
+Paisajes sonoros (`datos/audio/ambiente/`): composiciones instrumentales bajo dirección de BiEx – Biblia Exacta (2026), de distribución gratuita junto al lector.
