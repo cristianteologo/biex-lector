@@ -16,5 +16,194 @@
       ]
     }
   },
-  "entradas": {}
+  "entradas": {
+    "JHN:1:3": {
+      "ref": "YÔḥānā́n [Juan] 1:3–4",
+      "foco": "οὐδὲ ἕν · ὃ γέγονεν · ἐν αὐτῷ ζωὴ ἦν",
+      "resumen": "El punto antes o después de «(lo) cual [que]ⁿ ha estado sucediendo» decide si esa cláusula cierra el verso 3 o abre el verso 4.",
+      "opciones": [
+        {
+          "titulo": "Puntuación A · Pausa antes de «(lo) cual [que]ⁿ ha estado sucediendo» (lo une al verso 4)",
+          "lectura": "Todoⁿᵖ [Todosⁿ]* a causa de él [ello]ᵐⁿ se ha generado [convertido], y [e] [incluso] [también] sin de él [ello]ᵐⁿ se ha generado [convertido] tampoco [ni] unoⁿ. (Lo) cual [Que]ⁿ ha estado sucediendo [ocurriendo] [generando] [convirtiendo], en él [ello]ⁿᵐ vida estaba siendo, y [e] [incluso] [también] la vida estaba siendo laⁿ luzⁿ de los [las]ⁿᵐᶠ seres humanos,",
+          "ediciones": "Society of Biblical Literature Greek New Testament [Nuevo Testamento Griego de la Sociedad de Literatura Bíblica] (SBLGNT), Nestle-Aland 28 (NA28), Westcott-Hort (1881)",
+          "declarantes": "Ponen pausa antes de ὃ γέγονεν 𝔓⁷⁵ᶜ, C, D, L, Wˢ y 050*; los más antiguos (𝔓⁶⁶, 𝔓⁷⁵*, א*, A, B) no ponen pausa en este punto. En los siglos II–III d.H.D., Εἰρηναῖος [Ireneo], Κλήμης [Clemente de Alejandría] y Ὠριγένης [Orígenes] leen ὃ γέγονεν con el verso 4 (Metzger, A Textual Commentary on the Greek New Testament [Comentario textual del Nuevo Testamento griego], 2.ª ed., 1994, sobre YÔḥānā́n [Juan] 1:3–4)."
+        },
+        {
+          "titulo": "Puntuación B · Pausa después de «(lo) cual [que]ⁿ ha estado sucediendo» (cierra el verso 3)",
+          "lectura": "Todoⁿᵖ [Todosⁿ]* a causa de él [ello]ᵐⁿ se ha generado [convertido], y [e] [incluso] [también] sin de él [ello]ᵐⁿ se ha generado [convertido] tampoco [ni] unoⁿ (lo) cual [que]ⁿ ha estado sucediendo [ocurriendo] [generando] [convirtiendo]. En él [ello]ⁿᵐ vida estaba siendo, y [e] [incluso] [también] la vida estaba siendo laⁿ luzⁿ de los [las]ⁿᵐᶠ seres humanos,",
+          "ediciones": "Nestle (1904); Textus Receptus [Texto Recibido] (Scrivener, 1894). Tischendorf (8.ª ed.) no pone pausa ni antes ni después de ὃ γέγονεν"
+        }
+      ]
+    },
+    "JHN:1:9": {
+      "ref": "YÔḥānā́n [Juan] 1:9",
+      "foco": "πάντα ἄνθρωπον · ἐρχόμενον εἰς τὸν κόσμον",
+      "resumen": "El participio «aproximándose [viniéndose]» puede unirse a «todo ser humano» o, con pausa previa, referirse a «la luz» que viene hacia el universo.",
+      "opciones": [
+        {
+          "titulo": "Puntuación A · Sin coma tras «ser humano» (cláusula continua)",
+          "lectura": "Estaba siendo laⁿ luzⁿ, loⁿ verídicoⁿ (lo) cual [que]ⁿ ilumina a todo a ser humano a aproximándose [viniéndose] [siendo aproximado]ᵐⁿ hacia el universo [orden].",
+          "ediciones": "SBLGNT, Westcott-Hort (1881)"
+        },
+        {
+          "titulo": "Puntuación B · Coma tras «ser humano» (participio referido a «la luz»)",
+          "lectura": "Estaba siendo laⁿ luzⁿ, loⁿ verídicoⁿ (lo) cual [que]ⁿ ilumina a todo a ser humano, a aproximándose [viniéndose] [siendo aproximado]ᵐⁿ hacia el universo [orden].",
+          "ediciones": "Nestle (1904), Tischendorf (8.ª ed.)"
+        }
+      ]
+    },
+    "JHN:7:37": {
+      "ref": "YÔḥānā́n [Juan] 7:37–38",
+      "foco": "καὶ πινέτω · ὁ πιστεύων εἰς ἐμέ · καθὼς εἶπεν ἡ γραφή",
+      "resumen": "La pausa después de «¡beba!» o después de «hacia mí» cambia si «ríos de agua viva» brotan del creyente o del interior de YēshŪ́aʿ.",
+      "opciones": [
+        {
+          "titulo": "Puntuación A · Punto después de «¡beba!» (el verso 38 abre con «El (que está) confiando hacia mí»)",
+          "lectura": "«Si* alguna vez alguno tenga sed, ¡se aproxime [venga] [sea aproximado]! ante [cerca] míᵐᶠ y [e] [incluso] [también] ¡beba!. El [Lo]ᵐⁿ (que está) confiando [creyendo] hacia míᵐᶠ, contra-como [como-contra] la escritura profirió, ríos fuera de la cavidad de él [ello]ᵐⁿ ⟪ῥεύσουσιν⟫ de aguaⁿ de viviendoᵐⁿ».",
+          "ediciones": "SBLGNT, Westcott-Hort (1881), Nestle (1904), Tischendorf (8.ª ed.)"
+        },
+        {
+          "titulo": "Puntuación B · Pausa después de «hacia mí» (une «el que confía hacia mí» con «¡beba!»)",
+          "lectura": "«Si* alguna vez alguno tenga sed, ¡se aproxime [venga] [sea aproximado]! ante [cerca] míᵐᶠ, y [e] [incluso] [también] ¡beba! el [lo]ᵐⁿ (que está) confiando [creyendo] hacia míᵐᶠ. Contra-como [Como-contra] la escritura profirió, ríos fuera de la cavidad de él [ello]ᵐⁿ ⟪ῥεύσουσιν⟫ de aguaⁿ de viviendoᵐⁿ».",
+          "ediciones": "Ninguna de las ediciones revisadas aquí (SBLGNT, Westcott-Hort 1881, Nestle 1904, Tischendorf 8.ª ed.)"
+        }
+      ]
+    },
+    "JHN:12:27": {
+      "ref": "YÔḥānā́n [Juan] 12:27",
+      "foco": "πάτερ, σῶσόν με ἐκ τῆς ὥρας ταύτης ·",
+      "resumen": "Cerrar con punto o con interrogación define si «¡salva a mí fuera de la hora esa [esta]!» es una súplica directa o una pregunta retórica.",
+      "opciones": [
+        {
+          "titulo": "Puntuación A · Punto tras «esa [esta]» (petición directa)",
+          "lectura": "Ahora la alma de míᵐᶠ ha estado siendo conmocionado [perturbado] [agitado] [ha estado conmocionándose [perturbándose] [agitándose]], y [e] [incluso] [también] ¿a qué [cuál]ⁿ? ¿haya proferido? Progenitor [Padre], ¡salva [libra] [preserva]! a míᵐᶠ fuera de la hora esa [esta]. No obstante mediante esto [ese]ⁿ marcharon [fueron] hacia la hora esa [esta].",
+          "ediciones": "SBLGNT, Westcott-Hort (1881), Nestle (1904)"
+        },
+        {
+          "titulo": "Puntuación B · Interrogación tras «esa [esta]» (pregunta deliberativa)",
+          "lectura": "Ahora la alma de míᵐᶠ ha estado siendo conmocionado [perturbado] [agitado] [ha estado conmocionándose [perturbándose] [agitándose]], y [e] [incluso] [también] ¿a qué [cuál]ⁿ? ¿haya proferido? Progenitor [Padre], ¡salva [libra] [preserva]! ¿a míᵐᶠ fuera de la hora esa [esta]? No obstante mediante esto [ese]ⁿ marcharon [fueron] hacia la hora esa [esta].",
+          "ediciones": "Tischendorf (8.ª ed.). Es también la puntuación de esta Lectura"
+        }
+      ]
+    },
+    "LUK:23:43": {
+      "ref": "Lουκᾶς [Lucas] 23:43",
+      "foco": "Ἀμήν σοι λέγω · σήμερον · μετʼ ἐμοῦ ἔσῃ",
+      "resumen": "Ubicar la pausa antes o después de «hoy» determina si «hoy» califica el momento de la promesa («discurseo hoy») o el momento de estar en el Pardḗs [Vergel] [Paraíso].",
+      "opciones": [
+        {
+          "titulo": "Puntuación A · Pausa antes de «hoy» («hoy en medio de mí se te estará»)",
+          "lectura": "Y [E] [Incluso] [También] profirió para él [ello]ⁿᵐ: «ʾāmḗn [ciertamente] para tiᵐᶠ discurseo [razono]; hoy en medio de míᵐᶠ se te estará [será] en el [lo] [quien]ⁿᵐ Pardḗs [Vergel] [Paraíso]».",
+          "ediciones": "Westcott-Hort (1881), Nestle (1904), Tischendorf (8.ª ed.); SBLGNT no imprime pausa ni antes ni después de σήμερον"
+        },
+        {
+          "titulo": "Puntuación B · Pausa después de «hoy» («para ti discurseo hoy»)",
+          "lectura": "Y [E] [Incluso] [También] profirió para él [ello]ⁿᵐ: «ʾāmḗn [ciertamente] para tiᵐᶠ discurseo [razono] hoy; en medio de míᵐᶠ se te estará [será] en el [lo] [quien]ⁿᵐ Pardḗs [Vergel] [Paraíso]».",
+          "ediciones": "Ninguna de las ediciones griegas críticas verificadas aquí imprime pausa tras σήμερον; SBLGNT omite coma en ambos lados"
+        }
+      ]
+    },
+    "EPH:1:4": {
+      "ref": "Ἐfέsιοι [Efesios] 1:4–5",
+      "foco": "κατενώπιον αὐτοῦ · ἐν ἀγάπῃ · προορίσας ἡμᾶς",
+      "resumen": "La coma antes o después de «en benevolencia» decide si esta frase cierra «consagrados e intachables… en benevolencia» (v. 4) o abre «en benevolencia habiendo delimitado delante» (v. 5).",
+      "opciones": [
+        {
+          "titulo": "Puntuación A · Coma después de «en benevolencia» (cierra el verso 4)",
+          "lectura": "…ser [estar] a nosotros [nosotras] a consagrados [santificados] y [e] [incluso] [también] a intachables conforme en vista [presencia] de él [ello]ᵐⁿ en benevolencia, habiendo delimitado delante a nosotros [nosotras] hacia posición de hijo [adopción] a través de YēshŪ́aʿ de Ungido hacia él…",
+          "ediciones": "SBLGNT, Westcott-Hort (1881), Tischendorf (8.ª ed.)"
+        },
+        {
+          "titulo": "Puntuación B · Coma antes de «en benevolencia» (la une al verso 5)",
+          "lectura": "…ser [estar] a nosotros [nosotras] a consagrados [santificados] y [e] [incluso] [también] a intachables conforme en vista [presencia] de él [ello]ᵐⁿ, en benevolencia habiendo delimitado delante a nosotros [nosotras] hacia posición de hijo [adopción] a través de YēshŪ́aʿ de Ungido hacia él…",
+          "ediciones": "Nestle (1904)"
+        }
+      ]
+    },
+    "ROM:8:33": {
+      "ref": "῾Hrōmαῖοι [Romanos] 8:33–34",
+      "foco": "θεὸς ὁ δικαιῶν · τίς ὁ κατακρινῶν;",
+      "resumen": "El cierre de «Dios el [lo]ᵐⁿ (que está) justificando» puede leerse como respuesta afirmativa o como segunda pregunta retórica paralela al verso 34.",
+      "opciones": [
+        {
+          "titulo": "Puntuación A · Punto alto (·) tras «justificando» (respuesta afirmativa)",
+          "lectura": "¿Quién llamará en contra [abajo] [según]* de elegidos de ʾĕlōhî́m? Dios el [lo]ᵐⁿ (que está) justificando; ¿quién el [lo]ᵐⁿ (que está) juzgando abajo?",
+          "ediciones": "SBLGNT, Westcott-Hort (1881), Nestle (1904), Tischendorf (8.ª ed.)"
+        },
+        {
+          "titulo": "Puntuación B · Interrogación tras «justificando» (pregunta retórica)",
+          "lectura": "¿Quién llamará en contra [abajo] [según]* de elegidos de ʾĕlōhî́m? ¿Dios el [lo]ᵐⁿ (que está) justificando? ¿quién el [lo]ᵐⁿ (que está) juzgando abajo?",
+          "ediciones": "Ninguna de las ediciones revisadas aquí (SBLGNT, Westcott-Hort 1881, Nestle 1904, Tischendorf 8.ª ed.)"
+        }
+      ]
+    },
+    "ROM:9:5": {
+      "ref": "῾Hrōmαῖοι [Romanos] 9:5",
+      "foco": "τὸ κατὰ σάρκα · ὁ ὢν ἐπὶ πάντων · θεὸς εὐλογητὸς",
+      "resumen": "La coma o el punto tras «carne» (y la coma opcional tras «todos») determina si la doxología final se atribuye al Ungido o abre una alabanza independiente dirigida a ʾĔlōhî́m.",
+      "opciones": [
+        {
+          "titulo": "Puntuación A · Coma tras «carne» (cláusula continua referida al Ungido)",
+          "lectura": "de quienesⁿᵐᶠ los [ellos] progenitores [padres] y [e] [incluso] [también] procedente de quienesⁿᵐᶠ el [lo]ᵐⁿ Ungido a loⁿ abajo [según] [contra]* carne, el [lo]ᵐⁿ siendo [estando] sobre de todosⁿᵐ dios bendito hacia los lapsos [ciclos], ʾāmḗn [ciertamente].",
+          "ediciones": "Nestle (1904); SBLGNT y Westcott-Hort (1881) añaden además coma tras πάντων"
+        },
+        {
+          "titulo": "Puntuación B · Pausa fuerte tras «carne» (doxología independiente a ʾĔlōhî́m)",
+          "lectura": "de quienesⁿᵐᶠ los [ellos] progenitores [padres] y [e] [incluso] [también] procedente de quienesⁿᵐᶠ el [lo]ᵐⁿ Ungido a loⁿ abajo [según] [contra]* carne. El [Lo]ᵐⁿ siendo [estando] sobre de todosⁿᵐ dios bendito hacia los lapsos [ciclos], ʾāmḗn [ciertamente].",
+          "ediciones": "Tischendorf (8.ª ed.), con punto alto (·) tras σάρκα. Entre las traducciones, la Revised Standard Version [Versión Estándar Revisada] (RSV, 1952) en su texto y la New Revised Standard Version [Nueva Versión Estándar Revisada] (NRSV) en nota"
+        }
+      ]
+    },
+    "HEB:3:9": {
+      "ref": "ʿIḇrî́m [Hebreos] 3:9–10",
+      "foco": "τὰ ἔργα μου · τεσσεράκοντα ἔτη ·",
+      "resumen": "La pausa antes o después de «cuarenta a años [ciclos]ⁿ» une ese periodo a «percibieron… trabajos de mí» (v. 9) o a la indignación del verso 10.",
+      "opciones": [
+        {
+          "titulo": "Puntuación A · Pausa después de «cuarenta a años [ciclos]ⁿ» (lo une al verso 9)",
+          "lectura": "de quien los [ellos] progenitores [padres] de ustedes han probado en ⟪δοκιμασίᾳ⟫ y [e] [incluso] [también] percibieron [notaron] [prestaron atención] a los [esos]ⁿ trabajos [obras]ⁿ de míᵐᶠ cuarenta a años [ciclos]ⁿ; a causa de quien ⟪προσώχθισα⟫ para la generación esa [esta]…",
+          "ediciones": "SBLGNT, Westcott-Hort (1881), Nestle (1904), Tischendorf (8.ª ed.)"
+        },
+        {
+          "titulo": "Puntuación B · Pausa antes de «cuarenta a años [ciclos]ⁿ» (lo deja en el verso 10)",
+          "lectura": "de quien los [ellos] progenitores [padres] de ustedes han probado en ⟪δοκιμασίᾳ⟫ y [e] [incluso] [también] percibieron [notaron] [prestaron atención] a los [esos]ⁿ trabajos [obras]ⁿ de míᵐᶠ. Cuarenta a años [ciclos]ⁿ; a causa de quien ⟪προσώχθισα⟫ para la generación esa [esta]…",
+          "ediciones": "Ninguna de las ediciones revisadas aquí (SBLGNT, Westcott-Hort 1881, Nestle 1904, Tischendorf 8.ª ed.). En ʿIḇrî́m [Hebreos] 3:17 los cuarenta años van con la indignación"
+        }
+      ]
+    },
+    "MAT:26:45": {
+      "ref": "Mattáy [Mateo] 26:45",
+      "foco": "Καθεύδετε τὸ λοιπὸν καὶ ἀναπαύεσθε ·",
+      "resumen": "Como las formas griegas coinciden en indicativo e imperativo, la pausa (punto alto o interrogación) define si YēshŪ́aʿ constata, ordena con ironía o pregunta.",
+      "opciones": [
+        {
+          "titulo": "Puntuación A · Punto alto (·) o punto tras «se descansan» (indicativo o imperativo)",
+          "lectura": "Entonces se aproxima [viene] [es aproximado(a)] ante los aprendices [estudiantes] y [e] [incluso] [también] discursea [razona] para ellosⁿᵐ: «Duermen contra a loⁿ restante [sobrante]ⁿ y [e] [incluso] [también] se descansan [son descansados]; ¡percibe (tú)! la hora ha estado cercano/a…",
+          "ediciones": "SBLGNT, Westcott-Hort (1881) y Nestle (1904) (punto alto); Tischendorf (8.ª ed.) (punto)"
+        },
+        {
+          "titulo": "Puntuación B · Interrogación tras «se descansan» (pregunta de reproche)",
+          "lectura": "Entonces se aproxima [viene] [es aproximado(a)] ante los aprendices [estudiantes] y [e] [incluso] [también] discursea [razona] para ellosⁿᵐ: «¿Duermen contra a loⁿ restante [sobrante]ⁿ y [e] [incluso] [también] se descansan [son descansados]? ¡percibe (tú)! la hora ha estado cercano/a…",
+          "ediciones": "Ninguna de las ediciones revisadas aquí (SBLGNT, Westcott-Hort 1881, Nestle 1904, Tischendorf 8.ª ed.)"
+        }
+      ]
+    },
+    "REV:13:8": {
+      "ref": "Ἀpοκάlυpsις [Revelación] 13:8",
+      "foco": "τοῦ ἀρνίου τοῦ ἐσφαγμένου · ἀπὸ καταβολῆς κόσμου",
+      "resumen": "La ausencia o presencia de coma tras «degollado» determina si «aparte de echada abajo [fundación] de universo [orden]» califica al corderito degollado o al registro del apelativo en el documento de la vida.",
+      "opciones": [
+        {
+          "titulo": "Puntuación A · Sin coma tras «degollado» (califica al corderito)",
+          "lectura": "…de quienᵐⁿ no [ni] ha estado siendo grabado [escrito] [ha estado grabándose [escribiéndose]] elⁿ apelativo [nombre]ⁿ de él [ello]ᵐⁿ en lo [quien] [el]ⁿᵐ documento [certificado] [rollo]ⁿ de la vida de lo [del]ᵐⁿ corderitoⁿ, de lo [del]ᵐⁿ habiendo estado siendo degollado [habiéndose estado degollando]ⁿ aparte de echada abajo [fundación] de universo [orden].",
+          "ediciones": "SBLGNT, Westcott-Hort (1881), Nestle (1904), Tischendorf (8.ª ed.)"
+        },
+        {
+          "titulo": "Puntuación B · Coma tras «degollado» (califica «no ha estado siendo grabado»)",
+          "lectura": "…de quienᵐⁿ no [ni] ha estado siendo grabado [escrito] [ha estado grabándose [escribiéndose]] elⁿ apelativo [nombre]ⁿ de él [ello]ᵐⁿ en lo [quien] [el]ⁿᵐ documento [certificado] [rollo]ⁿ de la vida de lo [del]ᵐⁿ corderitoⁿ, de lo [del]ᵐⁿ habiendo estado siendo degollado [habiéndose estado degollando]ⁿ, aparte de echada abajo [fundación] de universo [orden].",
+          "ediciones": "Ninguna de las ediciones revisadas aquí (SBLGNT, Westcott-Hort 1881, Nestle 1904, Tischendorf 8.ª ed.). En Ἀpοκάlυpsις [Revelación] 17:8 la misma frase va con lo grabado en el documento de la vida"
+        }
+      ]
+    }
+  }
 }
