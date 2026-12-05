@@ -112,6 +112,8 @@
     copiar: '<rect x="8.5" y="8.5" width="11" height="11" rx="1.5" ' + L1 + '/><path d="M15.5 5.5v-.5A1.5 1.5 0 0 0 14 3.5H5A1.5 1.5 0 0 0 3.5 5v9A1.5 1.5 0 0 0 5 15.5h.5" ' + L1 + '/>',
     orden: '<path d="M4 7.5h11M4 12h8M4 16.5h13" ' + L1 + '/><path d="M17.5 4.5l3 3-3 3" ' + L1 + '/>',
     libros: '<path d="M4.6 4.6h3.3v14.8H4.6zM9.4 4.6h3.3v14.8H9.4z" ' + L1 + '/><path d="M14.3 5.9l3.1-.8 3.4 14.1-3.1.8z" ' + L1 + '/><path d="M3 19.4h18M6.25 8v2.4M11.05 8v2.4" ' + L1 + '/>',
+    // S: un globo de diálogo con un signo de más (proponer un texto o una función)
+    pide: '<path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8.5a1.5 1.5 0 0 1-1.5 1.5h-7l-4.2 3.2V17H5a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 5 5.5z" ' + L1 + '/><path d="M12 8.6v5.3M9.35 11.25h5.3" ' + L1 + '/>',
     juego: '<path d="M7 4.5h10l3.5 4.6L12 19.5 3.5 9.1z" ' + L1 + '/><path d="M3.5 9.1h17M9.6 4.5L8.2 9.1 12 19.5l3.8-10.4-1.4-4.6" ' + L1 + '/>',
     mapa: '<path d="M3.5 6.5l5.5-2 6 2.2 5.5-2v12.8l-5.5 2-6-2.2-5.5 2z" ' + L1 + '/><path d="M9 4.5v12.8M15 6.7v12.8" ' + L1 + '/>',
     tarjetas: '<rect x="5.5" y="6.5" width="14.5" height="12.5" rx="2" ' + L1 + '/><path d="M3.5 14.5V6a2 2 0 0 1 2-2h10.5" ' + L1 + '/><path d="M9 11h7.5M9 14.5h5" ' + L1 + '/>',
@@ -2802,7 +2804,10 @@
         cat("Juego y app",
           hr(ICO.juego, "Escudriña · el juego", "Cada verso que lees de verdad te da experiencia: misiones pequeñas cada día, hallazgos raros, clasificaciones por ciudad, departamento o estado y país, y tu árbol de la siembra. Se entra con un apodo.", "Jugar", "#/escudrina"),
           (() => { const el = hr(ICO.descargar, "Exportar a Obsidian", "Capítulos, estudios y tus marcadores como notas .md con el mejor formato: propiedades, avisos plegables, colores de BiEx y versos enlazables.", "Exportar", "#/"); el.addEventListener("click", (e) => { e.preventDefault(); encima(() => abrirExportar()); }); return el; })(),
-          hr(ICO.guia, "Guía animada", "Todo lo que puedes hacer, en pocos pasos, con imágenes en movimiento y textos breves que se pueden escuchar.", "Ver la guía", "#/guia")),
+          hr(ICO.guia, "Guía animada", "Todo lo que puedes hacer, en pocos pasos, con imágenes en movimiento y textos breves que se pueden escuchar.", "Ver la guía", "#/guia"),
+          // S (BiEx, 30-nov-2026): el buzón público; abre la ventana para proponer (lo más pedido está en su página)
+          (() => { const el = hr(ICO.pide, "¿Qué texto o función necesitas?", "Propónla aquí: un texto o manuscrito, una herramienta u otra cosa. Lo más pedido se publica y se apoya con un toque.", "Proponer", "#/escudrina/pide");
+            el.addEventListener("click", (e) => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); cargarJuego().then((J) => encima(() => J.abrirPide())).catch(() => { location.hash = "#/escudrina/pide"; }); }); return el; })()),
         redesBiex()]);
       crearIndiceModal(caja, () => {
         const out = [];
@@ -5757,7 +5762,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "b079e5e890", juego: "e731585521", paralelos: "e611f6bff4", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "b079e5e890", juego: "8a0c46c910", paralelos: "e611f6bff4", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -13076,7 +13081,9 @@
             h("ul", { class: "faro-list" }, lista.map(filaItem)),
             tipCaja,
             silPie,
-            notifPie));
+            notifPie,
+            // S (BiEx, 30-nov-2026): el buzón público, siempre a mano desde el Faro
+            h("button", { type: "button", class: "faro-pide", onclick: () => irDesdeModal("#/escudrina/pide") }, svg(ICO.pide), h("span", { text: "¿Qué texto o función necesitas? Propónla aquí" }))));
       };
     },
     abrir() {
@@ -14211,8 +14218,8 @@
     const partes = decodificar((hh || location.hash).replace(/^#\/?/, "")).slice(0, 400).split("/").filter((x) => x !== "");
     // Direcciones del juego mal escritas («#/escudrinabuzonn», «#/Escudriña/Buzón»): se corrigen solas a la ruta real
     const pj = sinMarcas(partes[0] || "").toLowerCase();
-    if (/^escudri/.test(pj) && (partes[0] !== "escudrina" || (partes[1] && !/^(i|c|sala|arbol|clasificacion|prestigio|propuestas|buzon|cuenta|liga|coloso|ajedrez|compania|companias|tesoro|mundo|juntos|mas|guia)$/.test(partes[1])))) {
-      const SUB = ["clasificacion", "prestigio", "arbol", "propuestas", "buzon", "cuenta", "liga", "coloso", "ajedrez", "companias", "compania", "sala", "tesoro", "mundo", "juntos", "guia", "mas"];
+    if (/^escudri/.test(pj) && (partes[0] !== "escudrina" || (partes[1] && !/^(i|c|sala|arbol|clasificacion|prestigio|propuestas|buzon|cuenta|liga|coloso|ajedrez|compania|companias|tesoro|mundo|juntos|mas|guia|pide)$/.test(partes[1])))) {
+      const SUB = ["clasificacion", "prestigio", "arbol", "propuestas", "buzon", "cuenta", "liga", "coloso", "ajedrez", "companias", "compania", "sala", "tesoro", "mundo", "juntos", "guia", "mas", "pide"];
       const dist = (a, b) => { const d = Array.from({ length: b.length + 1 }, (_, j) => j); for (let i = 1; i <= a.length; i++) { let pr = d[0]; d[0] = i; for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, pr + (a[i - 1] === b[j - 1] ? 0 : 1)); pr = t; } } return d[b.length]; };
       const cerca = (x) => { x = sinMarcas(x || "").toLowerCase().replace(/[^a-z]/g, ""); if (!x) return null; if (x === "i") return "i"; return SUB.find((k) => k === x) || SUB.find((k) => x.length >= 3 && (k.startsWith(x) || x.startsWith(k))) || SUB.find((k) => dist(x, k) <= 2) || null; };
       const resto = pj.replace(/^escudri(n|ni)?a?/, "");
