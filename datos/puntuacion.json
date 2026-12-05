@@ -1,0 +1,20 @@
+{
+  "version": "1.0",
+  "descripcion": "Aparato de puntuación crítica de BiEx: bifurcaciones entre ediciones académicas y declarantes antiguos (siglos II–IV d.H.D.).",
+  "formato": {
+    "LIB:capítulo:verso": {
+      "ref": "referencia del pasaje, con el nombre del libro como en el lector",
+      "foco": "las palabras griegas donde cae la bifurcación",
+      "resumen": "qué cambia según dónde va la pausa",
+      "opciones": [
+        {
+          "titulo": "Puntuación A · …",
+          "lectura": "el verso en la Lectura de BiEx con esa puntuación",
+          "ediciones": "ediciones académicas que la imprimen en su texto",
+          "declarantes": "manuscritos y autores de los siglos II–IV d.H.D. que la respaldan, cada uno con su fuente"
+        }
+      ]
+    }
+  },
+  "entradas": {}
+}

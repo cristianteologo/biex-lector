@@ -79,13 +79,13 @@ export async function onRequest({ request, env }) {
   // un libro, un capítulo, un verso o un tramo: «Mattáy [Mateo] 5:3–12 · Biblia Exacta»
   if (/^[1-3A-Z]{3}$/.test(p0)) {
     [img, , desc] = SEC.lectura;
-    const n = await nombreLibro(env, url, p0), cap = /^\d{1,3}$/.test(partes[1] || "") ? partes[1] : "", v = /^\d{1,3}(-\d{1,3})?$/.test(partes[3] || "") ? partes[3].replace("-", "–") : "";
+    const n = await nombreLibro(env, url, p0), cap = /^\d{1,3}$/.test(partes[1] || "") ? partes[1] : "", p2v = /^\d{1,3}(-\d{1,3})?$/.test(partes[2] || ""), v = (p2v ? partes[2] : (/^\d{1,3}(-\d{1,3})?$/.test(partes[3] || "") ? partes[3] : "")).replace("-", "–");
     titulo = n ? n + (cap ? " " + cap + (v ? ":" + v : "") : "") + " · Biblia Exacta" : SEC.lectura[1];
     desc = "Léelo palabra por palabra del griego en Biblia Exacta: cada palabra con su análisis, sus manuscritos y su familia.";
     if (SLUG_LIBRO[p0]) canon = url.origin + "/biblia/" + SLUG_LIBRO[p0] + "/" + (cap ? cap + "/" : "");
   }
   // al lector: la ruta tal cual (ya codificada); con código, por la invitación. Un tramo «3-12» abre en su primer verso.
-  const r2 = ruta.replace(/^([1-3A-Z]{3}\/\d{1,3}\/l\/\d{1,3})-\d{1,3}$/, "$1");
+  const r2 = ruta.replace(/^([1-3A-Z]{3}\/\d{1,3}(?:\/[loa])?\/\d{1,3})-\d{1,3}$/, "$1");
   const destino = "/#/" + (conCod ? "escudrina/i/" + cod + "/" + (r2 || "inicio") : r2);
   const propia = url.origin + "/s/" + ruta + (conCod ? "?i=" + cod : "");
   const html = `<!doctype html>
