@@ -4855,7 +4855,7 @@ html[data-mov="no"] .biex-luz-v { transition: none; }
   vertical-align: baseline; cursor: pointer;
   transition: transform .16s ease, opacity .16s ease;
 }
-.biex-punt-dot:hover, .biex-punt-dot:focus-visible { transform: scale(1.16); outline: 1.5px solid var(--oro-vivo); outline-offset: 1px; }
+.biex-punt-dot:hover { transform: scale(1.16); }
 .biex-punt-lista { display: grid; gap: 10px; margin-top: 8px; }
 .biex-punt-item { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--linea); background: var(--hoja-2); }
 .biex-punt-item b { display: block; color: var(--oro-vivo); font: 600 .86rem/1.3 var(--f-ui); margin-bottom: 4px; }

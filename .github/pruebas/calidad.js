@@ -7,7 +7,7 @@ const { chromium } = require("playwright");
 const fs = require("fs");
 const AXE = fs.readFileSync(require.resolve("axe-core/axe.min.js"), "utf8"), AXE_V = require("axe-core/package.json").version;
 const URL_ = process.argv[2] || "http://127.0.0.1:8766/index.html", ORIGEN = new URL(URL_).origin;
-const RUTAS = (process.env.RUTAS || "#/ #/libros #/MRK/1 #/MRK/1/a #/JHN/3/o #/EPH/2 #/cronologia #/datos #/fechas #/falacias #/planes " +
+const RUTAS = (process.env.RUTAS || "#/ #/libros #/MRK/1 #/MRK/1/a #/JHN/1 #/JHN/3/o #/EPH/2 #/cronologia #/datos #/fechas #/falacias #/planes " +
   "#/planes/anual #/lema #/lema/8 #/raices #/raices/repaso #/mapa #/constelacion #/sinopsis/EPH.2.8 #/marcadores #/app #/niveles " +
   "#/fuente-q #/analizar #/ranking #/escudrina #/escudrina/arbol #/escudrina/mundo #/escudrina/juntos #/escudrina/mas " +
   "#/escudrina/guia #/escudrina/clasificacion #/escudrina/companias #/escudrina/coloso #/escudrina/ajedrez #/escudrina/prestigio " +

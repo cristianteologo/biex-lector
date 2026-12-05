@@ -5841,8 +5841,10 @@
             const nota = h("button", { type: "button", class: "fv-rap-b", onclick: irANotaEnModal }, svg(ICO.nota), h("span", { text: "Nota de estudio" }));
             const tarj = h("button", { type: "button", class: "fv-rap-b", onclick: () => empujar(vistaTarjetaVerso({ b, cap, v: ctx.v, L, toks: ctx.toks })) }, svg(ICO.tarjeta), h("span", { text: "Tarjeta HD" }));
             const sino = h("button", { type: "button", class: "fv-rap-b", onclick: () => irDesdeModal("#/sinopsis/" + b.c + "." + cap + "." + ctx.v, { reabrir: true }) }, svg(ICO.sinopsis), h("span", { text: "Sinopsis" }));
+            const puntEnt = PUNT_DAT && PUNT_DAT[b.c + ":" + cap + ":" + ctx.v];
+            const puntBtn = puntEnt ? h("button", { type: "button", class: "fv-rap-b", onclick: () => empujar(vistaAparatoPuntuacion(puntEnt)) }, h("span", { "aria-hidden": "true", text: "·" }), h("span", { text: "Puntuación" })) : null;
             const rap = h("div", { class: "fv-rap" },
-              h("div", { class: "fv-rap-acc" }, cop, nota, tarj, sino));
+              h("div", { class: "fv-rap-acc" }, cop, nota, tarj, sino, puntBtn));
             // C4: opciones del texto por verso o perícopa desde el menú del verso + nota sobre caché e instalación
             const trs = tramosDe(versos, ctx.v);
             const peri = trs.find((t) => t[0] === "pericopa") || null;
@@ -6149,20 +6151,18 @@
       }
       if (!activos.length) { haloEl.classList.add("biex-luz-oc"); return; }
       const T0 = tope(), a = Math.max(T0 + 8, innerHeight * 0.38), b = Math.min(innerHeight - 24, Math.max(a + 28, innerHeight * 0.43));
-      let obj = null, cruza = null;
-      for (const el of activos) {
-        const num = el.querySelector(".vn, sup") || el;
-        const r = num.getBoundingClientRect();
-        if (!r.height) continue;
-        if (r.top >= b) break;
-        cruza = el;
-        if (r.bottom > a) { obj = el; break; }
+      let lo = 0, hi = activos.length - 1, idx = 0;
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        const rm = activos[mid].num.getBoundingClientRect();
+        if (rm.bottom <= a) { idx = mid; lo = mid + 1; }
+        else if (rm.top >= b) { hi = mid - 1; }
+        else { idx = mid; break; }
       }
-      const elegido = obj || cruza || activos[0];
-      const num = elegido && (elegido.querySelector(".vn, sup") || elegido);
+      const elegido = activos[idx] || activos[0];
+      const num = elegido && elegido.num;
       if (!num) { haloEl.classList.add("biex-luz-oc"); return; }
-      const tn = [...num.childNodes].reverse().find((x) => x.nodeType === 3);
-      const rg = document.createRange(); rg.selectNodeContents(tn || num);
+      const rg = document.createRange(); rg.selectNodeContents(elegido.tn || num);
       const r = rg.getBoundingClientRect(), rh = hojaEl.getBoundingClientRect();
       if (!r.width || r.top < T0 + 2 || r.bottom > innerHeight) { haloEl.classList.add("biex-luz-oc"); return; }
       const w = Math.max(30, r.width + 24), hh = Math.max(28, r.height + 16);
@@ -6176,7 +6176,11 @@
       const h0 = document.querySelector("#vista .hoja");
       if (!h0) return;
       hojaEl = h0;
-      activos = [...h0.querySelectorAll("[id^='v']")].filter((el) => /^v\d+$/.test(el.id));
+      activos = [...h0.querySelectorAll("[id^='v']")].filter((el) => /^v\d+$/.test(el.id)).map((el) => {
+        const num = el.querySelector(".vn, sup") || el;
+        const tn = [...num.childNodes].reverse().find((x) => x.nodeType === 3) || num;
+        return { el, num, tn };
+      });
       haloEl = h0.querySelector(":scope > .biex-luz-v");
       if (!haloEl) { haloEl = h("i", { class: "biex-luz-v biex-luz-oc", "aria-hidden": "true" }); h0.prepend(haloEl); }
       if (!on) {
@@ -6190,36 +6194,40 @@
     return { montar, pedir };
   })();
 
-  // Neon II · Frente 3 (5-dic-2026): aparato de puntuación crítica con punto intermedio (·) clicable
+  // Neon II · L2 (5-dic-2026): aparato de puntuación crítica con punto intermedio (·) sin nested-interactive
   let PUNT_DAT = null, PUNT_PROM = null;
   function cargarPuntuacion() {
     if (PUNT_DAT) return Promise.resolve(PUNT_DAT);
     if (!PUNT_PROM) PUNT_PROM = cargar("datos/puntuacion.json").then((d) => (PUNT_DAT = (d && d.entradas) || {})).catch(() => (PUNT_DAT = {}));
     return PUNT_PROM;
   }
+  function vistaAparatoPuntuacion(ent) {
+    return () => {
+      const lista = h("div", { class: "biex-punt-lista" }, (ent.opciones || []).map((op) =>
+        h("div", { class: "biex-punt-item" },
+          h("b", { text: op.titulo }),
+          h("p", { text: op.lectura }),
+          op.ediciones ? h("small", { text: "Ediciones: " + op.ediciones }) : null,
+          op.declarantes ? h("small", { text: "Declarantes antiguos: " + op.declarantes }) : null)));
+      const cuerpo = h("div", { class: "flot-cel" },
+        ent.foco ? h("p", { class: "nota-ui", text: ent.foco }) : null,
+        ent.resumen ? h("p", { text: ent.resumen }) : null,
+        lista);
+      return cajaModal(cabModal("Aparato de puntuación · " + ent.ref, "Punto intermedio (·) · ediciones y declarantes"), cuerpo);
+    };
+  }
   function abrirAparatoPuntuacion(ent) {
     if (!ent) return;
-    const lista = h("div", { class: "biex-punt-lista" }, (ent.opciones || []).map((op) =>
-      h("div", { class: "biex-punt-item" },
-        h("b", { text: op.titulo }),
-        h("p", { text: op.lectura }),
-        op.ediciones ? h("small", { text: "Ediciones: " + op.ediciones }) : null,
-        op.declarantes ? h("small", { text: "Declarantes antiguos: " + op.declarantes }) : null)));
-    const cuerpo = h("div", { class: "flot-cel" },
-      ent.foco ? h("p", { class: "nota-ui", text: ent.foco }) : null,
-      ent.resumen ? h("p", { text: ent.resumen }) : null,
-      lista);
-    abrirModal(() => cajaModal(cabModal("Aparato de puntuación · " + ent.ref, "Punto intermedio (·) · ediciones y declarantes"), cuerpo));
+    abrirModal(vistaAparatoPuntuacion(ent));
   }
   function botonPuntuacion(cod, cap, v) {
     const ent = PUNT_DAT && PUNT_DAT[cod + ":" + cap + ":" + v];
     if (!ent) return null;
-    return h("button", {
-      type: "button", class: "biex-punt-dot",
+    return h("span", {
+      class: "biex-punt-dot",
+      "aria-hidden": "true",
       title: "Aparato de puntuación crítica (" + ent.ref + ")",
-      "aria-label": "Ver aparato de puntuación crítica de " + ent.ref,
       onclick: (e) => { e.stopPropagation(); abrirAparatoPuntuacion(ent); },
-      onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.stopPropagation(); e.preventDefault(); abrirAparatoPuntuacion(ent); } },
     }, "·");
   }
 
