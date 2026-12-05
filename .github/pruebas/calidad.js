@@ -71,7 +71,7 @@ async function medirImagenes() {
   };
   await Promise.all(PASES.map(async ([w, h, movil, tema]) => {
     const ctx = await b.newContext({ viewport: { width: w, height: h }, isMobile: movil, hasTouch: movil, deviceScaleFactor: 3, reducedMotion: "reduce" });
-    await ctx.addInitScript((t) => { try { localStorage.setItem("biex:intro:visto", "1"); localStorage.setItem("biex:tema", JSON.stringify(t)); } catch (e) {} }, tema);
+    await ctx.addInitScript((t) => { try { localStorage.setItem("biex:intro:visto", "1"); localStorage.setItem("biex:tema", JSON.stringify(t)); const w = Math.floor((Date.now() - Date.UTC(2026, 11, 13)) / 604800000); localStorage.setItem("biex:temaCiclo", JSON.stringify("sem:" + (w < 0 ? -1 : w))); } catch (e) {} }, tema);
     const p = await ctx.newPage(), et = w + " px" + (tema === "light" ? " · Pergamino" : "");
     const propio = (u) => u.startsWith(ORIGEN + "/") && !u.startsWith(ORIGEN + "/api/");   // sin servidor del juego aquí
     p.on("response", (r) => { if (r.status() >= 400 && propio(r.url())) anotar("404", r.url().slice(ORIGEN.length), "estado " + r.status(), et + " " + p.url().replace(/^[^#]*/, "")); });

@@ -499,8 +499,25 @@
   window.addEventListener("scroll", pedirGuiaLectura, { passive: true });
   window.addEventListener("hashchange", () => setTimeout(pedirGuiaLectura, 160));
   aplicarAp();
+  const TEMAS_OK = new Set(["dark", "light", "sepia", "indigo"]);
+  // (BiEx, 5-dic-2026: «Rota para todos, pero en el intermedio si hay cambios de los lectores, se respeta, hasta la siguiente
+  // rotación que vuelve a aplicarse a todos») Cada semana UTC, de domingo a sábado, el tema de la rotación (índigo y oscuro,
+  // alternando desde el domingo 13-dic-2026; antes, índigo) se aplica a todos; lo que cada lector elija en esa semana se respeta
+  // hasta la rotación siguiente. «desde» es el comienzo de la semana: un cambio de la cuenta anterior a ella ya no manda.
+  // La misma regla está en el guion de arranque de index.html.
+  const cicloTemaUTC = () => {
+    const SEM = 604800000, BASE = Date.UTC(2026, 11, 13, 0, 0, 0);
+    const w = Math.floor((Date.now() - BASE) / SEM);
+    return w < 0 ? { tema: "indigo", id: "sem:-1", desde: Date.UTC(2026, 11, 5, 0, 0, 0) }
+      : { tema: (w & 1) ? "indigo" : "dark", id: "sem:" + w, desde: BASE + w * SEM };
+  };
   const temaActual = () => document.documentElement.getAttribute("data-theme") || "dark";
-  function ponerTema(t) { document.documentElement.setAttribute("data-theme", t); store.set("tema", t); }
+  function ponerTema(t) {
+    if (!TEMAS_OK.has(t)) return;
+    document.documentElement.setAttribute("data-theme", t);
+    store.set("tema", t);
+    store.set("temaCiclo", cicloTemaUTC().id);
+  }
   let avisoT = null;
   // (BiEx, 15-nov-2026, 19:25: «un mensaje breve que no duró lo suficiente para leerlo») El aviso dura lo que tarda en leerse
   // (unos 15 caracteres por segundo, de 2,8 a 8 s); va en la capa superior (popover), por encima de las ventanas abiertas, con
@@ -2477,9 +2494,8 @@
           "Referencias cruzadas: ", h("a", { href: "https://www.openbible.info/labs/cross-references/", target: "_blank", rel: "noopener", text: "OpenBible.info" }), " (CC BY), a partir del Treasury of Scripture Knowledge [Tesoro del Conocimiento de la Escritura]; nivel y categorías de BiEx.", h("br"),
           "Ciudades de Escudriña: ", h("a", { href: "https://www.geonames.org", target: "_blank", rel: "noopener", text: "GeoNames" }), " (CC BY 4.0). Citas de la Antigua Voluntad, mientras BiEx la traduce: Septuaginta en español de Wilhelm [Guillermo] Jünemann Beckschäfer (dominio público), del ", h("a", { href: "https://github.com/GIL-UNAM/SpanishParaphraseCorpora", target: "_blank", rel: "noopener", text: "corpus paralelo GIL-UNAM" }), " (CC0).")))),
       modal);
-    const tg = store.get("tema", null);
-    if (tg === "light" || tg === "dark") document.documentElement.setAttribute("data-theme", tg);
-    else if (EMBED) document.documentElement.setAttribute("data-theme", "dark");
+    const tg = store.get("tema", null), tc = store.get("temaCiclo", null), rot = cicloTemaUTC();
+    document.documentElement.setAttribute("data-theme", (tc === rot.id && TEMAS_OK.has(tg)) ? tg : rot.tema);
     ajustarBarra();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(ajustarBarra).catch(() => {});
     FARO.montar();
@@ -2620,6 +2636,7 @@
       const completos = b.total - b.conteo.base;
       const fe = fechaEscrito(b), na = fechaNarra(b);
       return h("a", { class: "tlibro", href: "#/" + b.c + "/1", "aria-label": nombreLibro(b) + (fe ? ", escrito c. " + fe.replace(/^c\. /, "") : "") + ": " + pct(b.palabras) + " de las palabras ya traducidas en el texto base" },
+        emblemaLibro(b.c),
         h("span", { class: "num", text: String(numLibro(b)).padStart(2, "0") }),
         h("span", { class: "tit", text: b.t || b.n }),
         h("span", { class: "es", text: b.t ? tradQ(b) : "" }),
@@ -3037,10 +3054,14 @@
     if (modo !== "a" && versos && versos.length) {
       const vMarc = versos.find((x) => { const m = MK.get(b.c, cap, x.v); return m && (m.col || m.nota); });
       if (vMarc) {
-        hoja.prepend(h("button", { type: "button", class: "cod-cinta", title: "Ir al verso marcado " + vMarc.v, "aria-label": "Ir al verso marcado " + vMarc.v,
-          onclick: () => enfocar(vMarc.v) },
-          svg('<path d="M5 3h14v18l-7-4.5L5 21z" fill="currentColor" fill-opacity=".22" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>', "0 0 24 24"),
-          h("span", { text: "v. " + vMarc.v })));
+        const cintaW = h("div", { class: "cod-cinta-w" },
+          h("button", { type: "button", class: "cod-cinta", title: "Ir al verso marcado " + vMarc.v, "aria-label": "Ir al verso marcado " + vMarc.v,
+            onclick: () => enfocar(vMarc.v) },
+            svg('<path d="M5 3h14v18l-7-4.5L5 21z" fill="currentColor" fill-opacity=".22" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>', "0 0 24 24"),
+            h("span", { text: "v. " + vMarc.v })));
+        const bhEl = hoja.querySelector(".barra-hoja");
+        if (bhEl && bhEl.nextSibling) hoja.insertBefore(cintaW, bhEl.nextSibling);
+        else hoja.prepend(cintaW);
       }
       herramientasVerso(hoja, b, cap, versos);
       // Precarga silenciosa del análisis griego del libro actual para abrir cualquier palabra tocada al instante y sin brinco
@@ -3100,7 +3121,7 @@
     const cifra = (k, n, t) => h("div", { class: "bc " + k }, h("b", { text: fmt(n) }), h("span", { text: t }));
     return h("header", { class: "banda" }, h("div", { class: "in banda-g" },
       h("div", { class: "banda-tit" },
-        h("div", { class: "banda-ey" }, emblemaLibro(b.c), h("span", { class: "eyebrow", text: "Libro " + numLibro(b) + " de 27 de la Nueva Voluntad " + nombreOrden() })),
+        h("span", { class: "eyebrow", text: "Libro " + numLibro(b) + " de 27 de la Nueva Voluntad " + nombreOrden() }),
         h("h1", {}, h("a", { class: "banda-lib", href: (MEMLIB && MEMLIB.h) || "#/libros", title: "Volver a la lista de libros", onclick: irALista },
           h("span", { class: "tr", text: b.t || b.n }), b.t ? h("span", { class: "es", text: tradQ(b) }) : null)),
         fechaEscrito(b) ? h("a", { class: "banda-fecha", href: "#/cronologia" }, svg(ICO.tiempo), "Escrito c. " + fechaEscrito(b).replace(/^c\. /, "") + (/H\.D\./.test(fechaEscrito(b)) ? "" : " " + ERA_D) + (fechaNarra(b) ? " · narra " + fechaNarra(b) : "")) : null),
@@ -3357,9 +3378,10 @@
   // Los demás libros, por categorías y en el orden elegido en la biblioteca: al tocar uno se ven sus capítulos sin salir de la ventana
   function navLibros(b) {
     const chips = librosEnOrden().map((x) => h("button", {
-      type: "button", class: "lib-chip", "aria-current": x === b ? "true" : "false", title: nombreLibro(x),
+      type: "button", class: "lib-chip con-emb", "aria-current": x === b ? "true" : "false", title: nombreLibro(x),
       onclick: () => { if (x !== b) empujar(vistaNavegador(x, 0, null)); } },
-      h("span", { class: "lt", text: x.t || x.n }), x.t ? h("span", { class: "ln", text: tradQ(x) }) : null));
+      emblemaLibro(x.c),
+      h("span", { class: "lib-tx" }, h("span", { class: "lt", text: x.t || x.n }), x.t ? h("span", { class: "ln", text: tradQ(x) }) : null)));
     return h("div", { class: "nav-libros por-grupos" }, h("p", { class: "rotulo", text: "Otros libros" }), gruposLibros(chips));
   }
   // Los 27 libros en una ventana (botón de la barra superior): al tocar uno se ven sus capítulos sin salir de ella
@@ -3380,10 +3402,11 @@
       return n >= x.total;
     };
     const chips = librosEnOrden().map((x) => { const comp = libroCompleto(x); const c = h("button", {
-        type: "button", class: "lib-chip" + (comp ? " lib-comp" : ""), "aria-current": x === b ? "true" : "false", title: nombreLibro(x) + (comp ? " · lectura completa" : ""),
+        type: "button", class: "lib-chip con-emb" + (comp ? " lib-comp" : ""), "aria-current": x === b ? "true" : "false", title: nombreLibro(x) + (comp ? " · lectura completa" : ""),
         onclick: () => empujar(vistaNavegador(x, x === b ? esc.cap : 0, null)) },
+        emblemaLibro(x.c),
         comp ? h("span", { class: "bib-oct-sello", "aria-hidden": "true" }, selloOct()) : null,
-        h("span", { class: "lt", text: x.t || x.n }), x.t ? h("span", { class: "ln", text: tradQ(x) }) : null);
+        h("span", { class: "lib-tx" }, h("span", { class: "lt", text: x.t || x.n }), x.t ? h("span", { class: "ln", text: tradQ(x) }) : null));
       c._k = llano([x.t, x.n, tradQ(x), nombreLibro(x), x.c].join(" ")); return c; });
     const nada = h("p", { class: "nota-ui libs-nada", hidden: true, text: "Ningún libro con esas letras." });
     const grupos = gruposLibros(chips);
@@ -4088,7 +4111,7 @@
       try {
         if (x.ap && typeof x.ap === "object") for (const k of AJ_AP) if (typeof x.ap[k] === "string" && x.ap[k].length < 24) ap[k] = x.ap[k];
         store.set("ap", ap); aplicarAp();
-        if ((x.tema === "dark" || x.tema === "light") && x.tema !== temaActual()) ponerTema(x.tema);
+        if (TEMAS_OK.has(x.tema) && x.tema !== temaActual() && (Number(x.t) || 0) >= cicloTemaUTC().desde) ponerTema(x.tema);
         if (x.prefs && typeof x.prefs === "object") {
           for (const k of Object.keys(x.prefs)) if (!AJ_FUERA.includes(k) && (!(k in prefs) || typeof prefs[k] === typeof x.prefs[k]) && typeof x.prefs[k] !== "object") prefs[k] = x.prefs[k];
           guardarPrefs(); aplicarEd(); aplicarCaja();
@@ -5453,7 +5476,7 @@
         h("div", { class: "mv-cab" },
           h("div", { class: "mv-tipo" }, h("i", { class: "mv-dot", "aria-hidden": "true" }), h("span", { text: TIPO_MS[x[0]] || x[0] })),
           tienePal ? h("button", { type: "button", class: "mv-ir-tx", "aria-label": "Ver en el texto base", onclick: () => marcarDesdeVar(k) }, "Ver en el texto ↑") : null),
-        h("div", { class: "mv-ap", lang: "grc" }, lineaAparato(x, toks, Tg)), h("p", { class: "mv-fr" }, frasePlana(x, toks)),
+        h("p", { class: "mv-fr" }, frasePlana(x, toks)), h("div", { class: "mv-ap", lang: "grc" }, lineaAparato(x, toks, Tg)),
         // AA23 (BiEx, 14-nov-2026): cada sigla lleva a su manuscrito de abajo, que se abre y brilla
         h("div", { class: "mv-tes" }, ids.map((id) => { const tg = Tg.porId.get(idBase(id)) || {}; return h("button", { type: "button", class: "chip ms-ir", title: (tg.n || "") + (tg.f ? " · " + sigloMs(tg) : "") + (aniosMs(tg) ? " (" + aniosMs(tg) + ")" : "") + (/\*$/.test(id) ? " · primera mano" : /c$/.test(id) ? " · corrección posterior" : ""), "aria-label": "Ir al manuscrito " + (tg.n || siglaDe(Tg, id)), onclick: (e) => irAlMs(e.currentTarget, id) }, h("b", { text: siglaDe(Tg, id) }), tg.f ? h("small", { text: sigloMs(tg) }) : null); })));
       tarjetas.push(t);
@@ -5464,9 +5487,17 @@
     const filas = h("div", { class: "ms-testigos" + (sep ? " sep" : "") }, pres.map((x) => {
       const det = h("details", { class: "ms-t", "data-ms": x.t.id }); det._txt = x.txt;
       const imBlock = () => bloqueImagenesMs(x.t.id, b.c, cap, v, x.cob);
+      const mnemoMs = (t) => {
+        const id = String(t.id || ""), s = String(t.s || "");
+        const esPap = /^P\d/i.test(id) || s.includes("𝔓");
+        const ancla = { "01": "4 columnas", "02": "2 columnas", "03": "3 columnas", "04": "Palimpsesto", "05": "Bilingüe griego–latín", "032": "Washington" }[id] || "";
+        return h("span", { class: "mt-mnemo " + (esPap ? "es-pap" : "es-cod") },
+          h("em", { text: esPap ? "Papiro" : "Códice" }),
+          ancla ? h("small", { text: ancla }) : null);
+      };
       det.append(h("summary", {},
         h("span", { class: "mt-s", lang: "grc", text: x.t.s }),
-        h("span", { class: "mt-n" }, h("b", { text: x.t.n || x.t.s }), x.t.f ? h("span", { class: "mt-f" }, h("small", { text: sigloMs(x.t) }), aniosMs(x.t) ? h("small", { class: "mt-a", text: aniosMs(x.t) }) : null) : null, x.t.in ? h("small", { text: x.t.in }) : null),
+        h("span", { class: "mt-n" }, h("b", { text: x.t.n || x.t.s }), mnemoMs(x.t), x.t.f ? h("span", { class: "mt-f" }, h("small", { text: sigloMs(x.t) }), aniosMs(x.t) ? h("small", { class: "mt-a", text: aniosMs(x.t) }) : null) : null, x.t.in ? h("small", { text: x.t.in }) : null),
         h("span", { class: "mt-c", title: x.cob ? "Parte del verso que se lee en este manuscrito" : "No contiene el verso" }, x.cob ? h("i", { style: "width:" + x.cob + "%" }) : null, h("em", { text: x.cob ? x.cob + " %" : "—" }))));
       det.addEventListener("toggle", () => {
         if (!det.open || det.dataset.listo) return;
@@ -5507,7 +5538,14 @@
     const eds = sinEd.length ? h("div", { class: "bloque" }, h("h4", { text: "En las ediciones impresas del griego" }),
       h("ul", { class: "ms-eds" }, sinEd.map(([t]) => h("li", {}, h("span", { lang: "grc", text: T.F[t[0]] }), " — no figura en: " + T.ediciones.filter((_, k) => t[6] & (1 << k)).join(", ") + ".")))) : null;
     const resumen = pres.filter((x) => x.cob > 0);
-    cuerpo.replaceChildren(
+    // El más antiguo de los que conservan el verso, con su siglo tal como lo dan sus datos (sigloMs), nunca uno calculado aparte
+    const tTemprano = resumen.reduce((a, x) => (x.t && x.t.a && (!a || x.t.a < a.a) ? x.t : a), null);
+    const minSiglo = tTemprano ? tTemprano.a : 999, sTemprano = tTemprano ? sigloMs(tTemprano) : "";
+    const resumenMs = h("div", { class: "ms-resumen" + (vars.length ? "" : " unanime"), role: "status" },
+      h("span", { class: "msr-p" }, h("b", { text: String(resumen.length) }), resumen.length === 1 ? " declarante conserva el verso" : " declarantes conservan el verso"),
+      minSiglo < 999 && sTemprano ? h("span", { class: "msr-p" }, "Desde ", h("b", { text: sTemprano })) : null,
+      h("span", { class: "msr-p msr-v" }, vars.length ? [h("b", { text: String(vars.length) }), vars.length === 1 ? " diferencia registrada" : " diferencias registradas"] : "Acuerdo unánime con el texto base"));
+    cuerpo.replaceChildren(resumenMs,
       // AC22 (BiEx, 15-nov-2026): textos de la introducción y del porcentaje, tal como los pidió
       h("p", { class: "ms-intro" }, "Así se lee este verso en los manuscritos griegos más antiguos que se conservan, frente al texto base (edición crítica): cada diferencia va con su notación de aparato crítico y, debajo, explicada. ",
         resumen.length + (resumen.length === 1 ? " manuscrito lo conserva" : " manuscritos lo conservan") + (vars.length ? "; " + vars.length + (vars.length === 1 ? " diferencia." : " diferencias.") : "; coinciden con el texto base.")),
@@ -7362,6 +7400,7 @@
   // pausa automática en segundo plano, atenuación cuando habla Koiné s. I y listo para sumar pistas Pro sin 404.
   const AMBIENTE_B40 = (() => {
     const MAX_VOL = 0.35;
+    const DEMORA_CAMBIO_MS = 30000;
     const ESCENAS = {
       galilea: { nombre: "Orilla de Gālī́l [Galilea]", desc: "Relatos de YēshŪ́aʿ y Prάc̅ṣεις [Hechos] · re dórico cálido", notas: [146.83, 220.0, 293.66, 329.63, 349.23, 440.0, 523.25], bordon: [146.83, 220.0, 293.66], lp: 600, aire: 360, cad: 3.4, lfo: 0.062 },
       cartas: { nombre: "Taller de pergamino", desc: "Cartas y estudio · mi eólico sereno", notas: [164.81, 246.94, 329.63, 369.99, 392.0, 493.88, 587.33], bordon: [164.81, 246.94, 329.63], lp: 540, aire: 480, cad: 4.1, lfo: 0.055 },
@@ -7377,12 +7416,16 @@
       const modo = s && (s.modo === "auto" || ESCENAS[s.modo]) ? s.modo : "auto";
       return { on: !!(s && s.on && vol > 0), vol, modo };
     };
-    let est = cargarEst();
+    const cargarPos = () => {
+      try { const p = JSON.parse(sessionStorage.getItem("biex:ambPos") || "{}"); return p && typeof p === "object" ? p : {}; } catch (e) { return {}; }
+    };
+    let est = cargarEst(), posPorEscena = cargarPos();
     let ctx = null, comp = null, master = null, duck = null, delayL = null, delayFb = null, delayLp = null;
-    let padGrupo = null, ruidoNodo = null, ruidoFiltro = null, ruidoGain = null, timerArp = 0;
+    let padGrupo = null, ruidoGrupo = null, timerArp = 0, timerCambio = 0, timerRespiroPro = 0;
     let escenaAct = "santuario", rutaAct = "#/", atenuado = false, escuchas = new Set();
     let proManif = null, proNodo = null, proCache = new Map(), proRuta = "";
     const guardar = () => store.set("sonido", { on: est.on, vol: est.vol, modo: est.modo });
+    const guardarPos = () => { try { sessionStorage.setItem("biex:ambPos", JSON.stringify(posPorEscena)); } catch (e) { /* nada */ } };
     const avisarCambio = () => { for (const fn of escuchas) try { fn(estado()); } catch (e) { /* nada */ } };
     const gananciaObjetivo = () => (!est.on || est.vol <= 0) ? 0 : Math.min(MAX_VOL, (est.vol / 100));
     const escenaDeRuta = (ruta) => {
@@ -7410,6 +7453,9 @@
         d[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.055;
         b6 = w * 0.115926;
       }
+      // Suavizado en los bordes para bucle sin clic
+      const xf = Math.min(2048, Math.floor(len / 12));
+      for (let i = 0; i < xf; i++) { const k = i / xf; d[i] = d[i] * k + d[len - xf + i] * (1 - k); }
       return buf;
     };
     const asegurarGrafo = () => {
@@ -7426,18 +7472,29 @@
       delayFb = ctx.createGain(); delayFb.gain.value = 0.28;
       delayL.connect(delayLp); delayLp.connect(delayFb); delayFb.connect(delayL); delayLp.connect(comp);
       comp.connect(duck); duck.connect(master); master.connect(ctx.destination);
-      // Capa 3: aire / brisa sutil filtrada
-      const src = ctx.createBufferSource();
-      src.buffer = crearRuidoRosa(ctx); src.loop = true;
-      ruidoFiltro = ctx.createBiquadFilter(); ruidoFiltro.type = "bandpass"; ruidoFiltro.frequency.value = 360; ruidoFiltro.Q.value = 3.2;
-      ruidoGain = ctx.createGain(); ruidoGain.gain.value = 0.032;
-      const lfoA = ctx.createOscillator(); const lfoAG = ctx.createGain();
-      lfoA.frequency.value = 0.045; lfoAG.gain.value = 0.014;
-      lfoA.connect(lfoAG); lfoAG.connect(ruidoGain.gain);
-      src.connect(ruidoFiltro); ruidoFiltro.connect(ruidoGain); ruidoGain.connect(comp);
-      src.start(); lfoA.start();
-      ruidoNodo = src;
       return ctx;
+    };
+    const pararRuido = (tFade = 0.8) => {
+      if (!ruidoGrupo || !ctx) return;
+      const rg = ruidoGrupo; ruidoGrupo = null;
+      const t = ctx.currentTime;
+      try {
+        rg.lfoG.gain.cancelScheduledValues(t); rg.lfoG.gain.setValueAtTime(rg.lfoG.gain.value, t); rg.lfoG.gain.linearRampToValueAtTime(0, t + tFade);
+        rg.gain.gain.cancelScheduledValues(t); rg.gain.gain.setValueAtTime(rg.gain.gain.value, t); rg.gain.gain.linearRampToValueAtTime(0.0001, t + tFade);
+        setTimeout(() => { try { rg.src.stop(); rg.src.disconnect(); rg.lfo.stop(); rg.lfo.disconnect(); rg.lfoG.disconnect(); rg.flt.disconnect(); rg.gain.disconnect(); } catch (e) {} }, Math.round(tFade * 1000) + 120);
+      } catch (e) { /* nada */ }
+    };
+    const montarRuido = (aireHz) => {
+      if (!ctx || ruidoGrupo) return;
+      const src = ctx.createBufferSource(); src.buffer = crearRuidoRosa(ctx); src.loop = true;
+      const flt = ctx.createBiquadFilter(); flt.type = "bandpass"; flt.frequency.value = aireHz || 360; flt.Q.value = 3.2;
+      const gain = ctx.createGain(); gain.gain.value = 0.028;
+      const lfo = ctx.createOscillator(); const lfoG = ctx.createGain();
+      lfo.frequency.value = 0.045; lfoG.gain.value = 0.01;
+      lfo.connect(lfoG); lfoG.connect(gain.gain);
+      src.connect(flt); flt.connect(gain); gain.connect(comp);
+      src.start(); lfo.start();
+      ruidoGrupo = { src, flt, gain, lfo, lfoG };
     };
     const pararPad = (g, tFade) => {
       if (!g || !ctx) return;
@@ -7449,11 +7506,17 @@
         setTimeout(() => { for (const o of g.oscs) try { o.stop(); o.disconnect(); } catch (e) {} try { g.gain.disconnect(); } catch (e) {} }, Math.round(tFade * 1000) + 120);
       } catch (e) { /* nada */ }
     };
+    const pararSintetico = (tFade = 1.6) => {
+      clearTimeout(timerArp); timerArp = 0;
+      if (padGrupo) { pararPad(padGrupo, tFade); padGrupo = null; }
+      pararRuido(tFade);
+    };
     const montarPad = (k) => {
-      if (!ctx) return;
+      if (!ctx || proNodo) return;
       const sc = ESCENAS[k] || ESCENAS.santuario;
       const t = ctx.currentTime;
       if (padGrupo) pararPad(padGrupo, 2.2);
+      montarRuido(sc.aire);
       const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = sc.lp; lp.Q.value = 0.7;
       const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.19, t + 2.4);
       const lfo = ctx.createOscillator(); const lfoG = ctx.createGain();
@@ -7469,9 +7532,9 @@
       });
       lfo.start(t);
       lp.connect(g); g.connect(comp);
-      if (ruidoFiltro) {
-        ruidoFiltro.frequency.cancelScheduledValues(t);
-        ruidoFiltro.frequency.setTargetAtTime(sc.aire, t, 0.9);
+      if (ruidoGrupo && ruidoGrupo.flt) {
+        ruidoGrupo.flt.frequency.cancelScheduledValues(t);
+        ruidoGrupo.flt.frequency.setTargetAtTime(sc.aire, t, 0.9);
       }
       padGrupo = { gain: g, oscs, k };
     };
@@ -7500,17 +7563,24 @@
       o1.start(t); o2.start(t); o1.stop(t + 3.35); o2.stop(t + 3.35);
     };
     const programarArp = () => {
-      clearTimeout(timerArp);
-      if (!est.on || !ctx || document.hidden) return;
+      clearTimeout(timerArp); timerArp = 0;
+      if (!est.on || !ctx || document.hidden || proNodo || (proManif && proManif.clips && proManif.clips[escenaAct])) return;
       const sc = ESCENAS[escenaAct] || ESCENAS.santuario;
       const espera = Math.round(sc.cad * (0.78 + Math.random() * 0.56) * 1000);
       timerArp = setTimeout(() => { pulsarNota(escenaAct); programarArp(); }, espera);
     };
-    let timerRespiroPro = 0;
+    const registrarPosPro = (nodo) => {
+      if (!nodo || !ctx || !nodo.dur) return;
+      const avanzado = Math.max(0, ctx.currentTime - nodo.inicioT);
+      const pos = (nodo.offset + avanzado) % nodo.dur;
+      posPorEscena[nodo.k] = pos > nodo.dur - 6 ? 0 : Math.round(pos * 100) / 100;
+      guardarPos();
+    };
     const pararPro = (tFade) => {
       clearTimeout(timerRespiroPro); timerRespiroPro = 0;
       if (!proNodo || !ctx) return;
       const viejo = proNodo; proNodo = null;
+      registrarPosPro(viejo);
       const t = ctx.currentTime;
       try {
         viejo.s.onended = null;
@@ -7523,6 +7593,7 @@
     const intentarPro = async (k) => {
       const url = proManif && proManif.clips && proManif.clips[k];
       if (!url || !ctx || !est.on) { pararPro(1.6); return; }
+      if (proNodo && proNodo.k === k) return;
       try {
         let buf = proCache.get(url);
         if (!buf) {
@@ -7532,33 +7603,38 @@
           proCache.set(url, buf);
         }
         if (!est.on || escenaAct !== k || !ctx) return;
-        const fade = Math.max(2.5, Math.min(6, Number(proManif.fundidoSeg) || 4));
+        const fade = Math.max(2.5, Math.min(5.5, Number(proManif.fundidoSeg) || 4));
         const pausaMs = Math.round(Math.max(3, Math.min(12, Number(proManif.pausaSeg) || 6)) * 1000);
-        const lanzar = () => {
+        const lanzar = (desdeCero) => {
           if (!est.on || escenaAct !== k || !ctx || document.hidden) return;
-          pararPro(fade * 0.65);
-          if (padGrupo) { pararPad(padGrupo, 2.2); padGrupo = null; }
-          if (ruidoGain) { ruidoGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.8); }
+          // Fundido cruzado superpuesto: el saliente baja a la vez que el entrante sube (cero huecos)
+          pararPro(fade);
+          pararSintetico(1.4);
           const s = ctx.createBufferSource(); s.buffer = buf; s.loop = false;
           const g = ctx.createGain(); const t = ctx.currentTime;
-          g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.88, t + fade);
-          if (buf.duration > fade * 2 + 2) {
-            g.gain.setValueAtTime(0.88, t + buf.duration - fade);
-            g.gain.linearRampToValueAtTime(0.0001, t + buf.duration);
+          let off = desdeCero ? 0 : (Number(posPorEscena[k]) || 0);
+          if (!Number.isFinite(off) || off < 0 || off >= buf.duration - fade - 2) off = 0;
+          const rest = Math.max(1, buf.duration - off);
+          g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.95, t + Math.min(fade, rest * 0.4));
+          if (rest > fade * 2 + 1) {
+            g.gain.setValueAtTime(0.95, t + rest - fade);
+            g.gain.linearRampToValueAtTime(0.0001, t + rest);
           }
           s.onended = () => {
             if (!proNodo || proNodo.s !== s) return;
             proNodo = null;
+            posPorEscena[k] = 0; guardarPos();
             if (est.on && escenaAct === k && !document.hidden) {
               clearTimeout(timerRespiroPro);
-              timerRespiroPro = setTimeout(lanzar, pausaMs);
+              timerRespiroPro = setTimeout(() => lanzar(true), pausaMs);
             }
           };
-          s.connect(g); g.connect(comp); s.start(t);
-          proNodo = { s, g, k };
+          // Pistas remasterizadas directas a duck -> master (sin compresor -24 dB ni ruido rosa: cero crujido)
+          s.connect(g); g.connect(duck); s.start(t, off);
+          proNodo = { s, g, k, inicioT: t, offset: off, dur: buf.duration };
         };
-        lanzar();
-      } catch (e) { /* respaldo sintético activo */ }
+        lanzar(false);
+      } catch (e) { /* respaldo sintético si falla la red */ if (est.on && escenaAct === k && !proNodo) { montarPad(k); programarArp(); } }
     };
     const aplicarVolumen = (seg = 0.28) => {
       if (!ctx || !master) return;
@@ -7571,15 +7647,19 @@
       if (!ac) return;
       if (ac.state === "suspended") ac.resume().catch(() => {});
       escenaAct = escenaObjetivo();
-      if (!proNodo || proNodo.k !== escenaAct) {
+      if (proManif && proManif.clips && proManif.clips[escenaAct]) {
+        intentarPro(escenaAct);
+      } else if (!proNodo || proNodo.k !== escenaAct) {
         if (!padGrupo || padGrupo.k !== escenaAct) montarPad(escenaAct);
-        if (proManif) intentarPro(escenaAct);
+        programarArp();
       }
       aplicarVolumen(0.45);
-      programarArp();
     };
     const apagarMotor = () => {
+      clearTimeout(timerCambio); timerCambio = 0;
       clearTimeout(timerArp); timerArp = 0;
+      clearTimeout(timerRespiroPro); timerRespiroPro = 0;
+      if (proNodo) registrarPosPro(proNodo);
       if (!ctx || !master) return;
       aplicarVolumen(0.25);
       setTimeout(() => { if (!est.on && ctx && ctx.state === "running") ctx.suspend().catch(() => {}); }, 420);
@@ -7599,28 +7679,36 @@
       if (est.on) encenderMotor(); else apagarMotor();
       avisarCambio();
     };
+    const aplicarEscenaAhora = (prox) => {
+      escenaAct = prox;
+      if (est.on && ctx && !document.hidden) {
+        if (proManif && proManif.clips && proManif.clips[escenaAct]) intentarPro(escenaAct);
+        else { pararPro(2.4); montarPad(escenaAct); programarArp(); }
+      }
+      avisarCambio();
+    };
     const modo = (m) => {
+      clearTimeout(timerCambio); timerCambio = 0;
       est.modo = m === "auto" || ESCENAS[m] ? m : "auto";
       guardar();
       const prox = escenaObjetivo();
       if (est.on) {
-        escenaAct = prox;
-        if (ctx) { montarPad(escenaAct); if (proManif) intentarPro(escenaAct); programarArp(); }
+        if (ctx) aplicarEscenaAhora(prox);
         else encenderMotor();
-      } else { escenaAct = prox; }
-      avisarCambio();
+      } else { escenaAct = prox; avisarCambio(); }
     };
     const contexto = (ruta) => {
       if (ruta) rutaAct = ruta;
       const prox = escenaObjetivo();
-      if (prox === escenaAct) return;
-      escenaAct = prox;
-      if (est.on && ctx && !document.hidden) {
-        montarPad(escenaAct);
-        if (proManif) intentarPro(escenaAct);
-        programarArp();
-      }
-      avisarCambio();
+      if (prox === escenaAct) { clearTimeout(timerCambio); timerCambio = 0; return; }
+      if (!est.on || !ctx || document.hidden) { escenaAct = prox; avisarCambio(); return; }
+      // Solo cambiar de atmósfera tras permanecer 30 s continuos en la nueva sección (evita huecos al explorar rápido)
+      clearTimeout(timerCambio);
+      timerCambio = setTimeout(() => {
+        timerCambio = 0;
+        const dest = escenaObjetivo();
+        if (dest !== escenaAct && est.on && ctx && !document.hidden) aplicarEscenaAhora(dest);
+      }, DEMORA_CAMBIO_MS);
     };
     const atenuar = (si) => {
       atenuado = !!si;
@@ -7638,15 +7726,22 @@
     };
     document.addEventListener("visibilitychange", () => {
       if (!ctx) return;
-      if (document.hidden) { clearTimeout(timerArp); if (ctx.state === "running") ctx.suspend().catch(() => {}); }
-      else if (est.on && est.vol > 0) { ctx.resume().then(() => { aplicarVolumen(0.35); programarArp(); }).catch(() => {}); }
+      if (document.hidden) {
+        clearTimeout(timerArp); timerArp = 0;
+        clearTimeout(timerCambio); timerCambio = 0;
+        if (proNodo) registrarPosPro(proNodo);
+        if (ctx.state === "running") ctx.suspend().catch(() => {});
+      } else if (est.on && est.vol > 0) {
+        ctx.resume().then(() => { aplicarVolumen(0.35); programarArp(); }).catch(() => {});
+      }
     });
+    window.addEventListener("pagehide", () => { if (proNodo) registrarPosPro(proNodo); });
     if (est.on && est.vol > 0) {
       const desbloquear = () => { if (est.on && !ctx && !document.hidden) encenderMotor(); };
       document.addEventListener("pointerdown", desbloquear, { once: true, passive: true });
       document.addEventListener("keydown", desbloquear, { once: true, passive: true });
     }
-    const estado = () => ({ on: est.on, vol: est.vol, modo: est.modo, escena: escenaObjetivo(), nombre: (ESCENAS[escenaObjetivo()] || ESCENAS.santuario).nombre, tope: Math.round(MAX_VOL * 100), ganancia: gananciaObjetivo(), activo: !!(ctx && ctx.state === "running" && est.on) });
+    const estado = () => ({ on: est.on, vol: est.vol, modo: est.modo, escena: escenaAct, nombre: (ESCENAS[escenaAct] || ESCENAS.santuario).nombre, tope: Math.round(MAX_VOL * 100), ganancia: gananciaObjetivo(), activo: !!(ctx && ctx.state === "running" && est.on) });
     const api = { estado, activar, volumen, modo, contexto, atenuar, activarPistasPro, escuchar: (fn) => { escuchas.add(fn); return () => escuchas.delete(fn); }, escenas: ESCENAS, tope: MAX_VOL };
     window.BiExAmbiente = api;
     return api;

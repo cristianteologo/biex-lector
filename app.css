@@ -578,7 +578,7 @@ html[data-paso="ant"] #vista .hoja > :not(.barra-hoja) { animation: entraIzq .32
 .art-ceja-w .eyebrow { color: var(--art-c, var(--oro)); }
 .art-sello { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; flex: none; color: var(--art-c, var(--oro)); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--art-c, var(--oro)) 28%, transparent)); }
 .art-sello svg { width: 100%; height: 100%; display: block; }
-.art-filigrana { width: min(260px, 78%); height: 14px; color: var(--art-c, var(--oro)); margin: 4px 0 0; pointer-events: none; opacity: .88; }
+.art-filigrana { width: min(260px, 78%); height: 14px; color: var(--art-c, var(--oro)); margin: 8px auto 2px; pointer-events: none; opacity: .88; }
 .art-filigrana svg { width: 100%; height: 100%; display: block; }
 .seccion-cab .art-filigrana { margin: 10px auto 12px; width: min(280px, 82%); }
 .art-pto { display: inline-block; width: 6px; height: 6px; border-radius: 50%; flex: none; background: var(--art-c, var(--oro)); box-shadow: 0 0 6px color-mix(in srgb, var(--art-c, var(--oro)) 55%, transparent); }
@@ -4657,14 +4657,19 @@ html[data-mov="no"] .bib-nv .lib-chip::after, html[data-mov="no"] .sn-pal.foco, 
 }
 
 
-/* Propuesta F · Emblemas vectoriales de los 27 libros de la Nueva Voluntad (100 % Regla 12, HD 3×) */
-.banda-ey { display: inline-flex; align-items: center; gap: 9px; flex-wrap: wrap; max-width: 100%; }
-.emb-lib { display: inline-grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 50%;
-  border: 1px solid color-mix(in srgb, var(--oro) 58%, transparent);
-  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--oro-vivo) 20%, transparent), transparent 68%), var(--hoja);
+/* Emblemas vectoriales de los 27 libros de la Nueva Voluntad en botones y tarjetas de libros (Regla 12) */
+.emb-lib { display: inline-grid; place-items: center; width: 24px; height: 24px; flex: none; border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--oro) 52%, transparent);
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--oro-vivo) 18%, transparent), transparent 68%), var(--hoja-2);
   color: var(--oro-vivo); }
-.emb-lib svg { width: 17px; height: 17px; display: block; }
+.emb-lib svg { width: 15px; height: 15px; display: block; }
 :root[data-theme="light"] .emb-lib { color: var(--oro); background: var(--hoja); }
+.tlibro .emb-lib { position: absolute; top: 13px; right: 14px; width: 26px; height: 26px; }
+.tlibro .emb-lib svg { width: 16px; height: 16px; }
+.tlibro .tit { padding-right: 30px; }
+.lib-chip.con-emb { display: flex; align-items: center; gap: 9px; }
+.lib-chip.con-emb .lib-tx { display: grid; gap: 1px; min-width: 0; }
+.lib-chip.con-emb .emb-lib { width: 24px; height: 24px; }
 
 /* Tarjetas editoriales de DigiVatLib (Vat. gr. 1209 en 3 columnas) e INTF Münster (NTVMR) */
 .ms-fdoc { display: grid; gap: 10px; min-width: 0; padding: 13px 14px; border-radius: 14px; border: 1px solid var(--linea);
@@ -4755,16 +4760,17 @@ html.contemplar .fin-cap::before { content: ""; display: block; width: min(120px
 .bib-oct-sello svg { width: 100%; height: 100%; display: block; }
 :root[data-theme="light"] .bib-oct-sello { color: var(--oro); }
 
-/* Propuesta K · Cinta de Seda dorada en la hoja de lectura para saltar al verso marcado (0 % CPU, Regla 12) */
+/* Propuesta K · Cinta de Seda dorada visible en todos los modos de lectura (0 % CPU, Regla 12) */
 .hoja { position: relative; }
-.cod-cinta { position: absolute; top: 0; right: 18px; z-index: 4; display: inline-flex; align-items: center; gap: 5px;
-  min-height: 30px; padding: 4px 10px 6px; border: 1px solid color-mix(in srgb, var(--oro) 58%, transparent); border-top: 0;
-  border-radius: 0 0 10px 10px; background: linear-gradient(180deg, color-mix(in srgb, var(--oro) 18%, var(--hoja-2)), var(--hoja));
-  color: var(--oro-vivo); font: 600 .7rem/1 var(--f-ui); letter-spacing: .06em; font-variant-numeric: tabular-nums;
+.cod-cinta-w { position: relative; z-index: 5; display: flex; justify-content: flex-end; padding: 0 18px; margin-bottom: -18px; pointer-events: none; }
+.cod-cinta { pointer-events: auto; display: inline-flex; align-items: center; gap: 5px;
+  min-height: 30px; padding: 4px 11px 6px; border: 1px solid color-mix(in srgb, var(--oro) 62%, transparent); border-top: 0;
+  border-radius: 0 0 10px 10px; background: linear-gradient(180deg, color-mix(in srgb, var(--oro) 22%, var(--hoja-2)), var(--hoja));
+  color: var(--oro-vivo); font: 600 .72rem/1 var(--f-ui); letter-spacing: .06em; font-variant-numeric: tabular-nums; cursor: pointer;
   transition: transform .16s ease, opacity .16s ease; }
 .cod-cinta svg { width: 13px; height: 13px; flex: none; color: var(--oro); }
 .cod-cinta:hover, .cod-cinta:focus-visible { transform: translateY(2px); }
-html.contemplar .cod-cinta { opacity: .75; }
+html.contemplar .cod-cinta { opacity: .82; }
 :root[data-theme="light"] .cod-cinta { color: var(--oro); }
 
 /* Propuesta L · Respiro visual TDAH-friendly en Buscador y Concordancia (separadores suaves y ritmo descansado, 0 % CPU) */
@@ -4781,3 +4787,32 @@ html[data-mov="no"] .res-item, html[data-mov="no"] .res-lema { transition: none 
 .ms-fdoc-c4 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
 .ms-fdoc-luz-s { background: color-mix(in srgb, var(--oro) 58%, transparent); }
 .ms-fdoc-t-papiro { border-style: dashed; }
+
+/* Simetría móvil de cabecera del libro y fecha (sin ícono huérfano a la izquierda) */
+.banda-fecha svg { flex: none; }
+@media (max-width: 720px) {
+  .banda-g .banda-tit { justify-items: center; text-align: center; }
+  .banda-fecha { justify-content: center; text-align: center; flex-wrap: wrap; }
+}
+
+/* Manuscritos amigables · resumen 1 línea, anclas mnemotécnicas y eje temporal en 3 carriles en móvil (100 % detalle) */
+.ms-resumen { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 10px 14px; border-radius: 12px;
+  border: 1px solid var(--linea-2); background: color-mix(in srgb, var(--oro) 7%, var(--hoja-2)); font: 400 .8rem/1.4 var(--f-ui); color: var(--tinta-2); }
+.ms-resumen.unanime { border-color: color-mix(in srgb, var(--ms-add) 42%, var(--linea-2)); background: color-mix(in srgb, var(--ms-add) 8%, var(--hoja-2)); }
+.msr-p { display: inline-flex; align-items: center; gap: 5px; }
+.msr-p b { color: var(--oro-vivo); font-weight: 600; font-variant-numeric: tabular-nums; }
+.ms-resumen.unanime .msr-v { color: var(--ms-add); font-weight: 500; }
+.mt-mnemo { display: inline-flex; align-items: center; gap: 6px; margin-left: 6px; vertical-align: middle; flex-wrap: wrap; }
+.mt-mnemo em { font: 600 .64rem/1.1 var(--f-ui); letter-spacing: .1em; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; font-style: normal; }
+.mt-mnemo.es-pap em { background: color-mix(in srgb, #e0ad48 18%, var(--hoja-2)); color: var(--oro-vivo); border: 1px solid color-mix(in srgb, #e0ad48 45%, transparent); }
+.mt-mnemo.es-cod em { background: color-mix(in srgb, #7ab6ea 16%, var(--hoja-2)); color: #a7cff5; border: 1px solid color-mix(in srgb, #7ab6ea 42%, transparent); }
+:root[data-theme="light"] .mt-mnemo.es-pap em { color: #8c5c08; }
+:root[data-theme="light"] .mt-mnemo.es-cod em { color: #1f5ea0; }
+.mt-mnemo small { font: 400 .72rem/1.2 var(--f-ui); color: var(--tenue); }
+.ms-var .mv-ap { padding-top: 6px; border-top: 1px dashed var(--linea-2); opacity: .92; }
+@media (max-width: 640px) {
+  .ms-eje { height: 92px; }
+  .ms-punto:nth-child(3n+1) { bottom: 5px; }
+  .ms-punto:nth-child(3n+2) { bottom: 34px; }
+  .ms-punto:nth-child(3n) { bottom: 63px; }
+}
