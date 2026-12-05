@@ -2938,7 +2938,7 @@
     let Lc, A = null;
     try {
       const pA = modo === "a" ? Promise.all([analisis(c), tablas(), lexico().catch(() => null)]) : null; // en paralelo con la lectura (el léxico da el Strong de cada palabra)
-      Lc = await lectura(c);
+      [Lc] = await Promise.all([lectura(c), cargarPuntuacion()]);
       if (pA) [A] = await pA;
     } catch (e) { clearTimeout(tCarga); vista().replaceChildren(fallo("No se pudo cargar " + nombreLibro(b) + ".")); velar(false); return; }
     clearTimeout(tCarga);
@@ -3782,7 +3782,7 @@
         if (esCapIni && actual) actual.classList.add("cod-p1");
         actual.append(aplicarMarca(h("span", { class: "vs n-" + x.n + (A ? (A.entero ? " anadido" : " an-parcial") : "") + (LEI.es(b.c, cap, x.v) ? " leido" : "") + (esCapIni ? " cod-v1" : ""), id: "v" + x.v, role: "button", tabindex: "0", title: refCorta(b, cap, x.v) + " · " + estadoEt(x.n),
           onclick: (e) => abrir(x, e), onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrir(x); } } },
-          h("sup", { text: x.v }), corcheteAn(A, 0), txNodo, corcheteAn(A, 1)), marcaDe(b, cap, x.v)), " ");
+          h("sup", { text: x.v }), corcheteAn(A, 0), txNodo, botonPuntuacion(b.c, cap, x.v), corcheteAn(A, 1)), marcaDe(b, cap, x.v)), " ");
         if (A && A.fin) actual = null;
       });
       if (f && versos.length && todos.indexOf(versos[versos.length - 1]) < todos.length - 1) parrafos.push(salto(todos.length - 1 - todos.indexOf(versos[versos.length - 1])));
@@ -3811,7 +3811,7 @@
       // § delante del número del verso que abre la perícopa (el carácter mismo, como en los textos de BiEx: «§1.»)
       h("span", { class: "vn", title: estadoEt(x.n) + (x.n === "base" ? ": " + x.k + " % de las palabras ya traducidas" : "") },
         iniciaPericopa(usaP, x, k, todos) ? h("span", { class: "par-v", "aria-hidden": "true", text: "§" }) : null, String(x.v)),
-      h("span", { class: "vt" }, corcheteAn(A, 0), txNodo, corcheteAn(A, 1))), marcaDe(b, cap, x.v));
+      h("span", { class: "vt" }, corcheteAn(A, 0), txNodo, botonPuntuacion(b.c, cap, x.v), corcheteAn(A, 1))), marcaDe(b, cap, x.v));
     }
   }
   // Versos que el texto base no trae porque se añadieron en copias posteriores (Y11, BiEx, 13-nov-2026: «En YÔḥānā́n 5 verso 4
@@ -4690,7 +4690,7 @@
         const An = anadido(esc.libro, esc.cap, v), prev = An && An.ini ? (el.classList.contains("vs") ? el.closest(".peri") || el : el).previousElementSibling : null;
         const obj = prev && prev.classList.contains("aviso-anadido") ? prev : el;
         altoBarraHoja(); el.classList.add("cv-vis");
-        for (let x = el.previousElementSibling, k = 0; x && k < 6; x = x.previousElementSibling, k++) x.classList.add("cv-vis");
+        for (let x = el.previousElementSibling; x; x = x.previousElementSibling) x.classList.add("cv-vis");
         asentar(obj, el);
       }
     }
@@ -4730,6 +4730,7 @@
       return false;
     };
     aplicarPaso();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (!parar && obj.isConnected) aplicarPaso(); });
     const paso = () => {
       if (parar || !obj.isConnected || ++n > 40 || quieto > 4) { window.removeEventListener("wheel", alto); window.removeEventListener("touchstart", alto); return; }
       if (aplicarPaso()) quieto = 0; else quieto++;
@@ -6131,8 +6132,100 @@
       .then(() => { if (rutaVista === ruta && restaurando()) intentarRestaurar(); })
       .catch(() => { if (rutaVista === ruta) vista().replaceChildren(fallo("No se pudo abrir Escudriña.")); });
   }
+  // Neon II · Frente 1 (5-dic-2026): iluminación del verso activo para todos los lectores (sin cuenta), 0 % CPU en reposo
+  const ILUM_LOCAL = (() => {
+    let haloEl = null, hojaEl = null, raf = 0, on = false, activos = [];
+    const conJuego = () => !!(store.get("jg:t", null) && window.BiExJuego);
+    const tope = () => {
+      let t = 0; const b = document.querySelector("header.barra"); if (b) t = b.offsetHeight;
+      const bh = document.querySelector(".barra-hoja.bh-pegada"); if (bh) t += bh.offsetHeight;
+      return t;
+    };
+    const pintar = () => {
+      raf = 0;
+      if (!haloEl || !hojaEl || !hojaEl.isConnected) return;
+      if (conJuego() || document.hidden || document.documentElement.classList.contains("con-modal")) {
+        haloEl.classList.add("biex-luz-oc"); return;
+      }
+      if (!activos.length) { haloEl.classList.add("biex-luz-oc"); return; }
+      const T0 = tope(), a = Math.max(T0 + 8, innerHeight * 0.38), b = Math.min(innerHeight - 24, Math.max(a + 28, innerHeight * 0.43));
+      let obj = null, cruza = null;
+      for (const el of activos) {
+        const num = el.querySelector(".vn, sup") || el;
+        const r = num.getBoundingClientRect();
+        if (!r.height) continue;
+        if (r.top >= b) break;
+        cruza = el;
+        if (r.bottom > a) { obj = el; break; }
+      }
+      const elegido = obj || cruza || activos[0];
+      const num = elegido && (elegido.querySelector(".vn, sup") || elegido);
+      if (!num) { haloEl.classList.add("biex-luz-oc"); return; }
+      const tn = [...num.childNodes].reverse().find((x) => x.nodeType === 3);
+      const rg = document.createRange(); rg.selectNodeContents(tn || num);
+      const r = rg.getBoundingClientRect(), rh = hojaEl.getBoundingClientRect();
+      if (!r.width || r.top < T0 + 2 || r.bottom > innerHeight) { haloEl.classList.add("biex-luz-oc"); return; }
+      const w = Math.max(30, r.width + 24), hh = Math.max(28, r.height + 16);
+      const tr = "translate3d(" + (r.left + r.width / 2 - w / 2 - rh.left).toFixed(1) + "px," + (r.top + r.height / 2 - hh / 2 - rh.top).toFixed(1) + "px,0) scale(" + (w / 40).toFixed(3) + "," + (hh / 40).toFixed(3) + ")";
+      if (haloEl.style.transform !== tr) haloEl.style.transform = tr;
+      haloEl.classList.remove("biex-luz-oc");
+    };
+    const pedir = () => { if (!raf && on) raf = requestAnimationFrame(pintar); };
+    const montar = (modo) => {
+      if (modo === "a") { on = false; if (haloEl) haloEl.classList.add("biex-luz-oc"); return; }
+      const h0 = document.querySelector("#vista .hoja");
+      if (!h0) return;
+      hojaEl = h0;
+      activos = [...h0.querySelectorAll("[id^='v']")].filter((el) => /^v\d+$/.test(el.id));
+      haloEl = h0.querySelector(":scope > .biex-luz-v");
+      if (!haloEl) { haloEl = h("i", { class: "biex-luz-v biex-luz-oc", "aria-hidden": "true" }); h0.prepend(haloEl); }
+      if (!on) {
+        on = true;
+        window.addEventListener("scroll", pedir, { passive: true });
+        window.addEventListener("resize", pedir, { passive: true });
+        document.addEventListener("visibilitychange", pedir);
+      }
+      pedir();
+    };
+    return { montar, pedir };
+  })();
+
+  // Neon II · Frente 3 (5-dic-2026): aparato de puntuación crítica con punto intermedio (·) clicable
+  let PUNT_DAT = null, PUNT_PROM = null;
+  function cargarPuntuacion() {
+    if (PUNT_DAT) return Promise.resolve(PUNT_DAT);
+    if (!PUNT_PROM) PUNT_PROM = cargar("datos/puntuacion.json").then((d) => (PUNT_DAT = (d && d.entradas) || {})).catch(() => (PUNT_DAT = {}));
+    return PUNT_PROM;
+  }
+  function abrirAparatoPuntuacion(ent) {
+    if (!ent) return;
+    const lista = h("div", { class: "biex-punt-lista" }, (ent.opciones || []).map((op) =>
+      h("div", { class: "biex-punt-item" },
+        h("b", { text: op.titulo }),
+        h("p", { text: op.lectura }),
+        op.ediciones ? h("small", { text: "Ediciones: " + op.ediciones }) : null,
+        op.declarantes ? h("small", { text: "Declarantes antiguos: " + op.declarantes }) : null)));
+    const cuerpo = h("div", { class: "flot-cel" },
+      ent.foco ? h("p", { class: "nota-ui", text: ent.foco }) : null,
+      ent.resumen ? h("p", { text: ent.resumen }) : null,
+      lista);
+    abrirModal(() => cajaModal(cabModal("Aparato de puntuación · " + ent.ref, "Punto intermedio (·) · ediciones y declarantes"), cuerpo));
+  }
+  function botonPuntuacion(cod, cap, v) {
+    const ent = PUNT_DAT && PUNT_DAT[cod + ":" + cap + ":" + v];
+    if (!ent) return null;
+    return h("button", {
+      type: "button", class: "biex-punt-dot",
+      title: "Aparato de puntuación crítica (" + ent.ref + ")",
+      "aria-label": "Ver aparato de puntuación crítica de " + ent.ref,
+      onclick: (e) => { e.stopPropagation(); abrirAparatoPuntuacion(ent); },
+      onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.stopPropagation(); e.preventDefault(); abrirAparatoPuntuacion(ent); } },
+    }, "·");
+  }
+
   // Con sesión de Escudriña, el juego observa la lectura del capítulo (sin sesión no se carga nada)
   function juegoCapitulo(c, cap, modo) {
+    ILUM_LOCAL.montar(modo);
     // AC16: si la sesión está volviendo desde el sitio oficial, el capítulo espera esa respuesta (como mucho 1,5 s)
     if (!store.get("jg:t", null) && !window.BiExJuego) { if (sesionRecuperada) sesionRecuperada.then((ok) => { if (ok && esc.libro === c && esc.cap === cap) juegoCapitulo(c, cap, modo); }); return; }
     cargarJuego().then((J) => { if (esc.libro === c && esc.cap === cap) J.capitulo(c, cap, modo); }).catch(() => {});
