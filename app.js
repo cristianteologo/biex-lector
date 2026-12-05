@@ -3033,6 +3033,13 @@
       vb ? h("button", { class: "chip-volver", type: "button", onclick: () => abrirBusqueda(vb.q) }, svg(ICO.atras), h("span", { text: "Volver a los resultados de «" + vb.q + "»" })) : null,
       ...cuerpo.filter(Boolean));
     if (modo !== "a" && versos && versos.length) {
+      const vMarc = versos.find((x) => { const m = MK.get(b.c, cap, x.v); return m && (m.col || m.nota); });
+      if (vMarc) {
+        hoja.prepend(h("button", { type: "button", class: "cod-cinta", title: "Ir al verso marcado " + vMarc.v, "aria-label": "Ir al verso marcado " + vMarc.v,
+          onclick: () => enfocar(vMarc.v) },
+          svg('<path d="M5 3h14v18l-7-4.5L5 21z" fill="currentColor" fill-opacity=".22" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>', "0 0 24 24"),
+          h("span", { text: "v. " + vMarc.v })));
+      }
       herramientasVerso(hoja, b, cap, versos);
       // Precarga silenciosa del análisis griego del libro actual para abrir cualquier palabra tocada al instante y sin brinco
       if (!(navigator.connection && navigator.connection.saveData)) enCalma(() => { analisis(b.c).catch(() => {}); tablas().catch(() => {}); }, 600);

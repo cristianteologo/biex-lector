@@ -4802,3 +4802,15 @@ html[data-mov="no"] .bib-nv .lib-chip::after, html[data-mov="no"] .sn-pal.foco, 
 .bib-oct-sello { position: absolute; top: 7px; right: 8px; width: 17px; height: 17px; color: var(--oro-vivo); pointer-events: none; }
 .bib-oct-sello svg { width: 100%; height: 100%; display: block; }
 :root[data-theme="light"] .bib-oct-sello { color: var(--oro); }
+
+/* Propuesta K · Cinta de Seda dorada en la hoja de lectura para saltar al verso marcado (0 % CPU, Regla 12) */
+.hoja { position: relative; }
+.cod-cinta { position: absolute; top: 0; right: 18px; z-index: 4; display: inline-flex; align-items: center; gap: 5px;
+  min-height: 30px; padding: 4px 10px 6px; border: 1px solid color-mix(in srgb, var(--oro) 58%, transparent); border-top: 0;
+  border-radius: 0 0 10px 10px; background: linear-gradient(180deg, color-mix(in srgb, var(--oro) 18%, var(--hoja-2)), var(--hoja));
+  color: var(--oro-vivo); font: 600 .7rem/1 var(--f-ui); letter-spacing: .06em; font-variant-numeric: tabular-nums;
+  transition: transform .16s ease, opacity .16s ease; }
+.cod-cinta svg { width: 13px; height: 13px; flex: none; color: var(--oro); }
+.cod-cinta:hover, .cod-cinta:focus-visible { transform: translateY(2px); }
+html.contemplar .cod-cinta { opacity: .75; }
+:root[data-theme="light"] .cod-cinta { color: var(--oro); }
