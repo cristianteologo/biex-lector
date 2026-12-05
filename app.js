@@ -112,8 +112,6 @@
     copiar: '<rect x="8.5" y="8.5" width="11" height="11" rx="1.5" ' + L1 + '/><path d="M15.5 5.5v-.5A1.5 1.5 0 0 0 14 3.5H5A1.5 1.5 0 0 0 3.5 5v9A1.5 1.5 0 0 0 5 15.5h.5" ' + L1 + '/>',
     orden: '<path d="M4 7.5h11M4 12h8M4 16.5h13" ' + L1 + '/><path d="M17.5 4.5l3 3-3 3" ' + L1 + '/>',
     libros: '<path d="M4.6 4.6h3.3v14.8H4.6zM9.4 4.6h3.3v14.8H9.4z" ' + L1 + '/><path d="M14.3 5.9l3.1-.8 3.4 14.1-3.1.8z" ' + L1 + '/><path d="M3 19.4h18M6.25 8v2.4M11.05 8v2.4" ' + L1 + '/>',
-    // S: un globo de diálogo con un signo de más (proponer un texto o una función)
-    pide: '<path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8.5a1.5 1.5 0 0 1-1.5 1.5h-7l-4.2 3.2V17H5a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 5 5.5z" ' + L1 + '/><path d="M12 8.6v5.3M9.35 11.25h5.3" ' + L1 + '/>',
     juego: '<path d="M7 4.5h10l3.5 4.6L12 19.5 3.5 9.1z" ' + L1 + '/><path d="M3.5 9.1h17M9.6 4.5L8.2 9.1 12 19.5l3.8-10.4-1.4-4.6" ' + L1 + '/>',
     mapa: '<path d="M3.5 6.5l5.5-2 6 2.2 5.5-2v12.8l-5.5 2-6-2.2-5.5 2z" ' + L1 + '/><path d="M9 4.5v12.8M15 6.7v12.8" ' + L1 + '/>',
     tarjetas: '<rect x="5.5" y="6.5" width="14.5" height="12.5" rx="2" ' + L1 + '/><path d="M3.5 14.5V6a2 2 0 0 1 2-2h10.5" ' + L1 + '/><path d="M9 11h7.5M9 14.5h5" ' + L1 + '/>',
@@ -2329,7 +2327,7 @@
             ["calamo-suave", op("Cálamo suave", "El cálamo con el borde sereno"), null, { class: "f-calamo-suave" }],
             ["tinta", op("Tinta", "Títulos escritos a mano"), null, { class: "f-tinta" }]], "ap-ops ap-letras")),
           fila("Interlineado", grupo("inter", [["normal", op("Normal")], ["amplio", op("Amplio", "Más aire entre las líneas")]])),
-          fila("Tema", grupo("tema", [["dark", op("Oscuro", "Negro, marfil y oro")], ["light", op("Pergamino", "Fondo claro, tinta oscura")]])),
+          fila("Tema", grupo("tema", [["dark", op("Oscuro", "Negro, marfil y oro")], ["light", op("Pergamino", "Fondo claro, tinta oscura")], ["sepia", op("Sepia nocturno", "Obsidiana cálida y marfil")], ["indigo", op("Códice índigo", "Azul noche profundo y oro")]])),
           fila("Griego", grupo("caja", [["min", op("αβγ", "Minúsculas con acentos y espíritus", "grc")], ["may", op("ΑΒΓ", "Mayúsculas sin marcas, como los códices unciales", "grc")]])),
           fila("Enfoque", grupo("cont", [
             ["no", op("Habitual", "Barras y herramientas de estudio visibles")],
@@ -2804,10 +2802,7 @@
         cat("Juego y app",
           hr(ICO.juego, "Escudriña · el juego", "Cada verso que lees de verdad te da experiencia: misiones pequeñas cada día, hallazgos raros, clasificaciones por ciudad, departamento o estado y país, y tu árbol de la siembra. Se entra con un apodo.", "Jugar", "#/escudrina"),
           (() => { const el = hr(ICO.descargar, "Exportar a Obsidian", "Capítulos, estudios y tus marcadores como notas .md con el mejor formato: propiedades, avisos plegables, colores de BiEx y versos enlazables.", "Exportar", "#/"); el.addEventListener("click", (e) => { e.preventDefault(); encima(() => abrirExportar()); }); return el; })(),
-          hr(ICO.guia, "Guía animada", "Todo lo que puedes hacer, en pocos pasos, con imágenes en movimiento y textos breves que se pueden escuchar.", "Ver la guía", "#/guia"),
-          // S (BiEx, 30-nov-2026): el buzón público; abre la ventana para proponer (lo más pedido está en su página)
-          (() => { const el = hr(ICO.pide, "¿Qué texto o función necesitas?", "Propónla aquí: un texto o manuscrito, una herramienta u otra cosa. Lo más pedido se publica y se apoya con un toque.", "Proponer", "#/escudrina/pide");
-            el.addEventListener("click", (e) => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); cargarJuego().then((J) => encima(() => J.abrirPide())).catch(() => { location.hash = "#/escudrina/pide"; }); }); return el; })()),
+          hr(ICO.guia, "Guía animada", "Todo lo que puedes hacer, en pocos pasos, con imágenes en movimiento y textos breves que se pueden escuchar.", "Ver la guía", "#/guia")),
         redesBiex()]);
       crearIndiceModal(caja, () => {
         const out = [];
@@ -4967,84 +4962,11 @@
   function enlacesImagen(id, c, cap, v) {
     const out = [];
     if (id === "01" && SINAITICO[c]) out.push(["Ver este verso en el manuscrito", "https://codexsinaiticus.org/en/manuscript.aspx?book=" + SINAITICO[c] + "&chapter=" + cap + "&lid=en&side=r&verse=" + v + "&zoomSlider=0", "Codex [Códice] Sinaiticus"]);
-    if (id === "03") out.push(["Ver el manuscrito completo", "https://digi.vatlib.it/view/MSS_Vat.gr.1209", "DigiVatLib · Bibliotheca [Biblioteca] Apostolica [Apostólica] Vaticana (Vat. gr. 1209: Vaticanus graecus [griego] 1209)"]);
+    if (id === "03") out.push(["Ver el manuscrito completo", "https://digi.vatlib.it/view/MSS_Vat.gr.1209", "DigiVatLib · Bibliotheca Apostolica [Biblioteca Apostólica] Vaticana (Vat. gr. 1209)"]);
     if (id === "05") out.push(["Ver el manuscrito completo", "https://cudl.lib.cam.ac.uk/view/MS-NN-00002-00041/1", "Cambridge Digital Library [Biblioteca Digital]"]);
     const doc = /^P\d+$/.test(id) ? 10000 + +id.slice(1) : /^0\d+$/.test(id) ? 20000 + +id : null;
     if (doc) out.push(["Imágenes y transcripción", "https://ntvmr.uni-muenster.de/manuscript-workspace?docID=" + doc, "Institut für Neutestamentliche Textforschung [Instituto para la Investigación Textual del Nuevo Testamento], Münster"]);
     return out;
-  }
-  // Tarjetas editoriales de DigiVatLib (Vat. gr. 1209 con folio diplomático en 3 columnas) e INTF Münster (NTVMR)
-  const vaticanoDatos = () => cargar("datos/manuscritos/vaticano.json").catch(() => null);
-  function miniFolioVat(pag, col, lin) {
-    const banda = Math.max(0, Math.min(13, Math.floor((lin - 1) / 3)));
-    const cols = [];
-    for (let k = 1; k <= 3; k++) {
-      const lineas = [];
-      for (let r = 0; r < 14; r++) {
-        lineas.push(h("i", { class: "ms-fdoc-ln" + (k === col && r === banda ? " ms-fdoc-luz" : "") }));
-      }
-      cols.push(h("div", { class: "ms-fdoc-col" + (k === col ? " ms-fdoc-col-on" : "") },
-        h("span", { class: "ms-fdoc-cn", text: "Col. " + k }), lineas));
-    }
-    return h("div", { class: "ms-fdoc-folio", "aria-hidden": "true" },
-      h("div", { class: "ms-fdoc-fcab" },
-        h("span", { text: "Vat. gr. 1209" }),
-        h("span", { text: "Pág. " + pag + " · Col. " + col + " · Renglón " + lin })),
-      h("div", { class: "ms-fdoc-cols" }, cols));
-  }
-  function bloqueImagenesMs(id, c, cap, v, cob) {
-    const im = enlacesImagen(id, c, cap, v);
-    if (!im.length) return null;
-    const cont = h("div", { class: "mt-img" });
-    const doc = /^P\d+$/.test(id) ? 10000 + +id.slice(1) : /^0\d+$/.test(id) ? 20000 + +id : null;
-    for (const [t, u, d] of im) {
-      if (id === "03" && u.includes("digi.vatlib.it")) {
-        const card = h("div", { class: "ms-fdoc ms-fdoc-vat" },
-          h("div", { class: "ms-fdoc-cab" },
-            h("span", { class: "ms-fdoc-etiq", text: "DigiVatLib · Vat. gr. 1209" }),
-            h("span", { class: "ms-fdoc-sello", text: "B / 03" })),
-          h("p", { class: "ms-fdoc-inst", text: "Bibliotheca [Biblioteca] Apostolica [Apostólica] Vaticana · signatura Vat. gr. 1209 (Vaticanus graecus [griego] 1209) · se abre en el visor oficial de la biblioteca." }),
-          h("div", { class: "ms-fdoc-zona" }),
-          h("a", { class: "ms-fdoc-btn", href: u, target: "_blank", rel: "noopener" },
-            svg(ICO.externo), h("span", { text: t })));
-        cont.append(card);
-        vaticanoDatos().then((vat) => {
-          if (!vat || !card.isConnected) return;
-          const pos = vat.libros && vat.libros[c] && vat.libros[c][String(cap)] && vat.libros[c][String(cap)][String(v)];
-          if (!pos || pos.length < 3) return;
-          const [pag, col, lin] = pos;
-          const pInfo = vat.paginas && vat.paginas[String(pag)];
-          const urlPag = pInfo && vat.iiif && vat.iiif.vista ? vat.iiif.vista + String(pInfo[0]).padStart(4, "0") : u;
-          const zona = card.querySelector(".ms-fdoc-zona");
-          const btn = card.querySelector(".ms-fdoc-btn");
-          if (zona) {
-            zona.replaceChildren(
-              miniFolioVat(pag, col, lin),
-              h("div", { class: "ms-fdoc-meta" },
-                h("div", { class: "ms-fdoc-m" }, h("small", { text: "Página" }), h("b", { text: String(pag) })),
-                h("div", { class: "ms-fdoc-m" }, h("small", { text: "Columna" }), h("b", { text: col + " de 3" })),
-                h("div", { class: "ms-fdoc-m" }, h("small", { text: "Renglón" }), h("b", { text: String(lin) }))));
-          }
-          if (btn) {
-            btn.href = urlPag;
-            const sp = btn.querySelector("span");
-            if (sp) sp.textContent = "Abrir página " + pag + " en DigiVatLib";
-          }
-        });
-      } else if (doc && u.includes("ntvmr.uni-muenster.de")) {
-        cont.append(h("div", { class: "ms-fdoc ms-fdoc-intf" },
-          h("div", { class: "ms-fdoc-cab" },
-            h("span", { class: "ms-fdoc-etiq", text: "INTF Münster · NTVMR" }),
-            h("span", { class: "ms-fdoc-sello", text: "docID " + doc })),
-          h("p", { class: "ms-fdoc-inst", text: d + (cob ? " · Cobertura en este verso: " + cob + " %." : ".") }),
-          h("a", { class: "ms-fdoc-btn", href: u, target: "_blank", rel: "noopener" },
-            svg(ICO.externo), h("span", { text: "Abrir imágenes y transcripción en NTVMR" }))));
-      } else {
-        cont.append(h("a", { class: "mt-enl", href: u, target: "_blank", rel: "noopener" },
-          svg(ICO.externo), h("span", {}, h("b", { text: t }), d ? h("small", { text: d }) : null)));
-      }
-    }
-    return cont;
   }
   const palBase = (toks, k) => (toks && toks[k] ? T.F[toks[k][0]] : "");
   const TIPO_MS = { om: "omite", add: "añade", sust: "otra palabra", orden: "otro orden", ausente: "sin el verso" };
@@ -5339,7 +5261,7 @@
     const sep = !!prefs.msEsp;
     const filas = h("div", { class: "ms-testigos" + (sep ? " sep" : "") }, pres.map((x) => {
       const det = h("details", { class: "ms-t", "data-ms": x.t.id }); det._txt = x.txt;
-      const imBlock = () => bloqueImagenesMs(x.t.id, b.c, cap, v, x.cob);
+      const im = enlacesImagen(x.t.id, b.c, cap, v);
       det.append(h("summary", {},
         h("span", { class: "mt-s", lang: "grc", text: x.t.s }),
         h("span", { class: "mt-n" }, h("b", { text: x.t.n || x.t.s }), x.t.f ? h("span", { class: "mt-f" }, h("small", { text: sigloMs(x.t) }), aniosMs(x.t) ? h("small", { class: "mt-a", text: aniosMs(x.t) }) : null) : null, x.t.in ? h("small", { text: x.t.in }) : null),
@@ -5351,7 +5273,7 @@
           h("p", { class: "nota-ui", text: x.t.co ? "Contiene: " + conNombres(x.t.co) + "." : "" }),
           diplomatica(x.txt, sep),
           h("p", { class: "nota-ui mt-ley", text: "Transcripción letra por letra, con los cambios de línea del manuscrito. Raya: abreviatura (nombre sagrado o número). Punto debajo: letra dañada. ◌: letra que está pero no se puede identificar. [ ]: letras perdidas. ᶜ: corrección de otra mano." }),
-          imBlock()));
+          im.length ? h("div", { class: "mt-img" }, im.map(([t, u, d]) => h("a", { class: "mt-enl", href: u, target: "_blank", rel: "noopener" }, svg(ICO.externo), h("span", {}, h("b", { text: t }), d ? h("small", { text: d }) : null)))) : null));
       });
       return det;
     }));
@@ -12364,9 +12286,11 @@
       obsidiana: { nom: "Obsidiana y Oro", bg1: "#0c0b09", bg2: "#050506", halo: "rgba(218,176,96,.18)", marco: "#d0af6b", tinta: "#f6f0e4", tenue: "#d7c9ae", oro: "#f4dea8", sw: "#0a0a0c" },
       pergamino: { nom: "Pergamino", bg1: "#fbf6ea", bg2: "#efe6d3", halo: "rgba(166,120,38,.14)", marco: "#8e6a26", tinta: "#16120c", tenue: "#544838", oro: "#7a5718", sw: "#f5efe0" },
       zafiro: { nom: "Zafiro Nocturno", bg1: "#0c1424", bg2: "#060912", halo: "rgba(110,164,232,.2)", marco: "#c8aa68", tinta: "#f4f6fb", tenue: "#b8c5dc", oro: "#f2dba3", sw: "#0d1628" },
+      constelacion: { nom: "Constelación", bg1: "#0b1120", bg2: "#050811", halo: "rgba(212,178,106,.16)", marco: "#d4b26a", tinta: "#f3eee2", tenue: "#b9c2d6", oro: "#f2dca4", sw: "#121c33" },
+      uncial: { nom: "Folio Uncial", bg1: "#120e0a", bg2: "#090705", halo: "rgba(213,170,97,.16)", marco: "#d5aa61", tinta: "#f4ead7", tenue: "#c9b89c", oro: "#f1d498", sw: "#231a11" },
     };
     return () => {
-      let tema = "obsidiana", conGriego = true, amplio = false, griegoTxt = "";
+      let tema = "obsidiana", formato = "4:5", conGriego = true, amplio = false, griegoTxt = "";
       const cv = h("canvas", { class: "tc-canvas", width: "1080", height: "1350", "aria-label": "Vista previa de la tarjeta compartible HD" });
       const textoLimpio = L ? textoPlano((txtVerso(L).textContent || "").replace(/\s+/g, " ").trim()) : "";
       const refTit = nombreLibro(b) + " " + cap + ":" + v;
@@ -12385,7 +12309,8 @@
         try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) {}
         if (!cv.isConnected) return;
         const ctx = cv.getContext("2d"); if (!ctx) return;
-        const W = 1080, H = 1350, P = TEMAS_TC[tema] || TEMAS_TC.obsidiana;
+        const W = 1080, H = formato === "9:16" ? 1920 : 1350, P = TEMAS_TC[tema] || TEMAS_TC.obsidiana;
+        if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
         // Fondo y halos
         const bg = ctx.createLinearGradient(0, 0, 0, H);
         bg.addColorStop(0, P.bg1); bg.addColorStop(1, P.bg2);
@@ -12393,6 +12318,22 @@
         const hl = ctx.createRadialGradient(W * 0.5, H * 0.24, 20, W * 0.5, H * 0.28, 620);
         hl.addColorStop(0, P.halo); hl.addColorStop(1, "rgba(0,0,0,0)");
         ctx.fillStyle = hl; ctx.fillRect(0, 0, W, H);
+        if (tema === "constelacion") {
+          const pts = [[180,290],[360,220],[590,260],[840,320],[260,460],[540,390],[810,480],[220,H-360],[520,H-300],[840,H-350]];
+          ctx.save(); ctx.strokeStyle = "rgba(212,178,106,0.18)"; ctx.lineWidth = 1.6;
+          for (const [a, b2] of [[0,1],[1,2],[2,3],[1,5],[4,5],[5,6],[4,7],[7,8],[8,9],[5,8]]) {
+            ctx.beginPath(); ctx.moveTo(pts[a][0], pts[a][1]); ctx.lineTo(pts[b2][0], pts[b2][1]); ctx.stroke();
+          }
+          pts.forEach(([px, py], idx) => { ctx.fillStyle = idx === 5 ? "rgba(242,220,164,0.55)" : "rgba(212,178,106,0.38)"; ctx.beginPath(); ctx.arc(px, py, idx === 5 ? 7 : 4, 0, Math.PI * 2); ctx.fill(); });
+          ctx.restore();
+        } else if (tema === "uncial" && griegoTxt) {
+          ctx.save(); ctx.fillStyle = "rgba(213,170,97,0.08)"; ctx.textAlign = "center";
+          ctx.font = "400 44px 'BiEx Texto', Georgia, serif";
+          const unc = griegoTxt.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^Α-Ω\s]/g, "");
+          const uLs = dividir(ctx, unc, W - 220).slice(0, 8);
+          uLs.forEach((ln, idx) => ctx.fillText(ln, W / 2, Math.round(H * 0.24) + idx * 72));
+          ctx.restore();
+        }
         // Marco doble de códice + rombos geométricos en las 4 esquinas (cero cruces/estrellas/rayos)
         ctx.strokeStyle = P.marco; ctx.globalAlpha = 0.58; ctx.lineWidth = 2.5;
         ctx.strokeRect(54, 54, W - 108, H - 108);
@@ -12461,7 +12402,7 @@
         const bl = await obtenerBlob(); if (!bl) return;
         const a = h("a", { href: URL.createObjectURL(bl), download: "biex-" + b.c.toLowerCase() + "-" + cap + "-" + v + ".png" });
         document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
-        avisar("Tarjeta HD (1080 × 1350) descargada");
+        avisar("Tarjeta HD (" + cv.width + " × " + cv.height + ") descargada");
       };
       const compartirPng = async () => {
         const bl = await obtenerBlob(); if (!bl) return;
@@ -12494,6 +12435,12 @@
         h("div", { class: "tc-wrap" },
           h("div", { class: "tc-prev-box" }, cv),
           botonesTema,
+          h("div", { class: "tc-temas tc-fmts", role: "group", "aria-label": "Formato de la tarjeta" },
+            [["4:5", "4:5 Publicación"], ["9:16", "9:16 Historia"]].map(([fk, fn]) => h("button", { type: "button", class: "tc-tema", "aria-pressed": String(fk === formato), onclick: (ev) => {
+              formato = fk;
+              for (const bt of ev.currentTarget.parentNode.children) bt.setAttribute("aria-pressed", String(bt === ev.currentTarget));
+              pintarCard();
+            } }, h("span", { text: fn })))),
           h("div", { class: "tc-ops" },
             h("label", {}, chkGr, h("span", { text: "Incluir griego originario" })),
             h("label", {}, chkAmp, h("span", { text: "Letra más amplia" }))),
@@ -13154,9 +13101,7 @@
             h("ul", { class: "faro-list" }, lista.map(filaItem)),
             tipCaja,
             silPie,
-            notifPie,
-            // S (BiEx, 30-nov-2026): el buzón público, siempre a mano desde el Faro
-            h("button", { type: "button", class: "faro-pide", onclick: () => irDesdeModal("#/escudrina/pide") }, svg(ICO.pide), h("span", { text: "¿Qué texto o función necesitas? Propónla aquí" }))));
+            notifPie));
       };
     },
     abrir() {
@@ -14291,8 +14236,8 @@
     const partes = decodificar((hh || location.hash).replace(/^#\/?/, "")).slice(0, 400).split("/").filter((x) => x !== "");
     // Direcciones del juego mal escritas («#/escudrinabuzonn», «#/Escudriña/Buzón»): se corrigen solas a la ruta real
     const pj = sinMarcas(partes[0] || "").toLowerCase();
-    if (/^escudri/.test(pj) && (partes[0] !== "escudrina" || (partes[1] && !/^(i|c|sala|arbol|clasificacion|prestigio|propuestas|buzon|cuenta|liga|coloso|ajedrez|compania|companias|tesoro|mundo|juntos|mas|guia|pide)$/.test(partes[1])))) {
-      const SUB = ["clasificacion", "prestigio", "arbol", "propuestas", "buzon", "cuenta", "liga", "coloso", "ajedrez", "companias", "compania", "sala", "tesoro", "mundo", "juntos", "guia", "mas", "pide"];
+    if (/^escudri/.test(pj) && (partes[0] !== "escudrina" || (partes[1] && !/^(i|c|sala|arbol|clasificacion|prestigio|propuestas|buzon|cuenta|liga|coloso|ajedrez|compania|companias|tesoro|mundo|juntos|mas|guia)$/.test(partes[1])))) {
+      const SUB = ["clasificacion", "prestigio", "arbol", "propuestas", "buzon", "cuenta", "liga", "coloso", "ajedrez", "companias", "compania", "sala", "tesoro", "mundo", "juntos", "guia", "mas"];
       const dist = (a, b) => { const d = Array.from({ length: b.length + 1 }, (_, j) => j); for (let i = 1; i <= a.length; i++) { let pr = d[0]; d[0] = i; for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, pr + (a[i - 1] === b[j - 1] ? 0 : 1)); pr = t; } } return d[b.length]; };
       const cerca = (x) => { x = sinMarcas(x || "").toLowerCase().replace(/[^a-z]/g, ""); if (!x) return null; if (x === "i") return "i"; return SUB.find((k) => k === x) || SUB.find((k) => x.length >= 3 && (k.startsWith(x) || x.startsWith(k))) || SUB.find((k) => dist(x, k) <= 2) || null; };
       const resto = pj.replace(/^escudri(n|ni)?a?/, "");
