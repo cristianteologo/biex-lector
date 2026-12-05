@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "pausaSeg": 6,
+  "fundidoSeg": 4,
+  "clips": {
+    "santuario": "datos/audio/ambiente/santuario.mp3",
+    "galilea": "datos/audio/ambiente/galilea.mp3",
+    "cartas": "datos/audio/ambiente/cartas.mp3",
+    "patmos": "datos/audio/ambiente/patmos.mp3",
+    "escudrina": "datos/audio/ambiente/escudrina.mp3",
+    "atlas": "datos/audio/ambiente/atlas.mp3"
+  }
+}

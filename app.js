@@ -7504,11 +7504,14 @@
       const espera = Math.round(sc.cad * (0.78 + Math.random() * 0.56) * 1000);
       timerArp = setTimeout(() => { pulsarNota(escenaAct); programarArp(); }, espera);
     };
+    let timerRespiroPro = 0;
     const pararPro = (tFade) => {
+      clearTimeout(timerRespiroPro); timerRespiroPro = 0;
       if (!proNodo || !ctx) return;
       const viejo = proNodo; proNodo = null;
       const t = ctx.currentTime;
       try {
+        viejo.s.onended = null;
         viejo.g.gain.cancelScheduledValues(t);
         viejo.g.gain.setValueAtTime(viejo.g.gain.value, t);
         viejo.g.gain.linearRampToValueAtTime(0.0001, t + tFade);
@@ -7527,13 +7530,32 @@
           proCache.set(url, buf);
         }
         if (!est.on || escenaAct !== k || !ctx) return;
-        pararPro(1.8);
-        if (padGrupo) { pararPad(padGrupo, 1.8); padGrupo = null; }
-        const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true;
-        const g = ctx.createGain(); const t = ctx.currentTime;
-        g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.85, t + 2.2);
-        s.connect(g); g.connect(comp); s.start(t);
-        proNodo = { s, g, k };
+        const fade = Math.max(2.5, Math.min(6, Number(proManif.fundidoSeg) || 4));
+        const pausaMs = Math.round(Math.max(3, Math.min(12, Number(proManif.pausaSeg) || 6)) * 1000);
+        const lanzar = () => {
+          if (!est.on || escenaAct !== k || !ctx || document.hidden) return;
+          pararPro(fade * 0.65);
+          if (padGrupo) { pararPad(padGrupo, 2.2); padGrupo = null; }
+          if (ruidoGain) { ruidoGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.8); }
+          const s = ctx.createBufferSource(); s.buffer = buf; s.loop = false;
+          const g = ctx.createGain(); const t = ctx.currentTime;
+          g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.88, t + fade);
+          if (buf.duration > fade * 2 + 2) {
+            g.gain.setValueAtTime(0.88, t + buf.duration - fade);
+            g.gain.linearRampToValueAtTime(0.0001, t + buf.duration);
+          }
+          s.onended = () => {
+            if (!proNodo || proNodo.s !== s) return;
+            proNodo = null;
+            if (est.on && escenaAct === k && !document.hidden) {
+              clearTimeout(timerRespiroPro);
+              timerRespiroPro = setTimeout(lanzar, pausaMs);
+            }
+          };
+          s.connect(g); g.connect(comp); s.start(t);
+          proNodo = { s, g, k };
+        };
+        lanzar();
       } catch (e) { /* respaldo sintético activo */ }
     };
     const aplicarVolumen = (seg = 0.28) => {
