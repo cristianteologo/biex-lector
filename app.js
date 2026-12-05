@@ -3720,14 +3720,16 @@
     return [cab, obra, avisoFiltro, h("div", { class: "lectura" }, filas), finCap(b, cap, "l")];
     function filaVerso(x, k) {
       const A = anadido(b.c, cap, x.v);
+      const txNodo = vtx(x);
+      const esCapIni = k === 0 && x.v === 1 && !A && !f && aplicarCapitular(txNodo);
       return aplicarMarca(h("div", {
-      class: "vl n-" + x.n + (iniciaPericopa(usaP, x, k, todos) ? " p" : "") + (A ? (A.entero ? " anadido" : " an-parcial") : "") + (LEI.es(b.c, cap, x.v) ? " leido" : ""), id: "v" + x.v, role: "button", tabindex: "0",
+      class: "vl n-" + x.n + (iniciaPericopa(usaP, x, k, todos) ? " p" : "") + (A ? (A.entero ? " anadido" : " an-parcial") : "") + (LEI.es(b.c, cap, x.v) ? " leido" : "") + (esCapIni ? " cod-v1" : ""), id: "v" + x.v, role: "button", tabindex: "0",
       "aria-label": "Verso " + x.v + " (" + estadoEt(x.n) + "). Abrir su griego palabra por palabra",
       onclick: (e) => abrir(x, e), onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrir(x); } } },
       // § delante del número del verso que abre la perícopa (el carácter mismo, como en los textos de BiEx: «§1.»)
       h("span", { class: "vn", title: estadoEt(x.n) + (x.n === "base" ? ": " + x.k + " % de las palabras ya traducidas" : "") },
         iniciaPericopa(usaP, x, k, todos) ? h("span", { class: "par-v", "aria-hidden": "true", text: "§" }) : null, String(x.v)),
-      h("span", { class: "vt" }, corcheteAn(A, 0), vtx(x), corcheteAn(A, 1))), marcaDe(b, cap, x.v));
+      h("span", { class: "vt" }, corcheteAn(A, 0), txNodo, corcheteAn(A, 1))), marcaDe(b, cap, x.v));
     }
   }
   // Versos que el texto base no trae porque se añadieron en copias posteriores (Y11, BiEx, 13-nov-2026: «En YÔḥānā́n 5 verso 4
