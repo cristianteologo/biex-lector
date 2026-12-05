@@ -4967,11 +4967,84 @@
   function enlacesImagen(id, c, cap, v) {
     const out = [];
     if (id === "01" && SINAITICO[c]) out.push(["Ver este verso en el manuscrito", "https://codexsinaiticus.org/en/manuscript.aspx?book=" + SINAITICO[c] + "&chapter=" + cap + "&lid=en&side=r&verse=" + v + "&zoomSlider=0", "Codex [Códice] Sinaiticus"]);
-    if (id === "03") out.push(["Ver el manuscrito completo", "https://digi.vatlib.it/view/MSS_Vat.gr.1209", "DigiVatLib · Bibliotheca Apostolica [Biblioteca Apostólica] Vaticana (Vat. gr. 1209)"]);
+    if (id === "03") out.push(["Ver el manuscrito completo", "https://digi.vatlib.it/view/MSS_Vat.gr.1209", "DigiVatLib · Bibliotheca [Biblioteca] Apostolica [Apostólica] Vaticana (Vat. gr. 1209: Vaticanus graecus [griego] 1209)"]);
     if (id === "05") out.push(["Ver el manuscrito completo", "https://cudl.lib.cam.ac.uk/view/MS-NN-00002-00041/1", "Cambridge Digital Library [Biblioteca Digital]"]);
     const doc = /^P\d+$/.test(id) ? 10000 + +id.slice(1) : /^0\d+$/.test(id) ? 20000 + +id : null;
     if (doc) out.push(["Imágenes y transcripción", "https://ntvmr.uni-muenster.de/manuscript-workspace?docID=" + doc, "Institut für Neutestamentliche Textforschung [Instituto para la Investigación Textual del Nuevo Testamento], Münster"]);
     return out;
+  }
+  // Tarjetas editoriales de DigiVatLib (Vat. gr. 1209 con folio diplomático en 3 columnas) e INTF Münster (NTVMR)
+  const vaticanoDatos = () => cargar("datos/manuscritos/vaticano.json").catch(() => null);
+  function miniFolioVat(pag, col, lin) {
+    const banda = Math.max(0, Math.min(13, Math.floor((lin - 1) / 3)));
+    const cols = [];
+    for (let k = 1; k <= 3; k++) {
+      const lineas = [];
+      for (let r = 0; r < 14; r++) {
+        lineas.push(h("i", { class: "ms-fdoc-ln" + (k === col && r === banda ? " ms-fdoc-luz" : "") }));
+      }
+      cols.push(h("div", { class: "ms-fdoc-col" + (k === col ? " ms-fdoc-col-on" : "") },
+        h("span", { class: "ms-fdoc-cn", text: "Col. " + k }), lineas));
+    }
+    return h("div", { class: "ms-fdoc-folio", "aria-hidden": "true" },
+      h("div", { class: "ms-fdoc-fcab" },
+        h("span", { text: "Vat. gr. 1209" }),
+        h("span", { text: "Pág. " + pag + " · Col. " + col + " · Renglón " + lin })),
+      h("div", { class: "ms-fdoc-cols" }, cols));
+  }
+  function bloqueImagenesMs(id, c, cap, v, cob) {
+    const im = enlacesImagen(id, c, cap, v);
+    if (!im.length) return null;
+    const cont = h("div", { class: "mt-img" });
+    const doc = /^P\d+$/.test(id) ? 10000 + +id.slice(1) : /^0\d+$/.test(id) ? 20000 + +id : null;
+    for (const [t, u, d] of im) {
+      if (id === "03" && u.includes("digi.vatlib.it")) {
+        const card = h("div", { class: "ms-fdoc ms-fdoc-vat" },
+          h("div", { class: "ms-fdoc-cab" },
+            h("span", { class: "ms-fdoc-etiq", text: "DigiVatLib · Vat. gr. 1209" }),
+            h("span", { class: "ms-fdoc-sello", text: "B / 03" })),
+          h("p", { class: "ms-fdoc-inst", text: "Bibliotheca [Biblioteca] Apostolica [Apostólica] Vaticana · signatura Vat. gr. 1209 (Vaticanus graecus [griego] 1209) · se abre en el visor oficial de la biblioteca." }),
+          h("div", { class: "ms-fdoc-zona" }),
+          h("a", { class: "ms-fdoc-btn", href: u, target: "_blank", rel: "noopener" },
+            svg(ICO.externo), h("span", { text: t })));
+        cont.append(card);
+        vaticanoDatos().then((vat) => {
+          if (!vat || !card.isConnected) return;
+          const pos = vat.libros && vat.libros[c] && vat.libros[c][String(cap)] && vat.libros[c][String(cap)][String(v)];
+          if (!pos || pos.length < 3) return;
+          const [pag, col, lin] = pos;
+          const pInfo = vat.paginas && vat.paginas[String(pag)];
+          const urlPag = pInfo && vat.iiif && vat.iiif.vista ? vat.iiif.vista + String(pInfo[0]).padStart(4, "0") : u;
+          const zona = card.querySelector(".ms-fdoc-zona");
+          const btn = card.querySelector(".ms-fdoc-btn");
+          if (zona) {
+            zona.replaceChildren(
+              miniFolioVat(pag, col, lin),
+              h("div", { class: "ms-fdoc-meta" },
+                h("div", { class: "ms-fdoc-m" }, h("small", { text: "Página" }), h("b", { text: String(pag) })),
+                h("div", { class: "ms-fdoc-m" }, h("small", { text: "Columna" }), h("b", { text: col + " de 3" })),
+                h("div", { class: "ms-fdoc-m" }, h("small", { text: "Renglón" }), h("b", { text: String(lin) }))));
+          }
+          if (btn) {
+            btn.href = urlPag;
+            const sp = btn.querySelector("span");
+            if (sp) sp.textContent = "Abrir página " + pag + " en DigiVatLib";
+          }
+        });
+      } else if (doc && u.includes("ntvmr.uni-muenster.de")) {
+        cont.append(h("div", { class: "ms-fdoc ms-fdoc-intf" },
+          h("div", { class: "ms-fdoc-cab" },
+            h("span", { class: "ms-fdoc-etiq", text: "INTF Münster · NTVMR" }),
+            h("span", { class: "ms-fdoc-sello", text: "docID " + doc })),
+          h("p", { class: "ms-fdoc-inst", text: d + (cob ? " · Cobertura en este verso: " + cob + " %." : ".") }),
+          h("a", { class: "ms-fdoc-btn", href: u, target: "_blank", rel: "noopener" },
+            svg(ICO.externo), h("span", { text: "Abrir imágenes y transcripción en NTVMR" }))));
+      } else {
+        cont.append(h("a", { class: "mt-enl", href: u, target: "_blank", rel: "noopener" },
+          svg(ICO.externo), h("span", {}, h("b", { text: t }), d ? h("small", { text: d }) : null)));
+      }
+    }
+    return cont;
   }
   const palBase = (toks, k) => (toks && toks[k] ? T.F[toks[k][0]] : "");
   const TIPO_MS = { om: "omite", add: "añade", sust: "otra palabra", orden: "otro orden", ausente: "sin el verso" };
@@ -5266,7 +5339,7 @@
     const sep = !!prefs.msEsp;
     const filas = h("div", { class: "ms-testigos" + (sep ? " sep" : "") }, pres.map((x) => {
       const det = h("details", { class: "ms-t", "data-ms": x.t.id }); det._txt = x.txt;
-      const im = enlacesImagen(x.t.id, b.c, cap, v);
+      const imBlock = () => bloqueImagenesMs(x.t.id, b.c, cap, v, x.cob);
       det.append(h("summary", {},
         h("span", { class: "mt-s", lang: "grc", text: x.t.s }),
         h("span", { class: "mt-n" }, h("b", { text: x.t.n || x.t.s }), x.t.f ? h("span", { class: "mt-f" }, h("small", { text: sigloMs(x.t) }), aniosMs(x.t) ? h("small", { class: "mt-a", text: aniosMs(x.t) }) : null) : null, x.t.in ? h("small", { text: x.t.in }) : null),
@@ -5278,7 +5351,7 @@
           h("p", { class: "nota-ui", text: x.t.co ? "Contiene: " + conNombres(x.t.co) + "." : "" }),
           diplomatica(x.txt, sep),
           h("p", { class: "nota-ui mt-ley", text: "Transcripción letra por letra, con los cambios de línea del manuscrito. Raya: abreviatura (nombre sagrado o número). Punto debajo: letra dañada. ◌: letra que está pero no se puede identificar. [ ]: letras perdidas. ᶜ: corrección de otra mano." }),
-          im.length ? h("div", { class: "mt-img" }, im.map(([t, u, d]) => h("a", { class: "mt-enl", href: u, target: "_blank", rel: "noopener" }, svg(ICO.externo), h("span", {}, h("b", { text: t }), d ? h("small", { text: d }) : null)))) : null));
+          imBlock()));
       });
       return det;
     }));
