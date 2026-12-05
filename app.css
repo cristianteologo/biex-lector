@@ -4796,3 +4796,9 @@ html[data-mov="no"] .bib-nv .lib-chip::after, html[data-mov="no"] .sn-pal.foco, 
 /* L2 punto 2 · Brillo de palabra seleccionada en Antigua Voluntad (igual que Nueva Voluntad) y marca de aparición repetida */
 .kp-pal[aria-pressed="true"] { border-color: var(--oro-vivo); background: color-mix(in srgb, var(--oro) 16%, var(--hoja-2)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--oro) 32%, transparent); }
 .kp-rep-n { font: 600 .64rem/1 var(--f-ui); color: var(--oro); opacity: .88; letter-spacing: .04em; }
+
+/* Propuesta I · Sello lacrado octogonal dorado en libros completados al 100 % en Biblioteca (Regla 12, sin Lauro) */
+.lib-chip.lib-comp { border-color: color-mix(in srgb, var(--oro) 58%, var(--linea-2)); padding-right: 30px; }
+.bib-oct-sello { position: absolute; top: 7px; right: 8px; width: 17px; height: 17px; color: var(--oro-vivo); pointer-events: none; }
+.bib-oct-sello svg { width: 100%; height: 100%; display: block; }
+:root[data-theme="light"] .bib-oct-sello { color: var(--oro); }

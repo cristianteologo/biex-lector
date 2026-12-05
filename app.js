@@ -3364,9 +3364,16 @@
     // letras latinas para las transliteraciones con letras griegas)
     const GL = { α: "a", β: "b", γ: "g", δ: "d", ε: "e", ζ: "z", η: "e", θ: "th", ι: "i", κ: "k", λ: "l", μ: "m", ν: "n", ξ: "x", ο: "o", π: "p", ρ: "r", σ: "s", ς: "s", τ: "t", υ: "u", φ: "f", χ: "j", ψ: "ps", ω: "o" };
     const llano = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f\u02b0-\u02ff\u1dc0-\u1dff]/g, "").toLowerCase().replace(/[α-ω]/g, (c) => GL[c] || c).replace(/[^a-z0-9ñ ]/g, "");
-    const chips = librosEnOrden().map((x) => { const c = h("button", {
-        type: "button", class: "lib-chip", "aria-current": x === b ? "true" : "false", title: nombreLibro(x),
+    const selloOct = () => svg('<polygon points="7.5,2 16.5,2 22,7.5 22,16.5 16.5,22 7.5,22 2,16.5 2,7.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8.2 12.2l2.6 2.6 5.2-5.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>', "0 0 24 24");
+    const libroCompleto = (x) => {
+      if (!x || !x.total) return false;
+      const n = LEI.cuentaLibro ? LEI.cuentaLibro(x.c) : 0;
+      return n >= x.total;
+    };
+    const chips = librosEnOrden().map((x) => { const comp = libroCompleto(x); const c = h("button", {
+        type: "button", class: "lib-chip" + (comp ? " lib-comp" : ""), "aria-current": x === b ? "true" : "false", title: nombreLibro(x) + (comp ? " · lectura completa" : ""),
         onclick: () => empujar(vistaNavegador(x, x === b ? esc.cap : 0, null)) },
+        comp ? h("span", { class: "bib-oct-sello", "aria-hidden": "true" }, selloOct()) : null,
         h("span", { class: "lt", text: x.t || x.n }), x.t ? h("span", { class: "ln", text: tradQ(x) }) : null);
       c._k = llano([x.t, x.n, tradQ(x), nombreLibro(x), x.c].join(" ")); return c; });
     const nada = h("p", { class: "nota-ui libs-nada", hidden: true, text: "Ningún libro con esas letras." });
