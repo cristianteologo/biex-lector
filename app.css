@@ -4816,3 +4816,12 @@ html[data-mov="no"] .res-item, html[data-mov="no"] .res-lema { transition: none 
   .ms-punto:nth-child(3n+2) { bottom: 34px; }
   .ms-punto:nth-child(3n) { bottom: 63px; }
 }
+
+/* Contraste total +4 % en todos los temas y en toda la web (BiEx, 5-dic-2026: «vamos a dejar el contraste general para todos los temas
+   y la web en general con un total de 4%»). Oscuro e índigo ya tenían +3 %: aquí reciben lo que falta hasta +4 %; Pergamino y sepia,
+   +4 %. Regla: los fondos se alejan de la tinta (más hondos en los temas oscuros, más claros en Pergamino), la tinta, los dorados y los
+   colores editoriales se alejan del fondo, y las líneas ganan el mismo porcentaje de opacidad. Solo variables: 0 % CPU. */
+:root { --bg: #050506; --bg-2: #09090b; --hoja: #0e0e10; --hoja-2: #151519; --hoja-3: #1f1f24; --tinta: #f6f0e4; --tinta-2: #e7e0d0; --tenue: #b3aba1; --oro: #d0b06c; --oro-vivo: #f4dea9; --oro-2: #8d7242; --sobre-oro: #0b0a08; --linea: rgba(208, 175, 107, .333); --linea-2: rgba(240, 234, 222, .131); --ed-azul: #afc6fb; --ed-gris: #bdbdbd; --ed-naranja: #f0a460; }
+:root[data-theme="light"] { --bg: #f5f0e5; --bg-2: #f0e9db; --hoja: #fffffb; --hoja-2: #f4efe3; --hoja-3: #eae1d1; --tinta: #0f0c0a; --tinta-2: #24211a; --tenue: #534b40; --oro: #70541c; --oro-vivo: #543d10; --oro-2: #a98747; --sobre-oro: #fffdf8; --linea: rgba(117, 87, 29, .385); --linea-2: rgba(16, 13, 10, .146); --ed-azul: #18388c; --ed-gris: #505050; --ed-naranja: #984206; }
+:root[data-theme="sepia"] { --bg: #110d0a; --bg-2: #18130d; --hoja: #1e1811; --hoja-2: #261f17; --hoja-3: #31271e; --tinta: #f0e3ce; --tinta-2: #dac9ae; --tenue: #ac9c83; --oro: #d7ad67; --oro-vivo: #f1d499; --oro-2: #9c7c47; --sobre-oro: #110d0a; --linea: rgba(213, 170, 97, .312); --linea-2: rgba(239, 226, 204, .104); --ed-azul: #b1c7fb; --ed-gris: #bfbfbf; --ed-naranja: #f1a764; }
+:root[data-theme="indigo"] { --bg: #080c15; --bg-2: #0d1321; --hoja: #101829; --hoja-2: #172137; --hoja-3: #202d47; --tinta: #f3efe4; --tinta-2: #d7ddea; --tenue: #a6b1c8; --oro: #dcbb73; --oro-vivo: #f5dea7; --oro-2: #9b7f48; --sobre-oro: #080c15; --linea: rgba(220, 186, 114, .343); --linea-2: rgba(243, 239, 228, .121); --ed-azul: #afc6fb; --ed-gris: #bdbdbd; --ed-naranja: #f0a460; }
