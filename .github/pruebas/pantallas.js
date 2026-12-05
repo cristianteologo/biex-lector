@@ -64,6 +64,8 @@ function medir(raizSel) {
           localStorage.setItem("biex:intro:visto", "1");
           localStorage.setItem("biex:ap", JSON.stringify({ tam, v: 9, rst: 1, letra: "clara", inter: "normal", mov: "no" }));
           localStorage.setItem("biex:tema", JSON.stringify(tema));
+          // rotación semanal del tema (BiEx, 5-dic-2026): lo elegido vale para la semana UTC en curso
+          const w = Math.floor((Date.now() - Date.UTC(2026, 11, 13)) / 604800000); localStorage.setItem("biex:temaCiclo", JSON.stringify("sem:" + (w < 0 ? -1 : w)));
         } catch (e) {}
       }, [tam, tema]);
       const p = await ctx.newPage(); const et = w + " px · tamaño " + tam + (tema === "light" ? " · Pergamino" : "");
