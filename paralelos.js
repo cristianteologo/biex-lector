@@ -987,13 +987,29 @@
     return fuentes.map((src) => {
       const ps = piezas(V, src);
       return h("div", { class: "kp-pal-g" }, h("h4", { class: "kp-pal-t", text: NOMBRE_COL[src] }),
-        h("div", { class: "palabras kp-palabras", dir: src === "lxx" ? "ltr" : "rtl" }, ps.map(([id, t]) => tarjeta(ctx, v, V, src, id, t))));
+        h("div", { class: "palabras kp-palabras", dir: src === "lxx" ? "ltr" : "rtl" }, (() => {
+          const tot = new Map(), visto = new Map();
+          for (const [, t0] of ps) { const tx = String(t0[0] || ""); tot.set(tx, (tot.get(tx) || 0) + 1); }
+          return ps.map(([id, t], idx) => {
+            const tx = String(t[0] || ""), rep = (tot.get(tx) || 0) > 1, ord = (visto.get(tx) || 0) + 1;
+            visto.set(tx, ord);
+            return tarjeta(ctx, v, V, src, id, t, rep ? ord : 0, idx + 1);
+          });
+        })()));
     });
   }
   function abrirTarjetas(ctx, v, V, src) {
     const ps = piezas(V, src);
     X.abrirModal(() => X.cajaModal(X.cabModal("Palabras del verso " + v, NOMBRE_COL[src] + " · " + nombreTexto(ctx.lib) + " " + ctx.c),
-      h("div", { class: "palabras kp-palabras", dir: src === "lxx" ? "ltr" : "rtl" }, ps.map(([id, t]) => tarjeta(ctx, v, V, src, id, t)))));
+      h("div", { class: "palabras kp-palabras", dir: src === "lxx" ? "ltr" : "rtl" }, (() => {
+          const tot = new Map(), visto = new Map();
+          for (const [, t0] of ps) { const tx = String(t0[0] || ""); tot.set(tx, (tot.get(tx) || 0) + 1); }
+          return ps.map(([id, t], idx) => {
+            const tx = String(t[0] || ""), rep = (tot.get(tx) || 0) > 1, ord = (visto.get(tx) || 0) + 1;
+            visto.set(tx, ord);
+            return tarjeta(ctx, v, V, src, id, t, rep ? ord : 0, idx + 1);
+          });
+        })())));
   }
   function datosPieza(V, src, t) {
     if (src === "tm") return { txt: t[0], num: numTM(t), morf: t[2], he: true };
@@ -1001,11 +1017,21 @@
     const ti = src === "sp" ? t[3] : t[4], tt = ti >= 0 ? V.tm[ti] : null;
     return { txt: t[0], num: tt ? numTM(tt) : "", morf: tt ? tt[2] : "", he: true, tm: tt, clase: t[2] };
   }
-  function tarjeta(ctx, v, V, src, id, t) {
+  function tarjeta(ctx, v, V, src, id, t, repOrd, posV) {
     const d = datosPieza(V, src, t);
     const k = d.he ? colorHe(d.morf) : colorGr(d.morf);
-    const b = h("button", { type: "button", class: "pal kp-pal" + (d.clase ? " kp-k" + d.clase : ""), onclick: () => ficha(ctx, v, V, src, id) },
-      h("span", { class: "g", lang: d.he ? "he" : "grc", dir: d.he ? "rtl" : "ltr", text: src === "q" ? t[0].replace(/◌/g, "◦") : t[0] }),
+    const txLimpio = src === "q" ? t[0].replace(/◌/g, "◦") : t[0];
+    const b = h("button", { type: "button", class: "pal kp-pal" + (d.clase ? " kp-k" + d.clase : ""), "aria-pressed": "false",
+      "aria-label": txLimpio + (repOrd ? " (" + repOrd + ".ª aparición en el verso, palabra " + posV + ")" : ""),
+      "data-pos": posV ? String(posV) : null,
+      onclick: (ev) => {
+        const cont = ev.currentTarget.closest(".kp-palabras");
+        if (cont) for (const x of cont.querySelectorAll('.kp-pal[aria-pressed="true"]')) x.setAttribute("aria-pressed", "false");
+        ev.currentTarget.setAttribute("aria-pressed", "true");
+        ficha(ctx, v, V, src, id);
+      } },
+      h("span", { class: "g", lang: d.he ? "he" : "grc", dir: d.he ? "rtl" : "ltr", text: txLimpio }),
+      repOrd ? h("span", { class: "kp-rep-n", "aria-hidden": "true", text: "#" + repOrd }) : null,
       d.he && (P.tl === "si") ? h("span", { class: "tl", text: tlHe(t[0]) }) : null,
       h("span", { class: "tr kp-pal-s", text: d.num ? (d.he ? "H" : "G") + d.num : "·" }),
       h("span", { class: "mo", text: d.he ? morfCorta(d.morf) : morfGrCorta(d.morf) }));

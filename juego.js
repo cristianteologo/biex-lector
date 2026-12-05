@@ -2037,8 +2037,8 @@ html.jg-volviendo #vista .panel.jg{opacity:1}
 .jg-nombre .jg-pais{font:400 .82rem/1.2 var(--f-ui);color:var(--tenue)}
 .jg-relevo{justify-self:start;margin:0 0 6px}
 /* (BiEx, 21-nov-2026, AF12) las dracmas y los fragmentos van sobre la experiencia, sin tocarla */
-.jg-premio{bottom:calc(200px + var(--i) * 48px + env(safe-area-inset-bottom,0px))!important;background:linear-gradient(180deg,#2b2214,#17120b)!important;color:var(--oro-vivo)!important;border:1px solid color-mix(in srgb,var(--oro) 55%,transparent);opacity:0}
-html.jg-con-muelle .jg-premio{bottom:calc(246px + var(--i) * 48px + env(safe-area-inset-bottom,0px))!important}
+.jg-premio{bottom:calc(200px + var(--i) * 74px + env(safe-area-inset-bottom,0px))!important;background:linear-gradient(180deg,#2b2214,#17120b)!important;color:var(--oro-vivo)!important;border:1px solid color-mix(in srgb,var(--oro) 55%,transparent);opacity:0}
+html.jg-con-muelle .jg-premio{bottom:calc(246px + var(--i) * 74px + env(safe-area-inset-bottom,0px))!important}
 .jg-premio b{font-weight:700}.jg-premio.frag{color:#efe1bf!important}
 /* AC12 (15-nov-2026): la figura del premio gira y brilla una vez; el rollo de papiros de Tesoro */
 .jg-premio-fig{display:block;width:34px;height:34px;margin:0 auto 2px;filter:drop-shadow(0 0 8px rgba(255,214,140,.55));animation:jg-fig 1.1s cubic-bezier(.2,.9,.25,1.1) .25s both}
@@ -11111,18 +11111,23 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   // AC12: cada premio con su figura (un fragmento de papiro que gira y brilla; una dracma que destella)
   const FIG_PREMIO = { frag: '<path d="M5 4.5 17.5 3 20 9.5 18.6 20 7 21 4 13z" fill="url(#fpf)" stroke="#6f4a20" stroke-width=".8"/><path d="M7.5 9h9M7 12.5h10M7.6 16h7" stroke="#5d3b16" stroke-opacity=".45" stroke-width=".9" stroke-linecap="round"/><defs><linearGradient id="fpf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6e3b6"/><stop offset="1" stop-color="#c39553"/></linearGradient></defs>',
     dr: '<circle cx="12" cy="12" r="8.6" fill="url(#fdr)" stroke="#7a5418" stroke-width=".9"/><circle cx="12" cy="12" r="5.6" fill="none" stroke="#fff3c8" stroke-opacity=".55" stroke-width=".8"/><defs><radialGradient id="fdr" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff2b8"/><stop offset=".55" stop-color="#e2b04a"/><stop offset="1" stop-color="#8f6118"/></radialGradient></defs>' };
+  const PREMIOS_CARRILES = new Set();
   function premioPop(txt, n, clase, i) {
+    let carril = Math.max(0, i | 0);
+    while (PREMIOS_CARRILES.has(carril)) carril++;
+    PREMIOS_CARRILES.add(carril);
+    const soltar = () => { PREMIOS_CARRILES.delete(carril); quitarCapa(el); };
     const fig = FIG_PREMIO[clase] ? h("span", { class: "jg-premio-fig", "aria-hidden": "true" }, A.svg(FIG_PREMIO[clase])) : null;
     const num = h("b", { text: "+0" });
-    const el = h("div", { class: "jg-pop jg-premio " + (clase || ""), role: "status", style: "--i:" + (i || 0) }, fig, num, h("small", { text: txt }));
+    const el = h("div", { class: "jg-pop jg-premio " + (clase || ""), role: "status", style: "--i:" + carril }, fig, num, h("small", { text: txt }));
     document.body.append(el);
     elevarCapa(el);
     contarRapido(num, n, 900, "+");
     const extra = clase === "frag" ? 550 : 0;
-    if (sinAnim() || !el.animate) { el.style.opacity = "1"; setTimeout(() => quitarCapa(el), 3200 + extra); return; }
+    if (sinAnim() || !el.animate) { el.style.opacity = "1"; setTimeout(soltar, 3200 + extra); return; }
     // (AF12 + Neon, 23-nov-2026) medio segundo más a la vista para los fragmentos de papiro (3,85 s)
     el.animate([{ opacity: 0, transform: "translate(-50%,12px)" }, { opacity: 1, transform: "translate(-50%,0)", offset: 0.1 }, { opacity: 1, transform: "translate(-50%,-8px)", offset: clase === "frag" ? 0.89 : 0.87 }, { opacity: 0, transform: "translate(-50%,-18px)" }],
-      { duration: 3300 + extra, delay: 260 + (i || 0) * 380, easing: "ease-out", fill: "both" }).finished.then(() => quitarCapa(el), () => quitarCapa(el));
+      { duration: 3300 + extra, delay: 260 + carril * 340, easing: "ease-out", fill: "both" }).finished.then(soltar, soltar);
   }
   // M1 (29-nov-2026): lo que la tarjeta «Recibir» muestra de las misiones es lo mismo que el servidor sumó (experiencia con sus
   // bonos y dracmas de cada misión; el día completo da 500 de experiencia y 10 dracmas)
@@ -11150,7 +11155,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     for (const x of r.hallazgos || []) {
       if (x.tipo === "lauro") grande = { tipo: "lauro" };
       else if (x.tipo === "piedra" && (!grande || grande.tipo !== "lauro")) grande = x;
-      else if (x.tipo === "dracma") avisos.push("Hallaste " + x.dr + " dracmas");
+      else if (x.tipo === "dracma") { avisos.push("Hallaste " + x.dr + " dracmas"); novedadLocal("drl", { dr: x.dr }); }
       else if (x.tipo === "libro") premios.push({ t: "¡Libro terminado!", d: nombreLibro(x.lib), xp: 200, dr: 20, ico: "libro" });
       else if (x.tipo === "lectura") premios.push({ t: "¡Lectura completa n.º " + x.n + "!", d: "Toda la Nueva Voluntad, verso a verso", xp: 500, dr: 50, ico: "libro" });
     }

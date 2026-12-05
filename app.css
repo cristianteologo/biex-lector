@@ -4792,3 +4792,7 @@ html[data-mov="no"] .bib-nv .lib-chip::after, html[data-mov="no"] .sn-pal.foco, 
   color: var(--oro-vivo); }
 .emb-lib svg { width: 17px; height: 17px; display: block; }
 :root[data-theme="light"] .emb-lib { color: var(--oro); background: var(--hoja); }
+
+/* L2 punto 2 · Brillo de palabra seleccionada en Antigua Voluntad (igual que Nueva Voluntad) y marca de aparición repetida */
+.kp-pal[aria-pressed="true"] { border-color: var(--oro-vivo); background: color-mix(in srgb, var(--oro) 16%, var(--hoja-2)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--oro) 32%, transparent); }
+.kp-rep-n { font: 600 .64rem/1 var(--f-ui); color: var(--oro); opacity: .88; letter-spacing: .04em; }
