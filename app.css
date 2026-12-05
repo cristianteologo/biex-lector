@@ -4822,3 +4822,10 @@ html.contemplar .cod-cinta { opacity: .75; }
 .res-item, .res-lema { transition: border-color .16s ease, transform .16s ease; }
 .res-item:hover, .res-lema:hover { border-color: color-mix(in srgb, var(--oro) 52%, var(--linea-2)); }
 html[data-mov="no"] .res-item, html[data-mov="no"] .res-lema { transition: none !important; }
+
+/* Propuesta H · Maquetación histórica de folios (1, 2 y 4 columnas) para todos los declarantes */
+.ms-fdoc-c1 { grid-template-columns: minmax(0, 1fr); }
+.ms-fdoc-c2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ms-fdoc-c4 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.ms-fdoc-luz-s { background: color-mix(in srgb, var(--oro) 58%, transparent); }
+.ms-fdoc-t-papiro { border-style: dashed; }

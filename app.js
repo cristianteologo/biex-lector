@@ -5059,6 +5059,35 @@
   }
   // Tarjetas editoriales de DigiVatLib (Vat. gr. 1209 con folio diplomático en 3 columnas) e INTF Münster (NTVMR)
   const vaticanoDatos = () => cargar("datos/manuscritos/vaticano.json").catch(() => null);
+  // Maquetación histórica real de columnas por declarante (Sinaiticus 4, Vaticanus 3, Alexandrinus/Bezae 2, Papiros/Rescriptus 1)
+  const ARQ_MS = {
+    "01": { cols: 4, etiq: "4 columnas · c. 350 d.H.D.", tipo: "codice" },
+    "02": { cols: 2, etiq: "2 columnas · s. V d.H.D.", tipo: "codice" },
+    "04": { cols: 1, etiq: "1 columna · palimpsesto", tipo: "palimpsesto" },
+    "05": { cols: 2, etiq: "2 columnas · griego y latín", tipo: "bilingue" },
+    "032": { cols: 1, etiq: "1 columna · s. IV–V d.H.D.", tipo: "codice" },
+  };
+  function miniFolioDeclarante(id, cob) {
+    const esPap = /^P\d+$/.test(id);
+    const arq = ARQ_MS[id] || (esPap ? { cols: 1, etiq: "Hoja de papiro · 1 columna", tipo: "papiro" } : { cols: 2, etiq: "Códice uncial", tipo: "codice" });
+    const nCols = arq.cols;
+    const cols = [];
+    for (let k = 1; k <= nCols; k++) {
+      const lineas = [];
+      for (let r = 0; r < 10; r++) {
+        const activa = cob > 0 && r >= 2 && r <= 6;
+        lineas.push(h("i", { class: "ms-fdoc-ln" + (activa ? " ms-fdoc-luz-s" : "") }));
+      }
+      const rot = arq.tipo === "bilingue" ? (k === 1 ? "Gr." : "Lat.") : (nCols === 1 ? (esPap ? "Papiro" : "Col. 1") : "C." + k);
+      cols.push(h("div", { class: "ms-fdoc-col" + (cob > 0 ? " ms-fdoc-col-on" : "") },
+        h("span", { class: "ms-fdoc-cn", text: rot }), lineas));
+    }
+    return h("div", { class: "ms-fdoc-folio ms-fdoc-t-" + arq.tipo, "aria-hidden": "true" },
+      h("div", { class: "ms-fdoc-fcab" },
+        h("span", { text: arq.etiq }),
+        cob ? h("span", { text: "Cobertura " + cob + " %" }) : null),
+      h("div", { class: "ms-fdoc-cols ms-fdoc-c" + nCols }, cols));
+  }
   function miniFolioVat(pag, col, lin) {
     const banda = Math.max(0, Math.min(13, Math.floor((lin - 1) / 3)));
     const cols = [];
@@ -5121,8 +5150,17 @@
             h("span", { class: "ms-fdoc-etiq", text: "INTF Münster · NTVMR" }),
             h("span", { class: "ms-fdoc-sello", text: "docID " + doc })),
           h("p", { class: "ms-fdoc-inst", text: d + (cob ? " · Cobertura en este verso: " + cob + " %." : ".") }),
+          id !== "03" && id !== "01" && id !== "05" ? miniFolioDeclarante(id, cob) : null,
           h("a", { class: "ms-fdoc-btn", href: u, target: "_blank", rel: "noopener" },
             svg(ICO.externo), h("span", { text: "Abrir imágenes y transcripción en NTVMR" }))));
+      } else if (id === "01" || id === "05") {
+        cont.append(h("div", { class: "ms-fdoc ms-fdoc-cod" },
+          h("div", { class: "ms-fdoc-cab" },
+            h("span", { class: "ms-fdoc-etiq", text: d || t }),
+            h("span", { class: "ms-fdoc-sello", text: id === "01" ? "ℵ / 01" : "D / 05" })),
+          miniFolioDeclarante(id, cob),
+          h("a", { class: "ms-fdoc-btn", href: u, target: "_blank", rel: "noopener" },
+            svg(ICO.externo), h("span", { text: t }))));
       } else {
         cont.append(h("a", { class: "mt-enl", href: u, target: "_blank", rel: "noopener" },
           svg(ICO.externo), h("span", {}, h("b", { text: t }), d ? h("small", { text: d }) : null)));
