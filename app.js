@@ -3631,6 +3631,33 @@
       h("button", { class: "btn chico", type: "button", onclick: () => { store.set("obraVista", Date.now()); notaObra.cerrada = true; el.remove(); } }, "Entendido"));
     return el;
   }
+  // Capitular iluminada de apertura de capítulo (replegada por CSS en Clara, Dislexia y <= 319 px)
+  function aplicarCapitular(frag) {
+    if (!frag) return false;
+    const walk = (n) => {
+      if (!n) return false;
+      if (n.nodeType === 3) {
+        const s = n.nodeValue || "";
+        const m = /^(\s*)([A-ZÁÉÍÓÚÜÑa-záéíóúüñ])/.exec(s);
+        if (!m) return false;
+        const pre = m[1], ch = m[2], rest = s.slice(m[0].length);
+        const sp = h("span", { class: "cod-ini", text: ch });
+        const parent = n.parentNode;
+        if (parent) {
+          if (pre) parent.insertBefore(document.createTextNode(pre), n);
+          parent.insertBefore(sp, n);
+          n.nodeValue = rest;
+          return true;
+        }
+        return false;
+      }
+      if (n.nodeType === 1 || n.nodeType === 11) {
+        for (const c of [...n.childNodes]) { if (walk(c)) return true; }
+      }
+      return false;
+    };
+    return walk(frag);
+  }
   function cuerpoLectura(b, cap, todos) {
     const f = prefs.nivel || "";
     const versos = todos.filter((x) => pasaFiltro(x, f));
@@ -3668,9 +3695,12 @@
         if (av) { parrafos.push(av); actual = null; }
         // § solo donde de verdad empieza una perícopa (y al comienzo del capítulo); tras una caja violeta el párrafo sigue sin §
         if (!actual || iniciaPericopa(usaP, x, k, todos)) { const ini = k === 0 || iniciaPericopa(usaP, x, k, todos); actual = h("p", { class: "peri" + (ini ? "" : " sigue") }, ini ? h("span", { class: "par", "aria-hidden": "true", text: "§" }) : null); parrafos.push(actual); }
-        actual.append(aplicarMarca(h("span", { class: "vs n-" + x.n + (A ? (A.entero ? " anadido" : " an-parcial") : "") + (LEI.es(b.c, cap, x.v) ? " leido" : ""), id: "v" + x.v, role: "button", tabindex: "0", title: refCorta(b, cap, x.v) + " · " + estadoEt(x.n),
+        const txNodo = vtx(x);
+        const esCapIni = k === 0 && x.v === 1 && !A && !f && aplicarCapitular(txNodo);
+        if (esCapIni && actual) actual.classList.add("cod-p1");
+        actual.append(aplicarMarca(h("span", { class: "vs n-" + x.n + (A ? (A.entero ? " anadido" : " an-parcial") : "") + (LEI.es(b.c, cap, x.v) ? " leido" : "") + (esCapIni ? " cod-v1" : ""), id: "v" + x.v, role: "button", tabindex: "0", title: refCorta(b, cap, x.v) + " · " + estadoEt(x.n),
           onclick: (e) => abrir(x, e), onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrir(x); } } },
-          h("sup", { text: x.v }), corcheteAn(A, 0), vtx(x), corcheteAn(A, 1)), marcaDe(b, cap, x.v)), " ");
+          h("sup", { text: x.v }), corcheteAn(A, 0), txNodo, corcheteAn(A, 1)), marcaDe(b, cap, x.v)), " ");
         if (A && A.fin) actual = null;
       });
       if (f && versos.length && todos.indexOf(versos[versos.length - 1]) < todos.length - 1) parrafos.push(salto(todos.length - 1 - todos.indexOf(versos[versos.length - 1])));
@@ -10576,7 +10606,14 @@
       soltarTelon();
       return;
     }
-    try { mostrarRuta(); } finally { soltarTelon(); vigilarFinVista(); }
+    const usarVt = typeof document.startViewTransition === "function" &&
+      !RP.esVuelta && !restaurando() && !modal.open && origNorm && origNorm !== destNorm && !mismoCap &&
+      document.documentElement.getAttribute("data-mov") !== "no" &&
+      !document.documentElement.classList.contains("volviendo") &&
+      !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+    const correrRuta = () => { try { mostrarRuta(); } finally { soltarTelon(); vigilarFinVista(); } };
+    if (usarVt) { try { document.startViewTransition(correrRuta); } catch (e) { correrRuta(); } }
+    else correrRuta();
     ajustarCuenta();
     FARO.actualizar();
   }
