@@ -5433,7 +5433,7 @@
   const LIBROS_REF = ["GEN", "EXO", "LEV", "NUM", "DEU", "JOS", "JDG", "RUT", "1SA", "2SA", "1KI", "2KI", "1CH", "2CH", "EZR", "NEH", "EST", "JOB", "PSA", "PRO", "ECC", "SNG", "ISA", "JER", "LAM", "EZK", "DAN", "HOS", "JOL", "AMO", "OBA", "JON", "MIC", "NAM", "HAB", "ZEP", "HAG", "ZEC", "MAL",
     "MAT", "MRK", "LUK", "JHN", "ACT", "ROM", "1CO", "2CO", "GAL", "EPH", "PHP", "COL", "1TH", "2TH", "1TI", "2TI", "TIT", "PHM", "HEB", "JAS", "1PE", "2PE", "1JN", "2JN", "3JN", "JUD", "REV"];
   // Antigua Voluntad: el nombre original de cada libro (hebreo masorético), el tradicional y (30-nov-2026, K) su transliteración
-  // con el Prompt B (las letras del Nombre en mayúscula y el pataḥ furtivo antes de la ʿayin), que BiEx afina
+  // con la guía de transliteración de BiEx (las letras del Nombre en mayúscula y el pataḥ furtivo antes de la ʿayin), que BiEx afina
   const AV_NOMBRES = [["בְּרֵאשִׁית", "Génesis", "Bᵉrēʾshî́ṯ"], ["שְׁמוֹת", "Éxodo", "Shᵉmṓṯ"], ["וַיִּקְרָא", "Levítico", "Vayyiqrā́ʾ"], ["בְּמִדְבַּר", "Números", "Bᵉmiḏbár"], ["דְּבָרִים", "Deuteronomio", "Dᵉḇārî́m"], ["יְהוֹשֻׁעַ", "Josué", "YᵉHŌshū́aʿ"], ["שֹׁפְטִים", "Jueces", "Shōfᵉṭî́m"], ["רוּת", "Rut", "Rū́ṯ"],
     ["שְׁמוּאֵל א", "1 Samuel", "1 Shᵉmūʾḗl"], ["שְׁמוּאֵל ב", "2 Samuel", "2 Shᵉmūʾḗl"], ["מְלָכִים א", "1 Reyes", "1 Mᵉlāḵî́m"], ["מְלָכִים ב", "2 Reyes", "2 Mᵉlāḵî́m"], ["דִּבְרֵי הַיָּמִים א", "1 Crónicas", "1 Diḇrế hayyāmî́m"], ["דִּבְרֵי הַיָּמִים ב", "2 Crónicas", "2 Diḇrế hayyāmî́m"], ["עֶזְרָא", "Esdras", "ʿEzrā́ʾ"], ["נְחֶמְיָה", "Nehemías", "NᵉḥemYā́H"], ["אֶסְתֵּר", "Ester", "ʾEstḗr"],
     ["אִיּוֹב", "Job", "ʾIyyṓḇ"], ["תְּהִלִּים", "Salmos", "Tᵉhillî́m"], ["מִשְׁלֵי", "Proverbios", "Mishlế"], ["קֹהֶלֶת", "Eclesiastés", "Qōhéleṯ"], ["שִׁיר הַשִּׁירִים", "Cantar de los Cantares", "Shî́r hashshîrî́m"], ["יְשַׁעְיָהוּ", "Isaías", "YᵉshaʿYā́HŪ"], ["יִרְמְיָהוּ", "Jeremías", "YirmᵉYā́HŪ"], ["אֵיכָה", "Lamentaciones", "ʾÊḵā́h"], ["יְחֶזְקֵאל", "Ezequiel", "Yᵉḥezqḗʾl"],
@@ -5835,7 +5835,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "b079e5e890", juego: "8a0c46c910", paralelos: "e611f6bff4", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "003f0e3761", juego: "eeb43a6a66", paralelos: "fc3624ed13", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -5855,7 +5855,7 @@
   // BiEx (28-nov-2026): bet sin dagesh → ḇ (Ṭēḇḗṯ, Shᵉḇā́ṭ, ʾĀḇ; la vav sigue v: Ḥeshvā́n, Kislḗv, Sīvā́n) y dalet sin dagesh → ḏ, con el
   // alef de רִאשׁוֹן (ʾĂḏā́r Riʾshṓn). BiEx (28-nov-2026, noche): Tishri → «Tishrḗ» (la yod final es solo mater lectionis; Tsere → ḗ,
   // como Nīsā́n, Sīvā́n y Shēnī́) y el nombre tradicional entre [ ] solo cuando difiere mucho de la lectura de la transliteración
-  // (hoy, solo los dos Adar del año embolismal). Pendiente de BiEx: una marca coherente con el Prompt B para la mater lectionis.
+  // (hoy, solo los dos Adar del año embolismal). Pendiente de BiEx: una marca coherente con la guía de BiEx para la mater lectionis.
   const MESES_HEB = {
     tishri: "Tishrḗ", tishrei: "Tishrḗ",
     heshvan: "Ḥeshvā́n", cheshvan: "Ḥeshvā́n", marheshvan: "Marḥeshvā́n",
@@ -6745,7 +6745,7 @@
     return { k: marcar("k"), e: marcar("e") };
   }
   // W14 / M14 (BiEx, 11 y 13-nov-2026): la lectura BiEx para hispanohablantes junto a las académicas. Es la transliteración
-  // de BiEx (Prompt B, sistema mixto) partida en sílabas, con la tónica resaltada; un aviso discreto explica de dónde vienen
+  // de BiEx (sistema mixto) partida en sílabas, con la tónica resaltada; un aviso discreto explica de dónde vienen
   // las pronunciaciones académicas. Las sílabas se cortan con las mismas reglas de la lectura griega de arriba.
   function silabasBiEx(tl) {
     const s = String(tl || "").normalize("NFD");
@@ -7173,7 +7173,7 @@
       if (typeof AMBIENTE_B40 !== "undefined" && AMBIENTE_B40.atenuar) AMBIENTE_B40.atenuar(true);
       const miSes = sesionId;
       const repetir = op.repetir === false ? 1 : (op.repetir > 0 ? op.repetir : 2);
-      const pausaMs = op.pausaMs != null ? Math.max(0, +op.pausaMs) : 1000;
+      const pausaMs = op.pausaMs != null ? Math.max(0, +op.pausaMs) : 750;
       const lento = !!op.lento;
       finAct = () => {
         if (typeof AMBIENTE_B40 !== "undefined" && AMBIENTE_B40.atenuar) AMBIENTE_B40.atenuar(false);
@@ -7557,7 +7557,7 @@
 
   // AM5 (BiEx, 27-nov-2026; regla de rigor 8 de la guía del colaborador): lo que es reconstrucción no se presenta como consenso.
   // Los rasgos son los de esta voz (KOINE_S1); a cada autor se le atribuye solo lo suyo.
-  const TXT_PRON = "El audio koiné es una reconstrucción probable del griego del siglo I d.H.D., no una grabación de la época. Se apoya en las faltas de ortografía de los papiros (F. T. Gignac), en la historia de la lengua (G. Horrocks) y en la propuesta de R. Buth para el koiné; W. S. Allen describe el ático clásico, anterior. En esta voz, η suena como una e cerrada; υ y οι, como la ü alemana; β, suave y sin cerrar del todo los labios (como la b de «haba»); φ, soplada entre los labios; y el acento es de intensidad. La «h» inicial (espíritu áspero) se conserva, aunque sigue en discusión para el siglo I. Cada reproducción suena 2 veces con 1 s de pausa para facilitar su escucha.";
+  const TXT_PRON = "El audio koiné es una reconstrucción probable del griego del siglo I d.H.D., no una grabación de la época. Se apoya en las faltas de ortografía de los papiros (F. T. Gignac), en la historia de la lengua (G. Horrocks) y en la propuesta de R. Buth para el koiné; W. S. Allen describe el ático clásico, anterior. En esta voz, η suena como una e cerrada; υ y οι, como la ü alemana; β, suave y sin cerrar del todo los labios (como la b de «haba»); φ, soplada entre los labios; y el acento es de intensidad. La «h» inicial (espíritu áspero) se conserva, aunque sigue en discusión para el siglo I. Cada reproducción suena 2 veces con 0,75 s de pausa para facilitar su escucha.";
   const lineaPron = (forma, tl) => {
     const p = pronunciar(forma), sil = (() => { try { const x = tl || tlDe(forma); return x ? silabasBiEx(x) : null; } catch (e) { return null; } })();
     const info = h("p", { class: "fp-pron-info", hidden: true, text: TXT_PRON });

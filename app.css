@@ -4642,3 +4642,9 @@ html.oculto .jnm-fl::before, html.contemplar .jnm-fl::before, html.con-modal .jn
 :root[data-theme="light"] .ms-fdoc { background: linear-gradient(158deg, color-mix(in srgb, var(--oro) 7%, var(--hoja)), var(--hoja)); }
 :root[data-theme="light"] .ms-fdoc-btn { background: color-mix(in srgb, var(--oro) 11%, var(--hoja)); color: var(--oro-vivo); }
 @media (max-width: 360px) { .ms-fdoc { padding: 11px 10px; } .ms-fdoc-cols, .ms-fdoc-meta { gap: 5px; } }
+
+/* Aparato de rollos (olim y notas de sigla) + matiz atmosférico ultra-sutil por bloque literario (0 % CPU, WCAG AA) */
+.kp-olim { color: var(--tenue); font-style: italic; }
+.kp-ap-sn { margin-top: 4px; font: 400 .78rem/1.45 var(--f-ui); color: var(--tenue); }
+.libro[data-c="ACT"] .hoja { background-image: radial-gradient(90% 34% at 50% 0%, color-mix(in srgb, #b8844c 7%, transparent), transparent 72%); }
+.libro[data-c="REV"] .hoja { background-image: radial-gradient(90% 34% at 50% 0%, color-mix(in srgb, #6d8fd8 8%, transparent), transparent 72%); }

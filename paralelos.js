@@ -12,7 +12,7 @@
     morf: "no", enf: "no", dh: "friedman", avorden: "crono", avescr: "escritura", kpv: 2 };
   const TORA = ["GEN", "EXO", "LEV", "NUM", "DEU"];
   let P = Object.assign({}, PREF0);
-  // el canon hebreo: tŌrā́H, Nᵉḇîʾîm y Kᵉṯūḇîm (la tŌrā́H con las letras del Nombre en mayúscula, regla del Prompt B)
+  // el canon hebreo: tŌrā́H, Nᵉḇîʾîm y Kᵉṯūḇîm (la tŌrā́H con las letras del Nombre en mayúscula, según la guía de BiEx)
   const CANON = [
     ["תּוֹרָה", "tŌrā́H", "Enseñanza (de) YHVH", ["GEN", "EXO", "LEV", "NUM", "DEU"]],
     ["נְבִיאִים", null, "Profetas", ["JOS", "JDG", "1SA", "2SA", "1KI", "2KI", "ISA", "JER", "EZK", "HOS", "JOL", "AMO", "OBA", "JON", "MIC", "NAM", "HAB", "ZEP", "HAG", "ZEC", "MAL"]],
@@ -66,7 +66,7 @@
   // la sigla de un rollo: «4QDeut^j» → 4QDeut con la j volada
   const sigla = (s) => { if (!s) return null; const m = /^(.*?)\^(\S+)(.*)$/.exec(s); return m ? h("span", { class: "kp-sig" }, m[1], h("sup", { text: m[2] }), m[3]) : h("span", { class: "kp-sig", text: s }); };
 
-  // ------------------------------------------------------------------ transliteración automática (Prompt B, grafema por grafema)
+  // ------------------------------------------------------------------ transliteración inicial generada (grafema por grafema)
   // Primera versión, hecha por código: el dueño la afina. Se usa en las fichas y en los términos técnicos; los textos no se transliteran.
   function tlHe(entrada, opc) {
     opc = opc || {};
@@ -955,8 +955,8 @@
     });
     const qL = (V.q || []).map((q) => {
       const R = D.rollos[q.r] || {};
-      return h("li", { class: "kp-ap-e" }, h("div", { class: "kp-ap-tec" }, h("span", { class: "kp-ap-cat", text: q.r }), R.s ? [sigla(R.s), " · "] : null, (R.l ? R.l + " · " : "") + q.u,
-        R.paleo >= 0.5 ? " · escrito en letra paleohebrea" : "", " · ", h("a", { href: D.fuentes.fuentes.q.foto.url, target: "_blank", rel: "noopener", text: "fotos (Leon Levy)" })),
+      return h("li", { class: "kp-ap-e" }, h("div", { class: "kp-ap-tec" }, h("span", { class: "kp-ap-cat", text: q.r }), R.s ? [sigla(R.s), " · "] : null, R.o ? [h("span", { class: "kp-olim" }, "(olim ", sigla(R.o), ")"), " · "] : null, (R.l ? R.l + " · " : "") + q.u,
+        R.paleo >= 0.5 ? " · escrito en letra paleohebrea" : "", " · ", h("a", { href: D.fuentes.fuentes.q.foto.url, target: "_blank", rel: "noopener", text: "fotos (Leon Levy)" })), R.sn && R.sn.length ? h("div", { class: "kp-ap-sn", text: R.sn.join(" ") }) : null,
         h("div", { class: "kp-ap-llano" }, h("span", { class: "kp-ap-ll-t", text: "En palabras sencillas: " }), "«" + q.r + "» es el número del manuscrito: rollo " + q.r.replace(/^(\d+)Q.*/, "de la cueva $1 de Qumrā́n") + (R.s ? "; su sigla tradicional dice la cueva, el libro y, con la letra volada, qué copia es de ese libro" : "") + ". «frg.» es el fragmento y «l.» la línea donde está el verso."));
     });
     const out = [
