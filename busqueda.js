@@ -122,7 +122,8 @@
   BQ.fijarNombres = (lista) => { NOMBRES = new Set((lista || []).map((w) => BQ.norm(w))); };
   BQ.esNombre = (w) => NOMBRES.has(w);
   BQ.raizEsN = (w) => (NOMBRES.has(w) ? w : BQ.raizEs(w));
-  BQ.terminosEs = (s) => BQ.palabras(s).filter((w) => !VACIAS_ES.has(w) && !BQ.griego(w)).map(BQ.raizEsN);
+  const SEMI_VACIAS_ES = new Set(["nueva", "voluntad"]);
+  BQ.terminosEs = (s) => { const ps = BQ.palabras(s).filter((w) => !BQ.griego(w)); const fin = ps.filter((w) => !VACIAS_ES.has(w)); return (fin.length ? fin : ps.filter((w) => SEMI_VACIAS_ES.has(w))).map(BQ.raizEsN); };
   BQ.terminosEn = (s) => BQ.palabras(s).filter((w) => !VACIAS_EN.has(w) && !BQ.griego(w)).map(BQ.raizEn);
   // Clave fonética del español (para errores de escritura: b/v, c/s/z, ll/y, h muda, qu/k, g/j)
   BQ.fonetica = (w) => w.replace(/h/g, "").replace(/v/g, "b").replace(/z/g, "s").replace(/c([ei])/g, "s$1").replace(/qu/g, "k").replace(/c/g, "k").replace(/ll/g, "y").replace(/g([ei])/g, "j$1").replace(/(.)\1/g, "$1");
@@ -543,7 +544,7 @@
   const AUTORES_CORPUS = [
     { id: "pablo", t: "Pαῦlος [Pablo]", k: ["pablo", "paulos", "saulo", "paulina", "paulino", "paulinas"], libs: ["ROM", "1CO", "2CO", "GAL", "EPH", "PHP", "COL", "1TH", "2TH", "1TI", "2TI", "TIT", "PHM"] },
     { id: "juan", t: "YÔḥānā́n [Juan]", k: ["juan", "yohanan", "joanico", "joanica"], libs: ["JHN", "1JN", "2JN", "3JN", "REV"] },
-    { id: "pedro", t: "Kêfáʾ — Pέτrος [Pedro]", k: ["pedro", "kefa", "cefas", "petros", "simon pedro"], libs: ["1PE", "2PE"] },
+    { id: "pedro", t: "Kêfáʾ — Pέτrος [Pedrusco]", k: ["pedro", "kefa", "cefas", "petros", "simon pedro"], libs: ["1PE", "2PE"] },
     { id: "jacobo", t: "Yaʿăqṓḇ [Jacobo]", k: ["jacobo", "santiago", "yaaqob"], libs: ["JAS"] },
     { id: "lucas", t: "Lουκᾶς [Lucas]", k: ["lucas", "loukas"], libs: ["LUK", "ACT"] },
     { id: "mateo", t: "Mattáy [Mateo]", k: ["mateo", "mattay", "matias"], libs: ["MAT"] },

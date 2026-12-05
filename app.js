@@ -243,6 +243,8 @@
       hoy,
       es: (c, cap, v) => !!(d[k(c, cap)] && d[k(c, cap)][v]),
       cuantos: (c, cap) => Object.keys(d[k(c, cap)] || {}).length,
+      // Propuesta I (sello del libro completado): versos marcados de todo un libro
+      cuentaLibro: (c) => { let n = 0; const p = c + "."; for (const [kk, m] of Object.entries(d)) if (kk.startsWith(p)) n += Object.keys(m).length; return n; },
       marcar(c, cap, vs, si) {
         const m = d[k(c, cap)] || (d[k(c, cap)] = {}), h0 = hoy();
         for (const v of vs) { if (si) { if (!m[v]) m[v] = h0; } else delete m[v]; }
@@ -2327,9 +2329,12 @@
             ["casa", op("De la casa", "BiEx Titular, la de siempre"), null, { class: "f-casa" }],
             ["calamo", op("Cálamo", "Títulos y rótulos con trazo de cálamo"), null, { class: "f-calamo" }],
             ["calamo-suave", op("Cálamo suave", "El cálamo con el borde sereno"), null, { class: "f-calamo-suave" }],
-            ["tinta", op("Tinta", "Títulos escritos a mano"), null, { class: "f-tinta" }]], "ap-ops ap-letras")),
+            ["tinta", op("Tinta", "Títulos escritos a mano"), null, { class: "f-tinta" }],
+            ["cinzel-dec", op("Monumental", "Trazos grabados con florituras amplias (Cinzel Decorative)"), null, { class: "f-cinzel-dec" }],
+            ["tangerine", op("Cancilleresca", "Caligrafía estilizada de trazos amplios (Tangerine)"), null, { class: "f-tangerine" }],
+            ["uncial", op("Uncial antigua", "Caligrafía histórica de códice antiguo (Uncial Antiqua)"), null, { class: "f-uncial" }]], "ap-ops ap-letras")),
           fila("Interlineado", grupo("inter", [["normal", op("Normal")], ["amplio", op("Amplio", "Más aire entre las líneas")]])),
-          fila("Tema", grupo("tema", [["dark", op("Oscuro", "Negro, marfil y oro")], ["light", op("Pergamino", "Fondo claro, tinta oscura")]])),
+          fila("Tema", grupo("tema", [["dark", op("Oscuro", "Negro, marfil y oro")], ["light", op("Pergamino", "Fondo claro, tinta oscura")], ["sepia", op("Sepia nocturno", "Obsidiana cálida y marfil")], ["indigo", op("Códice índigo", "Azul noche profundo y oro")]])),
           fila("Griego", grupo("caja", [["min", op("αβγ", "Minúsculas con acentos y espíritus", "grc")], ["may", op("ΑΒΓ", "Mayúsculas sin marcas, como los códices unciales", "grc")]])),
           fila("Enfoque", grupo("cont", [
             ["no", op("Habitual", "Barras y herramientas de estudio visibles")],
@@ -3030,6 +3035,13 @@
       vb ? h("button", { class: "chip-volver", type: "button", onclick: () => abrirBusqueda(vb.q) }, svg(ICO.atras), h("span", { text: "Volver a los resultados de «" + vb.q + "»" })) : null,
       ...cuerpo.filter(Boolean));
     if (modo !== "a" && versos && versos.length) {
+      const vMarc = versos.find((x) => { const m = MK.get(b.c, cap, x.v); return m && (m.col || m.nota); });
+      if (vMarc) {
+        hoja.prepend(h("button", { type: "button", class: "cod-cinta", title: "Ir al verso marcado " + vMarc.v, "aria-label": "Ir al verso marcado " + vMarc.v,
+          onclick: () => enfocar(vMarc.v) },
+          svg('<path d="M5 3h14v18l-7-4.5L5 21z" fill="currentColor" fill-opacity=".22" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>', "0 0 24 24"),
+          h("span", { text: "v. " + vMarc.v })));
+      }
       herramientasVerso(hoja, b, cap, versos);
       // Precarga silenciosa del análisis griego del libro actual para abrir cualquier palabra tocada al instante y sin brinco
       if (!(navigator.connection && navigator.connection.saveData)) enCalma(() => { analisis(b.c).catch(() => {}); tablas().catch(() => {}); }, 600);
@@ -3045,6 +3057,41 @@
       '<circle cx="37" cy="37" r="' + r + '" fill="none" stroke="var(--oro)" stroke-width="3" stroke-linecap="round" stroke-dasharray="' + (cir * p / 100).toFixed(1) + " " + cir.toFixed(1) + '" transform="rotate(-90 37 37)"/>' +
       '<text x="37" y="43" text-anchor="middle" class="num">' + Math.round(p) + '%</text>', "0 0 74 74");
   }
+  // Propuesta F (Neon II) · 27 emblemas vectoriales bíblicos (1 por libro de la Nueva Voluntad, 100 % Regla 12: cero cruces, cero estrellas de 5 puntas, cero soles con rayos)
+  const EMBLEMAS_27 = {
+    MAT: '<rect x="5" y="6" width="14" height="12" rx="2"/><path d="M8 10h8M8 14h5"/><circle cx="15.5" cy="14" r="1.2" fill="currentColor"/>',
+    MRK: '<path d="M4 16c3-7 8-10 16-10-3 6-7 10-16 10z"/><path d="M4 16l8-6"/>',
+    LUK: '<circle cx="12" cy="12" r="7.5"/><path d="M12 7v5l3.5 2"/>',
+    JHN: '<path d="M12 4c3 3.2 4.5 6.2 4.5 9a4.5 4.5 0 1 1-9 0c0-2.8 1.5-5.8 4.5-9z"/><circle cx="12" cy="13.2" r="1.6" fill="currentColor"/>',
+    ACT: '<path d="M4 15c3 2.5 13 2.5 16 0"/><path d="M7 15L12 5l5 10"/><path d="M3 19c3 1.2 6 1.2 9 0s6-1.2 9 0"/>',
+    ROM: '<polygon points="12,3.5 19,7.5 19,16.5 12,20.5 5,16.5 5,7.5"/><circle cx="12" cy="12" r="2.6"/>',
+    "1CO": '<path d="M6 17c-2.5-3.2-2.5-7.8 1-10.5M18 17c2.5-3.2 2.5-7.8-1-10.5"/><circle cx="12" cy="17.5" r="1.8" fill="currentColor"/>',
+    "2CO": '<path d="M7 18h10l-1.5-8.5c-.4-2.2-1.8-3.5-3.5-3.5s-3.1 1.3-3.5 3.5z"/><path d="M9.5 6h5"/>',
+    GAL: '<path d="M5 12h14"/><circle cx="8" cy="12" r="3"/><circle cx="16" cy="12" r="3"/>',
+    EPH: '<path d="M12 3.5l6.5 2.8v5.4c0 4.2-2.8 7.2-6.5 8.8-3.7-1.6-6.5-4.6-6.5-8.8V6.3z"/><circle cx="12" cy="11.2" r="2"/>',
+    PHP: '<path d="M5 17c4-8 10-10 14-11-1 4-3 10-11 12"/><circle cx="15" cy="9" r="1.4" fill="currentColor"/>',
+    COL: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/>',
+    "1TH": '<path d="M5 17h14"/><path d="M8 17c0-4 2-7 4-9 2 2 4 5 4 9"/><circle cx="12" cy="13.5" r="1.3" fill="currentColor"/>',
+    "2TH": '<polygon points="12,4 18.5,12 12,20 5.5,12"/><circle cx="12" cy="12" r="2.2"/>',
+    "1TI": '<path d="M6 19.5h12M7.5 17.5h9M9 8.5v9M15 8.5v9M12 8.5v9M6.5 6.5c0-1.4 2.2-1.4 2.2 0v2h6.6v-2c0-1.4 2.2-1.4 2.2 0"/><circle cx="7.6" cy="6.5" r="1.2"/><circle cx="16.4" cy="6.5" r="1.2"/>',
+    "2TI": '<path d="M5 14c0-3 3-4.5 7.5-4.5 3 0 5.2 1.2 6.5 3-2.5 2.8-9.5 3.4-14 1.5z"/><path d="M17.5 7.5c1-1.5 1-3 0-4-1 1-1 2.5 0 4z" fill="currentColor"/>',
+    TIT: '<path d="M4 17c4-2 12-2 16 0"/><path d="M7 15c1-5 9-5 10 0"/><circle cx="12" cy="8" r="2"/>',
+    PHM: '<rect x="4" y="6.5" width="16" height="11" rx="2"/><path d="M5 7.5l7 5.2 7-5.2"/>',
+    HEB: '<path d="M6 19V9a6 6 0 0 1 12 0v10"/><path d="M4 19h16"/><circle cx="12" cy="10" r="1.8"/>',
+    JAS: '<path d="M6 16c2-5 6-9 12-10-1 6-5 10-12 10z"/><path d="M6 16c-1 2-1.5 3-1.5 3"/>',
+    "1PE": '<polygon points="8,5 16,5 19.5,10 12,19.5 4.5,10"/><path d="M4.5 10h15"/>',
+    "2PE": '<path d="M5 16c3-3 11-3 14 0"/><circle cx="12" cy="9" r="3.2"/><path d="M4 19h16"/>',
+    "1JN": '<circle cx="9.5" cy="12" r="4.5"/><circle cx="14.5" cy="12" r="4.5"/>',
+    "2JN": '<path d="M6 7.5c0-1.4 1.1-2.5 2.5-2.5H18c1.1 0 2 .9 2 2s-.9 2-2 2h-1v7.5c0 1.4-1.1 2.5-2.5 2.5H6c-1.1 0-2-.9-2-2s.9-2 2-2h1V7.5z"/><circle cx="12" cy="14.5" r="1.8" fill="currentColor"/>',
+    "3JN": '<path d="M5 16h14"/><path d="M7 16v-5a5 5 0 0 1 10 0v5"/>',
+    JUD: '<path d="M12 4l7 4v8l-7 4-7-4V8z"/><path d="M9 12h6"/>',
+    REV: '<polygon points="12,3.5 17.5,6.5 20.5,12 17.5,17.5 12,20.5 6.5,17.5 3.5,12 6.5,6.5"/><circle cx="12" cy="12" r="3.5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>'
+  };
+  function emblemaLibro(c) {
+    const d = EMBLEMAS_27[c];
+    if (!d) return null;
+    return h("span", { class: "emb-lib", "aria-hidden": "true" }, svg('<g fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">' + d + '</g>', "0 0 24 24"));
+  }
   function bandaLibro(b) {
     const p = Math.max(0, Math.min(100, b.palabras));
     const completos = b.total - b.conteo.base;
@@ -3053,7 +3100,7 @@
     const cifra = (k, n, t) => h("div", { class: "bc " + k }, h("b", { text: fmt(n) }), h("span", { text: t }));
     return h("header", { class: "banda" }, h("div", { class: "in banda-g" },
       h("div", { class: "banda-tit" },
-        h("span", { class: "eyebrow", text: "Libro " + numLibro(b) + " de 27 de la Nueva Voluntad " + nombreOrden() }),
+        h("div", { class: "banda-ey" }, emblemaLibro(b.c), h("span", { class: "eyebrow", text: "Libro " + numLibro(b) + " de 27 de la Nueva Voluntad " + nombreOrden() })),
         h("h1", {}, h("a", { class: "banda-lib", href: (MEMLIB && MEMLIB.h) || "#/libros", title: "Volver a la lista de libros", onclick: irALista },
           h("span", { class: "tr", text: b.t || b.n }), b.t ? h("span", { class: "es", text: tradQ(b) }) : null)),
         fechaEscrito(b) ? h("a", { class: "banda-fecha", href: "#/cronologia" }, svg(ICO.tiempo), "Escrito c. " + fechaEscrito(b).replace(/^c\. /, "") + (/H\.D\./.test(fechaEscrito(b)) ? "" : " " + ERA_D) + (fechaNarra(b) ? " · narra " + fechaNarra(b) : "")) : null),
@@ -3326,9 +3373,16 @@
     // letras latinas para las transliteraciones con letras griegas)
     const GL = { α: "a", β: "b", γ: "g", δ: "d", ε: "e", ζ: "z", η: "e", θ: "th", ι: "i", κ: "k", λ: "l", μ: "m", ν: "n", ξ: "x", ο: "o", π: "p", ρ: "r", σ: "s", ς: "s", τ: "t", υ: "u", φ: "f", χ: "j", ψ: "ps", ω: "o" };
     const llano = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f\u02b0-\u02ff\u1dc0-\u1dff]/g, "").toLowerCase().replace(/[α-ω]/g, (c) => GL[c] || c).replace(/[^a-z0-9ñ ]/g, "");
-    const chips = librosEnOrden().map((x) => { const c = h("button", {
-        type: "button", class: "lib-chip", "aria-current": x === b ? "true" : "false", title: nombreLibro(x),
+    const selloOct = () => svg('<polygon points="7.5,2 16.5,2 22,7.5 22,16.5 16.5,22 7.5,22 2,16.5 2,7.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8.2 12.2l2.6 2.6 5.2-5.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>', "0 0 24 24");
+    const libroCompleto = (x) => {
+      if (!x || !x.total) return false;
+      const n = LEI.cuentaLibro ? LEI.cuentaLibro(x.c) : 0;
+      return n >= x.total;
+    };
+    const chips = librosEnOrden().map((x) => { const comp = libroCompleto(x); const c = h("button", {
+        type: "button", class: "lib-chip" + (comp ? " lib-comp" : ""), "aria-current": x === b ? "true" : "false", title: nombreLibro(x) + (comp ? " · lectura completa" : ""),
         onclick: () => empujar(vistaNavegador(x, x === b ? esc.cap : 0, null)) },
+        comp ? h("span", { class: "bib-oct-sello", "aria-hidden": "true" }, selloOct()) : null,
         h("span", { class: "lt", text: x.t || x.n }), x.t ? h("span", { class: "ln", text: tradQ(x) }) : null);
       c._k = llano([x.t, x.n, tradQ(x), nombreLibro(x), x.c].join(" ")); return c; });
     const nada = h("p", { class: "nota-ui libs-nada", hidden: true, text: "Ningún libro con esas letras." });
@@ -3636,6 +3690,33 @@
       h("button", { class: "btn chico", type: "button", onclick: () => { store.set("obraVista", Date.now()); notaObra.cerrada = true; el.remove(); } }, "Entendido"));
     return el;
   }
+  // Capitular iluminada de apertura de capítulo (replegada por CSS en Clara, Dislexia y <= 319 px)
+  function aplicarCapitular(frag) {
+    if (!frag) return false;
+    const walk = (n) => {
+      if (!n) return false;
+      if (n.nodeType === 3) {
+        const s = n.nodeValue || "";
+        const m = /^(\s*)([A-ZÁÉÍÓÚÜÑa-záéíóúüñ])/.exec(s);
+        if (!m) return false;
+        const pre = m[1], ch = m[2], rest = s.slice(m[0].length);
+        const sp = h("span", { class: "cod-ini", text: ch });
+        const parent = n.parentNode;
+        if (parent) {
+          if (pre) parent.insertBefore(document.createTextNode(pre), n);
+          parent.insertBefore(sp, n);
+          n.nodeValue = rest;
+          return true;
+        }
+        return false;
+      }
+      if (n.nodeType === 1 || n.nodeType === 11) {
+        for (const c of [...n.childNodes]) { if (walk(c)) return true; }
+      }
+      return false;
+    };
+    return walk(frag);
+  }
   function cuerpoLectura(b, cap, todos) {
     const f = prefs.nivel || "";
     const versos = todos.filter((x) => pasaFiltro(x, f));
@@ -3673,9 +3754,12 @@
         if (av) { parrafos.push(av); actual = null; }
         // § solo donde de verdad empieza una perícopa (y al comienzo del capítulo); tras una caja violeta el párrafo sigue sin §
         if (!actual || iniciaPericopa(usaP, x, k, todos)) { const ini = k === 0 || iniciaPericopa(usaP, x, k, todos); actual = h("p", { class: "peri" + (ini ? "" : " sigue") }, ini ? h("span", { class: "par", "aria-hidden": "true", text: "§" }) : null); parrafos.push(actual); }
-        actual.append(aplicarMarca(h("span", { class: "vs n-" + x.n + (A ? (A.entero ? " anadido" : " an-parcial") : "") + (LEI.es(b.c, cap, x.v) ? " leido" : ""), id: "v" + x.v, role: "button", tabindex: "0", title: refCorta(b, cap, x.v) + " · " + estadoEt(x.n),
+        const txNodo = vtx(x);
+        const esCapIni = k === 0 && x.v === 1 && !A && !f && aplicarCapitular(txNodo);
+        if (esCapIni && actual) actual.classList.add("cod-p1");
+        actual.append(aplicarMarca(h("span", { class: "vs n-" + x.n + (A ? (A.entero ? " anadido" : " an-parcial") : "") + (LEI.es(b.c, cap, x.v) ? " leido" : "") + (esCapIni ? " cod-v1" : ""), id: "v" + x.v, role: "button", tabindex: "0", title: refCorta(b, cap, x.v) + " · " + estadoEt(x.n),
           onclick: (e) => abrir(x, e), onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrir(x); } } },
-          h("sup", { text: x.v }), corcheteAn(A, 0), vtx(x), corcheteAn(A, 1)), marcaDe(b, cap, x.v)), " ");
+          h("sup", { text: x.v }), corcheteAn(A, 0), txNodo, corcheteAn(A, 1)), marcaDe(b, cap, x.v)), " ");
         if (A && A.fin) actual = null;
       });
       if (f && versos.length && todos.indexOf(versos[versos.length - 1]) < todos.length - 1) parrafos.push(salto(todos.length - 1 - todos.indexOf(versos[versos.length - 1])));
@@ -3695,14 +3779,16 @@
     return [cab, obra, avisoFiltro, h("div", { class: "lectura" }, filas), finCap(b, cap, "l")];
     function filaVerso(x, k) {
       const A = anadido(b.c, cap, x.v);
+      const txNodo = vtx(x);
+      const esCapIni = k === 0 && x.v === 1 && !A && !f && aplicarCapitular(txNodo);
       return aplicarMarca(h("div", {
-      class: "vl n-" + x.n + (iniciaPericopa(usaP, x, k, todos) ? " p" : "") + (A ? (A.entero ? " anadido" : " an-parcial") : "") + (LEI.es(b.c, cap, x.v) ? " leido" : ""), id: "v" + x.v, role: "button", tabindex: "0",
+      class: "vl n-" + x.n + (iniciaPericopa(usaP, x, k, todos) ? " p" : "") + (A ? (A.entero ? " anadido" : " an-parcial") : "") + (LEI.es(b.c, cap, x.v) ? " leido" : "") + (esCapIni ? " cod-v1" : ""), id: "v" + x.v, role: "button", tabindex: "0",
       "aria-label": "Verso " + x.v + " (" + estadoEt(x.n) + "). Abrir su griego palabra por palabra",
       onclick: (e) => abrir(x, e), onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrir(x); } } },
       // § delante del número del verso que abre la perícopa (el carácter mismo, como en los textos de BiEx: «§1.»)
       h("span", { class: "vn", title: estadoEt(x.n) + (x.n === "base" ? ": " + x.k + " % de las palabras ya traducidas" : "") },
         iniciaPericopa(usaP, x, k, todos) ? h("span", { class: "par-v", "aria-hidden": "true", text: "§" }) : null, String(x.v)),
-      h("span", { class: "vt" }, corcheteAn(A, 0), vtx(x), corcheteAn(A, 1))), marcaDe(b, cap, x.v));
+      h("span", { class: "vt" }, corcheteAn(A, 0), txNodo, corcheteAn(A, 1))), marcaDe(b, cap, x.v));
     }
   }
   // Versos que el texto base no trae porque se añadieron en copias posteriores (Y11, BiEx, 13-nov-2026: «En YÔḥānā́n 5 verso 4
@@ -4975,6 +5061,35 @@
   }
   // Tarjetas editoriales de DigiVatLib (Vat. gr. 1209 con folio diplomático en 3 columnas) e INTF Münster (NTVMR)
   const vaticanoDatos = () => cargar("datos/manuscritos/vaticano.json").catch(() => null);
+  // Maquetación histórica real de columnas por declarante (Sinaiticus 4, Vaticanus 3, Alexandrinus/Bezae 2, Papiros/Rescriptus 1)
+  const ARQ_MS = {
+    "01": { cols: 4, etiq: "4 columnas · c. 350 d.H.D.", tipo: "codice" },
+    "02": { cols: 2, etiq: "2 columnas · s. V d.H.D.", tipo: "codice" },
+    "04": { cols: 1, etiq: "1 columna · palimpsesto", tipo: "palimpsesto" },
+    "05": { cols: 2, etiq: "2 columnas · griego y latín", tipo: "bilingue" },
+    "032": { cols: 1, etiq: "1 columna · s. IV–V d.H.D.", tipo: "codice" },
+  };
+  function miniFolioDeclarante(id, cob) {
+    const esPap = /^P\d+$/.test(id);
+    const arq = ARQ_MS[id] || (esPap ? { cols: 1, etiq: "Hoja de papiro · 1 columna", tipo: "papiro" } : { cols: 2, etiq: "Códice uncial", tipo: "codice" });
+    const nCols = arq.cols;
+    const cols = [];
+    for (let k = 1; k <= nCols; k++) {
+      const lineas = [];
+      for (let r = 0; r < 10; r++) {
+        const activa = cob > 0 && r >= 2 && r <= 6;
+        lineas.push(h("i", { class: "ms-fdoc-ln" + (activa ? " ms-fdoc-luz-s" : "") }));
+      }
+      const rot = arq.tipo === "bilingue" ? (k === 1 ? "Gr." : "Lat.") : (nCols === 1 ? (esPap ? "Papiro" : "Col. 1") : "C." + k);
+      cols.push(h("div", { class: "ms-fdoc-col" + (cob > 0 ? " ms-fdoc-col-on" : "") },
+        h("span", { class: "ms-fdoc-cn", text: rot }), lineas));
+    }
+    return h("div", { class: "ms-fdoc-folio ms-fdoc-t-" + arq.tipo, "aria-hidden": "true" },
+      h("div", { class: "ms-fdoc-fcab" },
+        h("span", { text: arq.etiq }),
+        cob ? h("span", { text: "Cobertura " + cob + " %" }) : null),
+      h("div", { class: "ms-fdoc-cols ms-fdoc-c" + nCols }, cols));
+  }
   function miniFolioVat(pag, col, lin) {
     const banda = Math.max(0, Math.min(13, Math.floor((lin - 1) / 3)));
     const cols = [];
@@ -5037,8 +5152,17 @@
             h("span", { class: "ms-fdoc-etiq", text: "INTF Münster · NTVMR" }),
             h("span", { class: "ms-fdoc-sello", text: "docID " + doc })),
           h("p", { class: "ms-fdoc-inst", text: d + (cob ? " · Cobertura en este verso: " + cob + " %." : ".") }),
+          id !== "03" && id !== "01" && id !== "05" ? miniFolioDeclarante(id, cob) : null,
           h("a", { class: "ms-fdoc-btn", href: u, target: "_blank", rel: "noopener" },
             svg(ICO.externo), h("span", { text: "Abrir imágenes y transcripción en NTVMR" }))));
+      } else if (id === "01" || id === "05") {
+        cont.append(h("div", { class: "ms-fdoc ms-fdoc-cod" },
+          h("div", { class: "ms-fdoc-cab" },
+            h("span", { class: "ms-fdoc-etiq", text: d || t }),
+            h("span", { class: "ms-fdoc-sello", text: id === "01" ? "ℵ / 01" : "D / 05" })),
+          miniFolioDeclarante(id, cob),
+          h("a", { class: "ms-fdoc-btn", href: u, target: "_blank", rel: "noopener" },
+            svg(ICO.externo), h("span", { text: t }))));
       } else {
         cont.append(h("a", { class: "mt-enl", href: u, target: "_blank", rel: "noopener" },
           svg(ICO.externo), h("span", {}, h("b", { text: t }), d ? h("small", { text: d }) : null)));
@@ -5433,7 +5557,7 @@
   const LIBROS_REF = ["GEN", "EXO", "LEV", "NUM", "DEU", "JOS", "JDG", "RUT", "1SA", "2SA", "1KI", "2KI", "1CH", "2CH", "EZR", "NEH", "EST", "JOB", "PSA", "PRO", "ECC", "SNG", "ISA", "JER", "LAM", "EZK", "DAN", "HOS", "JOL", "AMO", "OBA", "JON", "MIC", "NAM", "HAB", "ZEP", "HAG", "ZEC", "MAL",
     "MAT", "MRK", "LUK", "JHN", "ACT", "ROM", "1CO", "2CO", "GAL", "EPH", "PHP", "COL", "1TH", "2TH", "1TI", "2TI", "TIT", "PHM", "HEB", "JAS", "1PE", "2PE", "1JN", "2JN", "3JN", "JUD", "REV"];
   // Antigua Voluntad: el nombre original de cada libro (hebreo masorético), el tradicional y (30-nov-2026, K) su transliteración
-  // con el Prompt B (las letras del Nombre en mayúscula y el pataḥ furtivo antes de la ʿayin), que BiEx afina
+  // con la guía de transliteración de BiEx (las letras del Nombre en mayúscula y el pataḥ furtivo antes de la ʿayin), que BiEx afina
   const AV_NOMBRES = [["בְּרֵאשִׁית", "Génesis", "Bᵉrēʾshî́ṯ"], ["שְׁמוֹת", "Éxodo", "Shᵉmṓṯ"], ["וַיִּקְרָא", "Levítico", "Vayyiqrā́ʾ"], ["בְּמִדְבַּר", "Números", "Bᵉmiḏbár"], ["דְּבָרִים", "Deuteronomio", "Dᵉḇārî́m"], ["יְהוֹשֻׁעַ", "Josué", "YᵉHŌshū́aʿ"], ["שֹׁפְטִים", "Jueces", "Shōfᵉṭî́m"], ["רוּת", "Rut", "Rū́ṯ"],
     ["שְׁמוּאֵל א", "1 Samuel", "1 Shᵉmūʾḗl"], ["שְׁמוּאֵל ב", "2 Samuel", "2 Shᵉmūʾḗl"], ["מְלָכִים א", "1 Reyes", "1 Mᵉlāḵî́m"], ["מְלָכִים ב", "2 Reyes", "2 Mᵉlāḵî́m"], ["דִּבְרֵי הַיָּמִים א", "1 Crónicas", "1 Diḇrế hayyāmî́m"], ["דִּבְרֵי הַיָּמִים ב", "2 Crónicas", "2 Diḇrế hayyāmî́m"], ["עֶזְרָא", "Esdras", "ʿEzrā́ʾ"], ["נְחֶמְיָה", "Nehemías", "NᵉḥemYā́H"], ["אֶסְתֵּר", "Ester", "ʾEstḗr"],
     ["אִיּוֹב", "Job", "ʾIyyṓḇ"], ["תְּהִלִּים", "Salmos", "Tᵉhillî́m"], ["מִשְׁלֵי", "Proverbios", "Mishlế"], ["קֹהֶלֶת", "Eclesiastés", "Qōhéleṯ"], ["שִׁיר הַשִּׁירִים", "Cantar de los Cantares", "Shî́r hashshîrî́m"], ["יְשַׁעְיָהוּ", "Isaías", "YᵉshaʿYā́HŪ"], ["יִרְמְיָהוּ", "Jeremías", "YirmᵉYā́HŪ"], ["אֵיכָה", "Lamentaciones", "ʾÊḵā́h"], ["יְחֶזְקֵאל", "Ezequiel", "Yᵉḥezqḗʾl"],
@@ -5835,7 +5959,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "b079e5e890", juego: "8a0c46c910", paralelos: "e611f6bff4", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "003f0e3761", juego: "bb32d6917b", paralelos: "0784187bd4", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -5855,7 +5979,7 @@
   // BiEx (28-nov-2026): bet sin dagesh → ḇ (Ṭēḇḗṯ, Shᵉḇā́ṭ, ʾĀḇ; la vav sigue v: Ḥeshvā́n, Kislḗv, Sīvā́n) y dalet sin dagesh → ḏ, con el
   // alef de רִאשׁוֹן (ʾĂḏā́r Riʾshṓn). BiEx (28-nov-2026, noche): Tishri → «Tishrḗ» (la yod final es solo mater lectionis; Tsere → ḗ,
   // como Nīsā́n, Sīvā́n y Shēnī́) y el nombre tradicional entre [ ] solo cuando difiere mucho de la lectura de la transliteración
-  // (hoy, solo los dos Adar del año embolismal). Pendiente de BiEx: una marca coherente con el Prompt B para la mater lectionis.
+  // (hoy, solo los dos Adar del año embolismal). Pendiente de BiEx: una marca coherente con la guía de BiEx para la mater lectionis.
   const MESES_HEB = {
     tishri: "Tishrḗ", tishrei: "Tishrḗ",
     heshvan: "Ḥeshvā́n", cheshvan: "Ḥeshvā́n", marheshvan: "Marḥeshvā́n",
@@ -6745,7 +6869,7 @@
     return { k: marcar("k"), e: marcar("e") };
   }
   // W14 / M14 (BiEx, 11 y 13-nov-2026): la lectura BiEx para hispanohablantes junto a las académicas. Es la transliteración
-  // de BiEx (Prompt B, sistema mixto) partida en sílabas, con la tónica resaltada; un aviso discreto explica de dónde vienen
+  // de BiEx (sistema mixto) partida en sílabas, con la tónica resaltada; un aviso discreto explica de dónde vienen
   // las pronunciaciones académicas. Las sílabas se cortan con las mismas reglas de la lectura griega de arriba.
   function silabasBiEx(tl) {
     const s = String(tl || "").normalize("NFD");
@@ -7173,7 +7297,7 @@
       if (typeof AMBIENTE_B40 !== "undefined" && AMBIENTE_B40.atenuar) AMBIENTE_B40.atenuar(true);
       const miSes = sesionId;
       const repetir = op.repetir === false ? 1 : (op.repetir > 0 ? op.repetir : 2);
-      const pausaMs = op.pausaMs != null ? Math.max(0, +op.pausaMs) : 1000;
+      const pausaMs = op.pausaMs != null ? Math.max(0, +op.pausaMs) : 750;
       const lento = !!op.lento;
       finAct = () => {
         if (typeof AMBIENTE_B40 !== "undefined" && AMBIENTE_B40.atenuar) AMBIENTE_B40.atenuar(false);
@@ -7382,11 +7506,14 @@
       const espera = Math.round(sc.cad * (0.78 + Math.random() * 0.56) * 1000);
       timerArp = setTimeout(() => { pulsarNota(escenaAct); programarArp(); }, espera);
     };
+    let timerRespiroPro = 0;
     const pararPro = (tFade) => {
+      clearTimeout(timerRespiroPro); timerRespiroPro = 0;
       if (!proNodo || !ctx) return;
       const viejo = proNodo; proNodo = null;
       const t = ctx.currentTime;
       try {
+        viejo.s.onended = null;
         viejo.g.gain.cancelScheduledValues(t);
         viejo.g.gain.setValueAtTime(viejo.g.gain.value, t);
         viejo.g.gain.linearRampToValueAtTime(0.0001, t + tFade);
@@ -7405,13 +7532,32 @@
           proCache.set(url, buf);
         }
         if (!est.on || escenaAct !== k || !ctx) return;
-        pararPro(1.8);
-        if (padGrupo) { pararPad(padGrupo, 1.8); padGrupo = null; }
-        const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true;
-        const g = ctx.createGain(); const t = ctx.currentTime;
-        g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.85, t + 2.2);
-        s.connect(g); g.connect(comp); s.start(t);
-        proNodo = { s, g, k };
+        const fade = Math.max(2.5, Math.min(6, Number(proManif.fundidoSeg) || 4));
+        const pausaMs = Math.round(Math.max(3, Math.min(12, Number(proManif.pausaSeg) || 6)) * 1000);
+        const lanzar = () => {
+          if (!est.on || escenaAct !== k || !ctx || document.hidden) return;
+          pararPro(fade * 0.65);
+          if (padGrupo) { pararPad(padGrupo, 2.2); padGrupo = null; }
+          if (ruidoGain) { ruidoGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.8); }
+          const s = ctx.createBufferSource(); s.buffer = buf; s.loop = false;
+          const g = ctx.createGain(); const t = ctx.currentTime;
+          g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.88, t + fade);
+          if (buf.duration > fade * 2 + 2) {
+            g.gain.setValueAtTime(0.88, t + buf.duration - fade);
+            g.gain.linearRampToValueAtTime(0.0001, t + buf.duration);
+          }
+          s.onended = () => {
+            if (!proNodo || proNodo.s !== s) return;
+            proNodo = null;
+            if (est.on && escenaAct === k && !document.hidden) {
+              clearTimeout(timerRespiroPro);
+              timerRespiroPro = setTimeout(lanzar, pausaMs);
+            }
+          };
+          s.connect(g); g.connect(comp); s.start(t);
+          proNodo = { s, g, k };
+        };
+        lanzar();
       } catch (e) { /* respaldo sintético activo */ }
     };
     const aplicarVolumen = (seg = 0.28) => {
@@ -7557,7 +7703,7 @@
 
   // AM5 (BiEx, 27-nov-2026; regla de rigor 8 de la guía del colaborador): lo que es reconstrucción no se presenta como consenso.
   // Los rasgos son los de esta voz (KOINE_S1); a cada autor se le atribuye solo lo suyo.
-  const TXT_PRON = "El audio koiné es una reconstrucción probable del griego del siglo I d.H.D., no una grabación de la época. Se apoya en las faltas de ortografía de los papiros (F. T. Gignac), en la historia de la lengua (G. Horrocks) y en la propuesta de R. Buth para el koiné; W. S. Allen describe el ático clásico, anterior. En esta voz, η suena como una e cerrada; υ y οι, como la ü alemana; β, suave y sin cerrar del todo los labios (como la b de «haba»); φ, soplada entre los labios; y el acento es de intensidad. La «h» inicial (espíritu áspero) se conserva, aunque sigue en discusión para el siglo I. Cada reproducción suena 2 veces con 1 s de pausa para facilitar su escucha.";
+  const TXT_PRON = "El audio koiné es una reconstrucción probable del griego del siglo I d.H.D., no una grabación de la época. Se apoya en las faltas de ortografía de los papiros (F. T. Gignac), en la historia de la lengua (G. Horrocks) y en la propuesta de R. Buth para el koiné; W. S. Allen describe el ático clásico, anterior. En esta voz, η suena como una e cerrada; υ y οι, como la ü alemana; β, suave y sin cerrar del todo los labios (como la b de «haba»); φ, soplada entre los labios; y el acento es de intensidad. La «h» inicial (espíritu áspero) se conserva, aunque sigue en discusión para el siglo I. Cada reproducción suena 2 veces con 0,75 s de pausa para facilitar su escucha.";
   const lineaPron = (forma, tl) => {
     const p = pronunciar(forma), sil = (() => { try { const x = tl || tlDe(forma); return x ? silabasBiEx(x) : null; } catch (e) { return null; } })();
     const info = h("p", { class: "fp-pron-info", hidden: true, text: TXT_PRON });
@@ -10654,7 +10800,14 @@
       soltarTelon();
       return;
     }
-    try { mostrarRuta(); } finally { soltarTelon(); vigilarFinVista(); }
+    const usarVt = typeof document.startViewTransition === "function" && window.self === window.top && !document.documentElement.classList.contains("incrustado") &&
+      !RP.esVuelta && !restaurando() && !modal.open && origNorm && origNorm !== destNorm && !mismoCap &&
+      document.documentElement.getAttribute("data-mov") !== "no" &&
+      !document.documentElement.classList.contains("volviendo") &&
+      !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+    const correrRuta = () => { try { mostrarRuta(); } finally { soltarTelon(); vigilarFinVista(); } };
+    if (usarVt) { try { document.startViewTransition(correrRuta); } catch (e) { correrRuta(); } }
+    else correrRuta();
     ajustarCuenta();
     FARO.actualizar();
   }
@@ -12364,9 +12517,11 @@
       obsidiana: { nom: "Obsidiana y Oro", bg1: "#0c0b09", bg2: "#050506", halo: "rgba(218,176,96,.18)", marco: "#d0af6b", tinta: "#f6f0e4", tenue: "#d7c9ae", oro: "#f4dea8", sw: "#0a0a0c" },
       pergamino: { nom: "Pergamino", bg1: "#fbf6ea", bg2: "#efe6d3", halo: "rgba(166,120,38,.14)", marco: "#8e6a26", tinta: "#16120c", tenue: "#544838", oro: "#7a5718", sw: "#f5efe0" },
       zafiro: { nom: "Zafiro Nocturno", bg1: "#0c1424", bg2: "#060912", halo: "rgba(110,164,232,.2)", marco: "#c8aa68", tinta: "#f4f6fb", tenue: "#b8c5dc", oro: "#f2dba3", sw: "#0d1628" },
+      constelacion: { nom: "Constelación", bg1: "#0b1120", bg2: "#050811", halo: "rgba(212,178,106,.16)", marco: "#d4b26a", tinta: "#f3eee2", tenue: "#b9c2d6", oro: "#f2dca4", sw: "#121c33" },
+      uncial: { nom: "Folio Uncial", bg1: "#120e0a", bg2: "#090705", halo: "rgba(213,170,97,.16)", marco: "#d5aa61", tinta: "#f4ead7", tenue: "#c9b89c", oro: "#f1d498", sw: "#231a11" },
     };
     return () => {
-      let tema = "obsidiana", conGriego = true, amplio = false, griegoTxt = "";
+      let tema = "obsidiana", formato = "4:5", conGriego = true, amplio = false, griegoTxt = "";
       const cv = h("canvas", { class: "tc-canvas", width: "1080", height: "1350", "aria-label": "Vista previa de la tarjeta compartible HD" });
       const textoLimpio = L ? textoPlano((txtVerso(L).textContent || "").replace(/\s+/g, " ").trim()) : "";
       const refTit = nombreLibro(b) + " " + cap + ":" + v;
@@ -12385,7 +12540,8 @@
         try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) {}
         if (!cv.isConnected) return;
         const ctx = cv.getContext("2d"); if (!ctx) return;
-        const W = 1080, H = 1350, P = TEMAS_TC[tema] || TEMAS_TC.obsidiana;
+        const W = 1080, H = formato === "9:16" ? 1920 : 1350, P = TEMAS_TC[tema] || TEMAS_TC.obsidiana;
+        if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
         // Fondo y halos
         const bg = ctx.createLinearGradient(0, 0, 0, H);
         bg.addColorStop(0, P.bg1); bg.addColorStop(1, P.bg2);
@@ -12393,6 +12549,22 @@
         const hl = ctx.createRadialGradient(W * 0.5, H * 0.24, 20, W * 0.5, H * 0.28, 620);
         hl.addColorStop(0, P.halo); hl.addColorStop(1, "rgba(0,0,0,0)");
         ctx.fillStyle = hl; ctx.fillRect(0, 0, W, H);
+        if (tema === "constelacion") {
+          const pts = [[180,290],[360,220],[590,260],[840,320],[260,460],[540,390],[810,480],[220,H-360],[520,H-300],[840,H-350]];
+          ctx.save(); ctx.strokeStyle = "rgba(212,178,106,0.18)"; ctx.lineWidth = 1.6;
+          for (const [a, b2] of [[0,1],[1,2],[2,3],[1,5],[4,5],[5,6],[4,7],[7,8],[8,9],[5,8]]) {
+            ctx.beginPath(); ctx.moveTo(pts[a][0], pts[a][1]); ctx.lineTo(pts[b2][0], pts[b2][1]); ctx.stroke();
+          }
+          pts.forEach(([px, py], idx) => { ctx.fillStyle = idx === 5 ? "rgba(242,220,164,0.55)" : "rgba(212,178,106,0.38)"; ctx.beginPath(); ctx.arc(px, py, idx === 5 ? 7 : 4, 0, Math.PI * 2); ctx.fill(); });
+          ctx.restore();
+        } else if (tema === "uncial" && griegoTxt) {
+          ctx.save(); ctx.fillStyle = "rgba(213,170,97,0.08)"; ctx.textAlign = "center";
+          ctx.font = "400 44px 'BiEx Texto', Georgia, serif";
+          const unc = griegoTxt.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^Α-Ω\s]/g, "");
+          const uLs = dividir(ctx, unc, W - 220).slice(0, 8);
+          uLs.forEach((ln, idx) => ctx.fillText(ln, W / 2, Math.round(H * 0.24) + idx * 72));
+          ctx.restore();
+        }
         // Marco doble de códice + rombos geométricos en las 4 esquinas (cero cruces/estrellas/rayos)
         ctx.strokeStyle = P.marco; ctx.globalAlpha = 0.58; ctx.lineWidth = 2.5;
         ctx.strokeRect(54, 54, W - 108, H - 108);
@@ -12461,7 +12633,7 @@
         const bl = await obtenerBlob(); if (!bl) return;
         const a = h("a", { href: URL.createObjectURL(bl), download: "biex-" + b.c.toLowerCase() + "-" + cap + "-" + v + ".png" });
         document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
-        avisar("Tarjeta HD (1080 × 1350) descargada");
+        avisar("Tarjeta HD (" + cv.width + " × " + cv.height + ") descargada");
       };
       const compartirPng = async () => {
         const bl = await obtenerBlob(); if (!bl) return;
@@ -12494,6 +12666,12 @@
         h("div", { class: "tc-wrap" },
           h("div", { class: "tc-prev-box" }, cv),
           botonesTema,
+          h("div", { class: "tc-temas tc-fmts", role: "group", "aria-label": "Formato de la tarjeta" },
+            [["4:5", "4:5 Publicación"], ["9:16", "9:16 Historia"]].map(([fk, fn]) => h("button", { type: "button", class: "tc-tema", "aria-pressed": String(fk === formato), onclick: (ev) => {
+              formato = fk;
+              for (const bt of ev.currentTarget.parentNode.children) bt.setAttribute("aria-pressed", String(bt === ev.currentTarget));
+              pintarCard();
+            } }, h("span", { text: fn })))),
           h("div", { class: "tc-ops" },
             h("label", {}, chkGr, h("span", { text: "Incluir griego originario" })),
             h("label", {}, chkAmp, h("span", { text: "Letra más amplia" }))),

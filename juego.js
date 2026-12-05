@@ -21,7 +21,7 @@
     [48, "Cuarenta y ocho", 8], [60, "Sesenta", 10], [72, "Setenta y dos", 12], [100, "Ciento", 15]];
   const marcos = () => (S.cfg && Array.isArray(S.cfg.marcos) && S.cfg.marcos.length ? S.cfg.marcos : MARCOS0);
   const PUBLICO = "https://bibliaexacta.pages.dev";
-  // [griego, nombre tradicional, color, transliteración BiEx (Prompt B, híbrida mixta; BiEx, 9-nov-2026: «más exclusividad y novedad»)]
+  // [griego, nombre tradicional, color, transliteración BiEx (sistema híbrido mixto de BiEx)]
   const PIEDRAS = [["ἴασπις", "jaspe", "#5f9f72", "Ἴαspις"], ["σάπφειρος", "zafiro", "#3f72d8", "Sάpfειrος"], ["χαλκηδών", "calcedonia", "#93a9c2", "Χαlκēδṓn"], ["σμάραγδος", "esmeralda", "#22a876", "Smάrαgδος"], ["σαρδόνυξ", "sardónice", "#c2643f", "Sαrδόnυc̅ṣ"], ["σάρδιον", "cornalina", "#cc452f", "Sάrδιοn"], ["χρυσόλιθος", "crisólito", "#c3c23c", "Χrυsόlιdsος"], ["βήρυλλος", "berilo", "#4db9ae", "Βḗrυllος"], ["τοπάζιον", "topacio", "#e4a92f", "Τοpάζιοn"], ["χρυσόπρασος", "crisopraso", "#86d070", "Χrυsόprαsος"], ["ὑάκινθος", "jacinto", "#e57b3d", "῾Hυάκιndsος"], ["ἀμέθυστος", "amatista", "#9663d0", "Ἀmέdsυsτος"]];
   const cap1 = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : "");
   const piedraNombre = (i) => PIEDRAS[i][3] + " [" + cap1(PIEDRAS[i][1]) + "]";
@@ -2037,8 +2037,8 @@ html.jg-volviendo #vista .panel.jg{opacity:1}
 .jg-nombre .jg-pais{font:400 .82rem/1.2 var(--f-ui);color:var(--tenue)}
 .jg-relevo{justify-self:start;margin:0 0 6px}
 /* (BiEx, 21-nov-2026, AF12) las dracmas y los fragmentos van sobre la experiencia, sin tocarla */
-.jg-premio{bottom:calc(200px + var(--i) * 48px + env(safe-area-inset-bottom,0px))!important;background:linear-gradient(180deg,#2b2214,#17120b)!important;color:var(--oro-vivo)!important;border:1px solid color-mix(in srgb,var(--oro) 55%,transparent);opacity:0}
-html.jg-con-muelle .jg-premio{bottom:calc(246px + var(--i) * 48px + env(safe-area-inset-bottom,0px))!important}
+.jg-premio{bottom:calc(200px + var(--i) * 74px + env(safe-area-inset-bottom,0px))!important;background:linear-gradient(180deg,#2b2214,#17120b)!important;color:var(--oro-vivo)!important;border:1px solid color-mix(in srgb,var(--oro) 55%,transparent);opacity:0}
+html.jg-con-muelle .jg-premio{bottom:calc(246px + var(--i) * 74px + env(safe-area-inset-bottom,0px))!important}
 .jg-premio b{font-weight:700}.jg-premio.frag{color:#efe1bf!important}
 /* AC12 (15-nov-2026): la figura del premio gira y brilla una vez; el rollo de papiros de Tesoro */
 .jg-premio-fig{display:block;width:34px;height:34px;margin:0 auto 2px;filter:drop-shadow(0 0 8px rgba(255,214,140,.55));animation:jg-fig 1.1s cubic-bezier(.2,.9,.25,1.1) .25s both}
@@ -2355,6 +2355,14 @@ html[data-mov="no"] .cf-halo,html[data-mov="no"] .cf-aura2,html[data-mov="no"] .
 .jg-pausa-vis .ap-vitrina li.raro::after,html.con-modal .ap-vitrina li.raro::after,html.oculto .ap-vitrina li.raro::after{animation-play-state:paused}
 html[data-mov="no"] .ap-vitrina li.raro::after{animation:none;opacity:0}
 @media (prefers-reduced-motion:reduce){.ap-vitrina li.raro::after{animation:none;opacity:0}}
+/* Ola 7 (Neon II) · escalón 5 (Incorruptible .ap-acc-t5) y holografía nítida color-dodge (sin velo lechoso) en vitrina (.ap-acc-t2..t5 y .puesto), 0 % CPU en reposo */
+.ap-vitrina li.ap-acc-t5{border:1.4px solid transparent;background:radial-gradient(135% 110% at 0% 0%,color-mix(in srgb,var(--ac-c,#f5df9f) 24%,transparent),transparent 64%) padding-box,linear-gradient(180deg,color-mix(in srgb,var(--hoja-2) 94%,transparent),color-mix(in srgb,var(--hoja) 96%,transparent)) padding-box,linear-gradient(135deg,#fff6d6,var(--ac-c,#e8cf94) 40%,#b7d4ff 70%,#ffe49e) border-box;box-shadow:inset 0 1px 0 rgba(255,250,232,.3),0 16px 30px -18px rgba(0,0,0,.85),0 0 26px -10px color-mix(in srgb,var(--ac-c,#f5df9f) 65%,transparent)}
+.ap-vitrina li.ap-acc-t5 .ap-mu{border:1.5px solid transparent;border-radius:15px;background:radial-gradient(circle at 40% 28%,color-mix(in srgb,var(--ac-c,#f5df9f) 38%,#241b0e),#070606 78%) padding-box,linear-gradient(135deg,#fff9e6,#e8cf94 35%,#9ec8ff 68%,#fff0be) border-box;box-shadow:inset 0 1px 1px rgba(255,252,238,.48),0 0 24px -4px color-mix(in srgb,var(--ac-c,#f5df9f) 82%,transparent)}
+.ap-vitrina li.ap-acc-t2::before,.ap-vitrina li.ap-acc-t3::before,.ap-vitrina li.ap-acc-t4::before,.ap-vitrina li.ap-acc-t5::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;mix-blend-mode:color-dodge;background:linear-gradient(118deg,transparent 24%,color-mix(in srgb,var(--ac-c,var(--oro-vivo)) 22%,transparent) 50%,transparent 76%);transform:translate3d(-16%,0,0);transition:opacity .24s ease,transform .32s ease}
+.ap-vitrina li.ap-acc-t2:hover::before,.ap-vitrina li.ap-acc-t3:hover::before,.ap-vitrina li.ap-acc-t4:hover::before,.ap-vitrina li.ap-acc-t5:hover::before,.ap-vitrina li.puesto::before{opacity:1;transform:translate3d(0,0,0)}
+:root[data-theme="light"] .ap-vitrina li.ap-acc-t2::before,:root[data-theme="light"] .ap-vitrina li.ap-acc-t3::before,:root[data-theme="light"] .ap-vitrina li.ap-acc-t4::before,:root[data-theme="light"] .ap-vitrina li.ap-acc-t5::before{mix-blend-mode:normal;background:linear-gradient(118deg,transparent 26%,color-mix(in srgb,var(--oro) 11%,transparent) 50%,transparent 74%)}
+html[data-mov="no"] .ap-vitrina li::before{transition:none!important;opacity:0!important}
+@media (prefers-reduced-motion:reduce){.ap-vitrina li::before{transition:none!important;opacity:0!important}}
 .jg-fan-crest{position:relative;z-index:2;padding:5px 14px;border-radius:999px;font:700 .68rem/1 var(--f-ui);letter-spacing:.22em;text-transform:uppercase;color:#fff6d6;background:linear-gradient(90deg,rgba(20,14,5,.86),rgba(138,94,18,.52),rgba(20,14,5,.86));border:1px solid rgba(255,226,136,.72);box-shadow:0 0 22px -4px rgba(245,198,78,.72);will-change:transform,opacity}
 .jg-fan-g{position:relative;z-index:2;width:min(36vw,156px);will-change:transform,opacity;transform-style:preserve-3d}.jg-fan-g svg{display:block;width:100%;height:auto;filter:drop-shadow(0 12px 24px rgba(0,0,0,.62))}
 .jg-fan.epico .jg-fan-g{width:min(44vw,186px)}
@@ -5359,7 +5367,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     { id: "lucas", n: 3, nom: "Lουκᾶς [Lucas]", elo: 950, estilo: "Metódico · Orden riguroso", reqNivel: 3, prof: 1, ruido: 85, q: true, peso: { ag: 1.0, ct: 1.15, df: 1.05 }, cita: "LUK 1:3", frase: "Investiga con rigor desde la apertura; encadena sus jugadas con coherencia de historiador.", cap: "Examinar cada detalle en orden —desde el primer movimiento hasta el final— revela la trama entera de la posición." },
     { id: "mateo", n: 4, nom: "Mattáy [Mateo]", elo: 1100, estilo: "Equilibrado · Exactitud material", reqNivel: 5, prof: 2, ruido: 110, q: false, peso: { ag: 1.0, ct: 1.1, df: 1.1 }, cita: "MAT 9:9", frase: "Calcula el valor exacto de cada cambio y busca simetrías limpias en el centro.", cap: "Saber qué entregar y qué conservar distingue un intercambio precipitado de un sacrificio con propósito." },
     { id: "maria-magdala", n: 5, nom: "Miryā́m la Μαgδαlēnḕ [María de Magdala]", elo: 1220, estilo: "Perseverante · Finales de resistencia", reqNivel: 6, prof: 2, ruido: 85, q: false, peso: { ag: 0.95, ct: 1.05, df: 1.25 }, cita: "JHN 20:18", frase: "Jamás da una posición por perdida; su constancia brilla cuando quedan pocas piezas.", cap: "La fidelidad que permanece firme cuando otros se retiran convierte finales difíciles en victoria." },
-    { id: "pedro", n: 6, nom: "Kêfáʾ — Pέτrος [Pedro]", elo: 1350, estilo: "Audaz · Embate frontal", reqNivel: 8, prof: 2, ruido: 68, q: true, peso: { ag: 1.32, ct: 1.1, df: 0.88 }, cita: "MAT 16:18", frase: "Lanza ataques impetuosos sobre el flanco del Soberano; si resistes su ímpetu, deja brechas.", cap: "El arrojo sin vigilancia abre grietas; pero el valor templado por la roca resiste todo asedio." },
+    { id: "pedro", n: 6, nom: "Kêfáʾ — Pέτrος [Pedrusco]", elo: 1350, estilo: "Audaz · Embate frontal", reqNivel: 8, prof: 2, ruido: 68, q: true, peso: { ag: 1.32, ct: 1.1, df: 0.88 }, cita: "MAT 16:18", frase: "Lanza ataques impetuosos sobre el flanco del Soberano; si resistes su ímpetu, deja brechas.", cap: "El arrojo sin vigilancia abre grietas; pero el valor templado por la roca resiste todo asedio." },
     { id: "jacobo", n: 7, nom: "Yaʿăqṓḇ [Jacobo]", elo: 1480, estilo: "Firme · Roca central", reqNivel: 10, prof: 2, ruido: 52, q: true, peso: { ag: 1.0, ct: 1.28, df: 1.22 }, cita: "JAS 2:18", frase: "Defensa maciza que exige demostrar cada plan con hechos concretos en el centro.", cap: "Una estrategia no se demuestra con intenciones sino con jugadas firmes que sostienen cada casilla clave." },
     { id: "juan", n: 8, nom: "YÔḥānā́n [Juan]", elo: 1600, estilo: "Profundo · Diagonales de luz", reqNivel: 12, prof: 2, ruido: 36, q: true, peso: { ag: 1.12, ct: 1.25, df: 1.12 }, cita: "JHN 1:1-5", frase: "Juego sereno de larga visión; domina las grandes diagonales con sus Mensajeros.", cap: "La claridad interior ilumina el tablero entero antes de que el rival advierta la amenaza." },
     { id: "david", n: 9, nom: "Dāvî́ḏ [David]", elo: 1720, estilo: "Táctico · Golpe de honda", reqNivel: 14, prof: 2, ruido: 22, q: true, peso: { ag: 1.35, ct: 1.2, df: 1.05 }, cita: "ACT 13:22", frase: "Sorprende con golpes tácticos precisos y sacrificios dirigidos contra piezas mayores.", cap: "No vence el ejército más voluminoso, sino la pieza exacta lanzada en el momento preciso." },
@@ -5376,7 +5384,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     { id: "testigo", tit: "Declarante en el Asedio", tipo: "Mate en 2", cita: "ACT 7:55", pista: "Sacrifica la Sabiduría en h7 para abrir la columna h al Baluarte, mientras el Corcel cierra la fuga.", fen: "5r1k/4N1pp/8/7Q/8/3R4/5PPP/6K1 w - - 0 1", sol: ["h5h7", "h8h7", "d3h3"] },
     { id: "honda", tit: "La Honda de Dāvî́ḏ", tipo: "Mate en 2", cita: "ACT 13:22", pista: "Sacrifica la Sabiduría en g8 bajo el amparo del Corcel para encerrar al Soberano enemigo.", fen: "5r1k/6pp/7N/8/8/1Q6/5PPP/6K1 w - - 0 1", sol: ["b3g8", "f8g8", "h6f7"] },
     { id: "columnas", tit: "Las Dos Columnas", tipo: "Mate en 2", cita: "JAS 2:18", pista: "Dos Baluartes unidos en la misma columna rompen cualquier defensa solitaria.", fen: "2r3k1/5ppp/8/8/8/8/4RPPP/4R1K1 w - - 0 1", sol: ["e2e8", "c8e8", "e1e8"] },
-    { id: "corona", tit: "Corona de la Carrera", tipo: "Mate en 2", cita: "2TI 4:7", pista: "Un sacrificio inmortal de la Sabiduría en b8 abre la columna d al Baluarte.", fen: "4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 0 1", sol: ["b3b8", "d7b8", "d1d8"] },
+    { id: "corona", tit: "Lauro de la Carrera", tipo: "Mate en 2", cita: "2TI 4:7", pista: "Un sacrificio inmortal de la Sabiduría en b8 abre la columna d al Baluarte.", fen: "4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 0 1", sol: ["b3b8", "d7b8", "d1d8"] },
   ];
 
   // Motor de ajedrez FIDE 100 % legal (b[64]: 1=P,2=N,3=B,4=R,5=Q,6=K; negativos = negras)
@@ -5739,7 +5747,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
         let razon = "Mejora la coordinación y la actividad de tus piezas.";
         if (x.san.endsWith("#")) razon = "¡Jaque mate directo sobre el Soberano rival!";
         else if (m.cas) razon = "Resguarda a tu Soberano con el enroque y activa el Baluarte.";
-        else if (m.pr) razon = "Corona tu Discípulo en una pieza mayor decisiva.";
+        else if (m.pr) razon = "Laurea a tu Discípulo y conviértelo en una pieza mayor decisiva.";
         else if (jq && m.cap) razon = "Captura " + NOM_PZ[Math.abs(m.cap)] + " dando jaque inmediato.";
         else if (jq) razon = "Presiona con jaque al Soberano rival y gana la iniciativa.";
         else if (m.cap) razon = "Captura " + NOM_PZ[Math.abs(m.cap)] + " en " + sqStr(m.t) + " ganando ventaja.";
@@ -5978,7 +5986,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     function elegirPromocion(col, cb) {
       const piezas = [[5, "Sabiduría"], [4, "Baluarte"], [3, "Mensajero"], [2, "Corcel"]];
       A.abrirModal(() => A.cajaModal(
-        A.cabModal("Coronación del Discípulo", "Elige la pieza que entra en el tablero"),
+        A.cabModal("Lauro del Discípulo", "Elige la pieza que entra en el tablero"),
         h("div", { class: "aj-promo-grid" }, piezas.map(([id, nom]) => h("button", {
           type: "button", class: "aj-promo-b",
           onclick: () => { A.cerrarModal(); cb(id); },
@@ -7834,7 +7842,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     }
     rutas.sort((a, b) => b.ord - a.ord);
     if (rutas.length && !rutas.some((r) => r.cerca)) rutas[0].cerca = true;
-    const ET_DESC = { 2: "marco plateado y aura viva tras tu emblema", 3: "filigrana de oro bruñido en tu tarjeta", 4: "oro radiante y motas de luz ascendentes", 5: "destellos rubí y corona plena del poder" };
+    const ET_DESC = { 2: "marco plateado y aura viva tras tu emblema", 3: "filigrana de oro bruñido en tu tarjeta", 4: "oro radiante y motas de luz ascendentes", 5: "destellos rubí y lauro pleno del poder" };
     const etProx = sig
       ? h("p", { class: "ap-vp-etprox" }, "Próxima etapa · ", h("b", { text: sig[2] + " (" + fmt(meta) + ")" }), ": faltan ", h("b", { text: fmt(Math.max(0, meta - poder)) }), " de poder → desbloquea " + ET_DESC[sig[0]] + ".")
       : h("p", { class: "ap-vp-etprox" }, h("b", { text: "Etapa máxima alcanzada (Fruto)" }), ": llevas todos los distintivos visuales activos y cada punto sigue elevando el poder.");
@@ -11103,18 +11111,23 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   // AC12: cada premio con su figura (un fragmento de papiro que gira y brilla; una dracma que destella)
   const FIG_PREMIO = { frag: '<path d="M5 4.5 17.5 3 20 9.5 18.6 20 7 21 4 13z" fill="url(#fpf)" stroke="#6f4a20" stroke-width=".8"/><path d="M7.5 9h9M7 12.5h10M7.6 16h7" stroke="#5d3b16" stroke-opacity=".45" stroke-width=".9" stroke-linecap="round"/><defs><linearGradient id="fpf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6e3b6"/><stop offset="1" stop-color="#c39553"/></linearGradient></defs>',
     dr: '<circle cx="12" cy="12" r="8.6" fill="url(#fdr)" stroke="#7a5418" stroke-width=".9"/><circle cx="12" cy="12" r="5.6" fill="none" stroke="#fff3c8" stroke-opacity=".55" stroke-width=".8"/><defs><radialGradient id="fdr" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff2b8"/><stop offset=".55" stop-color="#e2b04a"/><stop offset="1" stop-color="#8f6118"/></radialGradient></defs>' };
+  const PREMIOS_CARRILES = new Set();
   function premioPop(txt, n, clase, i) {
+    let carril = Math.max(0, i | 0);
+    while (PREMIOS_CARRILES.has(carril)) carril++;
+    PREMIOS_CARRILES.add(carril);
+    const soltar = () => { PREMIOS_CARRILES.delete(carril); quitarCapa(el); };
     const fig = FIG_PREMIO[clase] ? h("span", { class: "jg-premio-fig", "aria-hidden": "true" }, A.svg(FIG_PREMIO[clase])) : null;
     const num = h("b", { text: "+0" });
-    const el = h("div", { class: "jg-pop jg-premio " + (clase || ""), role: "status", style: "--i:" + (i || 0) }, fig, num, h("small", { text: txt }));
+    const el = h("div", { class: "jg-pop jg-premio " + (clase || ""), role: "status", style: "--i:" + carril }, fig, num, h("small", { text: txt }));
     document.body.append(el);
     elevarCapa(el);
     contarRapido(num, n, 900, "+");
     const extra = clase === "frag" ? 550 : 0;
-    if (sinAnim() || !el.animate) { el.style.opacity = "1"; setTimeout(() => quitarCapa(el), 3200 + extra); return; }
+    if (sinAnim() || !el.animate) { el.style.opacity = "1"; setTimeout(soltar, 3200 + extra); return; }
     // (AF12 + Neon, 23-nov-2026) medio segundo más a la vista para los fragmentos de papiro (3,85 s)
     el.animate([{ opacity: 0, transform: "translate(-50%,12px)" }, { opacity: 1, transform: "translate(-50%,0)", offset: 0.1 }, { opacity: 1, transform: "translate(-50%,-8px)", offset: clase === "frag" ? 0.89 : 0.87 }, { opacity: 0, transform: "translate(-50%,-18px)" }],
-      { duration: 3300 + extra, delay: 260 + (i || 0) * 380, easing: "ease-out", fill: "both" }).finished.then(() => quitarCapa(el), () => quitarCapa(el));
+      { duration: 3300 + extra, delay: 260 + carril * 340, easing: "ease-out", fill: "both" }).finished.then(soltar, soltar);
   }
   // M1 (29-nov-2026): lo que la tarjeta «Recibir» muestra de las misiones es lo mismo que el servidor sumó (experiencia con sus
   // bonos y dracmas de cada misión; el día completo da 500 de experiencia y 10 dracmas)
@@ -11142,7 +11155,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     for (const x of r.hallazgos || []) {
       if (x.tipo === "lauro") grande = { tipo: "lauro" };
       else if (x.tipo === "piedra" && (!grande || grande.tipo !== "lauro")) grande = x;
-      else if (x.tipo === "dracma") avisos.push("Hallaste " + x.dr + " dracmas");
+      else if (x.tipo === "dracma") { avisos.push("Hallaste " + x.dr + " dracmas"); novedadLocal("drl", { dr: x.dr }); }
       else if (x.tipo === "libro") premios.push({ t: "¡Libro terminado!", d: nombreLibro(x.lib), xp: 200, dr: 20, ico: "libro" });
       else if (x.tipo === "lectura") premios.push({ t: "¡Lectura completa n.º " + x.n + "!", d: "Toda la Nueva Voluntad, verso a verso", xp: 500, dr: 50, ico: "libro" });
     }

@@ -12,7 +12,7 @@
     morf: "no", enf: "no", dh: "friedman", avorden: "crono", avescr: "escritura", kpv: 2 };
   const TORA = ["GEN", "EXO", "LEV", "NUM", "DEU"];
   let P = Object.assign({}, PREF0);
-  // el canon hebreo: tŌrā́H, Nᵉḇîʾîm y Kᵉṯūḇîm (la tŌrā́H con las letras del Nombre en mayúscula, regla del Prompt B)
+  // el canon hebreo: tŌrā́H, Nᵉḇîʾîm y Kᵉṯūḇîm (la tŌrā́H con las letras del Nombre en mayúscula, según la guía de BiEx)
   const CANON = [
     ["תּוֹרָה", "tŌrā́H", "Enseñanza (de) YHVH", ["GEN", "EXO", "LEV", "NUM", "DEU"]],
     ["נְבִיאִים", null, "Profetas", ["JOS", "JDG", "1SA", "2SA", "1KI", "2KI", "ISA", "JER", "EZK", "HOS", "JOL", "AMO", "OBA", "JON", "MIC", "NAM", "HAB", "ZEP", "HAG", "ZEC", "MAL"]],
@@ -66,7 +66,7 @@
   // la sigla de un rollo: «4QDeut^j» → 4QDeut con la j volada
   const sigla = (s) => { if (!s) return null; const m = /^(.*?)\^(\S+)(.*)$/.exec(s); return m ? h("span", { class: "kp-sig" }, m[1], h("sup", { text: m[2] }), m[3]) : h("span", { class: "kp-sig", text: s }); };
 
-  // ------------------------------------------------------------------ transliteración automática (Prompt B, grafema por grafema)
+  // ------------------------------------------------------------------ transliteración inicial generada (grafema por grafema)
   // Primera versión, hecha por código: el dueño la afina. Se usa en las fichas y en los términos técnicos; los textos no se transliteran.
   function tlHe(entrada, opc) {
     opc = opc || {};
@@ -650,7 +650,7 @@
           fdv.length ? h("span", { class: "kp-dh-v", title: "Fuente según Friedman: " + fdv.join(" y ") }, fdv.map((f) => h("span", { class: "kp-dh-ins kp-dh-" + f, text: f }))) : null),
         vis.map((k) => cel[k]())),
       es,
-      h("div", { class: "kp-vpie" }, btnAp, btnPal, insignias),
+      h("div", { class: "kp-vpie" }, btnAp, btnPal, h("button", { type: "button", class: "kp-vb", title: "Crear tarjeta compartible HD", onclick: () => abrirTarjetaAV(ctx, v, V) }, h("span", { text: "Tarjeta HD" })), insignias),
       pal, ap);
     if (P.ap === "si") abrirAp(true);
     return el;
@@ -955,8 +955,8 @@
     });
     const qL = (V.q || []).map((q) => {
       const R = D.rollos[q.r] || {};
-      return h("li", { class: "kp-ap-e" }, h("div", { class: "kp-ap-tec" }, h("span", { class: "kp-ap-cat", text: q.r }), R.s ? [sigla(R.s), " · "] : null, (R.l ? R.l + " · " : "") + q.u,
-        R.paleo >= 0.5 ? " · escrito en letra paleohebrea" : "", " · ", h("a", { href: D.fuentes.fuentes.q.foto.url, target: "_blank", rel: "noopener", text: "fotos (Leon Levy)" })),
+      return h("li", { class: "kp-ap-e" }, h("div", { class: "kp-ap-tec" }, h("span", { class: "kp-ap-cat", text: q.r }), R.s ? [sigla(R.s), " · "] : null, R.o ? [h("span", { class: "kp-olim" }, "(olim ", sigla(R.o), ")"), " · "] : null, (R.l ? R.l + " · " : "") + q.u,
+        R.paleo >= 0.5 ? " · escrito en letra paleohebrea" : "", " · ", h("a", { href: D.fuentes.fuentes.q.foto.url, target: "_blank", rel: "noopener", text: "fotos (Leon Levy)" })), R.sn && R.sn.length ? h("div", { class: "kp-ap-sn", text: R.sn.join(" ") }) : null,
         h("div", { class: "kp-ap-llano" }, h("span", { class: "kp-ap-ll-t", text: "En palabras sencillas: " }), "«" + q.r + "» es el número del manuscrito: rollo " + q.r.replace(/^(\d+)Q.*/, "de la cueva $1 de Qumrā́n") + (R.s ? "; su sigla tradicional dice la cueva, el libro y, con la letra volada, qué copia es de ese libro" : "") + ". «frg.» es el fragmento y «l.» la línea donde está el verso."));
     });
     const out = [
@@ -987,13 +987,92 @@
     return fuentes.map((src) => {
       const ps = piezas(V, src);
       return h("div", { class: "kp-pal-g" }, h("h4", { class: "kp-pal-t", text: NOMBRE_COL[src] }),
-        h("div", { class: "palabras kp-palabras", dir: src === "lxx" ? "ltr" : "rtl" }, ps.map(([id, t]) => tarjeta(ctx, v, V, src, id, t))));
+        h("div", { class: "palabras kp-palabras", dir: src === "lxx" ? "ltr" : "rtl" }, (() => {
+          const tot = new Map(), visto = new Map();
+          for (const [, t0] of ps) { const tx = String(t0[0] || ""); tot.set(tx, (tot.get(tx) || 0) + 1); }
+          return ps.map(([id, t], idx) => {
+            const tx = String(t[0] || ""), rep = (tot.get(tx) || 0) > 1, ord = (visto.get(tx) || 0) + 1;
+            visto.set(tx, ord);
+            return tarjeta(ctx, v, V, src, id, t, rep ? ord : 0, idx + 1);
+          });
+        })()));
+    });
+  }
+  // Propuesta J (Neon II) · Tarjeta compartible HD 3× (4:5 y 9:16) para versos de la Antigua Voluntad
+  function abrirTarjetaAV(ctx, v, V) {
+    const heTxt = (V.tm || []).map((t) => t[0]).join(" ").trim();
+    const refTit = nombreTexto(ctx.lib) + " " + ctx.c + ":" + v;
+    const TEMAS = {
+      obsidiana: { nom: "Obsidiana", bg1: "#0c0b09", bg2: "#050506", marco: "#d0af6b", tinta: "#f6f0e4", tenue: "#cfc2a8", oro: "#f4dea8" },
+      pergamino: { nom: "Pergamino", bg1: "#fbf6ea", bg2: "#efe6d3", marco: "#8e6a26", tinta: "#16120c", tenue: "#544838", oro: "#7a5718" },
+      indigo: { nom: "Códice índigo", bg1: "#080c15", bg2: "#0d1321", marco: "#dcba72", tinta: "#f3efe4", tenue: "#a5b0c7", oro: "#f5dea6" },
+    };
+    X.abrirModal(() => {
+      let tema = "obsidiana", fmt = "4:5";
+      const cv = h("canvas", { class: "tc-canvas", width: "1080", height: "1350", "aria-label": "Vista previa de tarjeta HD de Antigua Voluntad" });
+      const dividir = (cx, txt, maxW) => {
+        const ps = String(txt || "").split(/\s+/).filter(Boolean), out = [];
+        let act = "";
+        for (const w of ps) { const pr = act ? act + " " + w : w; if (cx.measureText(pr).width > maxW && act) { out.push(act); act = w; } else act = pr; }
+        if (act) out.push(act);
+        return out;
+      };
+      const pintar = () => {
+        const cx = cv.getContext("2d"); if (!cx) return;
+        const W = 1080, H = fmt === "9:16" ? 1920 : 1350, P = TEMAS[tema] || TEMAS.obsidiana;
+        if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+        const bg = cx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, P.bg1); bg.addColorStop(1, P.bg2);
+        cx.fillStyle = bg; cx.fillRect(0, 0, W, H);
+        cx.strokeStyle = P.marco; cx.globalAlpha = 0.56; cx.lineWidth = 2.4; cx.strokeRect(54, 54, W - 108, H - 108);
+        cx.globalAlpha = 0.25; cx.lineWidth = 1.3; cx.strokeRect(72, 72, W - 144, H - 144); cx.globalAlpha = 1;
+        cx.textAlign = "center"; cx.textBaseline = "middle";
+        cx.fillStyle = P.oro; cx.font = "500 24px 'BiEx Interfaz', system-ui, sans-serif";
+        cx.fillText("B i E x   ·   A N T I G U A   V O L U N T A D", W / 2, 148);
+        let fs = heTxt.length > 140 ? 44 : 54;
+        cx.font = "400 " + fs + "px 'KP Hebreo', 'BiEx Texto', Georgia, serif";
+        const ls = dividir(cx, heTxt, W - 210).slice(0, 10);
+        let y = Math.max(290, (H - 180 - ls.length * fs * 1.6) / 2 + 80);
+        cx.fillStyle = P.tinta;
+        for (const ln of ls) { cx.fillText(ln, W / 2, y); y += fs * 1.6; }
+        cx.fillStyle = P.oro; cx.font = "600 38px 'BiEx Titular', Georgia, serif";
+        cx.fillText("— " + refTit, W / 2, Math.min(H - 190, y + 48));
+        cx.fillStyle = P.tenue; cx.font = "400 21px 'BiEx Interfaz', system-ui, sans-serif";
+        cx.fillText("Texto Masorético · bibliaexacta.pages.dev", W / 2, H - 110);
+      };
+      const descargar = () => cv.toBlob((bl) => {
+        if (!bl) return;
+        const a = h("a", { href: URL.createObjectURL(bl), download: "biex-av-" + ctx.lib.toLowerCase() + "-" + ctx.c + "-" + v + ".png" });
+        document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+        X.avisar("Tarjeta HD (" + cv.width + " × " + cv.height + ") descargada");
+      }, "image/png", 1);
+      requestAnimationFrame(pintar);
+      return X.cajaModal(X.cabModal("Tarjeta compartible HD", refTit + " · Antigua Voluntad"),
+        h("div", { class: "tc-wrap" },
+          h("div", { class: "tc-prev-box" }, cv),
+          h("div", { class: "tc-temas", role: "group", "aria-label": "Acabado" },
+            Object.entries(TEMAS).map(([k, d]) => h("button", { type: "button", class: "tc-tema", "aria-pressed": String(k === tema), onclick: (ev) => {
+              tema = k; for (const bt of ev.currentTarget.parentNode.children) bt.setAttribute("aria-pressed", String(bt === ev.currentTarget)); pintar();
+            } }, h("span", { text: d.nom })))),
+          h("div", { class: "tc-temas tc-fmts", role: "group", "aria-label": "Formato" },
+            [["4:5", "4:5 Publicación"], ["9:16", "9:16 Historia"]].map(([fk, fn]) => h("button", { type: "button", class: "tc-tema", "aria-pressed": String(fk === fmt), onclick: (ev) => {
+              fmt = fk; for (const bt of ev.currentTarget.parentNode.children) bt.setAttribute("aria-pressed", String(bt === ev.currentTarget)); pintar();
+            } }, h("span", { text: fn })))),
+          h("div", { class: "tc-acc" },
+            h("button", { class: "btn oro", type: "button", onclick: descargar }, X.svg(X.ICO.descargar), h("span", { text: "Descargar PNG HD" })))));
     });
   }
   function abrirTarjetas(ctx, v, V, src) {
     const ps = piezas(V, src);
     X.abrirModal(() => X.cajaModal(X.cabModal("Palabras del verso " + v, NOMBRE_COL[src] + " · " + nombreTexto(ctx.lib) + " " + ctx.c),
-      h("div", { class: "palabras kp-palabras", dir: src === "lxx" ? "ltr" : "rtl" }, ps.map(([id, t]) => tarjeta(ctx, v, V, src, id, t)))));
+      h("div", { class: "palabras kp-palabras", dir: src === "lxx" ? "ltr" : "rtl" }, (() => {
+          const tot = new Map(), visto = new Map();
+          for (const [, t0] of ps) { const tx = String(t0[0] || ""); tot.set(tx, (tot.get(tx) || 0) + 1); }
+          return ps.map(([id, t], idx) => {
+            const tx = String(t[0] || ""), rep = (tot.get(tx) || 0) > 1, ord = (visto.get(tx) || 0) + 1;
+            visto.set(tx, ord);
+            return tarjeta(ctx, v, V, src, id, t, rep ? ord : 0, idx + 1);
+          });
+        })())));
   }
   function datosPieza(V, src, t) {
     if (src === "tm") return { txt: t[0], num: numTM(t), morf: t[2], he: true };
@@ -1001,11 +1080,21 @@
     const ti = src === "sp" ? t[3] : t[4], tt = ti >= 0 ? V.tm[ti] : null;
     return { txt: t[0], num: tt ? numTM(tt) : "", morf: tt ? tt[2] : "", he: true, tm: tt, clase: t[2] };
   }
-  function tarjeta(ctx, v, V, src, id, t) {
+  function tarjeta(ctx, v, V, src, id, t, repOrd, posV) {
     const d = datosPieza(V, src, t);
     const k = d.he ? colorHe(d.morf) : colorGr(d.morf);
-    const b = h("button", { type: "button", class: "pal kp-pal" + (d.clase ? " kp-k" + d.clase : ""), onclick: () => ficha(ctx, v, V, src, id) },
-      h("span", { class: "g", lang: d.he ? "he" : "grc", dir: d.he ? "rtl" : "ltr", text: src === "q" ? t[0].replace(/◌/g, "◦") : t[0] }),
+    const txLimpio = src === "q" ? t[0].replace(/◌/g, "◦") : t[0];
+    const b = h("button", { type: "button", class: "pal kp-pal" + (d.clase ? " kp-k" + d.clase : ""), "aria-pressed": "false",
+      "aria-label": txLimpio + (repOrd ? " (" + repOrd + ".ª aparición en el verso, palabra " + posV + ")" : ""),
+      "data-pos": posV ? String(posV) : null,
+      onclick: (ev) => {
+        const cont = ev.currentTarget.closest(".kp-palabras");
+        if (cont) for (const x of cont.querySelectorAll('.kp-pal[aria-pressed="true"]')) x.setAttribute("aria-pressed", "false");
+        ev.currentTarget.setAttribute("aria-pressed", "true");
+        ficha(ctx, v, V, src, id);
+      } },
+      h("span", { class: "g", lang: d.he ? "he" : "grc", dir: d.he ? "rtl" : "ltr", text: txLimpio }),
+      repOrd ? h("span", { class: "kp-rep-n", "aria-hidden": "true", text: "#" + repOrd }) : null,
       d.he && (P.tl === "si") ? h("span", { class: "tl", text: tlHe(t[0]) }) : null,
       h("span", { class: "tr kp-pal-s", text: d.num ? (d.he ? "H" : "G") + d.num : "·" }),
       h("span", { class: "mo", text: d.he ? morfCorta(d.morf) : morfGrCorta(d.morf) }));
