@@ -112,8 +112,6 @@
     copiar: '<rect x="8.5" y="8.5" width="11" height="11" rx="1.5" ' + L1 + '/><path d="M15.5 5.5v-.5A1.5 1.5 0 0 0 14 3.5H5A1.5 1.5 0 0 0 3.5 5v9A1.5 1.5 0 0 0 5 15.5h.5" ' + L1 + '/>',
     orden: '<path d="M4 7.5h11M4 12h8M4 16.5h13" ' + L1 + '/><path d="M17.5 4.5l3 3-3 3" ' + L1 + '/>',
     libros: '<path d="M4.6 4.6h3.3v14.8H4.6zM9.4 4.6h3.3v14.8H9.4z" ' + L1 + '/><path d="M14.3 5.9l3.1-.8 3.4 14.1-3.1.8z" ' + L1 + '/><path d="M3 19.4h18M6.25 8v2.4M11.05 8v2.4" ' + L1 + '/>',
-    // S: un globo de diálogo con un signo de más (proponer un texto o una función)
-    pide: '<path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8.5a1.5 1.5 0 0 1-1.5 1.5h-7l-4.2 3.2V17H5a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 5 5.5z" ' + L1 + '/><path d="M12 8.6v5.3M9.35 11.25h5.3" ' + L1 + '/>',
     juego: '<path d="M7 4.5h10l3.5 4.6L12 19.5 3.5 9.1z" ' + L1 + '/><path d="M3.5 9.1h17M9.6 4.5L8.2 9.1 12 19.5l3.8-10.4-1.4-4.6" ' + L1 + '/>',
     mapa: '<path d="M3.5 6.5l5.5-2 6 2.2 5.5-2v12.8l-5.5 2-6-2.2-5.5 2z" ' + L1 + '/><path d="M9 4.5v12.8M15 6.7v12.8" ' + L1 + '/>',
     tarjetas: '<rect x="5.5" y="6.5" width="14.5" height="12.5" rx="2" ' + L1 + '/><path d="M3.5 14.5V6a2 2 0 0 1 2-2h10.5" ' + L1 + '/><path d="M9 11h7.5M9 14.5h5" ' + L1 + '/>',
@@ -2804,10 +2802,7 @@
         cat("Juego y app",
           hr(ICO.juego, "Escudriña · el juego", "Cada verso que lees de verdad te da experiencia: misiones pequeñas cada día, hallazgos raros, clasificaciones por ciudad, departamento o estado y país, y tu árbol de la siembra. Se entra con un apodo.", "Jugar", "#/escudrina"),
           (() => { const el = hr(ICO.descargar, "Exportar a Obsidian", "Capítulos, estudios y tus marcadores como notas .md con el mejor formato: propiedades, avisos plegables, colores de BiEx y versos enlazables.", "Exportar", "#/"); el.addEventListener("click", (e) => { e.preventDefault(); encima(() => abrirExportar()); }); return el; })(),
-          hr(ICO.guia, "Guía animada", "Todo lo que puedes hacer, en pocos pasos, con imágenes en movimiento y textos breves que se pueden escuchar.", "Ver la guía", "#/guia"),
-          // S (BiEx, 30-nov-2026): el buzón público; abre la ventana para proponer (lo más pedido está en su página)
-          (() => { const el = hr(ICO.pide, "¿Qué texto o función necesitas?", "Propónla aquí: un texto o manuscrito, una herramienta u otra cosa. Lo más pedido se publica y se apoya con un toque.", "Proponer", "#/escudrina/pide");
-            el.addEventListener("click", (e) => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); cargarJuego().then((J) => encima(() => J.abrirPide())).catch(() => { location.hash = "#/escudrina/pide"; }); }); return el; })()),
+          hr(ICO.guia, "Guía animada", "Todo lo que puedes hacer, en pocos pasos, con imágenes en movimiento y textos breves que se pueden escuchar.", "Ver la guía", "#/guia")),
         redesBiex()]);
       crearIndiceModal(caja, () => {
         const out = [];
@@ -3045,6 +3040,41 @@
       '<circle cx="37" cy="37" r="' + r + '" fill="none" stroke="var(--oro)" stroke-width="3" stroke-linecap="round" stroke-dasharray="' + (cir * p / 100).toFixed(1) + " " + cir.toFixed(1) + '" transform="rotate(-90 37 37)"/>' +
       '<text x="37" y="43" text-anchor="middle" class="num">' + Math.round(p) + '%</text>', "0 0 74 74");
   }
+  // Propuesta F (Neon II) · 27 emblemas vectoriales bíblicos (1 por libro de la Nueva Voluntad, 100 % Regla 12: cero cruces, cero estrellas de 5 puntas, cero soles con rayos)
+  const EMBLEMAS_27 = {
+    MAT: '<rect x="5" y="6" width="14" height="12" rx="2"/><path d="M8 10h8M8 14h5"/><circle cx="15.5" cy="14" r="1.2" fill="currentColor"/>',
+    MRK: '<path d="M4 16c3-7 8-10 16-10-3 6-7 10-16 10z"/><path d="M4 16l8-6"/>',
+    LUK: '<circle cx="12" cy="12" r="7.5"/><path d="M12 7v5l3.5 2"/>',
+    JHN: '<path d="M12 4c3 3.2 4.5 6.2 4.5 9a4.5 4.5 0 1 1-9 0c0-2.8 1.5-5.8 4.5-9z"/><circle cx="12" cy="13.2" r="1.6" fill="currentColor"/>',
+    ACT: '<path d="M4 15c3 2.5 13 2.5 16 0"/><path d="M7 15L12 5l5 10"/><path d="M3 19c3 1.2 6 1.2 9 0s6-1.2 9 0"/>',
+    ROM: '<polygon points="12,3.5 19,7.5 19,16.5 12,20.5 5,16.5 5,7.5"/><circle cx="12" cy="12" r="2.6"/>',
+    "1CO": '<path d="M6 17c-2.5-3.2-2.5-7.8 1-10.5M18 17c2.5-3.2 2.5-7.8-1-10.5"/><circle cx="12" cy="17.5" r="1.8" fill="currentColor"/>',
+    "2CO": '<path d="M7 18h10l-1.5-8.5c-.4-2.2-1.8-3.5-3.5-3.5s-3.1 1.3-3.5 3.5z"/><path d="M9.5 6h5"/>',
+    GAL: '<path d="M5 12h14"/><circle cx="8" cy="12" r="3"/><circle cx="16" cy="12" r="3"/>',
+    EPH: '<path d="M12 3.5l6.5 2.8v5.4c0 4.2-2.8 7.2-6.5 8.8-3.7-1.6-6.5-4.6-6.5-8.8V6.3z"/><circle cx="12" cy="11.2" r="2"/>',
+    PHP: '<path d="M5 17c4-8 10-10 14-11-1 4-3 10-11 12"/><circle cx="15" cy="9" r="1.4" fill="currentColor"/>',
+    COL: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/>',
+    "1TH": '<path d="M5 17h14"/><path d="M8 17c0-4 2-7 4-9 2 2 4 5 4 9"/><circle cx="12" cy="13.5" r="1.3" fill="currentColor"/>',
+    "2TH": '<polygon points="12,4 18.5,12 12,20 5.5,12"/><circle cx="12" cy="12" r="2.2"/>',
+    "1TI": '<path d="M6 19.5h12M7.5 17.5h9M9 8.5v9M15 8.5v9M12 8.5v9M6.5 6.5c0-1.4 2.2-1.4 2.2 0v2h6.6v-2c0-1.4 2.2-1.4 2.2 0"/><circle cx="7.6" cy="6.5" r="1.2"/><circle cx="16.4" cy="6.5" r="1.2"/>',
+    "2TI": '<path d="M5 14c0-3 3-4.5 7.5-4.5 3 0 5.2 1.2 6.5 3-2.5 2.8-9.5 3.4-14 1.5z"/><path d="M17.5 7.5c1-1.5 1-3 0-4-1 1-1 2.5 0 4z" fill="currentColor"/>',
+    TIT: '<path d="M4 17c4-2 12-2 16 0"/><path d="M7 15c1-5 9-5 10 0"/><circle cx="12" cy="8" r="2"/>',
+    PHM: '<rect x="4" y="6.5" width="16" height="11" rx="2"/><path d="M5 7.5l7 5.2 7-5.2"/>',
+    HEB: '<path d="M6 19V9a6 6 0 0 1 12 0v10"/><path d="M4 19h16"/><circle cx="12" cy="10" r="1.8"/>',
+    JAS: '<path d="M6 16c2-5 6-9 12-10-1 6-5 10-12 10z"/><path d="M6 16c-1 2-1.5 3-1.5 3"/>',
+    "1PE": '<polygon points="8,5 16,5 19.5,10 12,19.5 4.5,10"/><path d="M4.5 10h15"/>',
+    "2PE": '<path d="M5 16c3-3 11-3 14 0"/><circle cx="12" cy="9" r="3.2"/><path d="M4 19h16"/>',
+    "1JN": '<circle cx="9.5" cy="12" r="4.5"/><circle cx="14.5" cy="12" r="4.5"/>',
+    "2JN": '<path d="M6 7.5c0-1.4 1.1-2.5 2.5-2.5H18c1.1 0 2 .9 2 2s-.9 2-2 2h-1v7.5c0 1.4-1.1 2.5-2.5 2.5H6c-1.1 0-2-.9-2-2s.9-2 2-2h1V7.5z"/><circle cx="12" cy="14.5" r="1.8" fill="currentColor"/>',
+    "3JN": '<path d="M5 16h14"/><path d="M7 16v-5a5 5 0 0 1 10 0v5"/>',
+    JUD: '<path d="M12 4l7 4v8l-7 4-7-4V8z"/><path d="M9 12h6"/>',
+    REV: '<polygon points="12,3.5 17.5,6.5 20.5,12 17.5,17.5 12,20.5 6.5,17.5 3.5,12 6.5,6.5"/><circle cx="12" cy="12" r="3.5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>'
+  };
+  function emblemaLibro(c) {
+    const d = EMBLEMAS_27[c];
+    if (!d) return null;
+    return h("span", { class: "emb-lib", "aria-hidden": "true" }, svg('<g fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">' + d + '</g>', "0 0 24 24"));
+  }
   function bandaLibro(b) {
     const p = Math.max(0, Math.min(100, b.palabras));
     const completos = b.total - b.conteo.base;
@@ -3053,7 +3083,7 @@
     const cifra = (k, n, t) => h("div", { class: "bc " + k }, h("b", { text: fmt(n) }), h("span", { text: t }));
     return h("header", { class: "banda" }, h("div", { class: "in banda-g" },
       h("div", { class: "banda-tit" },
-        h("span", { class: "eyebrow", text: "Libro " + numLibro(b) + " de 27 de la Nueva Voluntad " + nombreOrden() }),
+        h("div", { class: "banda-ey" }, emblemaLibro(b.c), h("span", { class: "eyebrow", text: "Libro " + numLibro(b) + " de 27 de la Nueva Voluntad " + nombreOrden() })),
         h("h1", {}, h("a", { class: "banda-lib", href: (MEMLIB && MEMLIB.h) || "#/libros", title: "Volver a la lista de libros", onclick: irALista },
           h("span", { class: "tr", text: b.t || b.n }), b.t ? h("span", { class: "es", text: tradQ(b) }) : null)),
         fechaEscrito(b) ? h("a", { class: "banda-fecha", href: "#/cronologia" }, svg(ICO.tiempo), "Escrito c. " + fechaEscrito(b).replace(/^c\. /, "") + (/H\.D\./.test(fechaEscrito(b)) ? "" : " " + ERA_D) + (fechaNarra(b) ? " · narra " + fechaNarra(b) : "")) : null),
@@ -4967,84 +4997,11 @@
   function enlacesImagen(id, c, cap, v) {
     const out = [];
     if (id === "01" && SINAITICO[c]) out.push(["Ver este verso en el manuscrito", "https://codexsinaiticus.org/en/manuscript.aspx?book=" + SINAITICO[c] + "&chapter=" + cap + "&lid=en&side=r&verse=" + v + "&zoomSlider=0", "Codex [Códice] Sinaiticus"]);
-    if (id === "03") out.push(["Ver el manuscrito completo", "https://digi.vatlib.it/view/MSS_Vat.gr.1209", "DigiVatLib · Bibliotheca [Biblioteca] Apostolica [Apostólica] Vaticana (Vat. gr. 1209: Vaticanus graecus [griego] 1209)"]);
+    if (id === "03") out.push(["Ver el manuscrito completo", "https://digi.vatlib.it/view/MSS_Vat.gr.1209", "DigiVatLib · Bibliotheca Apostolica [Biblioteca Apostólica] Vaticana (Vat. gr. 1209)"]);
     if (id === "05") out.push(["Ver el manuscrito completo", "https://cudl.lib.cam.ac.uk/view/MS-NN-00002-00041/1", "Cambridge Digital Library [Biblioteca Digital]"]);
     const doc = /^P\d+$/.test(id) ? 10000 + +id.slice(1) : /^0\d+$/.test(id) ? 20000 + +id : null;
     if (doc) out.push(["Imágenes y transcripción", "https://ntvmr.uni-muenster.de/manuscript-workspace?docID=" + doc, "Institut für Neutestamentliche Textforschung [Instituto para la Investigación Textual del Nuevo Testamento], Münster"]);
     return out;
-  }
-  // Tarjetas editoriales de DigiVatLib (Vat. gr. 1209 con folio diplomático en 3 columnas) e INTF Münster (NTVMR)
-  const vaticanoDatos = () => cargar("datos/manuscritos/vaticano.json").catch(() => null);
-  function miniFolioVat(pag, col, lin) {
-    const banda = Math.max(0, Math.min(13, Math.floor((lin - 1) / 3)));
-    const cols = [];
-    for (let k = 1; k <= 3; k++) {
-      const lineas = [];
-      for (let r = 0; r < 14; r++) {
-        lineas.push(h("i", { class: "ms-fdoc-ln" + (k === col && r === banda ? " ms-fdoc-luz" : "") }));
-      }
-      cols.push(h("div", { class: "ms-fdoc-col" + (k === col ? " ms-fdoc-col-on" : "") },
-        h("span", { class: "ms-fdoc-cn", text: "Col. " + k }), lineas));
-    }
-    return h("div", { class: "ms-fdoc-folio", "aria-hidden": "true" },
-      h("div", { class: "ms-fdoc-fcab" },
-        h("span", { text: "Vat. gr. 1209" }),
-        h("span", { text: "Pág. " + pag + " · Col. " + col + " · Renglón " + lin })),
-      h("div", { class: "ms-fdoc-cols" }, cols));
-  }
-  function bloqueImagenesMs(id, c, cap, v, cob) {
-    const im = enlacesImagen(id, c, cap, v);
-    if (!im.length) return null;
-    const cont = h("div", { class: "mt-img" });
-    const doc = /^P\d+$/.test(id) ? 10000 + +id.slice(1) : /^0\d+$/.test(id) ? 20000 + +id : null;
-    for (const [t, u, d] of im) {
-      if (id === "03" && u.includes("digi.vatlib.it")) {
-        const card = h("div", { class: "ms-fdoc ms-fdoc-vat" },
-          h("div", { class: "ms-fdoc-cab" },
-            h("span", { class: "ms-fdoc-etiq", text: "DigiVatLib · Vat. gr. 1209" }),
-            h("span", { class: "ms-fdoc-sello", text: "B / 03" })),
-          h("p", { class: "ms-fdoc-inst", text: "Bibliotheca [Biblioteca] Apostolica [Apostólica] Vaticana · signatura Vat. gr. 1209 (Vaticanus graecus [griego] 1209) · se abre en el visor oficial de la biblioteca." }),
-          h("div", { class: "ms-fdoc-zona" }),
-          h("a", { class: "ms-fdoc-btn", href: u, target: "_blank", rel: "noopener" },
-            svg(ICO.externo), h("span", { text: t })));
-        cont.append(card);
-        vaticanoDatos().then((vat) => {
-          if (!vat || !card.isConnected) return;
-          const pos = vat.libros && vat.libros[c] && vat.libros[c][String(cap)] && vat.libros[c][String(cap)][String(v)];
-          if (!pos || pos.length < 3) return;
-          const [pag, col, lin] = pos;
-          const pInfo = vat.paginas && vat.paginas[String(pag)];
-          const urlPag = pInfo && vat.iiif && vat.iiif.vista ? vat.iiif.vista + String(pInfo[0]).padStart(4, "0") : u;
-          const zona = card.querySelector(".ms-fdoc-zona");
-          const btn = card.querySelector(".ms-fdoc-btn");
-          if (zona) {
-            zona.replaceChildren(
-              miniFolioVat(pag, col, lin),
-              h("div", { class: "ms-fdoc-meta" },
-                h("div", { class: "ms-fdoc-m" }, h("small", { text: "Página" }), h("b", { text: String(pag) })),
-                h("div", { class: "ms-fdoc-m" }, h("small", { text: "Columna" }), h("b", { text: col + " de 3" })),
-                h("div", { class: "ms-fdoc-m" }, h("small", { text: "Renglón" }), h("b", { text: String(lin) }))));
-          }
-          if (btn) {
-            btn.href = urlPag;
-            const sp = btn.querySelector("span");
-            if (sp) sp.textContent = "Abrir página " + pag + " en DigiVatLib";
-          }
-        });
-      } else if (doc && u.includes("ntvmr.uni-muenster.de")) {
-        cont.append(h("div", { class: "ms-fdoc ms-fdoc-intf" },
-          h("div", { class: "ms-fdoc-cab" },
-            h("span", { class: "ms-fdoc-etiq", text: "INTF Münster · NTVMR" }),
-            h("span", { class: "ms-fdoc-sello", text: "docID " + doc })),
-          h("p", { class: "ms-fdoc-inst", text: d + (cob ? " · Cobertura en este verso: " + cob + " %." : ".") }),
-          h("a", { class: "ms-fdoc-btn", href: u, target: "_blank", rel: "noopener" },
-            svg(ICO.externo), h("span", { text: "Abrir imágenes y transcripción en NTVMR" }))));
-      } else {
-        cont.append(h("a", { class: "mt-enl", href: u, target: "_blank", rel: "noopener" },
-          svg(ICO.externo), h("span", {}, h("b", { text: t }), d ? h("small", { text: d }) : null)));
-      }
-    }
-    return cont;
   }
   const palBase = (toks, k) => (toks && toks[k] ? T.F[toks[k][0]] : "");
   const TIPO_MS = { om: "omite", add: "añade", sust: "otra palabra", orden: "otro orden", ausente: "sin el verso" };
@@ -5339,7 +5296,7 @@
     const sep = !!prefs.msEsp;
     const filas = h("div", { class: "ms-testigos" + (sep ? " sep" : "") }, pres.map((x) => {
       const det = h("details", { class: "ms-t", "data-ms": x.t.id }); det._txt = x.txt;
-      const imBlock = () => bloqueImagenesMs(x.t.id, b.c, cap, v, x.cob);
+      const im = enlacesImagen(x.t.id, b.c, cap, v);
       det.append(h("summary", {},
         h("span", { class: "mt-s", lang: "grc", text: x.t.s }),
         h("span", { class: "mt-n" }, h("b", { text: x.t.n || x.t.s }), x.t.f ? h("span", { class: "mt-f" }, h("small", { text: sigloMs(x.t) }), aniosMs(x.t) ? h("small", { class: "mt-a", text: aniosMs(x.t) }) : null) : null, x.t.in ? h("small", { text: x.t.in }) : null),
@@ -5351,7 +5308,7 @@
           h("p", { class: "nota-ui", text: x.t.co ? "Contiene: " + conNombres(x.t.co) + "." : "" }),
           diplomatica(x.txt, sep),
           h("p", { class: "nota-ui mt-ley", text: "Transcripción letra por letra, con los cambios de línea del manuscrito. Raya: abreviatura (nombre sagrado o número). Punto debajo: letra dañada. ◌: letra que está pero no se puede identificar. [ ]: letras perdidas. ᶜ: corrección de otra mano." }),
-          imBlock()));
+          im.length ? h("div", { class: "mt-img" }, im.map(([t, u, d]) => h("a", { class: "mt-enl", href: u, target: "_blank", rel: "noopener" }, svg(ICO.externo), h("span", {}, h("b", { text: t }), d ? h("small", { text: d }) : null)))) : null));
       });
       return det;
     }));
@@ -13154,9 +13111,7 @@
             h("ul", { class: "faro-list" }, lista.map(filaItem)),
             tipCaja,
             silPie,
-            notifPie,
-            // S (BiEx, 30-nov-2026): el buzón público, siempre a mano desde el Faro
-            h("button", { type: "button", class: "faro-pide", onclick: () => irDesdeModal("#/escudrina/pide") }, svg(ICO.pide), h("span", { text: "¿Qué texto o función necesitas? Propónla aquí" }))));
+            notifPie));
       };
     },
     abrir() {
@@ -14291,8 +14246,8 @@
     const partes = decodificar((hh || location.hash).replace(/^#\/?/, "")).slice(0, 400).split("/").filter((x) => x !== "");
     // Direcciones del juego mal escritas («#/escudrinabuzonn», «#/Escudriña/Buzón»): se corrigen solas a la ruta real
     const pj = sinMarcas(partes[0] || "").toLowerCase();
-    if (/^escudri/.test(pj) && (partes[0] !== "escudrina" || (partes[1] && !/^(i|c|sala|arbol|clasificacion|prestigio|propuestas|buzon|cuenta|liga|coloso|ajedrez|compania|companias|tesoro|mundo|juntos|mas|guia|pide)$/.test(partes[1])))) {
-      const SUB = ["clasificacion", "prestigio", "arbol", "propuestas", "buzon", "cuenta", "liga", "coloso", "ajedrez", "companias", "compania", "sala", "tesoro", "mundo", "juntos", "guia", "mas", "pide"];
+    if (/^escudri/.test(pj) && (partes[0] !== "escudrina" || (partes[1] && !/^(i|c|sala|arbol|clasificacion|prestigio|propuestas|buzon|cuenta|liga|coloso|ajedrez|compania|companias|tesoro|mundo|juntos|mas|guia)$/.test(partes[1])))) {
+      const SUB = ["clasificacion", "prestigio", "arbol", "propuestas", "buzon", "cuenta", "liga", "coloso", "ajedrez", "companias", "compania", "sala", "tesoro", "mundo", "juntos", "guia", "mas"];
       const dist = (a, b) => { const d = Array.from({ length: b.length + 1 }, (_, j) => j); for (let i = 1; i <= a.length; i++) { let pr = d[0]; d[0] = i; for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, pr + (a[i - 1] === b[j - 1] ? 0 : 1)); pr = t; } } return d[b.length]; };
       const cerca = (x) => { x = sinMarcas(x || "").toLowerCase().replace(/[^a-z]/g, ""); if (!x) return null; if (x === "i") return "i"; return SUB.find((k) => k === x) || SUB.find((k) => x.length >= 3 && (k.startsWith(x) || x.startsWith(k))) || SUB.find((k) => dist(x, k) <= 2) || null; };
       const resto = pj.replace(/^escudri(n|ni)?a?/, "");
