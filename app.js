@@ -3291,7 +3291,7 @@
   // El filtro refleja el avance real: además de los niveles, el texto base se separa en versos con todas sus palabras ya
   // traducidas y versos que aún muestran griego sin traducción fijada (BiEx, 1-nov-2026)
   const FILTROS = [["", "Todos los versos"], ["borrador", "Con traducción (en traducción o más)"], ["revision", "En revisión o más"], ["casi", "Casi exactos o más"], ["exacto", "Exactos"], ["base", "Solo texto base"], ["base-completo", "Texto base con todas sus palabras traducidas"], ["base-griego", "Texto base con griego por traducir"]];
-  const FILTRO_CORTO = { borrador: "Con traducción", "base-completo": "Base completo", "base-griego": "Base con griego" };
+  const FILTRO_CORTO = { "": "Todos", borrador: "Con traducción", "base-completo": "Base completo", "base-griego": "Base con griego" };
   const pasaFiltro = (x, f) => !f || (f === "base" ? x.n === "base" : f === "base-completo" ? x.n === "base" && +x.k >= 100 : f === "base-griego" ? x.n === "base" && +x.k < 100 : NIVELES.indexOf(x.n) >= NIVELES.indexOf(f));
   const nombreFiltro = (f) => (FILTROS.find((x) => x[0] === f) || FILTROS[0])[1];
   function barraHoja(b, cap, modo, versos) {
