@@ -4689,3 +4689,9 @@ html[data-letra="dislexia"] .cod-ini { float: none; font: inherit; padding: 0; m
 html.contemplar .fin-cap { position: relative; }
 html.contemplar .fin-cap::before { content: ""; display: block; width: min(120px, 38%); height: 1px; margin: 0 auto 14px;
   background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--oro) 65%, transparent), transparent); }
+
+/* Aparato de rollos (olim y notas de sigla) + matiz atmosférico ultra-sutil por bloque literario (0 % CPU, WCAG AA) */
+.kp-olim { color: var(--tenue); font-style: italic; }
+.kp-ap-sn { margin-top: 4px; font: 400 .78rem/1.45 var(--f-ui); color: var(--tenue); }
+.libro[data-c="ACT"] .hoja { background-image: radial-gradient(90% 34% at 50% 0%, color-mix(in srgb, #b8844c 7%, transparent), transparent 72%); }
+.libro[data-c="REV"] .hoja { background-image: radial-gradient(90% 34% at 50% 0%, color-mix(in srgb, #6d8fd8 8%, transparent), transparent 72%); }
