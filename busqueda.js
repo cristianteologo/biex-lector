@@ -322,11 +322,13 @@
   BQ.versos = function (R, q, ctx) {
     ctx = ctx || {};
     const crudo = BQ.palabras(q).filter((w) => !BQ.griego(w));
+    // «voluntad» y «nueva» (SEMI_VACIAS_ES) se buscan cuando son lo buscado, como en BQ.terminosEs; el índice ya las guarda
+    const hayLlenas = crudo.some((w) => !VACIAS_ES.has(w) && !VACIAS_EN.has(w));
     // cada palabra de la consulta es una «idea»; todo lo que la representa (raíz española, inglesa, lemas) cuenta para ella
     const terminosB = new Map(), terminosSin = new Map(), terminosI = new Map(), lemas = new Map(), correcciones = [];
     let ideas = 0;
     crudo.forEach((w, i) => {
-      if (VACIAS_ES.has(w) || VACIAS_EN.has(w)) return;
+      if ((VACIAS_ES.has(w) && (hayLlenas || !SEMI_VACIAS_ES.has(w))) || VACIAS_EN.has(w)) return;
       const re = BQ.raizEsN(w), ri = BQ.raizEn(w);
       let tE = re, tI = ri;
       const enEs = tE && (R.campos.b.mapa.has(tE) || R.campos.e.mapa.has(tE));

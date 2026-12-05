@@ -101,6 +101,10 @@ jobs:
         # AO4 C (BiEx, 28-nov-2026): «verso», «Nueva Voluntad», a.H.D. y d.H.D., nunca «sorteo», ningún posesivo ante «poder»,
         # ningún «Maestro» en la interfaz y «originario», no «original», para el texto y los manuscritos.
         run: node .github/pruebas/lenguaje.js
+      - name: Buscador («voluntad» y «nueva» se hallan cuando son lo buscado)
+        # Entrada #30 de la sesión del dueño (5-dic-2026): lector #138 las quitó de las vacías solo en la consulta; el índice y
+        # BQ.versos las seguían saltando y «voluntad» no hallaba ningún verso.
+        run: node .github/pruebas/buscador.js
       - name: Cero 404 propios (todo archivo nombrado existe)
         # AO4 D (BiEx, 28-nov-2026): páginas, hojas de estilo, manifiestos, mapa del sitio y direcciones escritas en el código.
         run: node .github/pruebas/enlaces.js
