@@ -112,6 +112,8 @@
     copiar: '<rect x="8.5" y="8.5" width="11" height="11" rx="1.5" ' + L1 + '/><path d="M15.5 5.5v-.5A1.5 1.5 0 0 0 14 3.5H5A1.5 1.5 0 0 0 3.5 5v9A1.5 1.5 0 0 0 5 15.5h.5" ' + L1 + '/>',
     orden: '<path d="M4 7.5h11M4 12h8M4 16.5h13" ' + L1 + '/><path d="M17.5 4.5l3 3-3 3" ' + L1 + '/>',
     libros: '<path d="M4.6 4.6h3.3v14.8H4.6zM9.4 4.6h3.3v14.8H9.4z" ' + L1 + '/><path d="M14.3 5.9l3.1-.8 3.4 14.1-3.1.8z" ' + L1 + '/><path d="M3 19.4h18M6.25 8v2.4M11.05 8v2.4" ' + L1 + '/>',
+    // S: un globo de diálogo con un signo de más (proponer un texto o una función)
+    pide: '<path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8.5a1.5 1.5 0 0 1-1.5 1.5h-7l-4.2 3.2V17H5a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 5 5.5z" ' + L1 + '/><path d="M12 8.6v5.3M9.35 11.25h5.3" ' + L1 + '/>',
     juego: '<path d="M7 4.5h10l3.5 4.6L12 19.5 3.5 9.1z" ' + L1 + '/><path d="M3.5 9.1h17M9.6 4.5L8.2 9.1 12 19.5l3.8-10.4-1.4-4.6" ' + L1 + '/>',
     mapa: '<path d="M3.5 6.5l5.5-2 6 2.2 5.5-2v12.8l-5.5 2-6-2.2-5.5 2z" ' + L1 + '/><path d="M9 4.5v12.8M15 6.7v12.8" ' + L1 + '/>',
     tarjetas: '<rect x="5.5" y="6.5" width="14.5" height="12.5" rx="2" ' + L1 + '/><path d="M3.5 14.5V6a2 2 0 0 1 2-2h10.5" ' + L1 + '/><path d="M9 11h7.5M9 14.5h5" ' + L1 + '/>',
@@ -2802,7 +2804,10 @@
         cat("Juego y app",
           hr(ICO.juego, "Escudriña · el juego", "Cada verso que lees de verdad te da experiencia: misiones pequeñas cada día, hallazgos raros, clasificaciones por ciudad, departamento o estado y país, y tu árbol de la siembra. Se entra con un apodo.", "Jugar", "#/escudrina"),
           (() => { const el = hr(ICO.descargar, "Exportar a Obsidian", "Capítulos, estudios y tus marcadores como notas .md con el mejor formato: propiedades, avisos plegables, colores de BiEx y versos enlazables.", "Exportar", "#/"); el.addEventListener("click", (e) => { e.preventDefault(); encima(() => abrirExportar()); }); return el; })(),
-          hr(ICO.guia, "Guía animada", "Todo lo que puedes hacer, en pocos pasos, con imágenes en movimiento y textos breves que se pueden escuchar.", "Ver la guía", "#/guia")),
+          hr(ICO.guia, "Guía animada", "Todo lo que puedes hacer, en pocos pasos, con imágenes en movimiento y textos breves que se pueden escuchar.", "Ver la guía", "#/guia"),
+          // S (BiEx, 30-nov-2026): el buzón público; abre la ventana para proponer (lo más pedido está en su página)
+          (() => { const el = hr(ICO.pide, "¿Qué texto o función necesitas?", "Propónla aquí: un texto o manuscrito, una herramienta u otra cosa. Lo más pedido se publica y se apoya con un toque.", "Proponer", "#/escudrina/pide");
+            el.addEventListener("click", (e) => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); cargarJuego().then((J) => encima(() => J.abrirPide())).catch(() => { location.hash = "#/escudrina/pide"; }); }); return el; })()),
         redesBiex()]);
       crearIndiceModal(caja, () => {
         const out = [];
@@ -4994,11 +4999,84 @@
   function enlacesImagen(id, c, cap, v) {
     const out = [];
     if (id === "01" && SINAITICO[c]) out.push(["Ver este verso en el manuscrito", "https://codexsinaiticus.org/en/manuscript.aspx?book=" + SINAITICO[c] + "&chapter=" + cap + "&lid=en&side=r&verse=" + v + "&zoomSlider=0", "Codex [Códice] Sinaiticus"]);
-    if (id === "03") out.push(["Ver el manuscrito completo", "https://digi.vatlib.it/view/MSS_Vat.gr.1209", "DigiVatLib · Bibliotheca Apostolica [Biblioteca Apostólica] Vaticana (Vat. gr. 1209)"]);
+    if (id === "03") out.push(["Ver el manuscrito completo", "https://digi.vatlib.it/view/MSS_Vat.gr.1209", "DigiVatLib · Bibliotheca [Biblioteca] Apostolica [Apostólica] Vaticana (Vat. gr. 1209: Vaticanus graecus [griego] 1209)"]);
     if (id === "05") out.push(["Ver el manuscrito completo", "https://cudl.lib.cam.ac.uk/view/MS-NN-00002-00041/1", "Cambridge Digital Library [Biblioteca Digital]"]);
     const doc = /^P\d+$/.test(id) ? 10000 + +id.slice(1) : /^0\d+$/.test(id) ? 20000 + +id : null;
     if (doc) out.push(["Imágenes y transcripción", "https://ntvmr.uni-muenster.de/manuscript-workspace?docID=" + doc, "Institut für Neutestamentliche Textforschung [Instituto para la Investigación Textual del Nuevo Testamento], Münster"]);
     return out;
+  }
+  // Tarjetas editoriales de DigiVatLib (Vat. gr. 1209 con folio diplomático en 3 columnas) e INTF Münster (NTVMR)
+  const vaticanoDatos = () => cargar("datos/manuscritos/vaticano.json").catch(() => null);
+  function miniFolioVat(pag, col, lin) {
+    const banda = Math.max(0, Math.min(13, Math.floor((lin - 1) / 3)));
+    const cols = [];
+    for (let k = 1; k <= 3; k++) {
+      const lineas = [];
+      for (let r = 0; r < 14; r++) {
+        lineas.push(h("i", { class: "ms-fdoc-ln" + (k === col && r === banda ? " ms-fdoc-luz" : "") }));
+      }
+      cols.push(h("div", { class: "ms-fdoc-col" + (k === col ? " ms-fdoc-col-on" : "") },
+        h("span", { class: "ms-fdoc-cn", text: "Col. " + k }), lineas));
+    }
+    return h("div", { class: "ms-fdoc-folio", "aria-hidden": "true" },
+      h("div", { class: "ms-fdoc-fcab" },
+        h("span", { text: "Vat. gr. 1209" }),
+        h("span", { text: "Pág. " + pag + " · Col. " + col + " · Renglón " + lin })),
+      h("div", { class: "ms-fdoc-cols" }, cols));
+  }
+  function bloqueImagenesMs(id, c, cap, v, cob) {
+    const im = enlacesImagen(id, c, cap, v);
+    if (!im.length) return null;
+    const cont = h("div", { class: "mt-img" });
+    const doc = /^P\d+$/.test(id) ? 10000 + +id.slice(1) : /^0\d+$/.test(id) ? 20000 + +id : null;
+    for (const [t, u, d] of im) {
+      if (id === "03" && u.includes("digi.vatlib.it")) {
+        const card = h("div", { class: "ms-fdoc ms-fdoc-vat" },
+          h("div", { class: "ms-fdoc-cab" },
+            h("span", { class: "ms-fdoc-etiq", text: "DigiVatLib · Vat. gr. 1209" }),
+            h("span", { class: "ms-fdoc-sello", text: "B / 03" })),
+          h("p", { class: "ms-fdoc-inst", text: "Bibliotheca [Biblioteca] Apostolica [Apostólica] Vaticana · signatura Vat. gr. 1209 (Vaticanus graecus [griego] 1209) · se abre en el visor oficial de la biblioteca." }),
+          h("div", { class: "ms-fdoc-zona" }),
+          h("a", { class: "ms-fdoc-btn", href: u, target: "_blank", rel: "noopener" },
+            svg(ICO.externo), h("span", { text: t })));
+        cont.append(card);
+        vaticanoDatos().then((vat) => {
+          if (!vat || !card.isConnected) return;
+          const pos = vat.libros && vat.libros[c] && vat.libros[c][String(cap)] && vat.libros[c][String(cap)][String(v)];
+          if (!pos || pos.length < 3) return;
+          const [pag, col, lin] = pos;
+          const pInfo = vat.paginas && vat.paginas[String(pag)];
+          const urlPag = pInfo && vat.iiif && vat.iiif.vista ? vat.iiif.vista + String(pInfo[0]).padStart(4, "0") : u;
+          const zona = card.querySelector(".ms-fdoc-zona");
+          const btn = card.querySelector(".ms-fdoc-btn");
+          if (zona) {
+            zona.replaceChildren(
+              miniFolioVat(pag, col, lin),
+              h("div", { class: "ms-fdoc-meta" },
+                h("div", { class: "ms-fdoc-m" }, h("small", { text: "Página" }), h("b", { text: String(pag) })),
+                h("div", { class: "ms-fdoc-m" }, h("small", { text: "Columna" }), h("b", { text: col + " de 3" })),
+                h("div", { class: "ms-fdoc-m" }, h("small", { text: "Renglón" }), h("b", { text: String(lin) }))));
+          }
+          if (btn) {
+            btn.href = urlPag;
+            const sp = btn.querySelector("span");
+            if (sp) sp.textContent = "Abrir página " + pag + " en DigiVatLib";
+          }
+        });
+      } else if (doc && u.includes("ntvmr.uni-muenster.de")) {
+        cont.append(h("div", { class: "ms-fdoc ms-fdoc-intf" },
+          h("div", { class: "ms-fdoc-cab" },
+            h("span", { class: "ms-fdoc-etiq", text: "INTF Münster · NTVMR" }),
+            h("span", { class: "ms-fdoc-sello", text: "docID " + doc })),
+          h("p", { class: "ms-fdoc-inst", text: d + (cob ? " · Cobertura en este verso: " + cob + " %." : ".") }),
+          h("a", { class: "ms-fdoc-btn", href: u, target: "_blank", rel: "noopener" },
+            svg(ICO.externo), h("span", { text: "Abrir imágenes y transcripción en NTVMR" }))));
+      } else {
+        cont.append(h("a", { class: "mt-enl", href: u, target: "_blank", rel: "noopener" },
+          svg(ICO.externo), h("span", {}, h("b", { text: t }), d ? h("small", { text: d }) : null)));
+      }
+    }
+    return cont;
   }
   const palBase = (toks, k) => (toks && toks[k] ? T.F[toks[k][0]] : "");
   const TIPO_MS = { om: "omite", add: "añade", sust: "otra palabra", orden: "otro orden", ausente: "sin el verso" };
@@ -5293,7 +5371,7 @@
     const sep = !!prefs.msEsp;
     const filas = h("div", { class: "ms-testigos" + (sep ? " sep" : "") }, pres.map((x) => {
       const det = h("details", { class: "ms-t", "data-ms": x.t.id }); det._txt = x.txt;
-      const im = enlacesImagen(x.t.id, b.c, cap, v);
+      const imBlock = () => bloqueImagenesMs(x.t.id, b.c, cap, v, x.cob);
       det.append(h("summary", {},
         h("span", { class: "mt-s", lang: "grc", text: x.t.s }),
         h("span", { class: "mt-n" }, h("b", { text: x.t.n || x.t.s }), x.t.f ? h("span", { class: "mt-f" }, h("small", { text: sigloMs(x.t) }), aniosMs(x.t) ? h("small", { class: "mt-a", text: aniosMs(x.t) }) : null) : null, x.t.in ? h("small", { text: x.t.in }) : null),
@@ -5305,7 +5383,7 @@
           h("p", { class: "nota-ui", text: x.t.co ? "Contiene: " + conNombres(x.t.co) + "." : "" }),
           diplomatica(x.txt, sep),
           h("p", { class: "nota-ui mt-ley", text: "Transcripción letra por letra, con los cambios de línea del manuscrito. Raya: abreviatura (nombre sagrado o número). Punto debajo: letra dañada. ◌: letra que está pero no se puede identificar. [ ]: letras perdidas. ᶜ: corrección de otra mano." }),
-          im.length ? h("div", { class: "mt-img" }, im.map(([t, u, d]) => h("a", { class: "mt-enl", href: u, target: "_blank", rel: "noopener" }, svg(ICO.externo), h("span", {}, h("b", { text: t }), d ? h("small", { text: d }) : null)))) : null));
+          imBlock()));
       });
       return det;
     }));
@@ -5789,7 +5867,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "b079e5e890", juego: "eed761b0c3", paralelos: "e611f6bff4", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "b079e5e890", juego: "8a0c46c910", paralelos: "e611f6bff4", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -13115,7 +13193,9 @@
             h("ul", { class: "faro-list" }, lista.map(filaItem)),
             tipCaja,
             silPie,
-            notifPie));
+            notifPie,
+            // S (BiEx, 30-nov-2026): el buzón público, siempre a mano desde el Faro
+            h("button", { type: "button", class: "faro-pide", onclick: () => irDesdeModal("#/escudrina/pide") }, svg(ICO.pide), h("span", { text: "¿Qué texto o función necesitas? Propónla aquí" }))));
       };
     },
     abrir() {
@@ -14250,8 +14330,8 @@
     const partes = decodificar((hh || location.hash).replace(/^#\/?/, "")).slice(0, 400).split("/").filter((x) => x !== "");
     // Direcciones del juego mal escritas («#/escudrinabuzonn», «#/Escudriña/Buzón»): se corrigen solas a la ruta real
     const pj = sinMarcas(partes[0] || "").toLowerCase();
-    if (/^escudri/.test(pj) && (partes[0] !== "escudrina" || (partes[1] && !/^(i|c|sala|arbol|clasificacion|prestigio|propuestas|buzon|cuenta|liga|coloso|ajedrez|compania|companias|tesoro|mundo|juntos|mas|guia)$/.test(partes[1])))) {
-      const SUB = ["clasificacion", "prestigio", "arbol", "propuestas", "buzon", "cuenta", "liga", "coloso", "ajedrez", "companias", "compania", "sala", "tesoro", "mundo", "juntos", "guia", "mas"];
+    if (/^escudri/.test(pj) && (partes[0] !== "escudrina" || (partes[1] && !/^(i|c|sala|arbol|clasificacion|prestigio|propuestas|buzon|cuenta|liga|coloso|ajedrez|compania|companias|tesoro|mundo|juntos|mas|guia|pide)$/.test(partes[1])))) {
+      const SUB = ["clasificacion", "prestigio", "arbol", "propuestas", "buzon", "cuenta", "liga", "coloso", "ajedrez", "companias", "compania", "sala", "tesoro", "mundo", "juntos", "guia", "mas", "pide"];
       const dist = (a, b) => { const d = Array.from({ length: b.length + 1 }, (_, j) => j); for (let i = 1; i <= a.length; i++) { let pr = d[0]; d[0] = i; for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, pr + (a[i - 1] === b[j - 1] ? 0 : 1)); pr = t; } } return d[b.length]; };
       const cerca = (x) => { x = sinMarcas(x || "").toLowerCase().replace(/[^a-z]/g, ""); if (!x) return null; if (x === "i") return "i"; return SUB.find((k) => k === x) || SUB.find((k) => x.length >= 3 && (k.startsWith(x) || x.startsWith(k))) || SUB.find((k) => dist(x, k) <= 2) || null; };
       const resto = pj.replace(/^escudri(n|ni)?a?/, "");
