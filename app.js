@@ -3714,31 +3714,31 @@
     return el;
   }
   // Capitular iluminada de apertura de capítulo (replegada por CSS en Clara, Dislexia y <= 319 px)
+  // Letra capitular del verso 1: SOLO la primera letra del texto. Si el verso empieza con signos de apertura (¿ ¡ « “ ‘ ( —), esos
+  // signos van dentro de la capitular, en pequeño, delante de su letra; si empieza con otra cosa (griego aún sin traducción ⟪…⟫, una
+  // letra griega, ʾ o ʿ, una cifra), el capítulo va sin capitular. Nunca se busca una letra más adelante: antes se tomaba el primer
+  // nodo de texto que empezara con letra y en 22 capítulos la capitular caía en medio del verso 1, p. ej. «…[prestando atención] Para»
+  // en 1 YÔḥānā́n 1 (BiEx, 5-dic-2026). Lo vigila .github/pruebas/capitular.js en todos los capítulos.
   function aplicarCapitular(frag) {
     if (!frag) return false;
-    const walk = (n) => {
-      if (!n) return false;
-      if (n.nodeType === 3) {
-        const s = n.nodeValue || "";
-        const m = /^(\s*)([A-ZÁÉÍÓÚÜÑa-záéíóúüñ])/.exec(s);
-        if (!m) return false;
-        const pre = m[1], ch = m[2], rest = s.slice(m[0].length);
-        const sp = h("span", { class: "cod-ini", text: ch });
-        const parent = n.parentNode;
-        if (parent) {
-          if (pre) parent.insertBefore(document.createTextNode(pre), n);
-          parent.insertBefore(sp, n);
-          n.nodeValue = rest;
-          return true;
-        }
-        return false;
-      }
-      if (n.nodeType === 1 || n.nodeType === 11) {
-        for (const c of [...n.childNodes]) { if (walk(c)) return true; }
-      }
-      return false;
-    };
-    return walk(frag);
+    const it = document.createTreeWalker(frag, NodeFilter.SHOW_TEXT);
+    const sig1 = () => { for (let t = it.nextNode(); t; t = it.nextNode()) if (/\S/.test(t.nodeValue || "")) return t; return null; };
+    let n = sig1();
+    if (!n || !n.parentNode) return false;
+    let s = n.nodeValue, m = /^(\s*)([¿¡«“‘(—]*)(\p{Script=Latin})/u.exec(s), sig = m ? m[2] : "";
+    if (!m) {
+      // la comilla de apertura puede quedar sola en su nodo, antes del tramo de otro color (palabras del Mashíaḥ, citas): «|No…
+      const solo = /^(\s*)([¿¡«“‘(—]+)$/.exec(s), n2 = solo ? sig1() : null;
+      m = n2 && n2.parentNode ? /^()()(\p{Script=Latin})/u.exec(n2.nodeValue) : null;
+      if (!m) return false;
+      sig = solo[2]; n.nodeValue = solo[1]; n = n2; s = n2.nodeValue;
+    }
+    const [todo, pre, , ch] = m;
+    const sp = h("span", { class: "cod-ini" }, sig ? h("span", { class: "cod-ini-sig", text: sig }) : null, ch);
+    if (pre) n.parentNode.insertBefore(document.createTextNode(pre), n);
+    n.parentNode.insertBefore(sp, n);
+    n.nodeValue = s.slice(todo.length);
+    return true;
   }
   function cuerpoLectura(b, cap, todos) {
     const f = prefs.nivel || "";
@@ -10994,7 +10994,9 @@
       !document.documentElement.classList.contains("volviendo") &&
       !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
     const correrRuta = () => { try { mostrarRuta(); } finally { soltarTelon(); vigilarFinVista(); } };
-    if (usarVt) { try { document.startViewTransition(correrRuta); } catch (e) { correrRuta(); } }
+    // si otra ruta empieza antes de que esta termine (dos toques seguidos), el navegador salta la transición y rechaza su «ready»; la
+    // ruta igual se dibuja: no es un error de la página (5-dic-2026, lo vio .github/pruebas/capitular.js)
+    if (usarVt) { try { const vt = document.startViewTransition(correrRuta); if (vt && vt.ready) vt.ready.catch(() => {}); } catch (e) { correrRuta(); } }
     else correrRuta();
     ajustarCuenta();
     FARO.actualizar();

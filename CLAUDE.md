@@ -94,6 +94,9 @@ la pone solo cuando BiEx acordó ese cambio; un colaborador la pide.
   está en la misma prueba con su motivo.
 - `node .github/pruebas/css.js`: ninguna clase nueva compartida entre `app.css` y el CSS de `juego.js`, ningún `:has()` sobre
   la raíz de la página, animaciones solo de `transform` y `opacity` y sin nombres repetidos (necesita `css-tree@3`).
+- `node .github/pruebas/capitular.js`: en todos los capítulos, la letra capitular es la primera letra del verso 1 (con sus signos
+  de apertura) y no falta cuando el verso empieza con letra; también, ningún error de la página al pasar de capítulo (puerto 8766;
+  `TODO=1` repasa Textual y Lectura en las dos disposiciones; `LIBROS='JHN 1JN'` repasa una parte).
 - `.github/workflows/revision.yml`: la revisión automática de cada propuesta (sintaxis, JSON, sello, prueba de humo, contrato de
   datos, contrato de envío, lenguaje, archivos, nombres, CSS, Atrás, pantallas, proporciones, calidad y archivos protegidos).
 - `node .github/pruebas/envio.js`: contrato de envío (necesita `acorn` y `acorn-walk`). Falla si la página manda al servidor, en el
