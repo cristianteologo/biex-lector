@@ -111,6 +111,9 @@ jobs:
         # Entrada #30 de la sesión del dueño (5-dic-2026): lector #138 las quitó de las vacías solo en la consulta; el índice y
         # BQ.versos las seguían saltando y «voluntad» no hallaba ningún verso.
         run: node .github/pruebas/buscador.js
+      - name: Palabra tocada ↔ palabra griega (alineación en Textual y Lectura)
+        # Sesión del dueño (5-dic-2026): tras los datos del 5-dic la Lectura tenía 839 palabras sin tramo (antes 690) y la Textual 1.
+        run: node .github/pruebas/alinear.js
       - name: Cero 404 propios (todo archivo nombrado existe)
         # AO4 D (BiEx, 28-nov-2026): páginas, hojas de estilo, manifiestos, mapa del sitio y direcciones escritas en el código.
         run: node .github/pruebas/enlaces.js
