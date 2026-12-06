@@ -6,8 +6,9 @@
 (() => {
   "use strict";
   let X = null;
+  let mantenerAct = false;
   const RAIZ = "datos/paralelos/";
-  const D = { fuentes: null, indice: null, rollos: null, strong: null, tramos: new Map(), griego: new Map(), caps: new Map(), jnm: new Map() };
+  const D = { fuentes: null, indice: null, rollos: null, strong: null, tramos: new Map(), griego: new Map(), caps: new Map(), jnm: new Map(), capsSync: new Map(), tramosSync: new Map(), griegoSync: new Map() };
   const PREF0 = { cols: "tm,lxx,sp,q,es", strong: "si", dif: "lec", esc: "cuad", rec: "ten", cot: "si", ap: "no", capas: "num,nv,nombres,letras,hapax", tl: "no",
     morf: "no", enf: "no", dh: "friedman", avorden: "crono", avescr: "escritura", kpv: 2 };
   const TORA = ["GEN", "EXO", "LEV", "NUM", "DEU"];
@@ -46,6 +47,16 @@
     X = ctx;
     leerPref();
     if (!document.getElementById("kp-estilo")) document.head.append(X.h("style", { id: "kp-estilo" }, CSS));
+    if (!iniciar.puesto) {
+      iniciar.puesto = true;
+      document.addEventListener("close", (e) => {
+        if (!e.target || e.target.tagName !== "DIALOG" || mantenerAct) return;
+        if (!/^#\/paralelos\//.test(location.hash || "")) return;
+        const ps = String(location.hash || "").replace(/^#\/paralelos\/?/, "").split("/").filter(Boolean);
+        if (ps[0] && ps[2] && ps[3]) return;
+        marcarActivaAV(null);
+      }, true);
+    }
   }
   // (30-nov-2026) la Biblioteca también elige los textos: se relee lo guardado cada vez que se abre una vista
   const releer = () => leerPref();
@@ -188,20 +199,30 @@
   }
   async function capitulo(lib, c) {
     const k = lib + "/" + c;
-    if (!D.caps.has(k)) D.caps.set(k, leer(k + ".json").catch((e) => { D.caps.delete(k); throw e; }));
+    if (!D.caps.has(k)) D.caps.set(k, leer(k + ".json").then((d) => { D.capsSync.set(k, d); return d; }).catch((e) => { D.caps.delete(k); throw e; }));
     return D.caps.get(k);
+  }
+  function lemaHeSync(num) {
+    if (!num) return null;
+    const t = Math.floor(parseInt(num, 10) / 1000), tr = D.tramosSync.get(t);
+    return tr ? ((tr.lemas || {})[num] || null) : undefined;
   }
   async function lemaHe(num) {
     if (!num) return null;
     if (!D.strong) D.strong = await leer("strong_av.json");
     const t = Math.floor(parseInt(num, 10) / 1000);
-    if (!D.tramos.has(t)) D.tramos.set(t, leer("strong_av/" + t + ".json").catch((e) => { D.tramos.delete(t); throw e; }));
+    if (!D.tramos.has(t)) D.tramos.set(t, leer("strong_av/" + t + ".json").then((d) => { D.tramosSync.set(t, d); return d; }).catch((e) => { D.tramos.delete(t); throw e; }));
     return ((await D.tramos.get(t)).lemas || {})[num] || null;
+  }
+  function lemaGrSync(num) {
+    if (!num) return null;
+    const t = Math.floor(parseInt(num, 10) / 1000), tr = D.griegoSync.get(t);
+    return tr ? ((tr.lemas || {})[num] || null) : undefined;
   }
   async function lemaGr(num) {
     if (!num) return null;
     const t = Math.floor(parseInt(num, 10) / 1000);
-    if (!D.griego.has(t)) D.griego.set(t, leer("griego/" + t + ".json").catch((e) => { D.griego.delete(t); throw e; }));
+    if (!D.griego.has(t)) D.griego.set(t, leer("griego/" + t + ".json").then((d) => { D.griegoSync.set(t, d); return d; }).catch((e) => { D.griego.delete(t); throw e; }));
     return ((await D.griego.get(t)).lemas || {})[num] || null;
   }
   // la Septuaginta en español de Jünemann que ya usa el lector (numeración de las Biblias en español)
@@ -225,6 +246,8 @@
     const caps = D.indice.libros[lib].caps;
     const c = Math.max(1, Math.min(caps, parseInt(partes[1], 10) || 1));
     const v = parseInt(partes[2], 10) || 0;
+    const focoStrong = partes[3] ? String(partes[3]).trim() : "";
+    const focoOrd = parseInt(partes[4], 10) || 1;
     document.title = nombreTexto(lib) + " " + c + " · Textos en paralelo · BiEx";
     const yaCap = D.caps.has(lib + "/" + c);
     if (!yaCap && !(X.restaurando && X.restaurando())) vis.replaceChildren(h("div", { class: "in kp" }, X.cargando("Reuniendo los textos de " + nombreTexto(lib) + " " + c + "…")));
@@ -234,10 +257,18 @@
     d.dh = DH && DH.libros[lib] ? (DH.libros[lib][c] || {}) : null;
     if (!X.enRuta()) return;
     vis.replaceChildren(vistaCap(lib, c, d, J));
-    if (X.restaurando && X.restaurando()) X.intentarRestaurar();
-    else if (v) {
+    const focoHit = v && focoStrong && d.v[v] ? buscarPalabraStrong(d.v[v], focoStrong, focoOrd) : null;
+    if (X.restaurando && X.restaurando()) {
+      X.intentarRestaurar();
+      if (focoHit) marcarActivaAV(v, focoHit.src, focoHit.pid, true);
+      else if (X.alMostrarModal) X.alMostrarModal();
+    } else if (v) {
       let movio = false;
-      const centrar = (sinD) => { if (!movio && X.enRuta() && !(X.restaurando && X.restaurando())) irVerso(v, true, sinD); };
+      const centrar = (sinD) => {
+        if (movio || !X.enRuta() || (X.restaurando && X.restaurando())) return;
+        if (focoHit) irPalabra(v, focoHit.src, focoHit.pid, !sinD);
+        else irVerso(v, true, sinD);
+      };
       const enFuente = () => requestAnimationFrame(() => centrar(true));
       const parar = () => { movio = true; if (document.fonts && document.fonts.removeEventListener) document.fonts.removeEventListener("loadingdone", enFuente); };
       window.addEventListener("pointerdown", parar, { once: true, passive: true });
@@ -247,8 +278,9 @@
         if (document.fonts.ready) document.fonts.ready.then(enFuente);
         if (document.fonts.addEventListener) { document.fonts.addEventListener("loadingdone", enFuente); setTimeout(parar, 2200); }
       }
+      if (!focoHit && X.alMostrarModal) X.alMostrarModal();
     }
-    else X.alTope();
+    else { X.alTope(); if (X.alMostrarModal) X.alMostrarModal(); }
   }
 
   // ------------------------------------------------------------------ literatura apócrifa y gnóstica (en construcción)
@@ -693,6 +725,7 @@
       if (!w) return;
       const sel = window.getSelection && window.getSelection();
       if (sel && !sel.isCollapsed && String(sel).trim()) return; // seleccionando texto: no se abre nada
+      marcarActivaAV(v, src, w.dataset.i, true);
       ficha(ctx, v, V, src, w.dataset.i);
     });
     cj.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrirTarjetas(ctx, v, V, src); } });
@@ -854,6 +887,144 @@
     const y = Math.max(0, r.top + window.scrollY - tope - Math.max(14, margen));
     try { window.scrollTo({ top: y, left: 0, behavior: X.quieto() || marcar ? "instant" : "smooth" }); } catch (e) { window.scrollTo(0, y); }
     if (!sinDestello) { el.classList.remove("kp-foco"); void el.offsetWidth; el.classList.add("kp-foco"); }
+  }
+  function destelloAV(el) {
+    if (!el || !el.isConnected) return;
+    const tok = (el._kpDestTok = (el._kpDestTok || 0) + 1);
+    const limpiar = () => {
+      el.classList.remove("destello");
+      for (const x of el.querySelectorAll(":scope > .chispas")) x.remove();
+      if (el._kpChispas) { for (const c of el._kpChispas) c.remove(); el._kpChispas = null; }
+    };
+    limpiar();
+    void el.offsetWidth;
+    el.classList.add("destello");
+    if (!(X.quieto && X.quieto())) {
+      const grupo = (n) => h("span", { class: "chispas", "aria-hidden": "true" }, Array.from({ length: n }, (_, k) => h("i", { style: "--k:" + k })));
+      if (el.classList.contains("kp-w")) {
+        const fila = el.closest(".kp-fila");
+        if (fila) {
+          const rf = fila.getBoundingClientRect(), r = el.getBoundingClientRect();
+          if (r.width > 2 && r.height > 2) {
+            const ch = grupo(7);
+            ch.classList.add("suelta", "kp-chispas-av");
+            Object.assign(ch.style, {
+              left: Math.round(r.left - rf.left - 10) + "px",
+              top: Math.round(r.top - rf.top - 10) + "px",
+              width: Math.round(r.width + 20) + "px",
+              height: Math.round(r.height + 20) + "px",
+            });
+            fila.append(ch);
+            el._kpChispas = [ch];
+          }
+        }
+      } else {
+        const ch = grupo(7);
+        el.append(ch);
+        el._kpChispas = [ch];
+      }
+    }
+    setTimeout(() => { if (el._kpDestTok === tok) limpiar(); }, 2600);
+  }
+  function marcarActivaAV(v, src, id, conDestello) {
+    const root = document.getElementById("vista") || document;
+    for (const x of root.querySelectorAll(".kp-w-act")) {
+      x.classList.remove("kp-w-act", "destello");
+      x.removeAttribute("aria-current");
+      if (x._kpChispas) { for (const c of x._kpChispas) c.remove(); x._kpChispas = null; }
+    }
+    for (const x of root.querySelectorAll('.kp-pal[aria-pressed="true"]')) {
+      x.setAttribute("aria-pressed", "false");
+      x.classList.remove("destello");
+      for (const c of x.querySelectorAll(":scope > .chispas")) c.remove();
+    }
+    if (v == null || !src || id == null) return null;
+    const fila = document.getElementById("kp-v" + v);
+    if (!fila) return null;
+    const wEl = fila.querySelector('.kp-txt[data-src="' + src + '"] .kp-w[data-i="' + id + '"]');
+    if (wEl) {
+      wEl.classList.add("kp-w-act");
+      wEl.setAttribute("aria-current", "true");
+      if (conDestello) destelloAV(wEl);
+    }
+    const pEl = fila.querySelector('.kp-palv .kp-pal[data-src="' + src + '"][data-i="' + id + '"]');
+    if (pEl) {
+      pEl.setAttribute("aria-pressed", "true");
+      if (conDestello && pEl.offsetParent !== null) destelloAV(pEl);
+    }
+    return wEl || pEl;
+  }
+  function buscarPalabraStrong(V, strongCod, ord) {
+    const m = /^([HG])(.+)$/i.exec(String(strongCod || "").trim());
+    if (!m || !V) return null;
+    const esGr = m[1].toUpperCase() === "G", cod = m[2].toUpperCase(), baseCod = sinLetra(cod);
+    let src = "tm";
+    if (esGr) src = "lxx";
+    else if (tiene("cols", "tm") && V.tm && V.tm.length) src = "tm";
+    else if (tiene("cols", "sp") && V.sp && V.sp.length) src = "sp";
+    else if (tiene("cols", "q") && V.q && V.q.length) src = "q";
+    const ps = piezas(V, src), exact = [], aprox = [];
+    for (const [pid, tok] of ps) {
+      const dd = datosPieza(V, src, tok), nTok = String(dd.num || "").toUpperCase();
+      if (!nTok) continue;
+      if (nTok === cod) exact.push([pid, tok]);
+      if (sinLetra(nTok) === baseCod) aprox.push([pid, tok]);
+    }
+    const lista = exact.length >= (ord || 1) ? exact : aprox.length ? aprox : exact;
+    if (!lista.length) return null;
+    const idx = Math.min(lista.length - 1, Math.max(0, ((ord || 1) | 0) - 1));
+    return { src, pid: lista[idx][0], tok: lista[idx][1] };
+  }
+  function irPalabra(v, src, pid, conDestello) {
+    const fila = document.getElementById("kp-v" + v);
+    if (!fila) return;
+    const per = fila.closest(".kp-per");
+    if (per && per.querySelector(".kp-per-c").hidden) abrirPer(per, true);
+    const tabla = fila.closest(".kp-tabla");
+    if (tabla) {
+      for (const f of tabla.querySelectorAll(".kp-fila[data-v]")) {
+        const fv = +f.dataset.v;
+        if (fv <= v + 2) f.classList.add("cv-vis"); else break;
+      }
+    }
+    const wEl = src && pid != null ? fila.querySelector('.kp-txt[data-src="' + src + '"] .kp-w[data-i="' + pid + '"]') : null;
+    const obj = wEl || fila;
+    const centrar = () => {
+      if (!obj.isConnected) return;
+      const hb = document.querySelector("header.barra"), tope = hb ? hb.offsetHeight : 0;
+      const disp = Math.max(120, window.innerHeight - tope - 20), r = obj.getBoundingClientRect();
+      const margen = r.height <= disp * 0.85 ? Math.round((disp - r.height) / 2) : 14;
+      const y = Math.max(0, r.top + window.scrollY - tope - Math.max(14, margen));
+      try { window.scrollTo({ top: y, left: 0, behavior: "instant" }); } catch (e) { window.scrollTo(0, y); }
+    };
+    centrar();
+    const t0 = performance.now(); let quieto = 0, parar = false;
+    const corta = () => { parar = true; };
+    for (const ev of ["pointerdown", "wheel", "keydown"]) window.addEventListener(ev, corta, { once: true, passive: true });
+    const sostener = () => {
+      if (parar || !obj.isConnected || performance.now() - t0 > 900 || quieto > 5) return;
+      const hb = document.querySelector("header.barra"), tope = hb ? hb.offsetHeight : 0;
+      const r = obj.getBoundingClientRect(), disp = Math.max(120, window.innerHeight - tope - 20);
+      const meta = r.height <= disp * 0.85 ? tope + Math.round((disp - r.height) / 2) : tope + 14;
+      if (Math.abs(r.top - meta) > 3) { centrar(); quieto = 0; } else quieto++;
+      requestAnimationFrame(sostener);
+    };
+    requestAnimationFrame(sostener);
+    if (conDestello || !(wEl && wEl.classList.contains("kp-w-act"))) marcarActivaAV(v, src, pid, conDestello);
+  }
+  function alRestaurar(ruta, conModal) {
+    const ps = String(ruta || "").replace(/^#\/paralelos\/?/, "").split("/").filter(Boolean);
+    const lib = String(ps[0] || "").toUpperCase();
+    const c = parseInt(ps[1], 10) || 0, v = parseInt(ps[2], 10) || 0;
+    const focoStrong = ps[3] ? String(ps[3]).trim() : "", focoOrd = parseInt(ps[4], 10) || 1;
+    if (!lib || !c || !v || !focoStrong) {
+      if (!conModal) marcarActivaAV(null);
+      return;
+    }
+    const d = D.capsSync.get(lib + "/" + c);
+    if (!d || !d.v || !d.v[v]) return;
+    const hit = buscarPalabraStrong(d.v[v], focoStrong, focoOrd);
+    if (hit) marcarActivaAV(v, hit.src, hit.pid, true);
   }
 
   // ------------------------------------------------------------------ aparato del verso: erudito y explicado
@@ -1086,10 +1257,13 @@
     const txLimpio = src === "q" ? t[0].replace(/◌/g, "◦") : t[0];
     const b = h("button", { type: "button", class: "pal kp-pal" + (d.clase ? " kp-k" + d.clase : ""), "aria-pressed": "false",
       "aria-label": txLimpio + (repOrd ? " (" + repOrd + ".ª aparición en el verso, palabra " + posV + ")" : ""),
+      "data-src": src,
+      "data-i": String(id),
       "data-pos": posV ? String(posV) : null,
       onclick: (ev) => {
         const cont = ev.currentTarget.closest(".kp-palabras");
         if (cont) for (const x of cont.querySelectorAll('.kp-pal[aria-pressed="true"]')) x.setAttribute("aria-pressed", "false");
+        marcarActivaAV(v, src, id, true);
         ev.currentTarget.setAttribute("aria-pressed", "true");
         ficha(ctx, v, V, src, id);
       } },
@@ -1179,15 +1353,27 @@
   function ficha(ctx, v, V, src, id) {
     const ps = piezas(V, src), k = ps.findIndex(([x]) => x === String(id));
     if (k < 0) return;
-    const pintarF = (j) => () => {
-      const [pid, t] = ps[j], d = datosPieza(V, src, t);
-      const cuerpo = h("div", { class: "kp-ficha-c" }, X.cargando("Buscando la palabra…"));
-      llenarFicha(cuerpo, ctx, v, V, src, pid, t, d);
-      const nav = { prev: j > 0 ? () => X.abrirModal(pintarF(j - 1)) : null, next: j < ps.length - 1 ? () => X.abrirModal(pintarF(j + 1)) : null, etiqueta: ["Palabra anterior", "Palabra siguiente"] };
-      return X.cajaModal(X.cabModal(h("span", { class: "kp-ficha-tit" }, d.he ? he(src === "q" ? t[0].replace(/◌/g, "◦") : t[0], "kp-ficha-w") : h("span", { lang: "grc", class: "kp-ficha-w", text: t[0] })),
-        NOMBRE_COL[src] + " · " + nombreTexto(ctx.lib) + " " + ctx.c + ":" + v + " · palabra " + (j + 1) + " de " + ps.length, nav), cuerpo);
+    const alCerrar = () => { if (!mantenerAct) marcarActivaAV(null); };
+    const pintarF = (j) => {
+      const fn = () => {
+        const [pid, t] = ps[j], d = datosPieza(V, src, t);
+        const cuerpo = h("div", { class: "kp-ficha-c" });
+        const enVerso = (idx) => X.abrirModal(pintarF(idx), alCerrar);
+        const pie = h("div", { class: "m-pie" },
+          h("button", { type: "button", class: "btn chico oro", onclick: () => {
+            mantenerAct = true;
+            X.cerrarModal();
+            setTimeout(() => { mantenerAct = false; irPalabra(v, src, pid, true); }, 60);
+          } }, X.svg(X.ICO.lupa), "Ver palabra en el verso"));
+        llenarFicha(cuerpo, ctx, v, V, src, pid, t, d, ps, j, enVerso);
+        const nav = { prev: j > 0 ? () => X.abrirModal(pintarF(j - 1), alCerrar) : null, next: j < ps.length - 1 ? () => X.abrirModal(pintarF(j + 1), alCerrar) : null, etiqueta: ["Palabra anterior", "Palabra siguiente"] };
+        return X.cajaModal(X.cabModal(h("b", { class: "kp-ficha-tit" }, d.he ? he(src === "q" ? t[0].replace(/◌/g, "◦") : t[0], "kp-ficha-w") : h("span", { lang: "grc", class: "kp-ficha-w", text: t[0] })),
+          NOMBRE_COL[src] + " · " + nombreTexto(ctx.lib) + " " + ctx.c + ":" + v + " · palabra " + (j + 1) + " de " + ps.length, nav), cuerpo, pie);
+      };
+      fn.alMostrar = () => { marcarActivaAV(v, src, ps[j][0], false); };
+      return fn;
     };
-    X.abrirModal(pintarF(k));
+    X.abrirModal(pintarF(k), alCerrar);
   }
   // (Neon, 2-dic-2026) análisis visual intuitivo y mnemotécnico: jerarquía clara, color por clase gramatical y bloques fáciles de escanear
   const POS_NOM = { V: "Verbo", N: "Sustantivo", A: "Adjetivo", P: "Pronombre", R: "Preposición", C: "Conjunción", T: "Partícula", D: "Adverbio" };
@@ -1227,11 +1413,14 @@
     if (!partes.length) return [];
     return [{ k: posClave(d) || "T", pos: partes[0], rasgos: partes.slice(1) }];
   }
-  async function llenarFicha(cuerpo, ctx, v, V, src, pid, t, d) {
+  async function llenarFicha(cuerpo, ctx, v, V, src, pid, t, d, ps, idx, alElegir) {
     const sec = (cls, t1, ...kids) => h("section", { class: "kp-fs" + (cls ? " " + cls : "") }, h("h3", { class: "kp-fs-t", text: t1 }), ...kids);
     const filas = [];
-    let e = null;
-    try { e = d.he ? await lemaHe(d.num) : await lemaGr(d.num); } catch (er) { e = null; }
+    let e = d.num ? (d.he ? lemaHeSync(d.num) : lemaGrSync(d.num)) : null;
+    if (e === undefined) {
+      cuerpo.replaceChildren(X.cargando("Buscando la palabra…"));
+      try { e = d.he ? await lemaHe(d.num) : await lemaGr(d.num); } catch (er) { e = null; }
+    }
     const pk = posClave(d), posEt = POS_NOM[pk] || (d.he ? "Hebreo" : "Griego");
     const colorPos = pk ? "var(--kp-c-" + pk.toLowerCase() + ")" : "var(--oro)";
     cuerpo.style.setProperty("--kp-fc", colorPos);
@@ -1272,12 +1461,30 @@
       h("div", { class: "kp-fchips" }, chips),
       h("div", { class: "kp-fh-rej" }, celdaLema, celdaSonido)));
 
+    let actBtn = null;
+    if (ps && ps.length && alElegir) {
+      const ctxLista = h("div", { class: "kp-fctx", dir: d.he ? "rtl" : "ltr" }, ps.map(([pId, tok], k) => {
+        const esAct = k === idx;
+        const tx = src === "q" ? tok[0].replace(/◌/g, "◦") : tok[0];
+        const bt = h("button", {
+          type: "button",
+          class: "kp-fctx-w" + (esAct ? " pal-sel" : ""),
+          "aria-current": esAct ? "true" : "false",
+          "aria-label": tx + " (palabra " + (k + 1) + " de " + ps.length + ")",
+          onclick: () => { if (k !== idx) alElegir(k); },
+        }, d.he ? he(tx) : h("span", { lang: "grc", text: tx }));
+        if (esAct) actBtn = bt;
+        return bt;
+      }));
+      filas.push(sec("kp-fctx-s", "En el verso", ctxLista));
+    }
+
     // 2. Morfología visual paso a paso (cada morfema con su color y rasgos en pastillas)
     const mp = morfPiezas(d);
     const morfNodos = [];
     if (mp.length) {
-      morfNodos.push(h("div", { class: "kp-fm-lista" }, mp.map((m, idx) => h("div", { class: "kp-fm-fila kp-pos-" + m.k },
-        mp.length > 1 ? h("span", { class: "kp-fm-paso", "aria-hidden": "true", text: String(idx + 1) }) : null,
+      morfNodos.push(h("div", { class: "kp-fm-lista" }, mp.map((m, idxM) => h("div", { class: "kp-fm-fila kp-pos-" + m.k },
+        mp.length > 1 ? h("span", { class: "kp-fm-paso", "aria-hidden": "true", text: String(idxM + 1) }) : null,
         h("span", { class: "kp-fm-pos", text: m.pos }),
         m.rasgos.length ? h("span", { class: "kp-fm-rasgos" }, m.rasgos.map((r) => h("span", { class: "kp-fm-tag", text: r }))) : null))));
     } else {
@@ -1315,11 +1522,55 @@
     if (e && d.he) {
       const libsTop = Object.entries(e.lib || {}).sort((a, b) => b[1] - a[1]).slice(0, 6);
       const maxL = libsTop.length ? Math.max(1, libsTop[0][1]) : 1;
+      const totR = new Map(), vistoR = new Map();
+      for (const r of e.vs || []) totR.set(r, (totR.get(r) || 0) + 1);
       const vsNodos = (e.vs || []).map((r) => {
         const m = /^(\w+) (\d+):(\d+)$/.exec(r);
         if (!m) return null;
-        const dest = "#/paralelos/" + m[1] + "/" + m[2] + "/" + m[3];
-        return h("a", { class: "kp-fvs-a", href: dest, onclick: (ev) => { ev.preventDefault(); X.irDesdeModal(dest, { reabrir: true }); }, text: nombreTexto(m[1]) + " " + m[2] + ":" + m[3] });
+        const ord = (vistoR.get(r) || 0) + 1;
+        vistoR.set(r, ord);
+        const dup = (totR.get(r) || 0) > 1;
+        const stCod = (d.he ? "H" : "G") + d.num;
+        const dest = "#/paralelos/" + m[1] + "/" + m[2] + "/" + m[3] + "/" + stCod + "/" + ord;
+        const refBase = nombreTexto(m[1]) + " " + m[2] + ":" + m[3];
+        const a = h("a", {
+          class: "kp-fvs-a",
+          href: dest,
+          "aria-label": dup ? refBase + " · " + ord + ".ª aparición" : refBase,
+          onclick: (ev) => {
+            ev.preventDefault();
+            if ((location.hash || "") === dest) {
+              const capD = m[1] === ctx.lib && +m[2] === ctx.c ? ctx.d : D.capsSync.get(m[1] + "/" + m[2]);
+              const Vd = capD && capD.v && capD.v[+m[3]];
+              const hit = Vd ? buscarPalabraStrong(Vd, stCod, ord) : null;
+              mantenerAct = true;
+              X.cerrarModal();
+              setTimeout(() => { mantenerAct = false; if (hit) irPalabra(+m[3], hit.src, hit.pid, true); else irVerso(+m[3], false, false); }, 60);
+              return;
+            }
+            X.irDesdeModal(dest, { reabrir: true });
+          },
+        });
+        const ponerTexto = (capD) => {
+          const Vd = capD && capD.v && capD.v[+m[3]];
+          const hit = dup && Vd ? buscarPalabraStrong(Vd, stCod, ord) : null;
+          if (hit && hit.tok) {
+            const tx = String(hit.tok[0] || "");
+            let repMisma = 0;
+            for (const [, t2] of piezas(Vd, hit.src)) {
+              const dd2 = datosPieza(Vd, hit.src, t2);
+              if (sinLetra(String(dd2.num || "").toUpperCase()) === sinLetra(String(d.num || "").toUpperCase()) && String(t2[0] || "") === tx) repMisma++;
+            }
+            a.replaceChildren(refBase + " · ", he(tx, "kp-fvs-w"), repMisma > 1 ? " (" + ord + ".ª)" : "");
+            a.setAttribute("aria-label", refBase + " · " + tx + " (" + ord + ".ª aparición)");
+          } else {
+            a.textContent = dup ? refBase + " · " + ord + ".ª" : refBase;
+          }
+        };
+        const capYa = m[1] === ctx.lib && +m[2] === ctx.c ? ctx.d : D.capsSync.get(m[1] + "/" + m[2]);
+        ponerTexto(capYa);
+        if (dup && !capYa) capitulo(m[1], +m[2]).then((dc) => { if (a.isConnected) ponerTexto(dc); }).catch(() => {});
+        return a;
       }).filter(Boolean);
       filas.push(sec("kp-fuso", "Uso en la Antigua Voluntad",
         h("p", { class: "kp-fuso-tot" }, h("b", { text: nf(e.n) }), h("span", { text: e.n === 1 ? " vez en toda la Antigua Voluntad" : " veces en toda la Antigua Voluntad" })),
@@ -1354,6 +1605,7 @@
         h("p", { class: "kp-fs-cred", text: "STEPBible TBESG y TAGNT, CC BY 4.0." })));
     }
     cuerpo.replaceChildren(...filas);
+    if (actBtn) requestAnimationFrame(() => { if (actBtn.isConnected) destelloAV(actBtn); });
   }
   // una palabra del Pentateuco samaritano o de un rollo frente al Masorético
   function comparaTM(V, src, t, d) {
@@ -1777,8 +2029,22 @@ html[data-mov="no"] .kp-cred > summary::after { transition: none; }
 .kp-fbar-t i { display: block; height: 100%; border-radius: inherit; background: var(--kp-fc, var(--oro)); transform-origin: left center; }
 .kp-fbar-c { font: 600 .76rem/1 var(--f-ui); color: var(--tinta); font-variant-numeric: tabular-nums; min-width: 2.2em; text-align: right; }
 .kp-fvs-l { display: flex; flex-wrap: wrap; gap: 6px; }
-.kp-fvs-a { display: inline-flex; align-items: center; padding: 5px 10px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--oro) 36%, var(--linea-2)); background: var(--hoja-2); color: var(--oro); font: 500 .76rem/1.1 var(--f-ui); text-decoration: none; }
+.kp-fvs-a { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; max-width: 100%; padding: 5px 10px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--oro) 36%, var(--linea-2)); background: var(--hoja-2); color: var(--oro); font: 500 .76rem/1.1 var(--f-ui); text-decoration: none; }
 .kp-fvs-a:hover, .kp-fvs-a:focus-visible { border-color: var(--oro); background: color-mix(in srgb, var(--oro) 14%, var(--hoja-2)); }
+.kp-fvs-w { font-size: 1.05em; line-height: 1.1; color: var(--tinta); }
+.kp-fvs-w[lang="grc"] { font-family: var(--f-griego); }
+.kp-ficha-tit { display: inline-flex; align-items: center; gap: 6px; font-weight: 400; }
+.kp-w-act { position: relative; border-radius: 4px; background: color-mix(in srgb, var(--oro) 22%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--oro) 48%, transparent); color: var(--tinta); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.kp-pal.kp-w-act { background: color-mix(in srgb, var(--oro) 16%, var(--hoja-2)) !important; box-shadow: 0 0 0 1px color-mix(in srgb, var(--oro) 58%, transparent); }
+.kp-w.destello, .kp-pal.destello, .kp-fctx-w.destello, .kp-fctx-w.pal-sel.destello { animation: palHalo 2.4s ease-out; position: relative; z-index: 3; overflow: visible; }
+.kp-w.destello { -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+html[data-mov="no"] .kp-w.destello, html[data-mov="no"] .kp-pal.destello, html[data-mov="no"] .kp-fctx-w.destello, html[data-mov="no"] .kp-fctx-w.pal-sel.destello { animation: none; outline: 2px solid var(--oro); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .kp-w.destello, .kp-pal.destello, .kp-fctx-w.destello, .kp-fctx-w.pal-sel.destello { animation: none; outline: 2px solid var(--oro); outline-offset: 2px; } }
+.kp-fctx { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px 5px; overflow: visible; }
+.kp-fctx-w { appearance: none; display: inline-flex; align-items: center; justify-content: center; min-width: 26px; min-height: 28px; padding: 3px 9px; border-radius: 8px; border: 1px solid var(--linea-2); background: var(--hoja-2); color: var(--tinta-2); font: 400 1.08rem/1.35 var(--f-ui); cursor: pointer; white-space: nowrap; max-width: 100%; position: relative; overflow: visible; }
+.kp-fctx-w [lang="grc"] { font-family: var(--f-griego); }
+.kp-fctx-w:hover, .kp-fctx-w:focus-visible { border-color: color-mix(in srgb, var(--oro) 55%, var(--linea-2)); color: var(--tinta); }
+.kp-fctx-w.pal-sel { background: color-mix(in srgb, var(--oro) 22%, var(--hoja-2)); border-color: color-mix(in srgb, var(--oro) 65%, transparent); color: var(--tinta); box-shadow: 0 0 0 1px color-mix(in srgb, var(--oro) 45%, transparent); }
 .kp-fuso-gr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .kp-fuso-k { display: grid; gap: 2px; padding: 10px; border-radius: 10px; border: 1px solid var(--linea-2); background: var(--hoja-2); text-align: center; }
 .kp-fuso-k b { font: 400 1.4rem/1 var(--f-display); color: var(--oro); font-variant-numeric: tabular-nums; }
@@ -1789,7 +2055,8 @@ html[data-mov="no"] .kp-cred > summary::after { transition: none; }
 .kp-fbase-f dt { color: var(--tenue); font-size: .75rem; }
 .kp-fbase-f dd { margin: 0; color: var(--tinta-2); overflow-wrap: anywhere; }
 @media (max-width: 520px) { .kp-fh-rej, .kp-fbase-f { grid-template-columns: minmax(0, 1fr); } .kp-fbar-i { grid-template-columns: minmax(0, 1.5fr) minmax(44px, .9fr) auto; } }
+@media (max-width: 340px) { .kp-fctx-w { white-space: normal; overflow-wrap: anywhere; } }
 `;
 
-  window.BiExParalelos = { iniciar, mostrar };
+  window.BiExParalelos = { iniciar, mostrar, alRestaurar };
 })();

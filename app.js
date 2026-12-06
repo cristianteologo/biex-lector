@@ -965,6 +965,7 @@
   let fijarInmersivo = null;
   let pasoAdelante = () => {};
   let repintarAdelante = () => {};
+  let puedeAdelanteHist = () => false;
   var MET = null; // var: la apariencia se aplica antes de esta línea (sin zona muerta)
   const RP = { inm: null, clave: null, objetivo: null, guardar: true, t: 0, ts: 0, tg: 0, forzar: null, previa: null, actual: null, ancla: null, anclaSig: null, enSitio: false, anclaEnSitio: null, ultLinea: null, inicioCap: null, irInicio: null, esVuelta: false, vueltaManual: false, tVuelta: 0 };
   // PR #22 · Caché LRU liviana de vistas DOM (máx. 6): al volver Atrás reutiliza los nodos ya pintados + su posición exacta sin re-animar ni flashear
@@ -1054,6 +1055,8 @@
     // la posición se restituye con el mismo procedimiento que la vuelta normal (ancla primero, reintentos y cierre)
     if (RP.objetivo != null) intentarRestaurar();
     else { saltarA(0); velar(false); terminarRestauracion(); }
+    if (/^#\/paralelos\//.test(r) && window.BiExParalelos && window.BiExParalelos.alRestaurar) window.BiExParalelos.alRestaurar(r, !!modal.open);
+    if (modal.open) { const fnM = M.pila[M.pila.length - 1]; if (fnM && fnM.alMostrar) fnM.alMostrar(); }
     return true;
   }
   function irCapituloInicio(ruta) {
@@ -1392,7 +1395,7 @@
       if (cu && cu.hidden) { cu.hidden = false; const pb = per.querySelector(".kp-per-b"); if (pb) pb.setAttribute("aria-expanded", "true"); }
       const filas = [...document.querySelectorAll("#vista .kp-fila, #vista .kp-obra-v > li")];
       const idx = filas.indexOf(el);
-      for (let i = idx, acc = 0; i >= 0 && acc < window.innerHeight * 1.8; i--) { filas[i].classList.add("cv-vis"); acc += filas[i].getBoundingClientRect().height; }
+      for (let i = idx; i >= 0; i--) filas[i].classList.add("cv-vis");
       if (idx >= 0 && filas[idx + 1]) filas[idx + 1].classList.add("cv-vis");
       const r = el.getBoundingClientRect(), top = a.abs ? 0 : bordeSup() + 6;
       return Math.max(0, window.scrollY + r.top - top + (a.frac * r.height - a.off));
@@ -1689,8 +1692,9 @@
     // al salir por un enlace (Atrás la reabre) o con «atrás» (Adelante la reabre) la ventana se guarda tal como estaba
     // fondo: al reabrirla, la página de debajo vuelve a su vista exacta en el acto (irDesdeModal con { reabrir: true })
     const fondoV = !!M.reabrirFondo; M.reabrirFondo = false;
+    const prevV = M.vid ? VENT.get(M.vid) : null;
     if (!noG && M.porRuta && M.vid && M.pila.length) VENT.set(M.vid, { pila: M.pila.slice(), estados: M.estados, fwd: M.fwd.slice(), fondo: fondoV });
-    else if (!noG && M.porHistoria && M.vid && M.pila.length) VENT.set(M.vid, { pila: M.pila.slice(), estados: 1, fwd: M.fwd.slice() });
+    else if (!noG && M.porHistoria && M.vid && M.pila.length) VENT.set(M.vid, { pila: M.pila.slice(), estados: 1, fwd: M.fwd.slice(), fondo: !!(prevV && prevV.fondo) });
     M.pila = []; M.nav = null; M.fwd = [];
     const f = M.alCerrar; M.alCerrar = null;
     if (f) f();
@@ -1733,7 +1737,7 @@
     if (!modal.open) anotarPos();
     const mf = modal.open && M.fondo && M.fondo.clave === RP.clave ? M.fondo : null;
     const yOrig = mf ? mf.y : Math.round(window.scrollY);
-    const aOrig = mf ? mf.a : (document.querySelector("#vista .vl, #vista .vs, #vista .av") ? capturarAncla(true) : null);
+    const aOrig = mf ? mf.a : (document.querySelector("#vista .vl, #vista .vs, #vista .av, #vista .kp-fila, #vista .kp-obra-v > li") ? capturarAncla(true) : null);
     const iOrig = mf ? mf.i : (document.documentElement.classList.contains("inmersivo") ? 1 : 0);
     const hOrig = mf ? mf.h : (location.hash || "#/");
     if (RP.clave && (yOrig > 0 || (aOrig && !aOrig.tope))) {
@@ -1897,6 +1901,7 @@
       if (e.state && f && e.state.vid === f.vid) { M.fwd.pop(); M.pila.push(f.fn); M.vid = f.vid; M.estados++; pintarModal(); return; } // Adelante
       if (M.estados > 0) M.estados--;
       if (M.pila.length > 1) { M.fwd.push({ fn: M.pila.pop(), vid: M.vid }); M.vid = e.state && e.state.vid; pintarModal(); return; }
+      if (e.state && e.state.bx && e.state.bx !== RP.clave) M.alCerrar = null;
       M.porHistoria = true; cerrarModal(); return;
     }
     // un paso de una ventana cerrada al seguir un enlace desde ella: se reabre tal como estaba; si no se conoce, se salta
@@ -1910,6 +1915,7 @@
         // animación ni transición @supports(overlay:auto) para eliminar por completo el doble parpadeo
         modal.classList.add("sin-entrada");
         try { modal.showModal(); } catch (er) { modal.setAttribute("open", ""); }
+        syncAdelanteModal();
         alzarAvisos();
         void modal.offsetWidth;
         setTimeout(() => modal.classList.remove("sin-entrada"), 260);
@@ -1992,6 +1998,15 @@
     if (e.key === "ArrowLeft" && M.nav.prev) { e.preventDefault(); M.nav.prev(); }
     if (e.key === "ArrowRight" && M.nav.next) { e.preventDefault(); M.nav.next(); }
   });
+  function syncAdelanteModal() {
+    const hay = modal.open && (M.fwd.length > 0 || puedeAdelanteHist());
+    const act = modal.querySelector(":scope > .m-adelante");
+    if (!hay) { if (act) act.remove(); return; }
+    const ad = act || h("button", { class: "adelante vis m-adelante", type: "button", "aria-label": "Adelante: volver a la vista de la que se regresó", title: "Adelante", onclick: () => history.forward() }, h("span", { text: "Adelante" }), svg(ICO.der));
+    if (!act) modal.append(ad);
+    const pie = $(".m-pie", modal);
+    ad.style.bottom = pie && pie.offsetHeight ? "calc(" + (pie.offsetHeight + 10) + "px + env(safe-area-inset-bottom, 0px))" : "";
+  }
   function pintarModal() {
     const fn = M.pila[M.pila.length - 1];
     if (!fn) return;
@@ -2009,11 +2024,7 @@
     modal.classList.toggle("flot", esFaro || !!modal.querySelector(":scope > .m-caja > .m-cuerpo > :is(.jg-cel, .flot-cel)"));
     modal.classList.toggle("faro-flot", esFaro);
     // «Adelante» dentro de la ventana: el mismo botón de abajo a la izquierda de las páginas, encima del pie de la ventana si lo hay
-    if (M.fwd.length) {
-      const ad = h("button", { class: "adelante vis m-adelante", type: "button", "aria-label": "Adelante: volver a la vista de la que se regresó", title: "Adelante", onclick: () => history.forward() }, h("span", { text: "Adelante" }), svg(ICO.der));
-      modal.append(ad);
-      const pie = $(".m-pie", modal); if (pie && pie.offsetHeight) ad.style.bottom = "calc(" + (pie.offsetHeight + 10) + "px + env(safe-area-inset-bottom, 0px))";
-    }
+    syncAdelanteModal();
     const c = $(".m-cuerpo", modal); if (c) c.scrollTop = 0;
     restaurarScrollM();
     if (fn.alMostrar) fn.alMostrar();
@@ -2039,7 +2050,7 @@
     const abrir = !modal.open;
     if (abrir) {
       anotarPos();
-      const aF = document.querySelector("#vista .vl, #vista .vs, #vista .av") ? capturarAncla(true) : null;
+      const aF = document.querySelector("#vista .vl, #vista .vs, #vista .av, #vista .kp-fila, #vista .kp-obra-v > li") ? capturarAncla(true) : null;
       M.fondo = { clave: RP.clave, h: location.hash || "#/", y: Math.round(window.scrollY), a: aF && !aF.tope ? aF : null, i: document.documentElement.classList.contains("inmersivo") ? 1 : 0 };
       try { modal.showModal(); } catch (e) { modal.setAttribute("open", ""); }
       M.abiertaEn = performance.now();
@@ -6165,7 +6176,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "bcae1e7873", juego: "bb32d6917b", paralelos: "0784187bd4", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "bcae1e7873", juego: "bb32d6917b", paralelos: "f457cc105c", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -8784,6 +8795,7 @@
       P.iniciar({ h, svg, ICO, store, cargar, vista, cargando, fallo, abrirModal, cajaModal, cabModal, cerrarModal, alTope, restaurando, intentarRestaurar, avisar,
         quieto: () => ap.mov === "no" || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches),
         enRuta: () => /^#\/(paralelos|apocrifos)(\/|$)/.test(rutaVista || ""), AV_NOMBRES, LIBROS_REF, libroDe, irDesdeModal, empujar,
+        alMostrarModal: () => { if (modal.open) { const fnM = M.pila[M.pila.length - 1]; if (fnM && fnM.alMostrar) fnM.alMostrar(); } },
         panelAV, panelApo, elegirTextos, kpPref, guardarKp });
       return P;
     }).catch((e) => { PRX = null; throw e; });
@@ -10732,9 +10744,12 @@
     const btn = h("button", { class: "adelante", type: "button", "aria-label": "Adelante: volver a donde estabas", title: "Adelante", onclick: () => { btn.classList.remove("vis"); history.forward(); } },
       h("span", { text: "Adelante" }), svg(ICO.der));
     document.body.append(btn);
-    const puede = () => !modal.open && P.i >= 0 && P.i < P.k.length - 1 && (!nav || nav.canGoForward);
+    const puedeHist = () => P.i >= 0 && P.i < P.k.length - 1 && (!nav || nav.canGoForward);
+    puedeAdelanteHist = puedeHist;
+    const puede = () => !modal.open && puedeHist();
     const pintar = () => {
       btn.classList.toggle("vis", !!puede());
+      syncAdelanteModal();
       if (typeof FARO !== "undefined" && FARO.ubicar) { FARO.ubicar(); setTimeout(() => FARO.ubicar(), 280); }
     };
     repintarAdelante = () => requestAnimationFrame(pintar);

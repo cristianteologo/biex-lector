@@ -221,6 +221,113 @@ const URL = process.argv[2] || "http://127.0.0.1:8766/index.html";
         if (!okApo) fallos++;
         console.log((okApo ? "✓ " : "✗ ") + nom + " " + etApo + " · y " + s0 + " → " + s1);
       }
+
+      const etAv = "Antigua Voluntad · Análisis de palabra (brillo, Atrás y Adelante)";
+      if (!process.env.SOLO || etAv.includes(process.env.SOLO)) {
+        await p.goto(URL + "#/paralelos/GEN/1", { waitUntil: "networkidle" });
+        await p.waitForSelector('#kp-v7 .kp-txt[data-src="tm"] .kp-w', { timeout: 8000 });
+        await p.evaluate(() => {
+          for (const f of document.querySelectorAll(".kp-fila[data-v]")) {
+            if (+f.dataset.v <= 8) f.classList.add("cv-vis");
+          }
+        });
+        const w7 = p.locator('#kp-v7 .kp-txt[data-src="tm"] .kp-w').filter({ has: p.locator('rt[data-s="H853"], rt[data-s="853"]') }).first();
+        await w7.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+        await p.waitForTimeout(350);
+        const y0 = await p.evaluate(() => Math.round(window.scrollY));
+        await w7.click();
+        await p.waitForSelector('dialog.modal[open] .kp-fctx-w.pal-sel', { timeout: 6000 });
+        await p.waitForSelector('dialog.modal[open] .kp-fvs-a[href*="/H853/2"]', { timeout: 6000 });
+        await p.waitForTimeout(300);
+
+        const link2 = p.locator('dialog.modal[open] .kp-fvs-a[href*="/H853/2"]').first();
+        await link2.scrollIntoViewIfNeeded();
+        await p.waitForTimeout(250);
+
+        const iniModal = await p.evaluate(() => {
+          const dlg = document.querySelector("dialog.modal[open]");
+          const mc = dlg ? dlg.querySelector(".m-cuerpo") : null;
+          const tit = dlg ? dlg.querySelector(".kp-ficha-tit") : null;
+          const sel = dlg ? dlg.querySelector(".kp-fctx-w.pal-sel") : null;
+          const act7 = document.querySelector('#kp-v7 .kp-txt[data-src="tm"] .kp-w.kp-w-act');
+          const chips = [...(dlg ? dlg.querySelectorAll('.kp-fvs-a[href*="/GEN/1/1/H853"]') : [])].map((a) => ({
+            href: a.getAttribute("href") || "",
+            txt: (a.textContent || "").trim(),
+          }));
+          return {
+            tit: tit ? (tit.textContent || "").trim() : "",
+            sel: !!sel,
+            act7: !!act7,
+            chips,
+            s0: mc ? Math.round(mc.scrollTop) : -1,
+          };
+        });
+
+        await link2.click();
+        await p.waitForFunction(() => !document.querySelector("dialog.modal[open]") && location.hash.includes("/GEN/1/1/H853/2"), null, { timeout: 6000 });
+        await p.waitForSelector('#kp-v1 .kp-txt[data-src="tm"] .kp-w[data-i="5"].kp-w-act', { timeout: 6000 });
+        await p.waitForTimeout(950);
+        const yDest = await p.evaluate(() => Math.round(window.scrollY));
+
+        await p.goBack();
+        await p.waitForSelector('dialog.modal[open] .kp-fctx-w.pal-sel', { timeout: 6000 });
+        await p.waitForTimeout(450);
+        const trasAtras1 = await p.evaluate(() => {
+          const dlg = document.querySelector("dialog.modal[open]");
+          const mc = dlg ? dlg.querySelector(".m-cuerpo") : null;
+          const ad = dlg ? dlg.querySelector(".m-adelante") : null;
+          const act7 = document.querySelector('#kp-v7 .kp-txt[data-src="tm"] .kp-w.kp-w-act');
+          return {
+            s1: mc ? Math.round(mc.scrollTop) : -1,
+            adelanteVis: !!(ad && !ad.hidden && ad.offsetParent !== null),
+            act7: !!act7,
+          };
+        });
+
+        await p.goBack();
+        await p.waitForFunction(() => !document.querySelector("dialog.modal[open]"), null, { timeout: 6000 });
+        const muestrasY = [];
+        let prevT = 0;
+        for (const ms of [60, 250, 600, 1000, 1500]) {
+          await p.waitForTimeout(ms - prevT);
+          prevT = ms;
+          muestrasY.push(await p.evaluate(() => Math.round(window.scrollY)));
+        }
+        const actTrasAtras2 = await p.evaluate(() => !!document.querySelector(".kp-w-act"));
+
+        await p.goForward();
+        await p.waitForSelector('dialog.modal[open] .kp-fctx-w.pal-sel', { timeout: 6000 });
+        await p.waitForTimeout(450);
+        const trasFwd1 = await p.evaluate(() => {
+          const dlg = document.querySelector("dialog.modal[open]");
+          const mc = dlg ? dlg.querySelector(".m-cuerpo") : null;
+          const ad = dlg ? dlg.querySelector(".m-adelante") : null;
+          const sel = dlg ? dlg.querySelector(".kp-fctx-w.pal-sel") : null;
+          return {
+            s2: mc ? Math.round(mc.scrollTop) : -1,
+            adelanteVis: !!(ad && !ad.hidden && ad.offsetParent !== null),
+            sel: !!sel,
+          };
+        });
+
+        await p.goForward();
+        await p.waitForFunction(() => !document.querySelector("dialog.modal[open]") && location.hash.includes("/GEN/1/1/H853/2"), null, { timeout: 6000 });
+        await p.waitForSelector('#kp-v1 .kp-txt[data-src="tm"] .kp-w[data-i="5"].kp-w-act', { timeout: 6000 });
+        await p.waitForTimeout(950);
+        const yFwd = await p.evaluate(() => Math.round(window.scrollY));
+        const actFwd2 = await p.evaluate(() => !!document.querySelector('#kp-v1 .kp-txt[data-src="tm"] .kp-w[data-i="5"].kp-w-act'));
+
+        const dupDistintos = iniModal.chips.length >= 2 && new Set(iniModal.chips.map((c) => c.txt)).size >= 2 && new Set(iniModal.chips.map((c) => c.href)).size >= 2;
+        const okYBack = muestrasY.every((y) => Math.abs(y - y0) <= 2);
+        const okAv = !!iniModal.tit && iniModal.sel && iniModal.act7 && dupDistintos && iniModal.s0 >= 0
+          && Math.abs(trasAtras1.s1 - iniModal.s0) <= 2 && trasAtras1.adelanteVis && trasAtras1.act7
+          && okYBack && !actTrasAtras2
+          && Math.abs(trasFwd1.s2 - iniModal.s0) <= 2 && trasFwd1.adelanteVis && trasFwd1.sel
+          && Math.abs(yFwd - yDest) <= 2 && actFwd2;
+        if (!okAv) fallos++;
+        const diagAv = okAv ? "" : " fail=" + JSON.stringify({ ini: !!iniModal.tit && iniModal.sel && iniModal.act7 && dupDistintos && iniModal.s0 >= 0, a1: [Math.abs(trasAtras1.s1 - iniModal.s0) <= 2, trasAtras1.adelanteVis, trasAtras1.act7], a2: [okYBack, !actTrasAtras2], f1: [Math.abs(trasFwd1.s2 - iniModal.s0) <= 2, trasFwd1.adelanteVis, trasFwd1.sel], f2: [Math.abs(yFwd - yDest) <= 2, actFwd2] });
+        console.log((okAv ? "✓ " : "✗ ") + nom + " " + etAv + " · y0=" + y0 + "→[" + muestrasY.join(",") + "] s0=" + iniModal.s0 + "→(" + trasAtras1.s1 + "," + trasFwd1.s2 + ") yDest=" + yDest + "→" + yFwd + " chips=" + iniModal.chips.length + " fwdBtn=" + trasAtras1.adelanteVis + "/" + trasFwd1.adelanteVis + diagAv);
+      }
     }
     await ctx.close();
   }
