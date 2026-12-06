@@ -4837,16 +4837,16 @@ html[data-mov="no"] .res-item, html[data-mov="no"] .res-lema { transition: none 
 :root[data-theme="sepia"] { --bg: #110d0a; --bg-2: #18130d; --hoja: #1e1811; --hoja-2: #261f17; --hoja-3: #31271e; --tinta: #f0e3ce; --tinta-2: #dac9ae; --tenue: #ac9c83; --oro: #d7ad67; --oro-vivo: #f1d499; --oro-2: #9c7c47; --sobre-oro: #110d0a; --linea: rgba(213, 170, 97, .312); --linea-2: rgba(239, 226, 204, .104); --ed-azul: #b1c7fb; --ed-gris: #978e80; --ed-naranja: #f1a764; }
 :root[data-theme="indigo"] { --bg: #080c15; --bg-2: #0d1321; --hoja: #101829; --hoja-2: #172137; --hoja-3: #202d47; --tinta: #f3efe4; --tinta-2: #d7ddea; --tenue: #a6b1c8; --oro: #dcbb73; --oro-vivo: #f5dea7; --oro-2: #9b7f48; --sobre-oro: #080c15; --linea: rgba(220, 186, 114, .343); --linea-2: rgba(243, 239, 228, .121); --ed-azul: #afc6fb; --ed-gris: #8e96a6; --ed-naranja: #f0a460; }
 
-/* Neon II · Frente 1 (5-dic-2026): iluminación local del verso activo sin sesión (0 % CPU en reposo, solo transform/opacity) */
+/* iluminación local del verso activo sin sesión (0 % CPU en reposo, solo transform/opacity) */
 .biex-luz-v {
   position: absolute; top: 0; left: 0; width: 40px; height: 40px;
-  border-radius: 999px; pointer-events: none; z-index: 0;
-  background: radial-gradient(circle, color-mix(in srgb, var(--oro-vivo) 34%, transparent) 0%, color-mix(in srgb, var(--oro) 16%, transparent) 52%, transparent 74%);
-  box-shadow: 0 0 18px color-mix(in srgb, var(--oro-vivo) 26%, transparent);
-  transform-origin: 50% 50%;
+  border-radius: 999px; pointer-events: none; z-index: 1;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--oro-vivo) 44%, transparent) 0%, color-mix(in srgb, var(--oro) 18%, transparent) 58%, transparent 100%);
+  transform-origin: 0 0;
   transition: transform .22s cubic-bezier(.22, 1, .36, 1), opacity .22s ease;
   opacity: .92;
   will-change: transform, opacity;
+  contain: layout style paint;
 }
 .biex-luz-v.biex-luz-oc { opacity: 0; }
 html.con-modal .biex-luz-v, html.tab-oculta .biex-luz-v { opacity: 0; }

@@ -469,7 +469,7 @@
     if (typeof MET !== "undefined" && MET) MET.despertar();
     if (typeof ajustarBarra === "function") requestAnimationFrame(ajustarBarra);
   }
-  let guiaActEl = null, guiaRaf = 0;
+  let guiaActEl = null, guiaRaf = 0, ILUM_VERSO = null;
   function marcarGuiaEl(el) {
     if (guiaActEl === el) return;
     if (guiaActEl) guiaActEl.classList.remove("guia-act");
@@ -478,6 +478,8 @@
   }
   function actualizarGuiaLectura() {
     if (ap.guia !== "si") { marcarGuiaEl(null); return; }
+    const vTrack = ILUM_VERSO ? ILUM_VERSO() : 0;
+    if (vTrack) { marcarGuiaEl(document.getElementById("v" + vTrack)); return; }
     const els = document.querySelectorAll("#vista .lectura .vl, #vista .continuo .vs");
     if (!els.length) { marcarGuiaEl(null); return; }
     const obj = window.innerHeight * 0.4;
@@ -490,7 +492,12 @@
     }
     marcarGuiaEl(mejor);
   }
-  const pedirGuiaLectura = () => { if (ap.guia !== "si" || guiaRaf) return; guiaRaf = requestAnimationFrame(() => { guiaRaf = 0; actualizarGuiaLectura(); }); };
+  const pedirGuiaLectura = () => {
+    if (ap.guia !== "si" || guiaRaf) return;
+    if (ILUM_VERSO && ILUM_VERSO()) return;
+    if (window.BiExJuego && typeof BiExJuego.versoActivo === "function" && BiExJuego.versoActivo()) return;
+    guiaRaf = requestAnimationFrame(() => { guiaRaf = 0; actualizarGuiaLectura(); });
+  };
   document.addEventListener("biex:verso-activo", (e) => {
     if (ap.guia !== "si") return;
     const v = e.detail && e.detail.v;
@@ -1097,15 +1104,16 @@
   }
   window.addEventListener("scroll", () => {
     if (!RP.objetivo && performance.now() - (RP.fin || 0) > 350) { RP.ultLinea = null; RP.ultNum = null; }
-    if (!RP.guardar || RP.tg) return;
-    RP.tg = setTimeout(() => { RP.tg = 0; anotarPos(); }, 140);
+    if (!RP.guardar) return;
+    if (RP.tg) clearTimeout(RP.tg);
+    RP.tg = setTimeout(() => { RP.tg = 0; anotarPos(); }, 180);
   }, { passive: true });
   // Ampliación del navegador en la computadora (Ctrl + rueda, Ctrl +/−, pellizco del panel táctil): cambia el ancho en px CSS
   // y el texto se reacomoda varias veces durante el gesto; al terminar, la lectura vuelve al mismo verso (nunca salta)
   let anchoVista = window.innerWidth, anclaZoom = null, tZoom = 0;
   window.addEventListener("resize", () => {
     if (Math.abs(window.innerWidth - anchoVista) < 2 || modal.open) { anchoVista = window.innerWidth; return; }
-    if (!anclaZoom) { const u = RP.ultAncla; anclaZoom = { a: u && u.h === location.hash ? u.a : null, h: location.hash }; RP.guardar = false; }
+    if (!anclaZoom) { const u = RP.ultAncla; anclaZoom = { a: RP.tg ? capturarAncla(true) : (u && u.h === location.hash ? u.a : null), h: location.hash }; RP.guardar = false; }
     clearTimeout(tZoom);
     tZoom = setTimeout(() => { anchoVista = window.innerWidth; const z = anclaZoom; anclaZoom = null; RP.guardar = true; if (z && z.a && z.h === location.hash && RP.objetivo == null && !modal.open) volverAAncla(z.a); }, 180);
   }, { passive: true });
@@ -5751,6 +5759,7 @@
         if (jv && document.getElementById("v" + jv)) return jv;
       }
     } catch (e) { /* sin juego */ }
+    if (ILUM_VERSO) { const lv = ILUM_VERSO(); if (lv) return lv; }
     const a = innerHeight * 0.38, b = innerHeight * 0.43;
     let cruza = 0;
     for (const el of document.querySelectorAll("#vista [id^='v']")) {
@@ -6250,64 +6259,115 @@
       .then(() => { if (rutaVista === ruta && restaurando()) intentarRestaurar(); })
       .catch(() => { if (rutaVista === ruta) vista().replaceChildren(fallo("No se pudo abrir Escudriña.")); });
   }
-  // Neon II · Frente 1 (5-dic-2026): iluminación del verso activo para todos los lectores (sin cuenta), 0 % CPU en reposo
+  // Iluminación del verso activo sin cuenta ni lecturas de diseño durante el desplazamiento:
+  // las posiciones de los números de verso se miden al montar, con ResizeObserver, al cambiar el tamaño y al cargar las letras;
+  // al desplazar solo se compara contra scrollY y se actualiza el halo o el evento biex:verso-activo cuando cambia el verso.
   const ILUM_LOCAL = (() => {
-    let haloEl = null, hojaEl = null, raf = 0, on = false, activos = [];
-    const conJuego = () => !!(store.get("jg:t", null) && window.BiExJuego);
+    let haloEl = null, hojaEl = null, raf = 0, medirRaf = 0, st = 0, on = false, activos = [], pos = [], T0 = 0, H0 = 0, ro = null, ultimo = "", vAct = 0;
+    const conJuego = () => !!(window.BiExJuego && store.get("jg:t", null));
     const tope = () => {
       let t = 0; const b = document.querySelector("header.barra"); if (b) t = b.offsetHeight;
-      const bh = document.querySelector(".barra-hoja.bh-pegada"); if (bh) t += bh.offsetHeight;
+      const bh = document.querySelector(".barra-hoja"); if (bh) t += bh.offsetHeight;
       return t;
+    };
+    const ocultar = () => {
+      if (ultimo !== "oc" && haloEl) { haloEl.classList.add("biex-luz-oc"); ultimo = "oc"; }
+    };
+    const medir = () => {
+      pos = [];
+      if (!hojaEl || !hojaEl.isConnected) return;
+      const rh = hojaEl.getBoundingClientRect(), y = scrollY;
+      T0 = tope(); H0 = innerHeight;
+      const rg = document.createRange();
+      for (const x of activos) {
+        rg.selectNodeContents(x.tn || x.num);
+        const r = rg.getBoundingClientRect();
+        pos.push({ v: x.v, arriba: r.top + y, abajo: r.bottom + y, x: r.left - rh.left, yh: r.top - rh.top, w: r.width, h: r.height });
+      }
+      ultimo = "";
+    };
+    const elegir = (y, H) => {
+      if (!pos.length) return null;
+      const a = Math.max(T0 + 8, H * 0.38), b = Math.min(H - 24, Math.max(a + 28, H * 0.43));
+      let lo = 0, hi = pos.length - 1, idx = 0;
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1, q = pos[mid];
+        if (q.abajo - y <= a) { idx = mid; lo = mid + 1; }
+        else if (q.arriba - y >= b) hi = mid - 1;
+        else { idx = mid; break; }
+      }
+      return pos[idx] || null;
     };
     const pintar = () => {
       raf = 0;
-      if (!haloEl || !hojaEl || !hojaEl.isConnected) return;
-      if (conJuego() || document.hidden || document.documentElement.classList.contains("con-modal")) {
-        haloEl.classList.add("biex-luz-oc"); return;
+      if (!haloEl || !hojaEl || !hojaEl.isConnected) { desmontar(); return; }
+      if (conJuego() || document.hidden || document.documentElement.classList.contains("con-modal") || !pos.length) return ocultar();
+      const y = scrollY, H = H0 || innerHeight;
+      const p = elegir(y, H);
+      if (!p || !p.w || p.arriba - y < T0 + 2 || p.abajo - y > H) return ocultar();
+      if (p.v !== vAct) {
+        vAct = p.v;
+        if (esc.libro && esc.cap) document.dispatchEvent(new CustomEvent("biex:verso-activo", { detail: { c: esc.libro, cap: esc.cap, v: vAct } }));
       }
-      if (!activos.length) { haloEl.classList.add("biex-luz-oc"); return; }
-      const T0 = tope(), a = Math.max(T0 + 8, innerHeight * 0.38), b = Math.min(innerHeight - 24, Math.max(a + 28, innerHeight * 0.43));
-      let lo = 0, hi = activos.length - 1, idx = 0;
-      while (lo <= hi) {
-        const mid = (lo + hi) >> 1;
-        const rm = activos[mid].num.getBoundingClientRect();
-        if (rm.bottom <= a) { idx = mid; lo = mid + 1; }
-        else if (rm.top >= b) { hi = mid - 1; }
-        else { idx = mid; break; }
-      }
-      const elegido = activos[idx] || activos[0];
-      const num = elegido && elegido.num;
-      if (!num) { haloEl.classList.add("biex-luz-oc"); return; }
-      const rg = document.createRange(); rg.selectNodeContents(elegido.tn || num);
-      const r = rg.getBoundingClientRect(), rh = hojaEl.getBoundingClientRect();
-      if (!r.width || r.top < T0 + 2 || r.bottom > innerHeight) { haloEl.classList.add("biex-luz-oc"); return; }
-      const w = Math.max(30, r.width + 24), hh = Math.max(28, r.height + 16);
-      const tr = "translate3d(" + (r.left + r.width / 2 - w / 2 - rh.left).toFixed(1) + "px," + (r.top + r.height / 2 - hh / 2 - rh.top).toFixed(1) + "px,0) scale(" + (w / 40).toFixed(3) + "," + (hh / 40).toFixed(3) + ")";
-      if (haloEl.style.transform !== tr) haloEl.style.transform = tr;
-      haloEl.classList.remove("biex-luz-oc");
+      const w = Math.max(30, p.w + 24), hh = Math.max(28, p.h + 16);
+      const tr = "translate3d(" + (p.x + p.w / 2 - w / 2).toFixed(1) + "px," + (p.yh + p.h / 2 - hh / 2).toFixed(1) + "px,0) scale(" + (w / 40).toFixed(3) + "," + (hh / 40).toFixed(3) + ")";
+      if (ultimo === tr) return;
+      haloEl.style.transform = tr;
+      if (ultimo === "oc" || ultimo === "") haloEl.classList.remove("biex-luz-oc");
+      ultimo = tr;
     };
     const pedir = () => { if (!raf && on) raf = requestAnimationFrame(pintar); };
+    // Durante un desplazamiento continuo (inercia o rueda), el halo espera 160 ms a que se asiente (como LB.st en juego.js):
+    // evita recalcular capas (Layerize/PrePaint) en cada cuadro y desliza suavemente al verso al detenerse o leer despacio.
+    const pedirScroll = () => { if (!on) return; clearTimeout(st); st = setTimeout(pedir, 160); };
+    const remedir = () => {
+      if (!on || medirRaf) return;
+      medirRaf = requestAnimationFrame(() => { medirRaf = 0; if (!on) return; medir(); pintar(); });
+    };
+    const desmontar = () => {
+      clearTimeout(st); st = 0;
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      if (medirRaf) { cancelAnimationFrame(medirRaf); medirRaf = 0; }
+      if (ro) { ro.disconnect(); ro = null; }
+      if (on) {
+        on = false;
+        window.removeEventListener("scroll", pedirScroll);
+        window.removeEventListener("resize", remedir);
+        document.removeEventListener("visibilitychange", pedir);
+      }
+      if (haloEl && haloEl.isConnected) haloEl.classList.add("biex-luz-oc");
+      ultimo = "oc"; vAct = 0; pos = []; activos = [];
+    };
     const montar = (modo) => {
-      if (modo === "a") { on = false; if (haloEl) haloEl.classList.add("biex-luz-oc"); return; }
+      if (modo === "a") { desmontar(); return; }
       const h0 = document.querySelector("#vista .hoja");
-      if (!h0) return;
-      hojaEl = h0;
+      if (!h0) { desmontar(); return; }
+      hojaEl = h0; vAct = 0; ultimo = "";
       activos = [...h0.querySelectorAll("[id^='v']")].filter((el) => /^v\d+$/.test(el.id)).map((el) => {
         const num = el.querySelector(".vn, sup") || el;
         const tn = [...num.childNodes].reverse().find((x) => x.nodeType === 3) || num;
-        return { el, num, tn };
+        return { v: +el.id.slice(1), el, num, tn };
       });
       haloEl = h0.querySelector(":scope > .biex-luz-v");
-      if (!haloEl) { haloEl = h("i", { class: "biex-luz-v biex-luz-oc", "aria-hidden": "true" }); h0.prepend(haloEl); }
+      if (!haloEl) { haloEl = h("i", { class: "biex-luz-v biex-luz-oc", "aria-hidden": "true" }); h0.append(haloEl); }
+      else if (haloEl !== h0.lastElementChild) h0.append(haloEl);
+      if (typeof ResizeObserver === "function") { if (ro) ro.disconnect(); ro = new ResizeObserver(remedir); ro.observe(h0); }
       if (!on) {
         on = true;
-        window.addEventListener("scroll", pedir, { passive: true });
-        window.addEventListener("resize", pedir, { passive: true });
+        window.addEventListener("scroll", pedirScroll, { passive: true });
+        window.addEventListener("resize", remedir, { passive: true });
         document.addEventListener("visibilitychange", pedir);
       }
-      pedir();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (on && hojaEl === h0) remedir(); });
+      remedir();
     };
-    return { montar, pedir };
+    const verso = () => {
+      if (!on || conJuego() || !hojaEl || !hojaEl.isConnected || !pos.length) return 0;
+      const p = elegir(scrollY, H0 || innerHeight);
+      return p ? p.v : vAct;
+    };
+    ILUM_VERSO = verso;
+    return { montar, pedir, verso };
   })();
 
   // Neon II · L2 (5-dic-2026): aparato de puntuación crítica con punto intermedio (·) sin nested-interactive
@@ -6352,7 +6412,7 @@
     ILUM_LOCAL.montar(modo);
     // AC16: si la sesión está volviendo desde el sitio oficial, el capítulo espera esa respuesta (como mucho 1,5 s)
     if (!store.get("jg:t", null) && !window.BiExJuego) { if (sesionRecuperada) sesionRecuperada.then((ok) => { if (ok && esc.libro === c && esc.cap === cap) juegoCapitulo(c, cap, modo); }); return; }
-    cargarJuego().then((J) => { if (esc.libro === c && esc.cap === cap) J.capitulo(c, cap, modo); }).catch(() => {});
+    cargarJuego().then((J) => { if (esc.libro === c && esc.cap === cap) { J.capitulo(c, cap, modo); ILUM_LOCAL.pedir(); } }).catch(() => {});
   }
   let BQX = null, bqListo = false;
   function prepararBuscador() {
@@ -10136,7 +10196,11 @@
     }
     function alternarSecs(abrir) {
       const ab = abrir != null ? abrir : secLista.hidden;
-      if (!ab) { secLista.hidden = true; secBtn.setAttribute("aria-expanded", "false"); return; }
+      if (!ab) {
+        if (!secLista.hidden) secLista.hidden = true;
+        if (secBtn.getAttribute("aria-expanded") !== "false") secBtn.setAttribute("aria-expanded", "false");
+        return;
+      }
       secLista.replaceChildren(...secciones().map((el) => h("button", { type: "button", role: "menuitem", class: "sr-sec-it", onclick: () => { alternarSecs(false); irSec(el); mostrar(); } }, el.dataset.sec)));
       secLista.hidden = false; secBtn.setAttribute("aria-expanded", "true");
       if (secLista.animate && !quieto()) secLista.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: "ease-out" });
@@ -10161,20 +10225,24 @@
       onpointerdown: (e) => { if (e.button && e.button !== 0) return; ptMk = { x: e.clientX, y: e.clientY }; },
       onpointerup: (e) => { if (!ptMk) return; const dx = Math.abs(e.clientX - ptMk.x), dy = Math.abs(e.clientY - ptMk.y); ptMk = null; if (dx < 14 && dy < 14) { e.preventDefault(); accionarMkBtn(e); } },
       onclick: (e) => accionarMkBtn(e) }, svg(ICO.marcador));
+    let ultMkEnCap = null, ultMkTit = "", ultMkCol = null;
     function actualizarBtnMk() {
       const enCap = leyendoCap();
-      mkBtn.hidden = !enCap;
+      if (ultMkEnCap !== enCap) { ultMkEnCap = enCap; mkBtn.hidden = !enCap; }
       if (!enCap) { alternarMk(false); return; }
       const vAct = versoIluminado();
       if (mkPan.hidden || !mkManual) mkV = vAct;
       const v = mkV;
       const b = libroDe(esc.libro);
       const ref = b ? (b.t || b.n) + " " + esc.cap + ":" + v : esc.cap + ":" + v;
-      mkBtn.title = "Marcar " + ref;
-      mkBtn.setAttribute("aria-label", "Marcar " + ref);
+      const tit = "Marcar " + ref;
+      if (ultMkTit !== tit) { ultMkTit = tit; mkBtn.title = tit; mkBtn.setAttribute("aria-label", tit); }
       const m = MK.get(esc.libro, esc.cap, v) || {}, colAct = m.col || null;
-      mkBtn.classList.toggle("on", !!colAct);
-      if (colAct) mkBtn.style.setProperty("--mkc", "var(--mk-" + colAct + ")"); else mkBtn.style.removeProperty("--mkc");
+      if (ultMkCol !== colAct) {
+        ultMkCol = colAct;
+        mkBtn.classList.toggle("on", !!colAct);
+        if (colAct) mkBtn.style.setProperty("--mkc", "var(--mk-" + colAct + ")"); else mkBtn.style.removeProperty("--mkc");
+      }
       if (!mkPan.hidden && !mkManual && (v !== mkVPintado || colAct !== mkColPintado)) pintarMkPan();
     }
     syncMkRapido = actualizarBtnMk;
@@ -10233,7 +10301,12 @@
     }
     function alternarMk(abrir) {
       const ab = abrir != null ? abrir : mkPan.hidden;
-      if (!ab || !leyendoCap()) { mkManual = false; mkVPintado = 0; mkColPintado = null; mkPan.hidden = true; mkBtn.setAttribute("aria-expanded", "false"); return; }
+      if (!ab || !leyendoCap()) {
+        mkManual = false; mkVPintado = 0; mkColPintado = null;
+        if (!mkPan.hidden) mkPan.hidden = true;
+        if (mkBtn.getAttribute("aria-expanded") !== "false") mkBtn.setAttribute("aria-expanded", "false");
+        return;
+      }
       alternarSecs(false);
       mkManual = false;
       mkV = versoIluminado();
@@ -10251,28 +10324,29 @@
     const ATADO = !!(window.CSS && CSS.supports && CSS.supports("animation-timeline: scroll()"));
     if (ATADO) caja.classList.add("sr-atado");
     let reloj = 0, pendiente = false;
-    // (15-nov-2026, fluidez) el alto de la página se mide como mucho cada 0,4 s: leerlo en cada evento de desplazamiento obligaba
-    // a recalcular el estilo y el diseño a mitad del gesto
-    let largoV = null, largoT = 0;
-    const largo = () => { const t = performance.now(); if (largoV === null || t - largoT > 400) { largoV = document.documentElement.scrollHeight > window.innerHeight * 2.6; largoT = t; } return largoV; };
+    // (15-nov-2026, fluidez) el alto de la página se mide fuera del desplazamiento (al cambiar ruta, redimensionar o al detenerse)
+    let largoV = null;
+    const medirLargo = () => (largoV = document.documentElement.scrollHeight > window.innerHeight * 2.6);
+    const largo = () => (largoV === null ? medirLargo() : largoV);
     const enlazable = () => true;
     const ocultarQuieto = () => {
       if (!mkPan.hidden || caja.classList.contains("sr-solo-comp")) return;
       if (!caja.matches(":hover") && !caja.contains(document.activeElement)) {
         alternarSecs(false);
-        if (enlazable() && !modal.open) { caja.classList.add("vis", "sr-solo-comp"); secBtn.hidden = true; }
+        if (enlazable() && !modal.open) { caja.classList.add("vis", "sr-solo-comp"); if (!secBtn.hidden) secBtn.hidden = true; }
         else caja.classList.remove("vis");
       }
     };
     function mostrar(solo) {
-      const soloComp = !!(solo || (!largo() && !leyendoCap())) && enlazable();
-      if ((!largo() && !leyendoCap() && !soloComp) || modal.open) {
+      const esLargo = largo(), enCap = leyendoCap();
+      const soloComp = !!(solo || (!esLargo && !enCap)) && enlazable();
+      if ((!esLargo && !enCap && !soloComp) || modal.open) {
         if (caja.classList.contains("vis") || caja.classList.contains("sr-solo-comp")) { caja.classList.remove("vis", "sr-solo-comp"); alternarSecs(false); alternarMk(false); }
         return;
       }
-      caja.classList.toggle("sr-solo-comp", soloComp);
-      if (soloComp) { alternarSecs(false); alternarMk(false); secBtn.hidden = true; }
-      else { const hay = secciones().length >= 2; secBtn.hidden = !hay; if (!hay) alternarSecs(false); actualizarBtnMk(); }
+      if (caja.classList.contains("sr-solo-comp") !== soloComp) caja.classList.toggle("sr-solo-comp", soloComp);
+      if (soloComp) { alternarSecs(false); alternarMk(false); if (!secBtn.hidden) secBtn.hidden = true; }
+      else { const hay = secciones().length >= 2, ocSec = !hay; if (secBtn.hidden !== ocSec) secBtn.hidden = ocSec; if (!hay) alternarSecs(false); actualizarBtnMk(); }
       if (!caja.classList.contains("vis")) caja.classList.add("vis");
       clearTimeout(reloj);
       if (!mkPan.hidden || soloComp) return;
@@ -10285,8 +10359,11 @@
     let palabras = 0, rutaPal = "";
     const contar = () => { if (rutaPal !== location.hash || !palabras) { rutaPal = location.hash; const v = vista(); palabras = v ? (v.textContent.match(/[\p{L}\p{N}]+/gu) || []).length : 0; } return palabras; };
     function medir() {
+      medirLargo();
       const p = avance(); caja.classList.toggle("en-ini", p < 0.02); caja.classList.toggle("en-fin", p > 0.98); if (!ATADO) girar();
-      const hay = !caja.classList.contains("sr-solo-comp") && secciones().length >= 2; secBtn.hidden = !hay; if (!hay) alternarSecs(false);
+      const hay = !caja.classList.contains("sr-solo-comp") && secciones().length >= 2, ocSec = !hay;
+      if (secBtn.hidden !== ocSec) secBtn.hidden = ocSec;
+      if (!hay) alternarSecs(false);
       actualizarBtnMk();
       if (p > 0.94 && caja.classList.contains("vis") && secLista.hidden && mkPan.hidden && !caja.classList.contains("sr-solo-comp")) { clearTimeout(reloj); reloj = setTimeout(ocultarQuieto, 700); }
       const n = p > 0.88 ? 0 : Math.round((contar() * (1 - p)) / 180), txt = n >= 1 ? "≈ " + n + " min" : "";
@@ -10294,9 +10371,17 @@
       caja.classList.toggle("con-min", !!txt);
     }
     let tMed = 0;
-    window.addEventListener("scroll", () => { clearTimeout(tMed); tMed = setTimeout(medir, 180); mostrar(false); if (!ATADO && !pendiente) { pendiente = true; requestAnimationFrame(girar); } }, { passive: true });
+    window.addEventListener("scroll", () => {
+      clearTimeout(tMed); tMed = setTimeout(medir, 180);
+      if (!modal.open && caja.classList.contains("vis") && !caja.classList.contains("sr-solo-comp")) {
+        clearTimeout(reloj);
+        if (mkPan.hidden) reloj = setTimeout(ocultarQuieto, !secLista.hidden ? 6000 : caja.classList.contains("en-fin") ? 800 : 2600);
+      } else mostrar(false);
+      if (!ATADO && !pendiente) { pendiente = true; requestAnimationFrame(girar); }
+    }, { passive: true });
+    window.addEventListener("resize", () => { largoV = null; }, { passive: true });
     window.addEventListener("hashchange", () => { largoV = null; alternarSecs(false); alternarMk(false); mostrar(true); setTimeout(() => { largoV = null; if (!caja.classList.contains("vis") && !modal.open) mostrar(true); }, 260); });
-    if (modal) modal.addEventListener("close", () => setTimeout(() => { if (!modal.open) mostrar(true); }, 80));
+    if (modal) modal.addEventListener("close", () => setTimeout(() => { if (!modal.open) { mostrar(true); ILUM_LOCAL.pedir(); } }, 80));
     setTimeout(() => mostrar(true), 180);
     document.addEventListener("pointerdown", (e) => {
       if (!secLista.hidden && !caja.contains(e.target)) alternarSecs(false);
@@ -10454,13 +10539,18 @@
   // B2b: cada lado se aparta por su cuenta (Faro, Jünemann y «Adelante» a la izquierda; los saltos rápidos a la derecha)
   const FLOT_IZQ = [".faro-btn", ".jnm-fl", ".adelante"], FLOT_DER = [".saltos-rap"];
   function actualizarEnPie() {
-    const maxS = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-    // en un capítulo, el pie de la página es uno más de los que llegan a la franja (no se aparta todo 180 px antes de que asome)
-    const pie = (finCapIO ? hitPieCap : hitPieGlobal) && (window.scrollY > 24 || maxS < 140), bajo = window.scrollY > 40;
-    const pieDer = (finCapIO ? hitPieCap : hitPieGlobal) && window.scrollY > 24;
-    const izq = pie || (hitFinIzq && bajo), der = pieDer || (hitFinDer && bajo), on = izq || der;
-    for (const s of FLOT_IZQ) { const e = $(s); if (e) e.classList.toggle("en-pie", izq); }
-    for (const s of FLOT_DER) { const e = $(s); if (e) e.classList.toggle("en-pie", der); }
+    const hayPie = finCapIO ? hitPieCap : hitPieGlobal;
+    let izq = false, der = false;
+    if (hayPie || hitFinIzq || hitFinDer) {
+      const sy = window.scrollY;
+      // en un capítulo, el pie de la página es uno más de los que llegan a la franja (no se aparta todo 180 px antes de que asome)
+      const pie = hayPie && (sy > 24 || Math.max(0, document.documentElement.scrollHeight - window.innerHeight) < 140), bajo = sy > 40;
+      const pieDer = hayPie && sy > 24;
+      izq = pie || (hitFinIzq && bajo); der = pieDer || (hitFinDer && bajo);
+    }
+    const on = izq || der;
+    for (const s of FLOT_IZQ) { const e = $(s); if (e && e.classList.contains("en-pie") !== izq) e.classList.toggle("en-pie", izq); }
+    for (const s of FLOT_DER) { const e = $(s); if (e && e.classList.contains("en-pie") !== der) e.classList.toggle("en-pie", der); }
     // enPieGlobal sigue al lado izquierdo (Jünemann lo lee en FARO.ubicar); el juego recibe los dos lados juntos
     enPieGlobal = izq;
     if (enPieJuegoApp === on) return;
