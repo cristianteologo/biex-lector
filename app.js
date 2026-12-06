@@ -1366,11 +1366,16 @@
       const r = el.getBoundingClientRect(), top = a.abs ? 0 : bordeSup() + 6;
       return Math.max(0, window.scrollY + r.top - top + (a.frac * r.height - a.off));
     }
+    const revelarHasta = (el) => {
+      // el verso y todos los anteriores se marcan visibles: tras restaurar la vista desde CACHE_VISTAS, Chromium olvida
+      // las alturas recordadas de content-visibility: auto y cualquier interacción posterior en un verso anterior desplaza la lectura
+      for (let n = el; n; n = n.previousElementSibling) n.classList.add("cv-vis");
+      if (el.nextElementSibling) el.nextElementSibling.classList.add("cv-vis");
+    };
     if (a && a.lineTop != null) {
       const el = document.getElementById("v" + a.v);
       if (el) {
-        for (let n = el, acc = 0; n && acc < window.innerHeight * 1.6; n = n.previousElementSibling) { n.classList.add("cv-vis"); acc += n.getBoundingClientRect().height; }
-        if (el.nextElementSibling) el.nextElementSibling.classList.add("cv-vis");
+        revelarHasta(el);
         // Misma traducción cambiando disposición (Por versos ↔ Continuo): ancla por posición exacta del carácter (0 px de desajuste)
         if (a.charOff != null && a.lorg === !!prefs.lorg) {
           const tC = topDeCharOffset(el, a.charOff);
@@ -1386,18 +1391,14 @@
     if (a && a.num != null) {
       const el = document.getElementById("v" + a.v);
       if (el) {
-        for (let n = el, acc = 0; n && acc < window.innerHeight * 1.6; n = n.previousElementSibling) { n.classList.add("cv-vis"); acc += n.getBoundingClientRect().height; }
-        if (el.nextElementSibling) el.nextElementSibling.classList.add("cv-vis");
+        revelarHasta(el);
         const r = cifrasNum(el); if (r) return Math.max(0, window.scrollY + r.top - a.num);
       }
     }
     let el = document.getElementById("v" + a.v), exacto = true;
     if (!el) { exacto = false; for (const x of document.querySelectorAll("#vista [id^='v']")) if (/^v\d+$/.test(x.id) && +x.id.slice(1) >= a.v) { el = x; break; } }
     if (!el) return null;
-    // el verso y lo que tiene encima en pantalla se dibujan ya (con «content-visibility» seguirían en su tamaño estimado y
-    // al aparecer empujarían el verso hacia abajo)
-    for (let n = el, acc = 0; n && acc < window.innerHeight * 1.6; n = n.previousElementSibling) { n.classList.add("cv-vis"); acc += n.getBoundingClientRect().height; }
-    if (el.nextElementSibling) el.nextElementSibling.classList.add("cv-vis");
+    revelarHasta(el);
     const r = el.getBoundingClientRect(), top = a.abs ? 0 : bordeSup() + 6;
     return Math.max(0, window.scrollY + r.top - top + (exacto ? a.frac * r.height - a.off : 0));
   }
@@ -4675,7 +4676,15 @@
       const btn = fila[k]; if (btn) btn.setAttribute("aria-pressed", "true");
       ponerHash("#/" + b.c + "/" + cap + "/a/" + v + "/" + k);
     };
+    const vEl = document.getElementById("v" + v);
+    const arriba = !!(vEl && vEl.getBoundingClientRect().bottom <= 0);
+    const sh0 = arriba ? document.documentElement.scrollHeight : 0;
+    if (arriba) vEl.classList.add("cv-vis");
     marcar(i);
+    if (arriba) {
+      const dh = document.documentElement.scrollHeight - sh0;
+      if (Math.abs(dh) >= 1) saltarA(window.scrollY + dh);
+    }
     abrirModal(vistaPalabra({ b, cap, v, toks, i, L, desde: "analisis", alMover: marcar }), () => {
       const sel = (esc.lista || []).find((x) => x.getAttribute("aria-pressed") === "true");
       marcar(null);
@@ -4809,7 +4818,7 @@
     // ir a estudiar una palabra manda sobre la posición recordada: queda en el centro y se sostiene ahí mientras las fichas
     // de arriba terminan de medirse (si no, en los versos largos quedaba fuera de la pantalla)
     if (RP.objetivo != null) terminarRestauracion();
-    for (let x = vEl && vEl.previousElementSibling, k = 0; x && k < 6; x = x.previousElementSibling, k++) x.classList.add("cv-vis");
+    for (let x = vEl && vEl.previousElementSibling; x; x = x.previousElementSibling) x.classList.add("cv-vis");
     requestAnimationFrame(() => {
       el.scrollIntoView({ block: "center", behavior: "instant" });
       const t0 = performance.now(); let quieto = 0;
