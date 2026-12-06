@@ -1982,7 +1982,8 @@ html.jg-con-muelle .jg-sala-p{bottom:calc(80px + env(safe-area-inset-bottom,0px)
 html[data-mov="no"] .ap-fig .fa-luz.on{animation:none;opacity:.85}html[data-mov="no"] .jg-epica .jg-brasa,html[data-mov="no"] .jg-epica .jg-brasa::after,html[data-mov="no"] .ap-lumbre::after{animation:none}html[data-mov="no"] .jg-escena *,html[data-mov="no"] .jg-escena *::after,html[data-mov="no"] .jg-yo .jg-emb::after,html[data-mov="no"] .jg-yo .jg-barra>i::after,html[data-mov="no"] .jg-llave::before,html[data-mov="no"] .jg-llave .jg-codigo span,html[data-mov="no"] .jg-muelle,html[data-mov="no"] .jg-tiembla,html[data-mov="no"] .jg-rec-sello,html[data-mov="no"] .jg-rec-sello::before{animation:none!important}
 /* N10 + Nitidez HD (Neon, 23-nov-2026): sombra aplicada solo al SVG (no al padre) para que NIVEL, cifra y bonos
    se dibujen nítidos a densidad real sin pasar por capa rasterizada de filtro; tipografía en px fijos inmune a --k */
-.jg-med{position:fixed;z-index:61;left:calc(10px + env(safe-area-inset-left,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));width:50px;height:59px;display:block;text-decoration:none;-webkit-tap-highlight-color:transparent;--m1:#fbe7a6;--m2:#d1a640;--m3:#6f5016;--mg:rgba(209,166,64,.55);transition:opacity .14s ease,transform .16s ease}
+.jg-med{position:fixed;z-index:74;left:calc(10px + env(safe-area-inset-left,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));width:50px;height:59px;display:block;text-decoration:none;-webkit-tap-highlight-color:transparent;--m1:#fbe7a6;--m2:#d1a640;--m3:#6f5016;--mg:rgba(209,166,64,.55);transition:opacity .14s ease,transform .16s ease}
+.jg-med.sube,.jg-med.pulso{z-index:76}
 .jg-med[data-r="0"]{--m1:#f6d2ad;--m2:#bd844c;--m3:#5a381a;--mg:rgba(189,132,76,.5)}
 .jg-med[data-r="1"]{--m1:#f5f7fb;--m2:#b6bfcc;--m3:#535b67;--mg:rgba(182,191,204,.5)}
 .jg-med[data-r="3"]{--m1:#e6fbea;--m2:#56c48c;--m3:#1b5539;--mg:rgba(86,196,140,.5)}
@@ -2003,9 +2004,18 @@ html[data-mov="no"] .ap-fig .fa-luz.on{animation:none;opacity:.85}html[data-mov=
 .jg-med .rayos{position:absolute;left:50%;top:52%;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:repeating-conic-gradient(from 0deg,var(--mg) 0 5deg,transparent 5deg 20deg);-webkit-mask:radial-gradient(circle,transparent 17%,#000 30%,transparent 70%);mask:radial-gradient(circle,transparent 17%,#000 30%,transparent 70%);opacity:0;pointer-events:none;transform:scale(.5)}
 .jg-med.sube .rayos{animation:jg-med-rayos 2.6s ease-out both}
 @keyframes jg-med-rayos{0%{opacity:0;transform:scale(.4) rotate(0deg)}18%{opacity:1}100%{opacity:0;transform:scale(1.4) rotate(48deg)}}
-.jg-med .hito{position:absolute;left:calc(100% + 6px);top:50%;display:inline-flex;align-items:center;height:32px;padding:0 14px;border-radius:999px;background:linear-gradient(180deg,var(--m1),var(--m2));color:#16120b;font:600 14.5px/1 "BiEx Titular","Cormorant Garamond",Georgia,serif;letter-spacing:.05em;white-space:nowrap;opacity:0;pointer-events:none;transform:translate3d(-8px,-50%,0);box-shadow:0 0 0 4px color-mix(in srgb,var(--m2) 26%,transparent),0 10px 26px -10px rgba(0,0,0,.9)}
-.jg-med.sube .hito{animation:jg-med-hito 4.2s cubic-bezier(.2,.8,.2,1) both}
-@keyframes jg-med-hito{0%{opacity:0;transform:translate3d(-12px,-50%,0) scale(.9)}10%{opacity:1;transform:translate3d(0,-50%,0) scale(1)}86%{opacity:1;transform:translate3d(0,-50%,0)}100%{opacity:0;transform:translate3d(6px,-50%,0)}}
+.jg-hito{position:fixed;z-index:84;left:50%;bottom:calc(204px + var(--i,0) * 86px + env(safe-area-inset-bottom,0px));transform:translate3d(-50%,0,0);display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:7px 16px 7px 12px;border-radius:999px;box-sizing:border-box;white-space:nowrap;pointer-events:none;opacity:0;--m1:#fbe7a6;--m2:#d1a640;--m3:#6f5016;--mg:rgba(209,166,64,.55);background:linear-gradient(180deg,color-mix(in srgb,var(--m2) 22%,#261d11),#151009);color:var(--m1);border:1px solid color-mix(in srgb,var(--m2) 58%,transparent);font:600 15px/1 "BiEx Titular","Cormorant Garamond",Georgia,serif;letter-spacing:.05em;box-shadow:inset 0 1px 0 rgba(255,248,220,.12),0 12px 28px -10px rgba(0,0,0,.9),0 0 22px -6px var(--mg)}
+html.jg-con-muelle .jg-hito{bottom:calc(250px + var(--i,0) * 86px + env(safe-area-inset-bottom,0px))}
+.jg-hito[data-r="0"]{--m1:#f6d2ad;--m2:#bd844c;--m3:#5a381a;--mg:rgba(189,132,76,.5)}
+.jg-hito[data-r="1"]{--m1:#f5f7fb;--m2:#b6bfcc;--m3:#535b67;--mg:rgba(182,191,204,.5)}
+.jg-hito[data-r="3"]{--m1:#e6fbea;--m2:#56c48c;--m3:#1b5539;--mg:rgba(86,196,140,.5)}
+.jg-hito[data-r="4"]{--m1:#fff7d8;--m2:#f5c64e;--m3:#99560f;--mg:rgba(245,198,78,.72)}
+.jg-hito-i{width:14px;height:14px;flex:none;display:block;overflow:visible}
+.jg-hito-l1{fill:var(--m1)}
+.jg-hito-l2{fill:#fff;fill-opacity:.65}
+:root[data-theme="light"] .jg-hito{background:linear-gradient(180deg,#fffdf6,#f3e5c4);color:color-mix(in srgb,var(--m3) 84%,#1f1506);border-color:color-mix(in srgb,var(--m2) 60%,#9e7b3d);box-shadow:inset 0 1px 0 rgba(255,255,255,.92),0 12px 28px -12px rgba(45,32,10,.34)}
+:root[data-theme="light"] .jg-hito-l1{fill:var(--m2)}
+:root[data-theme="light"] .jg-hito-l2{fill:#fff8e6;fill-opacity:.92}
 .jg-med:active{transform:scale(.94)}
 .jg-bonos{position:absolute;left:50%;bottom:calc(100% + 5px);transform:translateX(-50%);display:flex;flex-direction:column-reverse;align-items:center;gap:3px;pointer-events:none;transition:opacity .2s}
 .jg-bono{display:inline-flex;align-items:center;justify-content:center;height:18px;padding:0 7px;border-radius:999px;font:600 10px/1 "BiEx Interfaz","Jost",system-ui,sans-serif;letter-spacing:.02em!important;white-space:nowrap;color:var(--m1);background:linear-gradient(180deg,color-mix(in srgb,var(--m2) 34%,#0b0906),color-mix(in srgb,var(--m3) 40%,#070504));border:1px solid color-mix(in srgb,var(--m2) 55%,transparent);box-shadow:0 4px 10px -6px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.12)}
@@ -2027,18 +2037,18 @@ html.con-modal .jg-med{opacity:0;pointer-events:none}
 html.jg-con-med .adelante{bottom:calc(122px + env(safe-area-inset-bottom,0px))}
 html.jg-con-med.jg-con-lb .adelante{bottom:calc(134px + env(safe-area-inset-bottom,0px))}
 .jg-rota{display:inline-block}
-@media print{.jg-med{display:none}}
+@media print{.jg-med,.jg-hito{display:none}}
 @media (prefers-reduced-motion:reduce){.jg-med.pulso::after,.jg-med.pulso i,.jg-med.sube{animation:none!important}}
 html[data-mov="no"] .g-versos i::after{transform:none}html[data-mov="no"] .g-mis b::after,html[data-mov="no"] .g-dias i::after{transform:scale(1)}
 /* Cifras con números de caja alta en la letra de los títulos (su «0» de estilo antiguo se confundía con una «o») */
-.jg-cifras b,.jg-fila .p,.jg-total b,.jg-med b,.jg-med .hito,.ap-ap b,.jg-cel h3{font-variant-numeric:lining-nums tabular-nums}
+.jg-cifras b,.jg-fila .p,.jg-total b,.jg-med b,.jg-hito,.ap-ap b,.jg-cel h3{font-variant-numeric:lining-nums tabular-nums}
 /* K + PR #15: jamás oscurecer el panel completo a negro al restaurar posición (evita pantallas negras en carga lenta) */
 html.jg-volviendo #vista .panel.jg{opacity:1}
 .jg-nombre .jg-pais{font:400 .82rem/1.2 var(--f-ui);color:var(--tenue)}
 .jg-relevo{justify-self:start;margin:0 0 6px}
 /* (BiEx, 21-nov-2026, AF12) las dracmas y los fragmentos van sobre la experiencia, sin tocarla */
-.jg-premio{bottom:calc(200px + var(--i) * 74px + env(safe-area-inset-bottom,0px))!important;background:linear-gradient(180deg,#2b2214,#17120b)!important;color:var(--oro-vivo)!important;border:1px solid color-mix(in srgb,var(--oro) 55%,transparent);opacity:0}
-html.jg-con-muelle .jg-premio{bottom:calc(246px + var(--i) * 74px + env(safe-area-inset-bottom,0px))!important}
+.jg-premio{bottom:calc(200px + var(--i) * 86px + env(safe-area-inset-bottom,0px))!important;background:linear-gradient(180deg,#2b2214,#17120b)!important;color:var(--oro-vivo)!important;border:1px solid color-mix(in srgb,var(--oro) 55%,transparent);opacity:0}
+html.jg-con-muelle .jg-premio{bottom:calc(246px + var(--i) * 86px + env(safe-area-inset-bottom,0px))!important}
 .jg-premio b{font-weight:700}.jg-premio.frag{color:#efe1bf!important}
 /* AC12 (15-nov-2026): la figura del premio gira y brilla una vez; el rollo de papiros de Tesoro */
 .jg-premio-fig{display:block;width:34px;height:34px;margin:0 auto 2px;filter:drop-shadow(0 0 8px rgba(255,214,140,.55));animation:jg-fig 1.1s cubic-bezier(.2,.9,.25,1.1) .25s both}
@@ -2948,11 +2958,12 @@ html.con-modal .jg-col-brecha-wrap,html.oculto .jg-col-brecha-wrap{animation-pla
 @media (prefers-reduced-motion:reduce){.jg-col-brecha-wrap{animation:none}.jg-col-brecha-fx{transition:opacity .25s ease}}
 html[data-mov="no"] .jg-col-brecha-wrap{animation:none}
 /* PR #22 · Notificaciones de experiencia y recompensas en capa superior (siempre visibles también sobre ventanas de Análisis) */
-.jg-pop[popover]{margin:0;border:0;top:auto;right:auto;left:50%;width:max-content;max-width:calc(100vw - 24px);overflow:visible}
+.jg-pop[popover],.jg-hito[popover]{margin:0;top:auto;right:auto;left:50%;width:max-content;max-width:calc(100vw - 24px);overflow:visible}
+.jg-pop[popover]{border:0}
 .jg-pop.jg-premio[popover]{border:1px solid color-mix(in srgb,var(--oro) 55%,transparent)}
 .jg-rec[popover]{margin:0;border:0;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:transparent;overflow:visible}
 .jg-fan[popover]{margin:0;border:0;padding:0;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:transparent;overflow:visible}
-.jg-pop[popover]::backdrop,.jg-rec[popover]::backdrop,.jg-fan[popover]::backdrop{background:transparent}
+.jg-pop[popover]::backdrop,.jg-hito[popover]::backdrop,.jg-rec[popover]::backdrop,.jg-fan[popover]::backdrop{background:transparent}
 /* PR #22 · Volver Atrás sin re-animación ni flasheo en Escudriña */
 html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{animation:none!important;transition:none!important}
 .jg-col-escena.inm .jg-col-habs.mas-de-3{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
@@ -10880,7 +10891,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   // «Que la subida de nivel se vea como un hito, y un medidor del avance en la vista donde se gana la experiencia.»
   // Un sello pequeño abajo a la izquierda: el nivel y un aro que se llena con cada verso validado (estimación local al
   // instante; el servidor la confirma con cada tanda). Al subir de nivel se abre un momento con el hito. Tocarlo lleva al panel.
-  const MED = { el: null, nv: null, mas: null, hito: null, t: 0, firma: "" };
+  const MED = { el: null, nv: null, mas: null, hitoEl: null, hitoSoltar: null, t: 0, firma: "" };
   let enPieJg = false;
   function medidor(ver) {
     const raiz = document.documentElement;
@@ -10894,11 +10905,11 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       // Escudo de nivel (BiEx, 10-nov-2026: «vuélvelo épico»): vectorial, con el metal del rango (bronce, plata, oro,
       // esmeralda y oro radiante), anillo de avance con su punta de luz, laureles, barrido de luz y rayos al subir de nivel
       MED.firma = "";
-      MED.nv = h("b", {}); MED.mas = h("i", { "aria-hidden": "true" }); MED.hito = h("span", { class: "hito" });
+      MED.nv = h("b", {}); MED.mas = h("i", { "aria-hidden": "true" });
       const esc = A.svg(SVG_MED, "0 0 58 68"); esc.setAttribute("aria-hidden", "true");
       MED.arco = esc.querySelector(".arco"); MED.punta = esc.querySelector(".punta");
       MED.bonos = h("span", { class: "jg-bonos" });
-      MED.el = h("a", { class: "jg-med", href: "#/escudrina" }, h("span", { class: "rayos", "aria-hidden": "true" }), esc, h("span", { class: "nvk", "aria-hidden": "true", text: "NIVEL" }), MED.nv, MED.mas, MED.hito, MED.bonos);
+      MED.el = h("a", { class: "jg-med", href: "#/escudrina" }, h("span", { class: "rayos", "aria-hidden": "true" }), esc, h("span", { class: "nvk", "aria-hidden": "true", text: "NIVEL" }), MED.nv, MED.mas, MED.bonos);
       document.body.append(MED.el);
       chispasAzar();
     }
@@ -11046,11 +11057,38 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     // mientras dura oculta los bonos y, si se quedaba puesto, no volvían a verse
     clearTimeout(MED.tp); MED.tp = setTimeout(() => { if (MED.el) MED.el.classList.remove("pulso"); }, 1500);
   }
+  const LLAMA_HITO = '<path class="jg-hito-l1" d="M29 .5C31.6 3.5 32.5 5.6 32.5 7.3 32.5 9.3 31 10.6 29 10.6S25.5 9.3 25.5 7.3C25.5 5.6 26.4 3.5 29 .5Z"/><path class="jg-hito-l2" d="M29 5C30 6.4 30.4 7.3 30.4 8 30.4 8.9 29.8 9.4 29 9.4S27.6 8.9 27.6 8C27.6 7.3 28 6.4 29 5Z"/>';
   function hitoNivel(n) {
     if (!MED.el) return;
-    MED.hito.textContent = "¡Nivel " + n + "!";
+    MED.el.classList.remove("sube"); void MED.el.offsetWidth;
     MED.el.classList.add("sube"); vibrar([20, 40, 20]);
     clearTimeout(MED.t); MED.t = setTimeout(() => { if (MED.el) MED.el.classList.remove("sube"); }, 4200);
+    if (MED.hitoSoltar) { const ant = MED.hitoSoltar; MED.hitoSoltar = null; ant(); }
+    let carril = 0;
+    while (PREMIOS_CARRILES.has(carril)) carril++;
+    PREMIOS_CARRILES.add(carril);
+    const rango = String(Math.max(0, Math.min(4, (S.yo && S.yo.rango) | 0)));
+    const ico = h("span", { class: "jg-hito-i", "aria-hidden": "true" }, A.svg(LLAMA_HITO, "23 0 12 12"));
+    const el = h("div", { class: "jg-hito", role: "status", "data-r": rango, style: "--i:" + carril }, ico, h("b", { text: "¡Nivel " + n + "!" }));
+    let libre = false, tid = 0;
+    const soltar = () => {
+      if (libre) return; libre = true;
+      clearTimeout(tid);
+      PREMIOS_CARRILES.delete(carril);
+      if (MED.hitoSoltar === soltar) { MED.hitoSoltar = null; MED.hitoEl = null; }
+      quitarCapa(el);
+    };
+    MED.hitoEl = el; MED.hitoSoltar = soltar;
+    document.body.append(el);
+    elevarCapa(el);
+    if (sinAnim() || !el.animate) { el.style.opacity = "1"; tid = setTimeout(soltar, 4200); return; }
+    tid = setTimeout(soltar, 4500);
+    el.animate([
+      { opacity: 0, transform: "translate3d(-50%,10px,0) scale(.92)", easing: "cubic-bezier(.2,.8,.2,1)" },
+      { opacity: 1, transform: "translate3d(-50%,0,0) scale(1)", offset: 0.09, easing: "linear" },
+      { opacity: 1, transform: "translate3d(-50%,-4px,0) scale(1)", offset: 0.86, easing: "cubic-bezier(.4,0,.2,1)" },
+      { opacity: 0, transform: "translate3d(-50%,-10px,0) scale(.98)" },
+    ], { duration: 4200, easing: "linear", fill: "both" }).finished.then(soltar, soltar);
   }
   // PR #22 · Capa superior (Popover API) para notificaciones de experiencia y recompensas: siempre visibles sobre Análisis (<dialog>)
   const CAPAS_SUP = new Set();
