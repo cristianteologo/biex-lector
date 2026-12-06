@@ -1416,7 +1416,7 @@ html[data-dal] .jg-arbol .jg-nodo.activo .pt{stroke:#5aa9e6}
    detrás (tres luces que se desplazan despacio; solo transform). */
 .jg-qz{--vd-f1:rgba(255,250,235,.105);--vd-f2:rgba(255,250,235,.03);--vd-br:rgba(255,244,214,.13);--vd-in:rgba(255,250,235,.24);--vd-so:rgba(0,0,0,.8);--vd-filo:rgba(255,238,196,.62);--vd-esp:rgba(255,255,255,.075);
   position:relative;isolation:isolate;display:grid;gap:14px;padding:2px 0 8px}
-html[data-theme="light"] .jg-qz{--vd-f1:rgba(255,255,255,.86);--vd-f2:rgba(255,255,255,.52);--vd-br:rgba(124,94,34,.2);--vd-in:#fff;--vd-so:rgba(80,60,20,.22);--vd-filo:rgba(255,255,255,1);--vd-esp:rgba(255,255,255,.5)}
+html[data-theme="light"] .jg-qz{--vd-f1:rgba(255,255,255,.88);--vd-f2:rgba(255,255,255,.56);--vd-br:rgba(124,94,34,.22);--vd-in:#fff;--vd-so:rgba(80,60,20,.22);--vd-filo:rgba(255,255,255,1);--vd-esp:rgba(255,255,255,.5)}
 .jg-qz-fondo{position:absolute;inset:-18px -14px;z-index:-1;overflow:hidden;border-radius:24px;pointer-events:none}
 .jg-qz-fondo i{position:absolute;width:70%;aspect-ratio:1;border-radius:50%;will-change:transform;background:radial-gradient(closest-side,color-mix(in srgb,var(--oro) 30%,transparent),transparent)}
 .jg-qz-fondo i:nth-child(1){left:-22%;top:-4%;animation:jg-qz-a 27s ease-in-out infinite alternate}
@@ -1434,15 +1434,21 @@ html[data-mov="no"] .jg-qz-fondo i,html[data-mov="no"] .jg-qz .jg-preg{animation
   background:linear-gradient(135deg,var(--vd-filo),transparent 30%,transparent 64%,color-mix(in srgb,var(--oro) 34%,transparent));
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
 .jg-vid::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(118deg,var(--vd-esp),transparent 26%)}
-.jg-qz-intro{margin:0;font:400 .9rem/1.5 var(--f-ui);color:var(--tinta-2)}
-.jg-qz .jg-preg{gap:12px;padding:14px 14px 16px;border-bottom:0;animation:jg-qz-entra .55s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0) * 90ms)}
+.jg-qz-intro{margin:0;font:400 .9rem/1.5 var(--f-ui);color:var(--tinta-2);text-align:center}
+.jg-qz-prog{display:grid;gap:6px;padding:9px 12px;border-radius:14px;border:1px solid color-mix(in srgb,var(--oro) 28%,var(--linea-2));background:color-mix(in srgb,var(--hoja-2) 72%,transparent)}
+.jg-qz-prog-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;font:600 .72rem/1.2 var(--f-ui);letter-spacing:.08em;text-transform:uppercase;color:var(--tinta-2)}
+.jg-qz-prog-cab b{color:var(--oro-vivo);font-variant-numeric:tabular-nums}
+.jg-qz-prog-bar{height:5px;border-radius:999px;overflow:hidden;background:color-mix(in srgb,var(--oro) 16%,var(--linea-2))}
+.jg-qz-prog-bar>i{display:block;width:100%;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--oro),var(--oro-vivo));transform-origin:left center;transform:scaleX(var(--jg-qp,0));transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+.jg-qz .jg-preg{gap:12px;padding:14px 14px 16px;border-bottom:0;animation:jg-qz-entra .55s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0) * 90ms);transition:border-color .22s ease,box-shadow .22s ease}
+.jg-qz .jg-preg.resp{border-color:color-mix(in srgb,var(--oro) 46%,var(--vd-br));box-shadow:inset 0 1px 0 rgba(255,246,214,.32),0 16px 34px -20px color-mix(in srgb,var(--oro) 45%,transparent)}
 .jg-qz.res .jg-preg{animation:none}
 @keyframes jg-qz-entra{from{opacity:0;transform:translate3d(0,14px,0)}to{opacity:1;transform:none}}
 .jg-preg-cab{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:10px}
-.jg-qz .jg-preg .ref{display:inline-block;padding:6px 11px;border-radius:999px;letter-spacing:.1em;font-size:.7rem;
+.jg-qz .jg-preg .ref{display:inline-block;min-width:0;max-width:100%;overflow-wrap:anywhere;padding:6px 11px;border-radius:999px;letter-spacing:.08em;font-size:.72rem;line-height:1.2;
   background:linear-gradient(180deg,color-mix(in srgb,var(--oro) 26%,transparent),color-mix(in srgb,var(--oro) 8%,transparent));border:1px solid color-mix(in srgb,var(--oro) 42%,transparent);box-shadow:inset 0 1px 0 rgba(255,246,214,.3)}
-.jg-preg-cab .num{font:500 .7rem/1 var(--f-ui);letter-spacing:.1em;text-transform:uppercase;color:var(--tenue)}
-.jg-preg.bien .jg-preg-cab .num{color:var(--oro-vivo)}
+.jg-preg-cab .num{white-space:nowrap;flex-shrink:0;padding:5px 10px;border-radius:999px;font:600 .72rem/1.15 var(--f-ui);letter-spacing:.08em;text-transform:uppercase;color:var(--tinta-2);background:color-mix(in srgb,var(--hoja-2) 72%,transparent);border:1px solid var(--linea-2)}
+.jg-preg.bien .jg-preg-cab .num{color:var(--oro-vivo);border-color:color-mix(in srgb,var(--oro) 45%,transparent);background:color-mix(in srgb,var(--oro) 14%,transparent)}
 .jg-qz .jg-preg .t{position:relative;z-index:1;font:400 var(--t-verso,.98rem)/1.68 var(--f-texto)}
 .jg-qz .jg-preg .t u{min-width:5em;padding:0 .35em;border-bottom:2px solid color-mix(in srgb,var(--oro) 80%,transparent);border-radius:6px 6px 0 0;
   background:linear-gradient(0deg,color-mix(in srgb,var(--oro) 20%,transparent),transparent 72%);box-shadow:0 6px 12px -8px color-mix(in srgb,var(--oro) 70%,transparent)}
@@ -1834,7 +1840,13 @@ html[data-mov="no"] .jg-fj-fig .fa-luz.forjada{animation:none;opacity:.85}html[d
 .ap-cita:hover,.ap-cita:focus-visible{border-color:var(--oro);outline:none}
 .ap-lumbre{position:relative;flex:none;width:7px;height:7px;border-radius:50%;background:radial-gradient(circle,#fff6d6 0 30%,#f5c64e 62%,rgba(245,198,78,.2) 100%)}
 .ap-lumbre::after{content:"";position:absolute;inset:-6px;border-radius:50%;background:radial-gradient(circle,rgba(245,198,78,.55),rgba(245,198,78,0) 70%);animation:jg-brasa 2.4s ease-in-out infinite}
-.jg-cita-v p{margin:0 0 .6em;line-height:1.6}.jg-cita-v sup{color:var(--oro);font-size:.7em;margin-right:2px}
+.jg-cita-mod{display:grid;gap:12px}
+.jg-cita-ey{margin:0;font:600 .72rem/1.2 var(--f-ui);letter-spacing:.12em;text-transform:uppercase;color:var(--oro)}
+.jg-cita-v{padding:14px 16px;border-radius:15px;border:1px solid color-mix(in srgb,var(--oro) 30%,var(--linea-2));background:linear-gradient(165deg,color-mix(in srgb,var(--oro) 10%,var(--hoja-2)),var(--hoja-2) 65%);box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 10%,transparent)}
+.jg-cita-v p{margin:0 0 .55em;font:400 var(--t-verso,1.02rem)/1.65 var(--f-texto);color:var(--tinta)}.jg-cita-v p:last-child{margin-bottom:0}
+.jg-cita-v sup{color:var(--oro-vivo);font:600 .72em/1 var(--f-ui);margin-right:4px}
+.jg-cita-acc{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;align-items:center}
+.jg-cita-acc .btn.chico{white-space:nowrap;padding-inline:11px}
 .jg-yo .jg-barra:not(.jg-epica)>i{position:relative;overflow:hidden}
 .jg-yo .jg-barra:not(.jg-epica)>i::after{content:"";position:absolute;top:0;bottom:0;left:0;width:36%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.5),transparent);transform:translate3d(-110%,0,0);animation:jg-luz 3.2s ease-in-out 1.4s infinite}
 @media (max-width:380px){.jg-nv{width:52px;height:52px}.jg-nv b{font-size:1.2rem}.jg-yo .jg-perfil .jg-emb{width:64px;height:64px}}
@@ -2228,6 +2240,16 @@ html.jg-sube .hoja:not(.jg-pies) .fin-leido.jg-fin.hecho{margin-top:14px}
    se omite la línea duplicada del borde (.vl::before / .jg-ah .f), dejando el hilo únicamente en vista continua y el halo suave en el número */
 .hoja.jg-pies .vl{position:relative;contain:layout style}
 .hoja.jg-pies .jg-ah .f{display:none}
+.hoja .vl.jg-verso-act{border-radius:10px;background:linear-gradient(90deg,color-mix(in srgb,var(--oro) 15%,transparent),color-mix(in srgb,var(--oro) 6%,transparent) 82%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--oro-vivo) 34%,transparent);transition:background .22s ease,box-shadow .22s ease}
+.hoja .vl.jg-verso-act>.vn{color:var(--oro-vivo);text-shadow:0 0 10px color-mix(in srgb,var(--oro) 45%,transparent)}
+.hoja .vl.jg-verso-act>.vn::after{background:var(--oro-vivo);box-shadow:0 0 8px color-mix(in srgb,var(--oro-vivo) 70%,transparent)}
+.hoja .vl.jg-verso-act.jg-verso-marc{background:linear-gradient(90deg,color-mix(in srgb,#6fc08f 13%,transparent),color-mix(in srgb,var(--oro) 4%,transparent) 82%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,#6fc08f 38%,var(--oro))}
+html[data-theme="light"] .hoja .vl.jg-verso-act{background:linear-gradient(90deg,color-mix(in srgb,var(--oro) 16%,transparent),color-mix(in srgb,var(--oro) 6%,transparent) 82%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--oro) 42%,transparent)}
+html[data-theme="light"] .hoja .vl.jg-verso-act.jg-verso-marc{background:linear-gradient(90deg,color-mix(in srgb,#237246 12%,transparent),color-mix(in srgb,var(--oro) 4%,transparent) 82%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,#237246 42%,transparent)}
+.hoja .vs.jg-verso-act{border-radius:5px;background:color-mix(in srgb,var(--oro) 16%,transparent);box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.hoja .vs.jg-verso-act>sup{color:var(--oro-vivo)}
+.hoja .vs.jg-verso-act.jg-verso-marc{background:color-mix(in srgb,#6fc08f 14%,transparent)}
+html[data-theme="light"] .hoja .vs.jg-verso-act.jg-verso-marc{background:color-mix(in srgb,#237246 13%,transparent)}
 /* AC17 + Neon (23-nov-2026): la clasificación y el prestigio, desplegados con simetría exacta en 4 columnas */
 .jg-cl2{display:grid;gap:11px;padding:12px;border-radius:15px;background:color-mix(in srgb,var(--hoja-2) 70%,transparent);border:1px solid var(--linea-2)}
 .jg-cl2-seg{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
@@ -2439,6 +2461,20 @@ html[data-mov="no"] .ap-savia{display:none!important}
 .jg-cel .arte.jg-lauro-modal .jg-lauro-sombra{width:62px;height:12px;margin-left:-31px;animation:jg-sombra 4.5s ease-in-out infinite}
 html[data-mov="no"] .jg-pd-tilt,html[data-mov="no"] .jg-lauro-tilt{transform:none!important}
 @media (prefers-reduced-motion:reduce){.jg-pd-tilt,.jg-lauro-tilt{transform:none!important}}
+/* Ascenso semanal de Liga: altar radial con anillos dorados concéntricos (solo transform/opacity) y medallas de puesto/bono */
+.jg-cel.jg-cel-liga{display:grid;gap:12px;justify-items:center;text-align:center}
+.jg-cel .arte.jg-pd-modal.jg-liga-modal{width:136px;height:138px}
+.jg-cel .arte.jg-pd-modal.jg-liga-modal .jg-pd-halo{inset:-20px;opacity:.9}
+.jg-cel .arte.jg-pd-modal.jg-liga-modal .jg-pd-gema{width:94px;height:94px}
+.jg-cel .arte.jg-pd-modal.jg-liga-modal .jg-pd-gema svg{max-width:94px}
+.jg-liga-anillos{position:absolute;inset:-6px;border-radius:50%;pointer-events:none;border:1px dashed color-mix(in srgb,var(--oro-vivo) 50%,transparent);animation:jg-liga-gira 26s linear infinite}
+.jg-liga-anillos::before{content:"";position:absolute;inset:10px;border-radius:50%;border:1px solid color-mix(in srgb,var(--pg,var(--oro)) 48%,transparent)}
+@keyframes jg-liga-gira{to{transform:rotate(360deg)}}
+html[data-mov="no"] .jg-liga-anillos{animation:none}
+@media (prefers-reduced-motion:reduce){.jg-liga-anillos{animation:none}}
+.jg-liga-ey{margin:0;padding:5px 12px;border-radius:999px;font:600 .72rem/1.2 var(--f-ui);letter-spacing:.12em;text-transform:uppercase;color:var(--oro-vivo);border:1px solid color-mix(in srgb,var(--oro) 44%,transparent);background:color-mix(in srgb,var(--oro) 13%,var(--hoja-2))}
+.jg-liga-stats{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;max-width:34ch}
+.jg-liga-stat{padding:5px 11px;border-radius:999px;font:600 .74rem/1.2 var(--f-ui);font-variant-numeric:tabular-nums;color:var(--tinta);border:1px solid color-mix(in srgb,var(--pg,var(--oro)) 40%,var(--linea-2));background:linear-gradient(160deg,color-mix(in srgb,var(--pg,var(--oro)) 14%,transparent),color-mix(in srgb,var(--hoja-2) 86%,transparent))}
 /* Cantos en Liga de la semana: piedra protagonista flotante y peldaños con profundidad */
 .jg-gema-viva{position:relative;width:68px;height:74px;display:grid;place-items:center;filter:none}
 .jg-gv-halo{position:absolute;inset:-8px;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,color-mix(in srgb,var(--g,var(--oro)) 46%,transparent),color-mix(in srgb,var(--g,var(--oro)) 12%,transparent) 60%,transparent 100%);animation:ap-respira 4.6s ease-in-out infinite}
@@ -2559,7 +2595,7 @@ html[data-mov="no"] .jg-pd-gema,html[data-mov="no"] .jg-pd-sombra,html[data-mov=
 .jg-jp-et{border-color:color-mix(in srgb,var(--et,var(--oro)) 55%,transparent);color:var(--et,var(--oro-vivo))}
 :root[data-theme="light"] .jg-jp-et{border-color:color-mix(in srgb,var(--et-l,var(--oro-vivo)) 48%,transparent);background:color-mix(in srgb,var(--et-l,var(--oro)) 10%,transparent);color:var(--et-l,var(--oro-vivo))}
 @media (max-width:430px){.jg-jp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.jg-qz-dif{justify-self:center;margin:0 auto 2px;padding:4px 11px;border-radius:999px;font:600 .66rem/1.15 var(--f-ui);letter-spacing:.1em;text-transform:uppercase;border:1px solid color-mix(in srgb,var(--oro) 44%,transparent);background:color-mix(in srgb,var(--oro) 12%,transparent);color:var(--oro-vivo)}
+.jg-qz-dif{justify-self:center;margin:0 auto 2px;padding:5px 13px;border-radius:999px;font:600 .72rem/1.2 var(--f-ui);letter-spacing:.1em;text-transform:uppercase;border:1px solid color-mix(in srgb,var(--oro) 48%,transparent);background:color-mix(in srgb,var(--oro) 13%,transparent);color:var(--oro-vivo);box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 22%,transparent)}
 .jg-qz-dif.d2{border-color:color-mix(in srgb,#7cb8f2 52%,transparent);background:color-mix(in srgb,#7cb8f2 12%,transparent);color:#9ccbff}
 .jg-qz-dif.d3{border-color:color-mix(in srgb,#ff7d93 52%,transparent);background:color-mix(in srgb,#ff7d93 12%,transparent);color:#ff9dad}
 :root[data-theme="light"] .jg-qz-dif.d2{color:#1f5894}:root[data-theme="light"] .jg-qz-dif.d3{color:#a11c36}
@@ -7389,9 +7425,10 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   // guardan en Tesoro, en un rollo de 70 piezas que se va completando (las que tienes, en papiro iluminado; las que faltan,
   // apenas trazadas). Al reunir 70 se abre un accesorio raro de la vitrina del Árbol; luego empieza otro rollo.
   const CACHE_PAPIRO = new Map();
-  function papiroSVG(c, meta) {
-    const N = meta || 70, clave = c + ":" + N;
+  function papiroSVG(c, meta, sorp) {
+    const N = meta || 70, sArr = Array.isArray(sorp) ? sorp : [], sKey = sArr.length ? sArr.join(",") : "", clave = c + ":" + N + ":" + sKey;
     if (CACHE_PAPIRO.has(clave)) return CACHE_PAPIRO.get(clave);
+    const sorpSet = new Set(sArr.map((x) => x | 0));
     const cols = 10, filas = Math.ceil(N / cols), W = 300, H = 150, x0 = 26, y0 = 22, w = (W - 2 * x0) / cols, hh = (H - 2 * y0) / filas;
     let piezas = "", lineas = "";
     for (let r = 0; r < filas; r++) {
@@ -7399,7 +7436,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       lineas += '<line x1="25" y1="' + ly + '" x2="275" y2="' + ly + '" stroke="#c9a46a" stroke-opacity=".1" stroke-width=".5"/>';
     }
     for (let i = 0; i < N; i++) {
-      const cx = x0 + (i % cols) * w, cy = y0 + Math.floor(i / cols) * hh, j = ((i * 37) % 11) / 11, k = ((i * 53) % 7) / 7, si = i < c, ult = si && i === c - 1;
+      const cx = x0 + (i % cols) * w, cy = y0 + Math.floor(i / cols) * hh, j = ((i * 37) % 11) / 11, k = ((i * 53) % 7) / 7, si = i < c, ult = si && i === c - 1, esSorp = sorpSet.has(i + 1);
       // cada pieza con su borde roto propio (determinista); la pieza más reciente lleva un destello de oro fino
       const x1 = (cx + 1.4 + j * 1.8).toFixed(1), y1 = (cy + 1.1).toFixed(1);
       const x2 = (cx + w - 1.1).toFixed(1), y2 = (cy + 0.9 + k * 1.9).toFixed(1);
@@ -7408,12 +7445,20 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       const d = "M" + x1 + " " + y1 + "L" + x2 + " " + y2 + "L" + x3 + " " + y3 + "L" + x4 + " " + y4 + "Z";
       if (si) {
         const tono = (i + Math.floor(i / cols)) % 3 === 0 ? "pp-f2" : "pp-f";
-        piezas += '<path d="' + d + '" fill="url(#' + tono + ')" stroke="' + (ult ? "#fff1be" : "#785022") + '" stroke-opacity="' + (ult ? ".92" : ".58") + '" stroke-width="' + (ult ? "1.1" : ".6") + '"/>';
+        piezas += '<path d="' + d + '" fill="url(#' + tono + ')" stroke="' + (ult || esSorp ? "#fff1be" : "#785022") + '" stroke-opacity="' + (ult || esSorp ? ".92" : ".58") + '" stroke-width="' + (ult || esSorp ? "1.1" : ".6") + '"/>';
         piezas += '<path d="M' + x1 + " " + y1 + "L" + x2 + " " + y2 + '" stroke="#fff7df" stroke-opacity="' + (ult ? ".72" : ".32") + '" stroke-width=".55" fill="none"/>';
         const l1 = (w - 6.5 - j * 3).toFixed(1), l2 = (w - 8.5 - k * 3).toFixed(1);
         piezas += '<path d="M' + (cx + 3.2).toFixed(1) + " " + (cy + hh * 0.42).toFixed(1) + "h" + l1 + ((i * 7) % 2 === 0 ? "M" + (cx + 3.6).toFixed(1) + " " + (cy + hh * 0.68).toFixed(1) + "h" + l2 : "") + '" stroke="#523311" stroke-opacity=".34" stroke-width=".62" stroke-linecap="round"/>';
+        if (esSorp) {
+          const sx = (cx + w - 4.4).toFixed(1), sy = (cy + 4.3).toFixed(1);
+          piezas += '<circle cx="' + sx + '" cy="' + sy + '" r="2.7" fill="#ffd25c" fill-opacity=".35" stroke="#fff6d6" stroke-width=".6"/><path d="M' + sx + " " + (+sy - 1.9).toFixed(1) + "L" + (+sx + 1.5).toFixed(1) + " " + sy + "L" + sx + " " + (+sy + 1.9).toFixed(1) + "L" + (+sx - 1.5).toFixed(1) + " " + sy + 'Z" fill="#fffdf2"/>';
+        }
       } else {
-        piezas += '<path d="' + d + '" fill="#1f150b" fill-opacity=".22" stroke="#c9a46a" stroke-opacity=".22" stroke-width=".65" stroke-dasharray="2 2"/>';
+        piezas += '<path d="' + d + '" fill="#1f150b" fill-opacity=".22" stroke="' + (esSorp ? "#f5c64e" : "#c9a46a") + '" stroke-opacity="' + (esSorp ? ".62" : ".22") + '" stroke-width="' + (esSorp ? ".85" : ".65") + '" stroke-dasharray="2 2"/>';
+        if (esSorp) {
+          const sx = (cx + w * 0.5).toFixed(1), sy = (cy + hh * 0.5).toFixed(1);
+          piezas += '<circle cx="' + sx + '" cy="' + sy + '" r="2.9" fill="#f5c64e" fill-opacity=".12" stroke="#f5c64e" stroke-opacity=".58" stroke-width=".65"/>';
+        }
       }
     }
     const svg = '<defs><linearGradient id="pp-f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7e7bf"/><stop offset=".52" stop-color="#e1bd7d"/><stop offset="1" stop-color="#b68545"/></linearGradient>' +
@@ -7455,10 +7500,10 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       '<path d="M' + (x + 1) + " " + (y1 - 2.2) + "Q" + cx + " " + (y1 + 0.9) + " " + (x + w - 1) + " " + (y1 - 2.2) + '" fill="none" stroke="#2a1806" stroke-opacity=".6" stroke-width=".8"/>';
   }
   function tarjetaPapiros(y) {
-    const f = y.frag || { n: 0, c: 0, meta: 70 }, meta = f.meta || 70, c = Math.min(meta, f.c || 0), faltan = Math.max(0, meta - c);
+    const f = y.frag || { n: 0, c: 0, meta: 70, sorp: null }, meta = f.meta || 70, c = Math.min(meta, f.c || 0), faltan = Math.max(0, meta - c);
     const raros = (S.cfg && S.cfg.raros) || RAROS_C, inv = (y.av && y.av.inv) || [], sig = raros.find((x) => !inv.includes(x[0])) || null; // el servidor abre el primer raro que aún no tienes
     const arte = h("div", { class: "jg-pp", role: "img", "aria-label": "Rollo de papiro: " + c + " de " + meta + " fragmentos" },
-      A.svg(papiroSVG(c, meta), "0 0 300 150"),
+      A.svg(papiroSVG(c, meta, f.sorp), "0 0 300 150"),
       h("span", { class: "jg-pp-brillo", "aria-hidden": "true" }));
     const escena = observarFlotantes(h("div", { class: "jg-pp-escena" },
       h("span", { class: "jg-pp-halo", "aria-hidden": "true" }),
@@ -8445,9 +8490,20 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   function verCita(c, cap, v1, v2) {
     const ref = A.nombreLibro(c) + " " + cap + ":" + v1 + (v2 && v2 !== v1 ? "-" + v2 : ""), cuerpo = h("div", { class: "jg-cita-v" }, h("p", { class: "cargando", text: "Cargando…" }));
     const dest = "#/" + c + "/" + cap + "/l/" + v1;
-    A.abrirModal(() => A.cajaModal(A.cabModal(ref, "Escudriña"), cuerpo,
-      h("div", { class: "jg-acciones" }, h("a", { class: "btn chico oro", href: dest, onclick: irCitaModal(dest) }, A.svg(A.ICO.libro || A.ICO.seguir), h("span", { text: "Leer en el capítulo" })))));
+    let textoPlano = "";
+    const btnCopiar = h("button", { class: "btn chico", type: "button", disabled: true, onclick: () => { if (textoPlano) copiar(ref + "\n" + textoPlano + "\n— Biblia Exacta", "Cita copiada"); } }, ico("copiar"), h("span", { text: "Copiar" }));
+    const btnComp = h("button", { class: "btn chico", type: "button", disabled: true, onclick: async () => { if (!textoPlano) return; const u = A.enlaceCompartir ? await A.enlaceCompartir(dest) : PUBLICO + "/" + dest; compartir(ref + " · Biblia Exacta", ref + "\n" + textoPlano, u); } }, ico("compartir"), h("span", { text: "Compartir" }));
+    A.abrirModal(() => A.cajaModal(A.cabModal(ref, "Escudriña"),
+      h("div", { class: "flot-cel jg-cita-mod" },
+        h("p", { class: "jg-cita-ey", text: "Pasaje en contexto · BiEx" }),
+        cuerpo,
+        h("div", { class: "jg-acciones jg-cita-acc" },
+          h("a", { class: "btn chico oro", href: dest, onclick: irCitaModal(dest) }, A.svg(A.ICO.libro || A.ICO.seguir), h("span", { text: "Leer en el capítulo" })),
+          btnCopiar,
+          btnComp))));
     (A.versos ? A.versos(c, cap, v1, v2 || v1) : Promise.reject(new Error("sin versos"))).then((l) => {
+      textoPlano = l.map(([v, nodo]) => v + " " + (nodo.textContent || "").trim()).join("\n");
+      btnCopiar.disabled = !textoPlano; btnComp.disabled = !textoPlano;
       cuerpo.replaceChildren(...l.map(([v, nodo]) => h("p", {}, h("sup", { text: String(v) }), " ", nodo)));
     }).catch(() => { cuerpo.replaceChildren(h("p", { text: "No se pudo cargar el texto. Ábrelo en el capítulo." })); });
   }
@@ -10072,7 +10128,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   }
   function salir(conservarCap) {
     guardarCola(true);
-    soltar(); medidor(false);
+    soltar(); medidor(false); limpiarVersoAct();
     if (!/^#\/escudrina(\/|$)/.test(location.hash || "")) { muelle(null); MV.k = null; terminarVista(); }
     if (R.reloj) { clearInterval(R.reloj); R.reloj = 0; }
     if (!conservarCap) { SL.lcAct = ""; detenerPresenciaLectura(); }
@@ -10246,8 +10302,11 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   // el que ocupa la franja fija de lectura (versoFranja). Solo cuenta como leído lo marcado a mano: «Leído»,
   // el capítulo marcado con su tiempo de seguridad (0,85 s por palabra griega) o la prueba bien respondida. La
   // experiencia sigue llegando con el tiempo de lectura (30 %) y al marcar (70 %).
-  const LB = { el: null, ah: null, v: 0, io: null, ioB: null, zona: [], bajo: new Set(), ok: new Set(), t: 0 };
+  const LB = { el: null, ah: null, actEl: null, v: 0, io: null, ioB: null, zona: [], bajo: new Set(), ok: new Set(), t: 0 };
   const LD = LB; // (nombre anterior)
+  function limpiarVersoAct() {
+    if (LB.actEl) { LB.actEl.classList.remove("jg-verso-act", "jg-verso-marc"); LB.actEl = null; }
+  }
   const numeroDe = (el) => el && (el.querySelector(":scope > .vn") || el.querySelector(":scope > sup"));
   // AD2 (BiEx, 15-nov-2026, versión exacta): «jg:cf» guarda por capítulo cuántas veces se marcó cada verso (un carácter en
   // base 36, como en el servidor); la marca que se ve es la cuenta menos las lecturas completas (K): 1 sencilla, 2 o más doble
@@ -10506,8 +10565,10 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   function ponerLB(v, forzar, m, dos) {
     if (!LB.el) return;
     LB.modal = document.documentElement.classList.contains("con-modal");
-    if (!v || LB.modal) { const habia = LB.v; LB.v = 0; LB.m = 0; LB.mm = []; LB.clave = ""; LB.el.classList.add("fuera"); LB.el.tabIndex = -1; if (LB.ah) LB.ah.hidden = true; if (LB.pie) LB.pie.hidden = true; if (LB.pb) { LB.pb.classList.add("fuera"); LB.pb.tabIndex = -1; } document.documentElement.classList.remove("jg-con-lb", "jg-con-lbp"); quitarMeta(); if (habia && !LB.modal && R.lib) document.dispatchEvent(new CustomEvent("biex:verso-activo", { detail: { c: R.lib, cap: R.cap, v: 0 } })); return; }
-    const el = document.getElementById("v" + v); if (!el) return;
+    if (!v || LB.modal) { const habia = LB.v; LB.v = 0; LB.m = 0; LB.mm = []; LB.clave = ""; LB.el.classList.add("fuera"); LB.el.tabIndex = -1; if (LB.ah) LB.ah.hidden = true; if (LB.pie) LB.pie.hidden = true; if (LB.pb) { LB.pb.classList.add("fuera"); LB.pb.tabIndex = -1; } document.documentElement.classList.remove("jg-con-lb", "jg-con-lbp"); quitarMeta(); limpiarVersoAct(); if (habia && !LB.modal && R.lib) document.dispatchEvent(new CustomEvent("biex:verso-activo", { detail: { c: R.lib, cap: R.cap, v: 0 } })); return; }
+    const el = document.getElementById("v" + v); if (!el) { limpiarVersoAct(); return; }
+    if (LB.actEl !== el) { limpiarVersoAct(); el.classList.add("jg-verso-act"); LB.actEl = el; }
+    LB.actEl.classList.toggle("jg-verso-marc", !marcable(v));
     m = m || 0;
     // m: el verso al que va el «Leído» (0 = nada que marcar); dos: los dos versos que tocan la zona a la vez
     const mm = dos && dos.length > 1 ? dos : m ? [m] : [], elm = (m && document.getElementById("v" + (dos ? dos[dos.length - 1] : m))) || el;
@@ -11458,6 +11519,8 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       return fanfarria(x).then(() => celebracion(Object.assign(x, { _sin: true })));
     }
     if (!x._sin) sonar(x.tipo === "lauro" ? "lauro" : "hallazgo");
+    const esLiga = x.tipo === "liga";
+    const pgIdx = esLiga ? Math.max(0, Math.min(PIEDRAS.length - 1, (x.nvNuevo | 0) - 1)) : 0;
     let arteNodo, titulo, texto, compartirT;
     if (x.tipo === "lauro") {
       arteNodo = h("div", { class: "arte jg-lauro-modal" },
@@ -11477,10 +11540,15 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       titulo = h("h3", { text: piedraNombre(x.i) });
       texto = "Hallaste el " + ORDINAL[x.i] + " canto [bloque] del fundamento (Ἀpοκάlυpsις 21:19-20). Durante tus próximos 15 minutos de lectura tu experiencia vale ×1,5 (solo corre mientras lees)." + (x.doce ? " ¡Y reuniste los doce: tu experiencia vale un 5 % más para siempre!" : "");
       compartirT = "Hallé " + PIEDRAS[x.i][1] + ", uno de los doce cantos [bloques] del fundamento, en Escudriña, el juego de Biblia Exacta.";
-    } else if (x.tipo === "liga") {
-      arteNodo = h("div", { class: "arte" + (sinAnim() ? "" : " anim") }, gema(x.nvNuevo - 1, true));
+    } else if (esLiga) {
+      arteNodo = h("div", { class: "arte jg-pd-modal jg-liga-modal", style: "--pg:" + PIEDRAS[pgIdx][2] },
+        h("span", { class: "jg-pd-halo", "aria-hidden": "true" }),
+        h("span", { class: "jg-liga-anillos", "aria-hidden": "true" }),
+        h("span", { class: "jg-pd-tilt" },
+          h("span", { class: "jg-pd-gema" }, gema(pgIdx, true), h("span", { class: "jg-pd-holo", "aria-hidden": "true" }))),
+        h("span", { class: "jg-pd-sombra", "aria-hidden": "true" }));
       titulo = h("h3", { text: "¡Subiste a la liga " + ligaNombre(x.nvNuevo) + "!" });
-      texto = "Quedaste en el puesto " + x.pos + " de " + x.n + " de tu grupo" + (x.h ? ": +" + horas(x.h * 3600e3) + " de experiencia doble y " + x.dr + " dracmas" : "") + ". Esta semana lees en el " + ORDF[x.nvNuevo - 1] + " fundamento.";
+      texto = "Esta semana lees en el " + ORDF[pgIdx] + " fundamento (" + piedraNombre(pgIdx) + "). Quien persevera en la lectura sigue subiendo con su grupo.";
       compartirT = "¡Subí a la liga " + ligaNombre(x.nvNuevo) + " en Escudriña!";
     } else if (x.tipo === "raro") {
       const d = ((S.cfg && S.cfg.raros) || RAROS_C).find((z) => z[0] === x.id) || [x.id, "aura", "Accesorio raro", ""];
@@ -11494,11 +11562,18 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       texto = "Llegaste al nivel " + x.nivel + ". Desde ahora compites en la clasificación de " + x.rango + ".";
       compartirT = "Llegué al rango de " + x.rango + " en Escudriña, el juego de Biblia Exacta.";
     }
-    A.abrirModal(() => A.cajaModal(A.cabModal(x.tipo === "rango" ? "Nuevo rango" : x.tipo === "liga" ? "Liga de la semana" : x.tipo === "raro" ? "Accesorio raro" : x.tipo === "lauro" ? "Hallazgo excepcional" : "Hallazgo", "Escudriña"), h("div", { class: "jg-cel" },
-      arteNodo, titulo, h("p", { text: texto }),
+    const statsLiga = esLiga ? h("div", { class: "jg-liga-stats", style: "--pg:" + PIEDRAS[pgIdx][2] },
+      x.pos && x.n ? h("span", { class: "jg-liga-stat", text: "Puesto " + x.pos + " de " + x.n }) : null,
+      x.h ? h("span", { class: "jg-liga-stat", text: "+" + horas(x.h * 3600e3) + " ×2" }) : null,
+      x.dr ? h("span", { class: "jg-liga-stat", text: "+" + fmt(x.dr) + " " + (x.dr === 1 ? "dracma" : "dracmas") }) : null,
+      h("span", { class: "jg-liga-stat", text: ORDF[pgIdx] + " fundamento" })) : null;
+    A.abrirModal(() => A.cajaModal(A.cabModal(x.tipo === "rango" ? "Nuevo rango" : esLiga ? "Liga de la semana" : x.tipo === "raro" ? "Accesorio raro" : x.tipo === "lauro" ? "Hallazgo excepcional" : "Hallazgo", "Escudriña"), h("div", { class: "jg-cel" + (esLiga ? " jg-cel-liga" : "") },
+      esLiga ? h("p", { class: "jg-liga-ey", text: "Liga semanal · Ascenso" }) : null,
+      arteNodo, titulo, statsLiga, h("p", { text: texto }),
       h("div", { class: "jg-acciones" }, h("button", { class: "btn oro", type: "button", onclick: () => A.cerrarModal() }, h("span", { text: "Seguir leyendo" })),
         h("button", { class: "btn", type: "button", onclick: () => compartir("Escudriña · Biblia Exacta", compartirT + " Entra con mi enlace: tus primeras 3 horas de lectura cuentan doble.", enlaceInvitacion()) }, ico("compartir"), h("span", { text: "Compartir" })),
         h("button", { class: "btn", type: "button", onclick: () => verTarjetaImagen({ tipo: x.tipo, x }) }, ico("imagen"), h("span", { text: "Imagen" }))))));
+    if (esLiga && !sinAnim()) setTimeout(() => { const cel = document.querySelector(".modal[open] .jg-liga-modal"); if (cel) { chispas(20, cel, ["aro", "gemas"], PIEDRAS[pgIdx][2]); chispas(14, cel, ["polvo"]); } }, 220);
   }
 
   // M1b (BiEx, 29-nov-2026: «una animación bien épica para emocionar»). Recuperación de recompensas: la fanfarria del lauro con la
@@ -11589,24 +11664,30 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       return;
     }
     const inicio = Date.now(), resp = r.preguntas.map(() => null), n = r.preguntas.length;
-    let resultado = null, completos = [], btnVer = null;
+    let resultado = null, completos = [], btnVer = null, progBox = null, progT = null, progBar = null;
     // V24 (BiEx, 12-nov-2026): la prueba en vidrio, sin backdrop-filter en la ventana (K15): capas translúcidas con filos de
     // luz sobre un fondo vivo (luces que se desplazan despacio, solo por el compositor). Tocar una opción solo cambia esa
     // pregunta (no se vuelve a dibujar la ventana). V23: al terminar, cada pregunta muestra su verso completo (Textual de BiEx).
     const pintarListo = () => {
+      const marcadas = resp.filter((x) => x != null).length;
+      if (progBox) progBox.style.setProperty("--jg-qp", (marcadas / Math.max(1, n)).toFixed(3));
+      if (progT) progT.textContent = marcadas + " de " + n;
+      if (progBar) progBar.setAttribute("aria-valuenow", String(marcadas));
       if (!btnVer) return;
-      const listo = resp.every((x) => x != null);
+      const listo = marcadas === n;
       btnVer.disabled = !listo; btnVer.classList.toggle("listo", listo);
       btnVer.querySelector("span").textContent = listo ? "Ver resultado" : "Elige una opción en cada pregunta";
     };
     const tarjetaP = (p, i) => {
       const partes = p.t.split("_____");
       const hueco = h("u", { class: resultado || resp[i] != null ? "lleno" : null, text: resultado ? p.o[resultado.correctas[i]] : resp[i] != null ? p.o[resp[i]] : "\u00a0" });
+      let sec = null;
       const ops = p.o.map((o, k) => h("button", {
         type: "button", class: "jg-op" + (resultado ? (k === resultado.correctas[i] ? " ok" : resp[i] === k ? " mal" : "") : ""), "aria-pressed": String(resp[i] === k), disabled: !!resultado,
         onclick: () => {
           if (resultado) return;
           resp[i] = k; vibrar(8);
+          if (sec) sec.classList.add("resp");
           ops.forEach((bt, j) => bt.setAttribute("aria-pressed", String(j === k)));
           hueco.textContent = o; hueco.classList.remove("lleno"); void hueco.offsetWidth; hueco.classList.add("lleno");
           pintarListo();
@@ -11621,10 +11702,11 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
         const caja = h("div", { class: "jg-vc" }, h("div", { class: "jg-vc-cab" }, et, bts.length > 1 ? h("span", { class: "jg-vc-sel", role: "group", "aria-label": "Formato del verso" }, bts) : null), tx);
         poner(fL ? "Lectura" : "Textual", fL || fT); return caja;
       })() : null;
-      return h("section", { class: "jg-preg jg-vid" + (resultado ? (bien ? " bien" : " fallo") : ""), style: "--i:" + i },
+      sec = h("section", { class: "jg-preg jg-vid" + (resultado ? (bien ? " bien" : " fallo") : resp[i] != null ? " resp" : ""), style: "--i:" + i },
         h("div", { class: "jg-preg-cab" }, h("span", { class: "ref", text: nombreLibro(lib) + " " + cap + ":" + p.v }), h("span", { class: "num", text: resultado ? (bien ? "Acertaste" : "La palabra era otra") : (i + 1) + " de " + n })),
         h("p", { class: "t" }, partes[0], hueco, partes.slice(1).join("_____")),
         h("div", { class: "jg-ops", role: "group", "aria-label": "Opciones" }, ops), vc);
+      return sec;
     };
     const medalla = () => {
       const a = resultado.aciertos, C = 2 * Math.PI * 34, u = "qz" + Math.random().toString(36).slice(2, 7);
@@ -11640,6 +11722,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       const preguntas = r.preguntas.map(tarjetaP);
       let pie;
       if (resultado) {
+        progBox = null; progT = null; progBar = null;
         const sl = resultado.sello;
         pie = h("div", { class: "jg-qz-res jg-vid" }, medalla(),
           sl ? h("p", { class: "jg-qz-xp", text: sl.ok ? "¡Capítulo marcado como leído!" + (sl.xp ? " +" + fmt(sl.xp + (resultado.xp || 0)) + " de experiencia" : "") : "Hacían falta " + sl.necesarias + " aciertos: inténtalo de nuevo con otras preguntas." })
@@ -11650,6 +11733,9 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
           cajaReflexion(lib, cap), // M2b: reflexión, duda o curiosidad (opcional y privada)
           h("button", { class: "btn oro", type: "button", onclick: () => A.cerrarModal() }, h("span", { text: "Seguir leyendo" })));
       } else {
+        progT = h("b", { text: "0 de " + n });
+        progBar = h("div", { class: "jg-qz-prog-bar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": String(n), "aria-valuenow": "0", "aria-label": "Preguntas respondidas" }, h("i"));
+        progBox = h("div", { class: "jg-qz-prog", style: "--jg-qp:0" }, h("div", { class: "jg-qz-prog-cab" }, h("span", { text: "Tu avance en la prueba" }), progT), progBar);
         btnVer = h("button", { class: "btn oro jg-grande jg-qz-ver", type: "button", disabled: true, onclick: async (e) => {
           const bt = e.currentTarget; bt.disabled = true; bt.classList.add("enviando");
           const falta = 1600 * n - (Date.now() - inicio); if (falta > 0) await esperar(falta);
@@ -11678,7 +11764,8 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       const DIF_T = ["", "Dificultad I · Nivel inicial", "Dificultad II · Nivel intermedio", "Dificultad III · Nivel profundo"];
       return h("div", { class: "jg-qz" + (resultado ? " res" : "") }, h("div", { class: "jg-qz-fondo", "aria-hidden": "true" }, h("i"), h("i"), h("i")),
         dif >= 1 && dif <= 3 ? h("p", { class: "jg-qz-dif d" + dif, text: DIF_T[dif] }) : null,
-        h("p", { class: "jg-qz-intro", text: resultado ? "Así quedó tu prueba. Debajo de cada pregunta está su verso completo." : sello ? "Completa cada verso con la palabra que falta, tal como está en la Textual de BiEx. Con " + Math.ceil(0.6 * n) + " de " + n + " aciertos, el capítulo queda marcado como leído" + ((r.intento | 0) > 1 ? " (intento " + r.intento + ")." : ".") : "Completa cada verso con la palabra que falta, tal como está en la Textual de BiEx." }), ...preguntas, pie);
+        h("p", { class: "jg-qz-intro", text: resultado ? "Así quedó tu prueba. Debajo de cada pregunta está su verso completo." : sello ? "Completa cada verso con la palabra que falta, tal como está en la Textual de BiEx. Con " + Math.ceil(0.6 * n) + " de " + n + " aciertos, el capítulo queda marcado como leído" + ((r.intento | 0) > 1 ? " (intento " + r.intento + ")." : ".") : "Completa cada verso con la palabra que falta, tal como está en la Textual de BiEx." }),
+        progBox, ...preguntas, pie);
     };
     const DIF_SUB = ["", " · Dificultad I", " · Dificultad II", " · Dificultad III"][r.dificultad | 0] || "";
     const vistaP = () => A.cajaModal(A.cabModal(sello ? "Prueba para marcar el capítulo" : "Prueba del capítulo", nombreLibro(lib) + " " + cap + DIF_SUB), cuerpo());
@@ -13209,7 +13296,7 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
 
   // ------------------------------------------------------------------ interfaz pública del módulo
   // solo para las pruebas automáticas (navegador controlado): efectos a demanda
-  if (navigator.webdriver) window.__biexJg = { chispas, celebracion, fanfarria, celebrarReparto, verPiedra, verLauro, contarRapido, pulsoMedidor, recibir, abrirJugadorPublico, abrirPrueba, abrirSala, entrarSala, resaltarZona, presenciaPill: (p, s) => pintarPildoraPresencia(p, s), ajedrez: { AJ_ENG, AJ_FIGURAS, AJ_ENIGMAS }, novedades: { NOVEDAD, textoNovedad, sincronizarNov3d }, lb: () => ({ v: LB.v, m: LB.m, pend: [...R.pend.keys()], vis: [...(LB.vis || [])], T: topeBarras(), Z: zonaLectura(), vf: R.vf, marc: [...(LB.vis || [])].map((x) => [x, marcable(x), Math.round(rectNum(document.getElementById("v" + x)).top)]) }) };
+  if (navigator.webdriver) window.__biexJg = { chispas, celebracion, fanfarria, celebrarReparto, verPiedra, verLauro, contarRapido, pulsoMedidor, recibir, abrirJugadorPublico, abrirPrueba, verCita, papiroSVG, abrirSala, entrarSala, resaltarZona, presenciaPill: (p, s) => pintarPildoraPresencia(p, s), ajedrez: { AJ_ENG, AJ_FIGURAS, AJ_ENIGMAS }, novedades: { NOVEDAD, textoNovedad, sincronizarNov3d }, lb: () => ({ v: LB.v, m: LB.m, pend: [...R.pend.keys()], vis: [...(LB.vis || [])], T: topeBarras(), Z: zonaLectura(), vf: R.vf, marc: [...(LB.vis || [])].map((x) => [x, marcable(x), Math.round(rectNum(document.getElementById("v" + x)).top)]) }) };
   window.BiExJuego = {
     iniciar(api) { A = api; if (!S.token) S.token = A.store.get("jg:t", null); if (!S.yo && S.token) S.yo = A.store.get("jg:yo", null); enPieJg = !!(A && A.enPieActual && A.enPieActual()); limpiarMarcasAuto(); iniciarPresencia(); if (S.token) setTimeout(() => latirPresencia(false), 1800); },
     vista, capitulo, salir, franja, guardarInvitacion, visita, marcarVerso: marcarVersoDesdeLector, activo: () => !!S.token,
