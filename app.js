@@ -468,6 +468,7 @@
     if (typeof actualizarGuiaLectura === "function") actualizarGuiaLectura();
     if (typeof MET !== "undefined" && MET) MET.despertar();
     if (typeof ajustarBarra === "function") requestAnimationFrame(ajustarBarra);
+    try { const vz = document.getElementById("vista"); document.dispatchEvent(new CustomEvent("biex:vista-escala", { detail: { zoom: (vz && vz.style.zoom ? parseFloat(vz.style.zoom) : 1) || 1, tam: ap.tam } })); } catch (e) {}
   }
   let guiaActEl = null, guiaRaf = 0, ILUM_VERSO = null;
   function marcarGuiaEl(el) {
@@ -1085,26 +1086,28 @@
   function anotarPos() {
     if (!RP.guardar || !RP.clave || (typeof modal !== "undefined" && modal && modal.open)) return;
     const y = Math.round(window.scrollY);
-    const a = document.querySelector("#vista .vl, #vista .vs, #vista .av, #vista .kp-fila, #vista .kp-obra-v > li") ? capturarAncla(true) : null;
+    const a = document.querySelector("#vista .vl, #vista .vs, #vista .av, #vista .kp-fila, #vista .kp-obra-v > li, #vista .hoja .ps-cap") ? capturarAncla(true) : null;
     const inm = document.documentElement.classList.contains("inmersivo");
-    POS[RP.clave] = a && !a.tope ? { y, a, f: firmaVista(), i: inm ? 1 : 0 } : inm ? { y, i: 1 } : y;
+    const psEl = document.querySelector("#vista .hoja .ps-cap");
+    const psCap = psEl && psEl.open ? 1 : 0;
+    POS[RP.clave] = a && !a.tope ? { y, a, f: firmaVista(), i: inm ? 1 : 0, psCap } : (inm || psCap) ? { y, i: inm ? 1 : 0, psCap } : y;
     RP.ultAncla = { a: a || (y < 40 ? { tope: true } : null), h: location.hash };
     if (esLista(RP.actual)) MEMLIB = { h: RP.actual, y, k: RP.clave };
     persistirPos();
     anotarUltimo();
-    anotarVista(y, a, inm);
+    anotarVista(y, a, inm, false, psCap);
   }
   // (BiEx, 21-nov-2026: «al volver tras un rato se recarga todo y no me deja en la misma vista») la última vista de cualquier
   // sección (no solo de un capítulo) queda en «vista»: si el sistema cierra la app o la pestaña en segundo plano, «#/seguir»
   // vuelve a esa misma sección y a su posición exacta (como mucho una escritura por segundo, y siempre al ocultarse la página)
   let tVista = 0;
-  function anotarVista(y, a, inm, ya) {
+  function anotarVista(y, a, inm, ya, psCap) {
     const hh = RP.actual || location.hash || "#/"; // RP.actual: la vista que se ve (al cambiar de dirección aún es la anterior)
     if (/^#\/(seguir|escudrina\/i\/)/.test(hh) || (!ya && performance.now() - tVista < 1000)) return;
     tVista = performance.now();
-    store.set("vista", { h: hh, y: y | 0, a: a && !a.tope ? a : null, i: inm ? 1 : 0, t: Date.now() });
+    store.set("vista", { h: hh, y: y | 0, a: a && !a.tope ? a : null, i: inm ? 1 : 0, psCap: psCap ? 1 : 0, t: Date.now() });
   }
-  const anotarVistaYa = () => { if (!RP.guardar || !D) return; const y = Math.round(window.scrollY), a = document.querySelector("#vista .vl, #vista .vs, #vista .av, #vista .kp-fila, #vista .kp-obra-v > li") ? capturarAncla(true) : null; anotarVista(y, a, document.documentElement.classList.contains("inmersivo"), true); };
+  const anotarVistaYa = () => { if (!RP.guardar || !D) return; const y = Math.round(window.scrollY), a = document.querySelector("#vista .vl, #vista .vs, #vista .av, #vista .kp-fila, #vista .kp-obra-v > li, #vista .hoja .ps-cap") ? capturarAncla(true) : null, psEl = document.querySelector("#vista .hoja .ps-cap"); anotarVista(y, a, document.documentElement.classList.contains("inmersivo"), true, !!(psEl && psEl.open)); };
   document.addEventListener("visibilitychange", () => { if (document.hidden) anotarVistaYa(); });
   window.addEventListener("pagehide", anotarVistaYa);
   // El verso que se lee queda en «ultimo» (como mucho una vez por segundo): si el sistema recarga la página o la app
@@ -1234,6 +1237,11 @@
       const r = el.getBoundingClientRect();
       if (r.height < 1 || r.bottom <= top) continue;
       return { kp: +el.id.slice(4), frac: r.top < top && r.height ? (top - r.top) / r.height : 0, off: Math.max(0, r.top - top), abs: abs ? 1 : 0 };
+    }
+    const ps = document.querySelector("#vista .hoja .ps-cap");
+    if (ps) {
+      const r = ps.getBoundingClientRect();
+      if (r.height >= 1 && r.bottom > top) return { ps: 1, frac: r.top < top && r.height ? (top - r.top) / r.height : 0, off: Math.max(0, r.top - top), abs: abs ? 1 : 0 };
     }
     return null;
   }
@@ -1406,6 +1414,20 @@
       for (let n = el; n; n = n.previousElementSibling) n.classList.add("cv-vis");
       if (el.nextElementSibling) el.nextElementSibling.classList.add("cv-vis");
     };
+    if (RP.psCap || (a && a.ps)) {
+      const psEl = document.querySelector("#vista .hoja .ps-cap");
+      if (psEl) {
+        if (!psEl.open) { psEl.open = true; if (psEl._cargarPulso) psEl._cargarPulso(); }
+        if (psEl.open && psEl.dataset.psListo !== "2") { if (psEl._cargarPulso) psEl._cargarPulso(); return null; }
+      } else if (a && a.ps) return null;
+    }
+    if (a && a.ps) {
+      const el = document.querySelector("#vista .hoja .ps-cap");
+      if (!el) return null;
+      revelarHasta(el);
+      const r = el.getBoundingClientRect(), top = a.abs ? 0 : bordeSup() + 6;
+      return Math.max(0, window.scrollY + r.top - top + (a.frac * r.height - a.off));
+    }
     if (a && a.lineTop != null) {
       const el = document.getElementById("v" + a.v);
       if (el) {
@@ -1479,7 +1501,7 @@
     saltarA(Math.max(0, Math.round(window.scrollY + hoja.getBoundingClientRect().top - (parseFloat(getComputedStyle(bh).top) || 0))));
   }
   // RP.espera: una ventana reabierta por Atrás tiene la vista de fondo en espera; la vuelta no caduca ni se cancela hasta que se cierra
-  function terminarRestauracion() { if (RP.espera) return; if (RP.inm != null && fijarInmersivo) fijarInmersivo(RP.inm); RP.inm = null; velar(false); RP.fin = performance.now(); RP.ancla = null; RP.objetivo = null; RP.guardar = true; clearTimeout(RP.t); clearTimeout(RP.ts); document.documentElement.classList.remove("restaurando"); }
+  function terminarRestauracion() { if (RP.espera) return; if (RP.inm != null && fijarInmersivo) fijarInmersivo(RP.inm); RP.inm = null; RP.psCap = false; velar(false); RP.fin = performance.now(); RP.ancla = null; RP.objetivo = null; RP.guardar = true; clearTimeout(RP.t); clearTimeout(RP.ts); document.documentElement.classList.remove("restaurando"); }
   // se aplica la posición y se sostiene mientras la página siga acomodándose (datos, letras, imágenes); termina cuando lleva
   // un momento quieta, cuando la persona toca o desplaza, o a los pocos segundos
   function intentarRestaurar() {
@@ -1511,6 +1533,7 @@
     pasoAdelante(!conocida);
     const ic = RP.inicioCap; RP.inicioCap = null;
     const inmSig = RP.inmSig; RP.inmSig = false;
+    RP.psCap = false;
     if (ic) { marcarVuelta(false); RP.irInicio = ic; RP.anclaSig = null; RP.ancla = null; RP.enSitio = false; RP.objetivo = null; RP.inm = null; RP.guardar = true; clearTimeout(RP.t); return; }
     let y = null;
     const ancla = RP.anclaSig; RP.anclaSig = null; RP.ancla = null;
@@ -1520,13 +1543,14 @@
     if (citaDirecta) { RP.objetivo = null; RP.inm = null; RP.guardar = true; clearTimeout(RP.t); return; }
     if (ancla && !ancla.tope) { RP.ancla = ancla; y = 1; if (inmSig) RP.inm = true; }
     else if (RP.forzar != null) { y = RP.forzar; RP.forzar = null; if (inmSig) RP.inm = true; }
-    else if (conocida && POS[RP.clave] != null) { const g = POS[RP.clave]; if (g && typeof g === "object") { y = g.y || 1; if (g.a) RP.ancla = g.a; RP.inm = !!g.i; } else { y = g; RP.inm = false; } }
+    else if (conocida && POS[RP.clave] != null) { const g = POS[RP.clave]; if (g && typeof g === "object") { y = g.y || 1; if (g.a) RP.ancla = g.a; RP.inm = !!g.i; RP.psCap = !!g.psCap; } else { y = g; RP.inm = false; } }
     else if (esArranque) {
       // P10: si el SO descartó el proceso o se recargó sin sessionStorage, recupera la posición exacta de biex:vista (<3 h)
       const V = store.get("vista", null);
       if (V && V.h === RP.actual && Date.now() - (+V.t || 0) < 3 * 3600e3) {
-        if (V.a && (V.a.v != null || V.a.kp != null)) { RP.ancla = V.a; y = V.y || 1; } else if (V.y > 0) y = V.y;
+        if (V.a && (V.a.v != null || V.a.kp != null || V.a.ps)) { RP.ancla = V.a; y = V.y || 1; } else if (V.y > 0) y = V.y;
         if (y != null && V.i) RP.inm = true;
+        if (y != null && V.psCap) RP.psCap = true;
       }
     }
     RP.objetivo = y && y > 0 ? y : null;
@@ -1737,11 +1761,12 @@
     if (!modal.open) anotarPos();
     const mf = modal.open && M.fondo && M.fondo.clave === RP.clave ? M.fondo : null;
     const yOrig = mf ? mf.y : Math.round(window.scrollY);
-    const aOrig = mf ? mf.a : (document.querySelector("#vista .vl, #vista .vs, #vista .av, #vista .kp-fila, #vista .kp-obra-v > li") ? capturarAncla(true) : null);
+    const aOrig = mf ? mf.a : (document.querySelector("#vista .vl, #vista .vs, #vista .av, #vista .kp-fila, #vista .kp-obra-v > li, #vista .hoja .ps-cap") ? capturarAncla(true) : null);
     const iOrig = mf ? mf.i : (document.documentElement.classList.contains("inmersivo") ? 1 : 0);
+    const psOrig = mf ? !!mf.psCap : !!(document.querySelector("#vista .hoja .ps-cap[open]"));
     const hOrig = mf ? mf.h : (location.hash || "#/");
-    if (RP.clave && (yOrig > 0 || (aOrig && !aOrig.tope))) {
-      POS[RP.clave] = aOrig && !aOrig.tope ? { y: yOrig, a: aOrig, f: firmaVista(), i: iOrig } : iOrig ? { y: yOrig, i: 1 } : yOrig;
+    if (RP.clave && (yOrig > 0 || (aOrig && !aOrig.tope) || psOrig)) {
+      POS[RP.clave] = aOrig && !aOrig.tope ? { y: yOrig, a: aOrig, f: firmaVista(), i: iOrig, psCap: psOrig ? 1 : 0 } : (iOrig || psOrig) ? { y: yOrig, i: iOrig ? 1 : 0, psCap: psOrig ? 1 : 0 } : yOrig;
       persistirPos();
     }
     ORIGEN_MODAL = { h: hOrig, y: yOrig, a: aOrig && !aOrig.tope ? aOrig : null, i: iOrig, clave: RP.clave };
@@ -2050,8 +2075,9 @@
     const abrir = !modal.open;
     if (abrir) {
       anotarPos();
-      const aF = document.querySelector("#vista .vl, #vista .vs, #vista .av, #vista .kp-fila, #vista .kp-obra-v > li") ? capturarAncla(true) : null;
-      M.fondo = { clave: RP.clave, h: location.hash || "#/", y: Math.round(window.scrollY), a: aF && !aF.tope ? aF : null, i: document.documentElement.classList.contains("inmersivo") ? 1 : 0 };
+      const aF = document.querySelector("#vista .vl, #vista .vs, #vista .av, #vista .kp-fila, #vista .kp-obra-v > li, #vista .hoja .ps-cap") ? capturarAncla(true) : null;
+      const psF = !!(document.querySelector("#vista .hoja .ps-cap[open]"));
+      M.fondo = { clave: RP.clave, h: location.hash || "#/", y: Math.round(window.scrollY), a: aF && !aF.tope ? aF : null, i: document.documentElement.classList.contains("inmersivo") ? 1 : 0, psCap: psF ? 1 : 0 };
       try { modal.showModal(); } catch (e) { modal.setAttribute("open", ""); }
       M.abiertaEn = performance.now();
       document.documentElement.classList.add("con-modal");
@@ -6176,7 +6202,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "bcae1e7873", juego: "8ac5a471a4", paralelos: "f457cc105c", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "bcae1e7873", juego: "69edd81311", paralelos: "f457cc105c", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -6866,6 +6892,7 @@
       vistos.length ? h("div", { class: "cc-vistos" }, h("span", { class: "rotulo", text: "Vistos hace poco" }), h("div", { class: "chips" }, vistos.map((li) => h("a", { class: "chip", lang: "grc", href: "#/lema/" + li, text: T.L[li] })))) : null,
       h("div", { class: "tarjeta" }, titulo, lista))));
     pintar();
+    alTope();
     if (!EMBED && !matchMedia("(pointer: coarse)").matches) entrada.focus({ preventScroll: true });
   }
   async function vistaLema(li, libroAbrir) {
@@ -6939,7 +6966,7 @@
       h("div", { class: "tarjeta", "data-sec": "Apariciones" }, h("div", { class: "apl-cab" }, h("h2", { text: "Apariciones por libro" }), todosBtn),
         h("p", { class: "nota-ui", text: "Abre el libro que quieras revisar; toca una aparición para ver su análisis." }),
         h("div", { class: "ap-libros" }, grupos)))));
-    if (restaurando()) intentarRestaurar();
+    alTope();
   }
   function citaEl(x) {
     const ref = nombreLibro(x.b) + " " + x.cap + ":" + x.v + " · " + mdTok(x.toks[x.i]);
@@ -8352,7 +8379,7 @@
       hoBloque,
       h("div", { class: "tarjeta" }, h("div", { class: "apl-cab" }, titulo, ords), filtros, lista))));
     pintar();
-    if (restaurando()) intentarRestaurar();
+    alTope();
   }
   async function vistaRaiz(r) {
     navActual("#/buscar");
@@ -8386,7 +8413,7 @@
         h("div", { class: "tarjeta", "data-sec": "A lo largo del tiempo" }, h("h2", { text: "A lo largo del tiempo" }), h("p", { class: "nota-ui", text: "Toda la familia, en los libros ordenados por su fecha de escritura." }), tiraTiempo(pares, (c) => { location.hash = "#/" + c + "/1"; }))),
       tarjetaMinigrafo("Constelación de esta raíz", "Familia etimológica, compuestos y libros donde más resuena · arrastra o toca un nodo.", grafoRaiz(r), "#/constelacion?raiz=" + r),
       G.filter(([c]) => por.get(c).length).map(([c, t]) => h("div", { class: "tarjeta", "data-sec": t }, h("h2", { text: t + " · " + fmt(por.get(c).length) }), h("ol", { class: "rz-lista" }, por.get(c).map(miembro)))))));
-    if (restaurando()) intentarRestaurar();
+    alTope();
   }
 
   // ------------------------------------------------------------------ analizador de texto griego
@@ -8464,6 +8491,7 @@
     area.addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); analizar(); } });
     pintarFij();
     analizar();
+    alTope();
   }
 
   // ------------------------------------------------------------------ búsqueda
@@ -8477,6 +8505,7 @@
       cabPanel( h("span", { class: "eyebrow", text: "Búsqueda avanzada" }), h("h1", { class: "texto", text: "Buscar por rasgos gramaticales" }),
         h("p", { class: "nota-ui" }, "¿Buscas un verso, una escena, un nombre o una palabra? ", h("button", { class: "enlace", type: "button", onclick: () => abrirBusqueda(""), text: "Abre el buscador" }), ".")),
       buscadorMorfologico())));
+    alTope();
   }
 
   function buscadorMorfologico() {
@@ -9552,6 +9581,8 @@
     document.documentElement.classList.toggle("lupa", n > 0);
     if (n) document.documentElement.classList.remove("inmersivo");
     if (ve) ve.classList.add("cv-vis");
+    const avisarEscala = () => { try { document.dispatchEvent(new CustomEvent("biex:vista-escala", { detail: { zoom: LUPA[nLupa], tam: ap.tam } })); } catch (e) {} };
+    avisarEscala();
     const fijar = () => {
       let l, t;
       if (ve && ve.isConnected) { const r = ve.getBoundingClientRect(); l = window.scrollX + r.left + fx * r.width - x; t = window.scrollY + r.top + fy * r.height - y; }
@@ -9564,7 +9595,7 @@
     const raizH = document.documentElement; raizH.classList.add("lupa-ajuste");
     const yo = ++lupaTurno; let quietos = 0, k = 0, yAnt = -1;
     const sostener = () => {
-      if (yo !== lupaTurno || ++k > 42 || quietos > 4) { if (yo === lupaTurno) raizH.classList.remove("lupa-ajuste"); return; }
+      if (yo !== lupaTurno || ++k > 42 || quietos > 4) { if (yo === lupaTurno) { raizH.classList.remove("lupa-ajuste"); avisarEscala(); } return; }
       fijar(); const yy = Math.round(window.scrollY); quietos = yy === yAnt ? quietos + 1 : 0; yAnt = yy; requestAnimationFrame(sostener);
     };
     sostener();
@@ -13113,7 +13144,8 @@
   function bloquePulsoCapitulo(b, cap) {
     const sub = h("small", { text: "Toca para ver las 5 raíces clave, joyas singulares y tiempos verbales de " + nombreLibro(b) + " " + cap });
     const cuerpo = h("div", { class: "ps-cuerpo" }, h("p", { class: "nota-ui", text: "Analizando el pulso léxico del capítulo…" }));
-    const det = h("details", { class: "ps-cap" },
+    const abrirRest = !!(RP.psCap || (restaurando() && RP.clave && POS[RP.clave] && typeof POS[RP.clave] === "object" && POS[RP.clave].psCap));
+    const det = h("details", { class: "ps-cap", open: abrirRest ? true : null },
       h("summary", {},
         h("span", { class: "ps-sum-l" }, svg(ICO.constelacion), h("span", { class: "ps-sum-t" }, h("b", { text: "Pulso léxico del capítulo" }), sub)),
         h("span", { class: "ps-sum-r" }, h("span", { text: "Ver análisis" }), svg(ICO.abajo))),
@@ -13185,8 +13217,11 @@
             h("a", { class: "btn chico oro", href: topRz[0] ? "#/constelacion?raiz=" + topRz[0][0] : "#/constelacion?capa=refs&libro=" + b.c }, svg(ICO.constelacion), h("span", { text: "Ver en Constelación" })),
             h("a", { class: "btn chico", href: "#/sinopsis/" + b.c + "." + cap + ".1" }, svg(ICO.sinopsis), h("span", { text: "Comparar en Sinopsis" }))));
       } catch (e) { cuerpo.replaceChildren(h("p", { class: "nota-ui", text: "No se pudo calcular el pulso léxico de este capítulo." })); }
+      finally { det.dataset.psListo = "2"; if (restaurando()) intentarRestaurar(); }
     };
+    det._cargarPulso = cargarPulso;
     det.addEventListener("toggle", () => { if (det.open) cargarPulso(); });
+    if (abrirRest) queueMicrotask(cargarPulso);
     if (window.IntersectionObserver) {
       const io = new IntersectionObserver((es) => { if (es[0] && es[0].isIntersecting) { io.disconnect(); cargarPulso(); } }, { rootMargin: "240px" });
       requestAnimationFrame(() => { if (det.isConnected) io.observe(det); });
@@ -15144,7 +15179,7 @@
       barraPro,
       escenario)));
     pintarCarta();
-    if (restaurando()) intentarRestaurar();
+    alTope();
   }
 
 

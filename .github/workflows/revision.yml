@@ -85,6 +85,11 @@ jobs:
           sleep 1
           node .github/pruebas/humo.js
           node .github/pruebas/escudrina_muelle.js
+      - name: Regresión de navegación, zoom, «Leído» y Novedades
+        run: |
+          (python3 -m http.server 8770 > /dev/null 2>&1 &)
+          sleep 1
+          node .github/pruebas/regresion_nav.js http://127.0.0.1:8770/index.html
       - name: Letra capitular (solo la primera letra del verso 1, en todos los capítulos)
         # BiEx, 5-dic-2026: en 22 capítulos la capitular caía en medio del verso 1 («…[prestando atención] Para», 1 YÔḥānā́n 1).
         run: |
