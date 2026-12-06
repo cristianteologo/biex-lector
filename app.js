@@ -768,8 +768,27 @@
     for (const x of [sinPar, sinPar2, sinAst]) if (x !== tr) out.push(x, nucleoPieza(x), sinMarcaCaso(x), sinMarcaCaso(nucleoPieza(x)));
     const limpio = nucleoPieza(tr).replace(/<[^<>]*>/g, "").replace(/[¿?¡!*]/g, "").replace(/\s+/g, " ").trim();
     if (limpio) out.push(limpio);
+    // (5-dic-2026) En la Lectura el artículo concuerda con el sustantivo español («loⁿ espíritu» → «elⁿ espíritu», «loⁿ luz» →
+    // «laⁿ luz», «a loⁿ espíritu» → «alⁿ espíritu») y, con «naciones», artículos, cuantificadores y adjetivo van en femenino
+    // («a los [esos]ⁿ» → «a las [esas]ⁿ», «todosⁿ» → «todasⁿ», «consagrado [santificado]ⁿ» → «consagrada [santificada]ⁿ»); la
+    // glosa del Análisis sigue en neutro. Sin estas formas, 149 palabras de 120 versos no se hallaban.
+    for (const c of concordadasExactas(tr)) out.push(...variantesConcordada(c));
+    // y las demás variantes, concordadas («los (que)*ⁿᵐ» → «losⁿᵐ» → «lasⁿᵐ»)
+    for (const x of [...out]) if (/[ⁿᵐᶠᵖ]/.test(x)) for (const g of ["el", "la"]) { const c = concordada(x, g); if (c !== x) out.push(c, contraida(c)); }
     return [...new Set(out)].filter((x) => x && x !== tr && x.length >= 2);
   }
+  const CONCORDA = { los: "las", esos: "esas", estos: "estas", todos: "todas", muchos: "muchas", consagrado: "consagrada", santificado: "santificada" };
+  // «lo» solo con su superíndice pegado («loⁿ»): «lo [quien] [el]ⁿᵐ» no cambia en la Lectura
+  const concordada = (tr, g) => tr.replace(/(^|[\s\[(])([a-záéíóúñ]+)(?=[\sⁿᵐᶠᵖ\]*)]|$)/g, (m, a, w, i) => a + (w === "lo" ? (/[ⁿᵐᶠᵖ]/.test(tr[i + m.length] || "") ? g : w) : g === "la" && CONCORDA[w] ? CONCORDA[w] : w));
+  // «a el» → «al», «de el» → «del»
+  const contraida = (c) => c.replace(/^(a|de) el(?=[\sⁿᵐᶠᵖ]|$)/, (m, p) => (p === "a" ? "al" : "del"));
+  const concordadasExactas = (tr) => {
+    const r = [];
+    for (const g of ["el", "la"]) { const c = concordada(tr, g); if (c !== tr) r.push(c, contraida(c), sinMarcaCaso(c)); }
+    return [...new Set(r)].filter((x) => x !== tr && x.length > 2);
+  };
+  // sin la marca de caso y su núcleo, como las demás piezas; nunca el artículo solo («el», «la»), que es de cualquier palabra
+  const variantesConcordada = (c) => [sinMarcaCaso(c), nucleoPieza(c), nucleoPieza(contraida(c))].filter((x) => /[\sⁿᵐᶠᵖ]/.test(x) || x.length > 3);
   const VACIAS_AL = new Set("de del el la lo los las a al para por en y e o u que con sin un una unos unas su sus se le les me te nos os mi tu".split(" "));
   const palabrasPieza = (tr) => nucleoPieza(tr).replace(/<[^<>]*>|\([^()]*\)/g, " ").match(/[\p{L}\p{M}ʿʾ]+/gu) || [];
   const letraAl = (ch) => !!ch && /[\p{L}\p{M}]/u.test(ch) && !/[ⁿᵐᶠ]/.test(ch);
@@ -794,15 +813,23 @@
     // una variante no toma el tramo que la pieza exacta de una de las palabras siguientes halla hacia delante (el artículo que
     // falta no se queda con el de la palabra de al lado)
     // candidatas de cada palabra: la pieza, luego su núcleo, luego las variantes de la más larga (la más precisa) a la más corta
-    const fijasDe = [], otrasDe = [];
+    const fijasDe = [], otrasDe = [], concDe = [];
     if (L.g) toks.forEach((t, k) => {
       const s = String(T.TR[t[3] || 0] || "").toLowerCase(), nu = s ? nucleoPieza(s) : "", f = s ? [s] : [];
+      // la forma concordada de la Lectura vale como la glosa misma, antes que su núcleo («elⁿ» antes que un «lo» más adelante)
+      concDe[k] = s ? concordadasExactas(s) : [];
+      for (const c of concDe[k]) if (!f.includes(c)) f.push(c);
       if (nu && nu !== s && nu.length >= 2) f.push(nu);
       fijasDe[k] = f;
       otrasDe[k] = s ? [...new Set([...variantesPieza(s), clavePieza(s), (/^(para|de|en|por)\s/.exec(s) || [])[1]])].filter((w) => w && !f.includes(w)).sort((x, y) => y.length - x.length) : [];
     });
     const ajena = (j, p, n) => {
       for (let k = j + 1; k < toks.length; k++) for (const w of fijasDe[k]) { const q = delante(w); if (q >= 0 && q < p + n && q + w.length > p) return true; }
+      return false;
+    };
+    // tampoco el núcleo («el» de «el [lo]ᵐⁿ») toma la forma concordada de una palabra siguiente («elⁿ» de «loⁿ espíritu»)
+    const ajenaConc = (j, p, n) => {
+      for (let k = j + 1; k < toks.length; k++) for (const w of concDe[k]) { const q = delante(w); if (q >= 0 && q < p + n && q + w.length > p) return true; }
       return false;
     };
     // una coincidencia que salta por encima de dos o más de las palabras siguientes y cuya pieza se repite más adelante es de
@@ -825,7 +852,11 @@
         // hacia delante la pieza y su núcleo, y si no las variantes; luego hacia atrás la pieza y su núcleo (aunque sean cortos:
         // «pero», «pues») y las variantes de más de 4 letras
         const fijas = fijasDe[j], otras = otrasDe[j];
-        for (const w of fijas) { const p = delante(w); if (p >= 0 && !salta(j, p, w)) { a = p; tr = w; break; } }
+        for (const w of fijas) {
+          // la forma concordada hacia atrás (el verbo pasó delante: «elⁿ espíritu … ha regocijado») antes que el núcleo más adelante
+          if (w === nucleoPieza(fijas[0]) && concDe[j].length) { for (const c of concDe[j]) { const q = atras(c); if (q >= 0) { a = q; tr = c; break; } } if (a >= 0) break; }
+          const p = delante(w); if (p >= 0 && !salta(j, p, w) && (w === fijas[0] || concDe[j].includes(w) || !ajenaConc(j, p, w.length))) { a = p; tr = w; break; }
+        }
         if (a < 0) for (const w of otras) { const p = delante(w); if (p >= 0 && !ajena(j, p, w.length) && !salta(j, p, w)) { a = p; tr = w; debil[j] = 1; break; } }
         if (a < 0) for (const w of fijas) { a = atras(w); if (a >= 0) { tr = w; break; } }
         if (a < 0) for (const w of otras) { if (w.length <= 4) continue; a = atras(w); if (a >= 0) { tr = w; debil[j] = 1; break; } }
