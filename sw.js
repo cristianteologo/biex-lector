@@ -29,6 +29,10 @@ const claveDe = (r) => new Request(new URL("__copia__/" + r, ALCANCE).href);
 const ESTADO = "__estado__.json"; // estado de la copia (no es un archivo del lector)
 const esFuenteGoogle = (u) => u.hostname === "fonts.googleapis.com" || u.hostname === "fonts.gstatic.com";
 const esVoz = (r) => /^voz\/.+\.(mp4|ogg)$/.test(r);
+// Pistas del sonido ambiente (BiEx, 7-dic-2026: que prácticamente no gasten datos): la copia primero (una vez guardada, no vuelve a
+// bajarse) y, con datos móviles o «Ahorro de datos», la puesta al día automática no las baja (solo con Wi-Fi)
+const esAudioAmb = (r) => /^datos\/audio\/.+\.(mp3|ogg|opus|webm|m4a)$/.test(r);
+const conDatosMoviles = () => { const n = self.navigator && self.navigator.connection; return !!(n && (n.saveData || n.type === "cellular")); };
 
 // ------------------------------------------------------------------ huellas y estado de la copia
 const huella = async (buf) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-1", buf)).slice(0, 5), (b) => b.toString(16).padStart(2, "0")).join("");
@@ -74,9 +78,11 @@ async function enTandas(lista, n, fn) {
 // Qué hay que (volver a) bajar de una lista [ruta, bytes, huella]: lo guardado con otra huella y, si la copia es
 // completa, lo que nunca se guardó (de la narración, solo el formato elegido). Las copias de antes de las huellas
 // se miden aquí mismo, sin volver a bajarlas.
-async function comparar(lista, completa, voz) {
+async function comparar(lista, completa, voz, auto) {
   const c = await caches.open(CACHE);
+  const sinAudio = (auto || !completa) && conDatosMoviles();
   const res = await enTandas(lista, 8, async ([r, b, h]) => {
+    if (sinAudio && esAudioAmb(r)) return null;
     const m = await c.match(claveDe(r));
     if (!m) return completa && (!esVoz(r) || (voz && r.endsWith("." + voz))) ? { r } : null;
     let hm = m.headers.get("x-biex-h");
@@ -117,7 +123,7 @@ function refrescar() {
     }
     if (!L || !Array.isArray(L.archivos)) throw new Error("sin lista de archivos");
     await vigentes(L);
-    const cmp = await comparar(L.archivos, !!e.completa, e.voz);
+    const cmp = await comparar(L.archivos, !!e.completa, e.voz, true);
     let fallos = 0;
     await enTandas(cmp.faltan, 4, async (r) => {
       try { const x = await fetch(new Request(base + r, { mode: "cors", credentials: "omit", cache: "no-cache" })); if (!x.ok) throw new Error(x.status); await guardar(c, r, x); }
@@ -175,6 +181,13 @@ async function redPrimero(e, req, r, esNavegacion) {
   } finally { clearTimeout(reloj); }
 }
 
+// La pista de ambiente que ya se oyó una vez sale de la copia, sin red (si cambia en una publicación, la puesta al día de la copia la
+// renueva por su huella); la primera vez, de la red, y se guarda
+async function copiaPrimero(e, req, r) {
+  try { const m = await (await caches.open(CACHE)).match(claveDe(r)); if (m) return m; } catch (er) { /* a la red */ }
+  return redPrimero(e, req, r, false);
+}
+
 async function fuentes(req) {
   const c = await caches.open(FUENTES);
   const copia = await c.match(req.url);
@@ -204,6 +217,7 @@ self.addEventListener("fetch", (e) => {
   if (u.searchParams.has("biex-consulta")) return; // consulta de la versión vigente: directo a la red, sin copia
   const r = ruta(req.url);
   if (!r || r.startsWith("__") || r.startsWith("wix/")) return;
+  if (esAudioAmb(r) && !req.headers.get("range")) { e.respondWith(copiaPrimero(e, req, r)); return; }
   e.respondWith(redPrimero(e, req, r, false));
 });
 
