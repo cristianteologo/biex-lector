@@ -150,7 +150,7 @@ a { color: var(--oro); text-underline-offset: 3px; }
 html.bx-sostiene #app > .pagina { flex-grow: 0; }
 .bx-colchon { flex: 1 0 0; pointer-events: none; }
 /* (7-nov-2026) la altura mínima solo mientras carga: en las vistas cortas dejaba una franja vacía antes del pie */
-.pagina:has(> .cargando, > .in > .cargando) { min-height: 68svh; display: grid; place-items: center; }
+.pagina.pg-cargando { min-height: 68svh; display: grid; place-items: center; } /* (fluidez, 7-dic-2026) clases que pone app.js (vigilarPagina), sin :has() */
 .cargando, .vacio, .error { color: var(--tenue); padding: 60px 16px; text-align: center; font-family: var(--f-ui); }
 .cargando::before { content: ""; display: block; width: 34px; height: 34px; margin: 0 auto 14px; border-radius: 50%; border: 1px solid var(--linea); border-top-color: var(--oro); animation: giro 1s linear infinite; }
 @keyframes giro { to { transform: rotate(360deg); } }
@@ -2039,9 +2039,9 @@ body { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/
   .barra-hoja { column-gap: 10px; }
 }
 /* al final de un capítulo: el pie llega enseguida, sin una franja vacía */
-.pagina:has(> .libro) { min-height: 0; } /* (15-nov-2026, fluidez) solo hijos directos: con «.libro-grid» como descendiente, cada cambio dentro del capítulo volvía a calcular el estilo de toda la página */
+.pagina.pg-libro { min-height: 0; } /* (fluidez, 15-nov y 7-dic-2026) clase que pone app.js (vigilarPagina): con «.pagina:has(...)», cada cambio dentro del capítulo volvía a calcular el estilo de toda la página */
 .pagina > .libro > .libro-grid { padding-bottom: 10px; }
-.pagina:has(> .libro) + .pie { margin-top: 14px; }
+.pagina.pg-libro + .pie { margin-top: 14px; }
 /* pellizco: un paso por gesto, con un sello discreto junto a los dedos */
 .sello-tam { position: fixed; z-index: 200; transform: translate(-50%, -140%); padding: 7px 14px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--oro) 55%, transparent); background: color-mix(in srgb, var(--hoja) 72%, transparent); -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4); color: var(--oro); font: 600 .82rem/1 var(--f-ui); letter-spacing: .08em; white-space: pre; pointer-events: none; box-shadow: 0 10px 30px rgba(0, 0, 0, .35); animation: selloTam .9s ease forwards; }
 .sello-tam.tope { color: var(--tenue); }
@@ -2497,7 +2497,7 @@ html[data-mov="no"] .btn::after { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { .cargando.inicio { animation-duration: .01s; } }
 html[data-mov="no"] .cargando.inicio { animation-duration: .01s; }
 .cargando.inicio::before { width: 32px; height: 32px; margin: 0; border-color: rgba(201, 168, 101, .26); border-top-color: #c9a865; }
-.pagina:has(> .cargando.inicio) ~ .pie { visibility: hidden; }
+.pagina.pg-inicio ~ .pie { visibility: hidden; }
 /* Fluidez de Herramientas y de toda ventana (10-nov-2026): la ventana ya no desenfoca lo de atrás por su cuenta (lo hace su
    velo, que no cambia al desplazar por dentro): con un fondo del 95 % el desenfoque de 28 px no se veía y en el teléfono
    se recalculaba en cada cuadro del desplazamiento interno */

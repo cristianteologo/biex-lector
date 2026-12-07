@@ -2542,7 +2542,7 @@
         h("a", { class: "marca", href: "#/", "aria-label": "Inicio del lector" }, h("span", { class: "sello", text: "BiEx" }), h("span", { class: "nombre" }, h("b", { text: "Biblia Exacta" }), h("small", { text: "Lector y analizador" }))),
         h("nav", { class: "nav", "aria-label": "Secciones" }, h("a", { href: "#/", text: "Inicio" }), h("a", { href: "#/libros", text: "Libros" }), h("a", { href: "#/cronologia", text: "Cronología" }), h("a", { href: "#/buscar", text: "Avanzada" })),
         h("div", { class: "acc" }, buscar, libros, juego, comp, herr, guia, tema, hist, extra))), // (12-nov-2026) el historial, a la izquierda de la X
-      h("main", { class: "pagina", id: "vista", tabindex: "-1" }),
+      vigilarPagina(h("main", { class: "pagina", id: "vista", tabindex: "-1" })),
       h("footer", { class: "pie pie-a" }, h("div", { class: "in" },
         h("div", { class: "marca-pie", text: "Biblia Exacta" }),
         h("p", { class: "nota-pie", text: "Ningún verso se da por terminado: la traducción sigue abierta a ajustes. Los versos sin traducción completa se leen como texto base, palabra por palabra; lo que aún no tiene traducción fijada se muestra en griego." }),
@@ -2609,6 +2609,31 @@
   window.addEventListener("resize", () => { if (!tAjBarra) tAjBarra = requestAnimationFrame(() => { tAjBarra = 0; ajustarBarra(); }); }, { passive: true });
   const vista = () => $("#vista");
   const cargando = (txt) => h("p", { class: "cargando", text: txt || "Cargando…" });
+  // (fluidez, 7-dic-2026) Lo que hay en la página (cargando, un libro abierto, la presentación de apertura) va en clases de
+  // .pagina en vez de en selectores :has() de la hoja de estilos: con «.pagina:has(> .libro)», cada cambio dentro del capítulo
+  // (el número del «Leído», un nodo de texto, un atributo) volvía a calcular el estilo de toda la página (unos 1.600 elementos),
+  // también al desplazar. Mira solo lo que miraban aquellos selectores: los hijos de .pagina y los de su .in.
+  function vigilarPagina(m) {
+    const vistos = new WeakSet();
+    const poner = (c, si) => { if (m.classList.contains(c) !== si) m.classList.toggle(c, si); };
+    const marcar = () => {
+      let libro = false, carga = false, inicio = false;
+      for (const c of m.children) {
+        const k = c.classList;
+        if (k.contains("libro")) libro = true;
+        else if (k.contains("cargando")) { carga = true; if (k.contains("inicio")) inicio = true; }
+        else if (k.contains("in")) {
+          if (!vistos.has(c)) { vistos.add(c); mo.observe(c, { childList: true }); }
+          for (const d of c.children) if (d.classList.contains("cargando")) { carga = true; break; }
+        }
+      }
+      poner("pg-libro", libro); poner("pg-cargando", carga); poner("pg-inicio", inicio);
+    };
+    const mo = new MutationObserver(marcar);
+    mo.observe(m, { childList: true });
+    marcar();
+    return m;
+  }
   const fallo = (txt) => h("p", { class: "error", text: txt + " Revisa tu conexión y recarga la página." });
   function navActual(clave) { for (const a of $$(".nav a")) a.setAttribute("aria-current", a.getAttribute("href") === clave ? "page" : "false"); }
 
@@ -6253,7 +6278,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "9294e7e88b", juego: "299efb3ce5", paralelos: "f457cc105c", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "9294e7e88b", juego: "99c303124e", paralelos: "f457cc105c", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
