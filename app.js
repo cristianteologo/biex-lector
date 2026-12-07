@@ -565,7 +565,7 @@
 
   // ------------------------------------------------------------------ textos
   // ------------------------------------------------------------------ texto con formato
-  // Cada carácter recibe sus rasgos: palabras del Mashíaḥ (tramos «m» del verso), citas de la Antigua Voluntad (tramos «c»),
+  // Cada carácter recibe sus rasgos: dichos del Ungido (tramos «m» del verso), citas de la Antigua Voluntad (tramos «c»),
   // cursiva y negrita del borrador (Markdown), ampliaciones entre corchetes (y si son la primera alternativa o una de las
   // siguientes), paréntesis, < >, marcas voladas, griego aún sin traducción (⟪…⟫ en el texto base) y hebreo.
   // Según las opciones de lectura se ocultan o se colorean; los asteriscos sueltos del texto se conservan como marcas.
@@ -2475,7 +2475,7 @@
   const MUESTRA = { c: "MRK", cap: 2, v: 5 };
   function vistaOpciones() {
     return () => {
-      // muestra: un verso del capítulo abierto que tenga corchetes (y, si hay, palabras del Mashíaḥ); si no, un ejemplo
+      // muestra: un verso del capítulo abierto que tenga corchetes (y, si hay, dichos del Ungido); si no, un ejemplo
       const vs = esc.libro ? esc.versos || [] : [];
       const conAlt = (x) => !x.g && /\[[^\]]+\]\s*\[/.test(x.t);
       let L = vs.find((x) => conAlt(x) && x.m && x.m.length) || vs.find(conAlt) || null;
@@ -2493,13 +2493,13 @@
       };
       const fila = (tit, nota, ...kids) => h("div", { class: "ap-fila" }, h("h4", {}, tit), nota ? h("p", { class: "nota-ui", text: nota }) : null, kids);
       const ley = h("div", { class: "ley-ed" },
-        h("span", { class: "vt" }, "Texto"), h("span", { class: "vt" }, h("span", { class: "tm", text: "Palabras del Mashíaḥ" })),
+        h("span", { class: "vt" }, "Texto"), h("span", { class: "vt" }, h("span", { class: "tm", text: "Dichos del Ungido" })),
         h("span", { class: "vt" }, h("span", { class: "tc", text: "Citas de la Antigua Voluntad" })), h("span", { class: "vt" }, h("span", { class: "it", text: "Expresiones del Eterno" })),
         h("span", { class: "vt" }, h("span", { class: "tk", text: "[ampliaciones]" })));
       return cajaModal(cabModal("Opciones del texto", "Se guardan en este dispositivo"),
         h("div", { class: "ap" },
           h("div", { class: "ap-muestra" }, h("p", { class: "eyebrow", text: "Así se ve " + ref }), muestra),
-          fila("Colores de la edición BiEx", "El texto en azul; las palabras del Mashíaḥ en anaranjado; las citas de la Antigua Voluntad en mayúsculas; las expresiones del Eterno en cursiva; las ampliaciones en gris.",
+          fila("Colores de la edición BiEx", "El texto en azul; los dichos del Ungido en anaranjado; las citas de la Antigua Voluntad en mayúsculas; las expresiones del Eterno en cursiva; las ampliaciones en gris.",
             grupo("ed", [[true, "Con colores"], [false, "Sin colores"]]), ley),
           fila("Ampliaciones entre corchetes [ ]", prefs.lorg ? "En la vista Lectura (por defecto, solo la primera)." : null, grupo((prefs[kCor()] == null && (prefs[kCor()] = "primera"), kCor()), [["todas", "Todas"], ["dos", "Solo las dos primeras", "Las dos primeras ampliaciones de cada palabra"], ["primera", "Solo la primera", "La primera ampliación de cada palabra"], ["base", "Solo la palabra base", "Sin ampliaciones (el significado de cada nombre se ve en su primera aparición)"]])),
           fila("Paréntesis ( )", null, grupo("par", [[true, "Mostrar"], [false, "Ocultar"]])),
@@ -3807,7 +3807,7 @@
     if (!n || !n.parentNode) return false;
     let s = n.nodeValue, m = /^(\s*)([¿¡«“‘(—]*)(\p{Script=Latin})/u.exec(s), sig = m ? m[2] : "";
     if (!m) {
-      // la comilla de apertura puede quedar sola en su nodo, antes del tramo de otro color (palabras del Mashíaḥ, citas): «|No…
+      // la comilla de apertura puede quedar sola en su nodo, antes del tramo de otro color (dichos del Ungido, citas): «|No…
       const solo = /^(\s*)([¿¡«“‘(—]+)$/.exec(s), n2 = solo ? sig1() : null;
       m = n2 && n2.parentNode ? /^()()(\p{Script=Latin})/u.exec(n2.nodeValue) : null;
       if (!m) return false;
@@ -3825,7 +3825,7 @@
     const versos = todos.filter((x) => pasaFiltro(x, f));
     const usaP = todos.some((x) => x.p);
     const hayBase = todos.some((v) => v.g), hayAutor = todos.some((v) => !v.g);
-    const ley = prefs.ed && hayAutor ? h("span", { class: "ley-mini" }, " Colores de la edición BiEx: ", h("span", { class: "tm", text: "palabras del Mashíaḥ" }), " · ", h("span", { class: "tc", text: "citas de la Antigua Voluntad" }), " · ", h("span", { class: "tk", text: "[ampliaciones]" }), " · ",
+    const ley = prefs.ed && hayAutor ? h("span", { class: "ley-mini" }, " Colores de la edición BiEx: ", h("span", { class: "tm", text: "dichos del Ungido" }), " · ", h("span", { class: "tc", text: "citas de la Antigua Voluntad" }), " · ", h("span", { class: "tk", text: "[ampliaciones]" }), " · ",
       h("button", { class: "enlace", type: "button", onclick: abrirOpciones, text: "opciones" }), ".") : null;
     const Cc = b.caps[cap - 1] || {};
     // X2 (BiEx, 13-nov-2026): en la Lectura, cuánto se ha reordenado (estimado a la baja): que nadie la tome por el resultado final.
@@ -7049,7 +7049,7 @@
       e && e.d ? fila("Definición de Strong (inglés, sin revisar): ", e.d, true) : null,
       e && e.de ? fila("Formación según Strong (inglés): ", e.de, true) : null,
       e && e.u ? fila("Opciones de Strong (King James, inglés): ", e.u, true) : null,
-      h("p", { class: "lx-st-cred", text: "Strong (1890), dominio público; versión de Open Scriptures, CC BY-SA. La base no explica el sentido: lo decide la revisión de BiEx." }),
+      h("p", { class: "lx-st-cred", text: "Strong (1890), dominio público; edición de Open Scriptures (CC BY-SA), que desarrolla las abreviaturas y añade el lema (sin transliteración ni pronunciación). La base no explica el sentido: lo decide la revisión de BiEx." }),
     ].filter(Boolean);
   }
   function lexico() {
@@ -8226,7 +8226,7 @@
       KOINE_S1.hablar(forma, {
         lento,
         repetir: 2,
-        pausaMs: 1000,
+        pausaMs: 750,
         alInicio: () => iluminarPalabra(true),
         alPausa: () => iluminarPalabra(false),
         alFin: () => { btn.classList.remove("sonando"); iluminarPalabra(false); },
@@ -10227,7 +10227,7 @@
     versionCerrada = 0;
     const el = h("div", { class: "aviso-version", role: "status" },
       h("span", { text: "Hay una versión nueva" }),
-      h("button", { type: "button", class: "av-si", text: "Actualizar", onclick: () => location.reload() }),
+      h("button", { type: "button", class: "av-si", text: "Actualizar", onclick: (e) => { const b = e.currentTarget; b.disabled = true; b.textContent = "Actualizando…"; requestAnimationFrame(() => setTimeout(() => location.reload(), 60)); } }),
       h("button", { type: "button", class: "av-no", "aria-label": "Ahora no", title: "Ahora no", onclick: () => { versionCerrada = Date.now(); el.classList.remove("av-vis"); setTimeout(() => { try { if (el.hidePopover) el.hidePopover(); } catch (e) { /* ignorar */ } el.remove(); }, 300); } }, svg(ICO.cerrar)));
     const capa = typeof el.showPopover === "function";
     if (capa) el.setAttribute("popover", "manual");
@@ -10883,7 +10883,7 @@
     GAL: "Defensa firme de la libertad frente a las cargas añadidas y llamado a caminar en el fruto del espíritu.",
     "1TH": "Escrito temprano de aliento en medio de la presión: perseverancia, santidad cotidiana y esperanza despierta.",
     "2TH": "Aclara rumores sobre el día del Señor y llama a la calma, al trabajo fiel y a no ceder al desánimo.",
-    "1CO": "Responde a divisiones y preguntas concretas de una comunidad real, coronado por el camino superior de la benevolencia.",
+    "1CO": "Responde a divisiones y preguntas concretas de una comunidad real, que culmina en la senda superior de la benevolencia.",
     "2CO": "Revela la fuerza que se perfecciona en la debilidad y el ministerio de la reconciliación.",
     ROM: "Exposición ordenada de la justicia, la misericordia y la unidad entre judíos y naciones.",
     EPH: "Dibuja el propósito eterno de unidad y equipa al creyente con la armadura completa para mantenerse firme.",
@@ -10892,7 +10892,7 @@
     PHM: "Carta breve y personal donde la fraternidad transforma desde dentro las relaciones humanas.",
     "1TI": "Guía pastoral para cuidar la enseñanza sana, el carácter probado y el orden en la congregación.",
     TIT: "Une doctrina íntegra con conducta digna en la vida pública y doméstica.",
-    "2TI": "Testamento final de fidelidad: guardar el depósito, resistir con temple y aprovechar toda Escritura inspirada.",
+    "2TI": "Voluntad final de fidelidad: guardar el depósito, resistir con temple y aprovechar toda Escritura inspirada.",
     HEB: "Contrasta sombras y realidad plena, llamando a acercarse con confianza y correr con perseverancia.",
     "1PE": "Fortalece a lectores extranjeros y probados recordando su identidad como cantos [bloques] viviendo.",
     "2PE": "Advierte contra distorsiones de las Escrituras y anima a añadir virtud, conocimiento y dominio propio.",
@@ -11175,7 +11175,7 @@
     const o = [mdYaml({ title: nom + " " + cap, aliases: [b.n + " " + cap], libro: nom, capitulo: cap, hebreo: C.h || "", fuente: mdEnlace("#/" + c + "/" + cap), exportado: mdFecha(), tags: ["biex", "nueva-voluntad", claveEs(b.n).replace(/\s+/g, "-")] })];
     o.push("# " + mdLinea(nom) + " · " + cap + "\n");
     o.push("> [!info]- Biblia Exacta · cómo leer esta nota\n> Traducción, transliteración y análisis: BiEx – Biblia Exacta ©™. Ningún verso se da por terminado: la traducción sigue abierta a ajustes. Los versos sin traducción completa van como texto base, palabra por palabra; " +
-      '<span style="color:' + MDC.gr + '">en dorado</span>, el griego aún sin traducción fijada; <span style="color:' + MDC.tm + '">en naranja</span>, palabras del Mashíaḥ; <span style="font-variant:small-caps">en versalitas</span>, citas de la Antigua Voluntad; <span style="color:' + MDC.tk + '">en gris</span>, las ampliaciones; ' +
+      '<span style="color:' + MDC.gr + '">en dorado</span>, el griego aún sin traducción fijada; <span style="color:' + MDC.tm + '">en naranja</span>, dichos del Ungido; <span style="font-variant:small-caps">en versalitas</span>, citas de la Antigua Voluntad; <span style="color:' + MDC.tk + '">en gris</span>, las ampliaciones; ' +
       '<span style="color:' + MDC.ta + ';font-style:italic">en violeta y cursiva</span>, texto añadido después (no está en los manuscritos más antiguos).\n> Fuente: ' + mdEnlace("#/" + c + "/" + cap) + "\n");
     vs.forEach((x, k) => {
       const A2 = anadido(c, cap, x.v);
@@ -13490,7 +13490,7 @@
     { sec: "arbol", t: "Tu ser interior y la cosecha", d: "Reparte tus puntos de atributo libres para subir poder y recoge tu cesta de la cosecha cuando se llene: trae experiencia y un verso especial." },
     { sec: "arbol", t: "Las ramas de tu árbol", d: "En «Las ramas» puedes pellizcar con dos dedos o usar + y − para acercarte a quienes llegaron gracias a tu enlace." },
     // Escudriña › El Coloso
-    { sec: "coloso", t: "Lee la postura del Coloso", d: "Antes de atacar, mira la brecha que anuncia arriba: usar una habilidad alineada y acertar la zona dorada del Pulso multiplica tu aporte." },
+    { sec: "coloso", t: "Lee la postura del Coloso", d: "Antes de atacar, observa la brecha que anuncia arriba: usar una habilidad alineada y acertar la zona dorada del Pulso multiplica tu aporte." },
     { sec: "coloso", t: "Un esfuerzo en comunidad", d: "Todos los lectores debilitan juntos al mismo Coloso durante la incursión. Tus cargas se recargan leyendo y cada golpe queda registrado." },
     // Escudriña › Ajedrez Bíblico
     { sec: "ajedrez", t: "Dos modos para entrenar la mente", d: "Enfrenta a 13 figuras bíblicas con dificultad progresiva o resuelve los Enigmas del Códice (que se abren tras leer 5 versos hoy)." },
@@ -14241,8 +14241,8 @@
     {"id": "betania", "n": "Bēṯ-ʿAnyā́h", "tr": "Betania", "reg": "Yehudā́h [Judea]", "x": 860.5, "y": 455.5, "lat": 31.77, "lon": 35.26, "pri": 0, "capas": ["yeshua"], "desc": "Aldea en la ladera oriental del monte de los Olivos, hogar de Martā́ʾ [Marta], Miryā́m [María] y Laʿzā́r [Lázaro], junto a Yᵉrūshāláyim.", "citas": [["JHN", 11, 1], ["JHN", 12, 1], ["LUK", 24, 50]]},
     {"id": "jerico", "n": "Yᵉrîḥṓ", "tr": "Jericó", "reg": "Valle del Yardḗn", "x": 863.0, "y": 446.5, "lat": 31.87, "lon": 35.44, "pri": 0, "capas": ["yeshua"], "desc": "Ciudad oasis junto al descenso hacia el mar Muerto, paso habitual de quienes subían desde Gālī́l hacia Yᵉrūshāláyim.", "citas": [["MRK", 10, 46], ["LUK", 19, 1], ["HEB", 11, 30]]},
     {"id": "jordan", "n": "Yardḗn", "tr": "Río Jordán", "reg": "Valle del Yardḗn", "x": 866.0, "y": 435.5, "lat": 32.12, "lon": 35.55, "pri": 0, "capas": ["yeshua"], "desc": "Río que une el mar de Gālī́l con el mar Muerto; allí sumergía YÔḥānā́n [Juan] y allí inició públicamente YēshŪ́aʿ.", "citas": [["MAT", 3, 13], ["MRK", 1, 9], ["JHN", 1, 28]]},
-    {"id": "samaria", "n": "Shōmᵉrṓn", "tr": "Samaria", "reg": "Región central", "x": 851.5, "y": 432.5, "lat": 32.28, "lon": 35.2, "pri": 0, "capas": ["yeshua"], "desc": "Región intermedia entre Yehudā́h y Gālī́l; allí conversó YēshŪ́aʿ junto a la fuente de Yaʿăqṓḇ y luego Fίlιppος proclamó al Mashíaḥ [Ungido].", "citas": [["JHN", 4, 4], ["ACT", 8, 5], ["ACT", 1, 8]]},
-    {"id": "jope", "n": "Yāfṓ", "tr": "Jope", "reg": "Costa de Yehudā́h", "x": 836.5, "y": 443.5, "lat": 32.05, "lon": 34.75, "pri": 0, "capas": ["yeshua", "paulos"], "desc": "Puerto mediterráneo donde Pέτrος [Pedro] levantó a Ταβιθά [Tabita] y recibió la visión antes de ir a casa de Κοrnḗlιος [Cornelio] en Καιsάrεια.", "citas": [["ACT", 9, 36], ["ACT", 10, 9]]},
+    {"id": "samaria", "n": "Shōmᵉrṓn", "tr": "Samaria", "reg": "Región central", "x": 851.5, "y": 432.5, "lat": 32.28, "lon": 35.2, "pri": 0, "capas": ["yeshua"], "desc": "Región intermedia entre Yehudā́h y Gālī́l; allí conversó YēshŪ́aʿ junto a la fuente de Yaʿăqṓḇ y luego Fίlιppος proclamó al Ungido.", "citas": [["JHN", 4, 4], ["ACT", 8, 5], ["ACT", 1, 8]]},
+    {"id": "jope", "n": "Yāfṓ", "tr": "Jope", "reg": "Costa de Yehudā́h", "x": 836.5, "y": 443.5, "lat": 32.05, "lon": 34.75, "pri": 0, "capas": ["yeshua", "paulos"], "desc": "Puerto mediterráneo donde Pέτrος [Pedrusco] levantó a Ταβιθά [Tabita] y recibió la visión antes de ir a casa de Κοrnḗlιος [Cornelio] en Καιsάrεια.", "citas": [["ACT", 9, 36], ["ACT", 10, 9]]},
     {"id": "cesarea", "n": "Καιsάrεια", "tr": "Cesarea Marítima", "reg": "Costa de Yehudā́h", "x": 841.5, "y": 426.5, "lat": 32.5, "lon": 34.89, "pri": 1, "capas": ["yeshua", "paulos"], "desc": "Puerto edificado por ῾Hērṓͅidēs [Herodes] y sede del guía romano. Allí Κοrnḗlιος [Cornelio] recibió el espíritu [soplo] consagrado [santificado] y Pαῦlος permaneció custodiado dos años antes de partir a ῾Hrṓmē.", "citas": [["ACT", 10, 1], ["ACT", 23, 23], ["ACT", 25, 1]]},
     {"id": "nazaret", "n": "Naṫzḗret", "tr": "Nazaret", "reg": "Gālī́l [Galilea]", "x": 853.0, "y": 418.5, "lat": 32.7, "lon": 35.3, "pri": 1, "capas": ["yeshua"], "desc": "Población de las colinas de Gālī́l donde se crió YēshŪ́aʿ y donde leyó el documento [rollo] de Yᵉshaʿyā́HŪ [Isaías] en la reunión del shabbā́ṯ.", "citas": [["LUK", 1, 26], ["LUK", 4, 16], ["MAT", 2, 23], ["JHN", 1, 46]]},
     {"id": "cana", "n": "Qānā́h", "tr": "Caná de Gālī́l", "reg": "Gālī́l [Galilea]", "x": 855.0, "y": 411.5, "lat": 32.8, "lon": 35.34, "pri": 0, "capas": ["yeshua"], "desc": "Aldea de Gālī́l cercana a Naṫzḗret donde YēshŪ́aʿ constituyó la iniciación de las señales en una boda.", "citas": [["JHN", 2, 1], ["JHN", 4, 46]]},
@@ -15181,7 +15181,7 @@
         KOINE_S1.hablar(formaRaiz, {
           lento,
           repetir: 2,
-          pausaMs: 1000,
+          pausaMs: 750,
           alInicio: () => grEl.classList.add("sonando"),
           alPausa: () => grEl.classList.remove("sonando"),
           alFin: () => { bt.classList.remove("sonando"); grEl.classList.remove("sonando"); },
