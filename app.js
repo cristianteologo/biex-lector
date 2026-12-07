@@ -440,7 +440,7 @@
   // orden de los libros (cronológico por defecto), ampliaciones [ ] (todas · primera · base), colores de la edición BiEx,
   // paréntesis, < >, marcas voladas y filtro de niveles de la lectura
   let prefs = Object.assign({ tl: true, tr: true, mo: true, st: true, color: "clase", resalta: "", caja: "min", heroCaja: "may", disp: "versos",
-    orden: "crono", lorg: true, cor: "todas", ed: true, par: true, ang: true, sup: true, nivel: "", msEsp: false }, store.get("prefs", {}));
+    orden: "crono", lorg: true, cor: "todas", ed: true, par: true, ang: true, sup: true, varMs: true, nivel: "", msEsp: false }, store.get("prefs", {}));
   const guardarPrefs = () => store.set("prefs", prefs);
   const aplicarEd = () => document.documentElement.classList.toggle("ed", !!prefs.ed);
   aplicarEd();
@@ -2470,7 +2470,7 @@
   }
 
   // ------------------------------------------------------------------ opciones del texto
-  const OPC0 = { ed: true, cor: "todas", corOrg: "primera", par: true, ang: true, sup: true };
+  const OPC0 = { ed: true, cor: "todas", corOrg: "primera", par: true, ang: true, sup: true, varMs: true };
   // verso de muestra cuando el capítulo abierto no tiene uno con ampliaciones: Marcos 2:5 (texto de BiEx)
   const MUESTRA = { c: "MRK", cap: 2, v: 5 };
   function vistaOpciones() {
@@ -2484,7 +2484,7 @@
       const pintarMuestra = () => muestra.replaceChildren(L ? txtVerso(L) : cargando("Cargando un ejemplo…"));
       pintarMuestra();
       if (!L) lectura(MUESTRA.c).then((Lc) => { L = (Lc.caps[MUESTRA.cap] || []).find((x) => x.v === MUESTRA.v) || null; if (muestra.isConnected) pintarMuestra(); }).catch(() => {});
-      const cambio = () => { guardarPrefs(); aplicarEd(); pintarMuestra(); refrescarVista(); };
+      const cambio = () => { guardarPrefs(); aplicarEd(); aplicarVarMs(); pintarMuestra(); refrescarVista(); };
       const grupo = (k, ops) => {
         const btns = ops.map(([v, t, sm]) => h("button", { type: "button", "aria-pressed": String(prefs[k] === v), onclick: () => {
           prefs[k] = v; btns.forEach((b, j) => b.setAttribute("aria-pressed", String(ops[j][0] === v))); cambio();
@@ -2505,6 +2505,7 @@
           fila("Paréntesis ( )", null, grupo("par", [[true, "Mostrar"], [false, "Ocultar"]])),
           fila("Signos < >", null, grupo("ang", [[true, "Mostrar"], [false, "Ocultar"]])),
           fila("Letras voladas y asteriscos (ᵐ ⁿ ᶠ *)", null, grupo("sup", [[true, "Mostrar"], [false, "Ocultar"]])),
+          fila("Variantes de manuscritos (• / ••)", "Marca con 1 punto (•) o doble punto (••) cada palabra con variante en los declarantes antiguos (Lectura, Textual y Análisis), conservando las bandas violetas en pasajes añadidos.", grupo("varMs", [[true, "Mostrar"], [false, "Ocultar"]]), leyendaVariantesEl()),
           h("div", { class: "ap-pie" }, h("button", { class: "btn chico", type: "button", onclick: () => { Object.assign(prefs, OPC0); cambio(); pintarModal(); } }, "Restablecer")), esc.libro && esc.cap ? h("div", { class: "ap-exp" }, h("button", { class: "btn chico", type: "button", onclick: () => abrirExportar("cap") }, svg(ICO.descargar), h("span", { text: "Exportar este capítulo a Obsidian (.md)" })),
             // AF2 (BiEx, 21-nov-2026): el griego del capítulo entero, listo para pegar
             h("button", { class: "btn chico", type: "button", onclick: () => copiarGriego(libroDe(esc.libro), esc.cap, 1, 1e4, "capitulo") }, svg(ICO.copiar), h("span", { text: "Copiar el griego de este capítulo" }))) : null));
@@ -3039,6 +3040,7 @@
       } else velar(false);
     } else enfocar(v, i);
     juegoCapitulo(c, cap, modo);
+    aplicarVariantesCapitulo(c, cap, modo, versos);
     // Mientras se lee (solo con buena conexión), precarga análisis, referencias, léxico y manuscritos del capítulo para abrir palabras y notas al instante sin saltos
     if (!redLenta()) {
       if (modo !== "a") setTimeout(() => { if (esc.libro === c && !redLenta() && !document.hidden) { analisis(c).catch(() => {}); tablas().catch(() => {}); refsDe(c).catch(() => {}); lexico().catch(() => {}); testigos().catch(() => {}); msCap(c, cap).catch(() => {}); } }, 450);
@@ -3833,11 +3835,12 @@
     // AF6 (22-nov-2026): las palabras casi exóticas llevan su color en Textual y un subrayado punteado sutil en la Lectura.
     const hayRara = todos.some((v) => (prefs.lorg && v.o ? v.or : v.r));
     const rara = hayRara ? h("p", {}, "Palabras casi exóticas (3 veces o menos en la Nueva Voluntad): ", h("span", { class: prefs.lorg ? "rara-l" : "rara-t", text: "con un subrayado de punto y raya" }), ".") : null;
+    const varInfo = prefs.varMs !== false ? h("div", {}, h("p", { text: "Variantes de manuscritos antiguos bajo cada palabra (apagable en Opciones del texto):" }), leyendaVariantesEl()) : null;
     const dorado = hayBase ? h("p", {}, "En ", h("span", { class: "gr", text: "dorado" }), ", el griego que aún no tiene traducción fijada.") : null;
     const tocar = h("p", { text: "Toca cualquier verso para abrir su griego palabra por palabra." });
     const info = () => prefs.lorg
-      ? [h("p", {}, h("b", { text: "Lectura: el orden natural del español." }), " Todavía no es el resultado final: el texto completo, palabra por palabra, está en Textual."), dorado, tocar, rara, ley ? h("p", {}, ley) : null]
-      : [hayBase ? h("p", { text: "Los versos en texto base se presentan palabra por palabra." }) : null, dorado, tocar, rara, ley ? h("p", {}, ley) : null];
+      ? [h("p", {}, h("b", { text: "Lectura: el orden natural del español." }), " Todavía no es el resultado final: el texto completo, palabra por palabra, está en Textual."), dorado, tocar, rara, varInfo, ley ? h("p", {}, ley) : null]
+      : [hayBase ? h("p", { text: "Los versos en texto base se presentan palabra por palabra." }) : null, dorado, tocar, rara, varInfo, ley ? h("p", {}, ley) : null];
     const cab = encabezado(b, cap, "l", { info, ro: prefs.lorg ? Cc.ro : null });
     const quitarFiltro = () => { prefs.nivel = ""; guardarPrefs(); esc.libro = null; vistaLibro(b.c, cap, "l", null, null); };
     const obra = notaObra();
@@ -6531,6 +6534,158 @@
       onclick: (e) => { e.stopPropagation(); abrirAparatoPuntuacion(ent); },
     }, "·");
   }
+
+
+  // Bug A · Variantes textuales 100 % (Opción B aprobada 7-dic-2026)
+  const VM_PRIO = { ausente: 5, om: 4, sust: 3, add: 2, orden: 1 };
+  const VM_NOM = { sust: "Sustitución", om: "Omisión", add: "Adición", orden: "Orden", ausente: "Ausente en declarantes antiguos" };
+  const aplicarVarMs = () => document.documentElement.classList.toggle("sin-var-ms", prefs.varMs === false);
+  aplicarVarMs();
+
+  function resumenVariantesVerso(X, nToks) {
+    const porIdx = new Map();
+    if (!X || !Array.isArray(X.v) || !X.v.length) return { porIdx, total: 0, tipoDom: "" };
+    let tipoDom = "";
+    const reg = (idx, tipo) => {
+      let e = porIdx.get(idx);
+      if (!e) porIdx.set(idx, (e = { n: 0, tipo, tipos: new Set() }));
+      e.n++; e.tipos.add(tipo);
+      if ((VM_PRIO[tipo] || 0) > (VM_PRIO[e.tipo] || 0)) e.tipo = tipo;
+      if ((VM_PRIO[tipo] || 0) > (VM_PRIO[tipoDom] || 0)) tipoDom = tipo;
+    };
+    const maxI = Math.max(0, (nToks | 0) - 1);
+    for (const vr of X.v) {
+      const tipo = vr && vr[0] ? String(vr[0]) : "sust";
+      const poss = Array.isArray(vr && vr[1]) ? vr[1] : [];
+      if (tipo === "add") { const p0 = poss.length ? poss[0] | 0 : 0; reg(p0 < 0 ? 0 : Math.min(p0, maxI), tipo); }
+      else if (poss.length) { for (const p of poss) reg(Math.max(0, Math.min(p | 0, maxI)), tipo); }
+      else reg(0, tipo);
+    }
+    return { porIdx, total: X.v.length, tipoDom: tipoDom || "sust" };
+  }
+
+  function envolverTramosVariantes(vtxEl, rangos) {
+    if (!vtxEl || !rangos.length || !Array.isArray(vtxEl.__mapa)) return 0;
+    const mapa = vtxEl.__mapa;
+    const ordenados = rangos.filter((r) => r && r.a < r.z).sort((a, b) => a.a - b.a || b.z - a.z);
+    const vis = [];
+    for (const r of ordenados) {
+      let d0 = -1, d1 = -1;
+      for (let k = 0; k < mapa.length; k++) {
+        if (mapa[k] >= r.a && mapa[k] < r.z) { if (d0 < 0) d0 = k; d1 = k + 1; }
+      }
+      if (d0 >= 0 && d1 > d0) vis.push({ d0, d1, tipo: r.tipo, n: r.n, titulo: r.titulo });
+    }
+    if (!vis.length) return 0;
+    vis.sort((a, b) => a.d0 - b.d0);
+    const limpios = [];
+    for (const x of vis) {
+      const ult = limpios[limpios.length - 1];
+      if (ult && x.d0 < ult.d1) {
+        ult.d1 = Math.max(ult.d1, x.d1); ult.n = Math.min(2, ult.n + x.n);
+        if ((VM_PRIO[x.tipo] || 0) > (VM_PRIO[ult.tipo] || 0)) ult.tipo = x.tipo;
+      } else limpios.push(Object.assign({}, x));
+    }
+    const nodos = [], tw = document.createTreeWalker(vtxEl, NodeFilter.SHOW_TEXT);
+    let nd, off = 0;
+    while ((nd = tw.nextNode())) {
+      const len = nd.nodeValue ? nd.nodeValue.length : 0;
+      if (!len) continue;
+      nodos.push({ nd, ini: off, fin: off + len, enCap: !!(nd.parentElement && nd.parentElement.closest(".cod-ini")) });
+      off += len;
+    }
+    let aplicados = 0;
+    for (let ri = limpios.length - 1; ri >= 0; ri--) {
+      const r = limpios[ri];
+      for (let ni = nodos.length - 1; ni >= 0; ni--) {
+        const info = nodos[ni];
+        if (info.enCap) continue;
+        const a = Math.max(r.d0, info.ini), b = Math.min(r.d1, info.fin);
+        if (b <= a) continue;
+        const txt = info.nd.nodeValue, s0 = a - info.ini, s1 = b - info.ini;
+        const frag = document.createDocumentFragment(), antes = s0 > 0 ? document.createTextNode(txt.slice(0, s0)) : null;
+        if (antes) frag.append(antes);
+        frag.append(h("span", { class: "vm-w vm-" + r.tipo, "data-vm-n": r.n >= 2 ? "2" : "1", "data-vm-t": r.tipo, title: r.titulo }, txt.slice(s0, s1)));
+        if (s1 < txt.length) frag.append(txt.slice(s1));
+        info.nd.parentNode.replaceChild(frag, info.nd);
+        // los tramos van del último al primero: a uno anterior en el mismo texto solo le queda lo que había antes de este
+        if (antes) { info.nd = antes; info.fin = a; } else info.fin = info.ini;
+        aplicados++;
+        break;
+      }
+    }
+    return aplicados;
+  }
+
+  async function aplicarVariantesCapitulo(c, cap, modo, versos) {
+    if (prefs.varMs === false) return;
+    let MC = null, A = null;
+    try {
+      const reqs = [msCap(c, cap)];
+      if (modo !== "a") reqs.push(analisis(c), tablas());
+      const res = await Promise.all(reqs);
+      MC = res[0];
+      if (modo !== "a") A = res[1];
+    } catch (e) { return; }
+    if (!MC || esc.libro !== c || esc.cap !== cap || esc.modo !== modo) return;
+
+    if (modo === "a") {
+      const porV = new Map();
+      for (const btn of esc.lista || []) {
+        const v = +btn.dataset.v;
+        let arr = porV.get(v); if (!arr) porV.set(v, (arr = [])); arr.push(btn);
+      }
+      for (const [v, btns] of porV) {
+        const X = MC[String(v)]; if (!X || !X.v || !X.v.length) continue;
+        const resV = resumenVariantesVerso(X, btns.length);
+        for (const [idx, info] of resV.porIdx) {
+          const btn = btns[idx]; if (!btn || btn.querySelector(".vm-pts")) continue;
+          btn.classList.add("vm-pal", "vm-" + info.tipo);
+          btn.dataset.vmN = info.n >= 2 ? "2" : "1"; btn.dataset.vmT = info.tipo;
+          const det = (VM_NOM[info.tipo] || info.tipo) + " (" + info.n + (info.n === 1 ? " variante manuscrita)" : " variantes manuscritas)");
+          btn.title = btn.title ? btn.title + " · " + det : det;
+          btn.append(h("span", { class: "vm-pts", "aria-hidden": "true", text: info.n >= 2 ? "••" : "•" }));
+        }
+      }
+      return;
+    }
+
+    if (!A || !A.caps || !A.caps[cap]) return;
+    const toksPorV = new Map((A.caps[cap] || []).map(([v, tk]) => [v, tk]));
+    for (const L of versos || []) {
+      const X = MC[String(L.v)]; if (!X || !X.v || !X.v.length) continue;
+      const vEl = document.getElementById("v" + L.v); if (!vEl || vEl.dataset.vmOk === "1") continue;
+      const vtxEl = vEl.querySelector(".vtx"); if (!vtxEl) continue;
+      const toks = toksPorV.get(L.v) || [];
+      const resV = resumenVariantesVerso(X, toks.length);
+      const al = toks.length ? alinearTokens(L, toks) : [];
+      const rangos = [];
+      for (const [idx, info] of resV.porIdx) {
+        const tr = al[idx];
+        if (tr && tr[1] > tr[0]) {
+          const det = (VM_NOM[info.tipo] || info.tipo) + " (" + info.n + (info.n === 1 ? " variante manuscrita)" : " variantes manuscritas)");
+          rangos.push({ a: tr[0], z: tr[1], tipo: info.tipo, n: info.n >= 2 ? 2 : 1, titulo: det });
+        }
+      }
+      const nMarc = envolverTramosVariantes(vtxEl, rangos);
+      if (!nMarc && resV.total > 0) {
+        vtxEl.append(h("span", { class: "vm-w vm-res vm-" + resV.tipoDom, "data-vm-n": resV.total >= 2 ? "2" : "1", "data-vm-t": resV.tipoDom, "aria-hidden": "true", title: (VM_NOM[resV.tipoDom] || "Variante") + " (" + resV.total + (resV.total === 1 ? " variante manuscrita)" : " variantes manuscritas)") }));
+      }
+      vEl.dataset.vmOk = "1";
+    }
+  }
+
+  function leyendaVariantesEl() {
+    return h("div", { class: "vm-ley", "aria-label": "Leyenda de variantes de manuscritos" },
+      h("span", { class: "vm-ley-it" }, h("i", { style: "--vm-c:var(--vt-sust)", text: "•" }), "1 variante"),
+      h("span", { class: "vm-ley-it" }, h("i", { style: "--vm-c:var(--vt-sust)", text: "••" }), "2 o más"),
+      h("span", { class: "vm-ley-it" }, h("i", { style: "--vm-c:var(--vt-sust)", text: "•" }), "Sustitución"),
+      h("span", { class: "vm-ley-it" }, h("i", { style: "--vm-c:var(--vt-om)", text: "•" }), "Omisión"),
+      h("span", { class: "vm-ley-it" }, h("i", { style: "--vm-c:var(--vt-add)", text: "•" }), "Adición"),
+      h("span", { class: "vm-ley-it" }, h("i", { style: "--vm-c:var(--vt-orden)", text: "•" }), "Orden"),
+      h("span", { class: "vm-ley-it" }, h("i", { style: "--vm-c:var(--vt-aus)", text: "•" }), "Ausente"));
+  }
+
 
   // Con sesión de Escudriña, el juego observa la lectura del capítulo (sin sesión no se carga nada)
   function juegoCapitulo(c, cap, modo) {
