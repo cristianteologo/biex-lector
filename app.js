@@ -440,7 +440,7 @@
   // orden de los libros (cronológico por defecto), ampliaciones [ ] (todas · primera · base), colores de la edición BiEx,
   // paréntesis, < >, marcas voladas y filtro de niveles de la lectura
   let prefs = Object.assign({ tl: true, tr: true, mo: true, st: true, color: "clase", resalta: "", caja: "min", heroCaja: "may", disp: "versos",
-    orden: "crono", lorg: true, cor: "todas", ed: true, par: true, ang: true, sup: true, nivel: "", msEsp: false }, store.get("prefs", {}));
+    orden: "crono", lorg: true, cor: "todas", ed: true, par: true, ang: true, sup: true, varMs: true, nivel: "", msEsp: false }, store.get("prefs", {}));
   const guardarPrefs = () => store.set("prefs", prefs);
   const aplicarEd = () => document.documentElement.classList.toggle("ed", !!prefs.ed);
   aplicarEd();
@@ -565,7 +565,7 @@
 
   // ------------------------------------------------------------------ textos
   // ------------------------------------------------------------------ texto con formato
-  // Cada carácter recibe sus rasgos: palabras del Mashíaḥ (tramos «m» del verso), citas de la Antigua Voluntad (tramos «c»),
+  // Cada carácter recibe sus rasgos: dichos del Ungido (tramos «m» del verso), citas de la Antigua Voluntad (tramos «c»),
   // cursiva y negrita del borrador (Markdown), ampliaciones entre corchetes (y si son la primera alternativa o una de las
   // siguientes), paréntesis, < >, marcas voladas, griego aún sin traducción (⟪…⟫ en el texto base) y hebreo.
   // Según las opciones de lectura se ocultan o se colorean; los asteriscos sueltos del texto se conservan como marcas.
@@ -2470,12 +2470,12 @@
   }
 
   // ------------------------------------------------------------------ opciones del texto
-  const OPC0 = { ed: true, cor: "todas", corOrg: "primera", par: true, ang: true, sup: true };
+  const OPC0 = { ed: true, cor: "todas", corOrg: "primera", par: true, ang: true, sup: true, varMs: true };
   // verso de muestra cuando el capítulo abierto no tiene uno con ampliaciones: Marcos 2:5 (texto de BiEx)
   const MUESTRA = { c: "MRK", cap: 2, v: 5 };
   function vistaOpciones() {
     return () => {
-      // muestra: un verso del capítulo abierto que tenga corchetes (y, si hay, palabras del Mashíaḥ); si no, un ejemplo
+      // muestra: un verso del capítulo abierto que tenga corchetes (y, si hay, dichos del Ungido); si no, un ejemplo
       const vs = esc.libro ? esc.versos || [] : [];
       const conAlt = (x) => !x.g && /\[[^\]]+\]\s*\[/.test(x.t);
       let L = vs.find((x) => conAlt(x) && x.m && x.m.length) || vs.find(conAlt) || null;
@@ -2484,7 +2484,7 @@
       const pintarMuestra = () => muestra.replaceChildren(L ? txtVerso(L) : cargando("Cargando un ejemplo…"));
       pintarMuestra();
       if (!L) lectura(MUESTRA.c).then((Lc) => { L = (Lc.caps[MUESTRA.cap] || []).find((x) => x.v === MUESTRA.v) || null; if (muestra.isConnected) pintarMuestra(); }).catch(() => {});
-      const cambio = () => { guardarPrefs(); aplicarEd(); pintarMuestra(); refrescarVista(); };
+      const cambio = () => { guardarPrefs(); aplicarEd(); aplicarVarMs(); pintarMuestra(); refrescarVista(); };
       const grupo = (k, ops) => {
         const btns = ops.map(([v, t, sm]) => h("button", { type: "button", "aria-pressed": String(prefs[k] === v), onclick: () => {
           prefs[k] = v; btns.forEach((b, j) => b.setAttribute("aria-pressed", String(ops[j][0] === v))); cambio();
@@ -2493,18 +2493,19 @@
       };
       const fila = (tit, nota, ...kids) => h("div", { class: "ap-fila" }, h("h4", {}, tit), nota ? h("p", { class: "nota-ui", text: nota }) : null, kids);
       const ley = h("div", { class: "ley-ed" },
-        h("span", { class: "vt" }, "Texto"), h("span", { class: "vt" }, h("span", { class: "tm", text: "Palabras del Mashíaḥ" })),
+        h("span", { class: "vt" }, "Texto"), h("span", { class: "vt" }, h("span", { class: "tm", text: "Dichos del Ungido" })),
         h("span", { class: "vt" }, h("span", { class: "tc", text: "Citas de la Antigua Voluntad" })), h("span", { class: "vt" }, h("span", { class: "it", text: "Expresiones del Eterno" })),
         h("span", { class: "vt" }, h("span", { class: "tk", text: "[ampliaciones]" })));
       return cajaModal(cabModal("Opciones del texto", "Se guardan en este dispositivo"),
         h("div", { class: "ap" },
           h("div", { class: "ap-muestra" }, h("p", { class: "eyebrow", text: "Así se ve " + ref }), muestra),
-          fila("Colores de la edición BiEx", "El texto en azul; las palabras del Mashíaḥ en anaranjado; las citas de la Antigua Voluntad en mayúsculas; las expresiones del Eterno en cursiva; las ampliaciones en gris.",
+          fila("Colores de la edición BiEx", "El texto en azul; los dichos del Ungido en anaranjado; las citas de la Antigua Voluntad en mayúsculas; las expresiones del Eterno en cursiva; las ampliaciones en gris.",
             grupo("ed", [[true, "Con colores"], [false, "Sin colores"]]), ley),
           fila("Ampliaciones entre corchetes [ ]", prefs.lorg ? "En la vista Lectura (por defecto, solo la primera)." : null, grupo((prefs[kCor()] == null && (prefs[kCor()] = "primera"), kCor()), [["todas", "Todas"], ["dos", "Solo las dos primeras", "Las dos primeras ampliaciones de cada palabra"], ["primera", "Solo la primera", "La primera ampliación de cada palabra"], ["base", "Solo la palabra base", "Sin ampliaciones (el significado de cada nombre se ve en su primera aparición)"]])),
           fila("Paréntesis ( )", null, grupo("par", [[true, "Mostrar"], [false, "Ocultar"]])),
           fila("Signos < >", null, grupo("ang", [[true, "Mostrar"], [false, "Ocultar"]])),
           fila("Letras voladas y asteriscos (ᵐ ⁿ ᶠ *)", null, grupo("sup", [[true, "Mostrar"], [false, "Ocultar"]])),
+          fila("Variantes de manuscritos (• / ••)", "Marca con 1 punto (•) o doble punto (••) cada palabra con variante en los declarantes antiguos (Lectura, Textual y Análisis), conservando las bandas violetas en pasajes añadidos.", grupo("varMs", [[true, "Mostrar"], [false, "Ocultar"]]), leyendaVariantesEl()),
           h("div", { class: "ap-pie" }, h("button", { class: "btn chico", type: "button", onclick: () => { Object.assign(prefs, OPC0); cambio(); pintarModal(); } }, "Restablecer")), esc.libro && esc.cap ? h("div", { class: "ap-exp" }, h("button", { class: "btn chico", type: "button", onclick: () => abrirExportar("cap") }, svg(ICO.descargar), h("span", { text: "Exportar este capítulo a Obsidian (.md)" })),
             // AF2 (BiEx, 21-nov-2026): el griego del capítulo entero, listo para pegar
             h("button", { class: "btn chico", type: "button", onclick: () => copiarGriego(libroDe(esc.libro), esc.cap, 1, 1e4, "capitulo") }, svg(ICO.copiar), h("span", { text: "Copiar el griego de este capítulo" }))) : null));
@@ -3039,6 +3040,7 @@
       } else velar(false);
     } else enfocar(v, i);
     juegoCapitulo(c, cap, modo);
+    aplicarVariantesCapitulo(c, cap, modo, versos);
     // Mientras se lee (solo con buena conexión), precarga análisis, referencias, léxico y manuscritos del capítulo para abrir palabras y notas al instante sin saltos
     if (!redLenta()) {
       if (modo !== "a") setTimeout(() => { if (esc.libro === c && !redLenta() && !document.hidden) { analisis(c).catch(() => {}); tablas().catch(() => {}); refsDe(c).catch(() => {}); lexico().catch(() => {}); testigos().catch(() => {}); msCap(c, cap).catch(() => {}); } }, 450);
@@ -3807,7 +3809,7 @@
     if (!n || !n.parentNode) return false;
     let s = n.nodeValue, m = /^(\s*)([¿¡«“‘(—]*)(\p{Script=Latin})/u.exec(s), sig = m ? m[2] : "";
     if (!m) {
-      // la comilla de apertura puede quedar sola en su nodo, antes del tramo de otro color (palabras del Mashíaḥ, citas): «|No…
+      // la comilla de apertura puede quedar sola en su nodo, antes del tramo de otro color (dichos del Ungido, citas): «|No…
       const solo = /^(\s*)([¿¡«“‘(—]+)$/.exec(s), n2 = solo ? sig1() : null;
       m = n2 && n2.parentNode ? /^()()(\p{Script=Latin})/u.exec(n2.nodeValue) : null;
       if (!m) return false;
@@ -3825,7 +3827,7 @@
     const versos = todos.filter((x) => pasaFiltro(x, f));
     const usaP = todos.some((x) => x.p);
     const hayBase = todos.some((v) => v.g), hayAutor = todos.some((v) => !v.g);
-    const ley = prefs.ed && hayAutor ? h("span", { class: "ley-mini" }, " Colores de la edición BiEx: ", h("span", { class: "tm", text: "palabras del Mashíaḥ" }), " · ", h("span", { class: "tc", text: "citas de la Antigua Voluntad" }), " · ", h("span", { class: "tk", text: "[ampliaciones]" }), " · ",
+    const ley = prefs.ed && hayAutor ? h("span", { class: "ley-mini" }, " Colores de la edición BiEx: ", h("span", { class: "tm", text: "dichos del Ungido" }), " · ", h("span", { class: "tc", text: "citas de la Antigua Voluntad" }), " · ", h("span", { class: "tk", text: "[ampliaciones]" }), " · ",
       h("button", { class: "enlace", type: "button", onclick: abrirOpciones, text: "opciones" }), ".") : null;
     const Cc = b.caps[cap - 1] || {};
     // X2 (BiEx, 13-nov-2026): en la Lectura, cuánto se ha reordenado (estimado a la baja): que nadie la tome por el resultado final.
@@ -3833,11 +3835,12 @@
     // AF6 (22-nov-2026): las palabras casi exóticas llevan su color en Textual y un subrayado punteado sutil en la Lectura.
     const hayRara = todos.some((v) => (prefs.lorg && v.o ? v.or : v.r));
     const rara = hayRara ? h("p", {}, "Palabras casi exóticas (3 veces o menos en la Nueva Voluntad): ", h("span", { class: prefs.lorg ? "rara-l" : "rara-t", text: "con un subrayado de punto y raya" }), ".") : null;
+    const varInfo = prefs.varMs !== false ? h("div", {}, h("p", { text: "Variantes de manuscritos antiguos bajo cada palabra (apagable en Opciones del texto):" }), leyendaVariantesEl()) : null;
     const dorado = hayBase ? h("p", {}, "En ", h("span", { class: "gr", text: "dorado" }), ", el griego que aún no tiene traducción fijada.") : null;
     const tocar = h("p", { text: "Toca cualquier verso para abrir su griego palabra por palabra." });
     const info = () => prefs.lorg
-      ? [h("p", {}, h("b", { text: "Lectura: el orden natural del español." }), " Todavía no es el resultado final: el texto completo, palabra por palabra, está en Textual."), dorado, tocar, rara, ley ? h("p", {}, ley) : null]
-      : [hayBase ? h("p", { text: "Los versos en texto base se presentan palabra por palabra." }) : null, dorado, tocar, rara, ley ? h("p", {}, ley) : null];
+      ? [h("p", {}, h("b", { text: "Lectura: el orden natural del español." }), " Todavía no es el resultado final: el texto completo, palabra por palabra, está en Textual."), dorado, tocar, rara, varInfo, ley ? h("p", {}, ley) : null]
+      : [hayBase ? h("p", { text: "Los versos en texto base se presentan palabra por palabra." }) : null, dorado, tocar, rara, varInfo, ley ? h("p", {}, ley) : null];
     const cab = encabezado(b, cap, "l", { info, ro: prefs.lorg ? Cc.ro : null });
     const quitarFiltro = () => { prefs.nivel = ""; guardarPrefs(); esc.libro = null; vistaLibro(b.c, cap, "l", null, null); };
     const obra = notaObra();
@@ -6250,7 +6253,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "bcae1e7873", juego: "caa671d784", paralelos: "f457cc105c", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "bcae1e7873", juego: "299efb3ce5", paralelos: "f457cc105c", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -6531,6 +6534,158 @@
       onclick: (e) => { e.stopPropagation(); abrirAparatoPuntuacion(ent); },
     }, "·");
   }
+
+
+  // Bug A · Variantes textuales 100 % (Opción B aprobada 7-dic-2026)
+  const VM_PRIO = { ausente: 5, om: 4, sust: 3, add: 2, orden: 1 };
+  const VM_NOM = { sust: "Sustitución", om: "Omisión", add: "Adición", orden: "Orden", ausente: "Ausente en declarantes antiguos" };
+  const aplicarVarMs = () => document.documentElement.classList.toggle("sin-var-ms", prefs.varMs === false);
+  aplicarVarMs();
+
+  function resumenVariantesVerso(X, nToks) {
+    const porIdx = new Map();
+    if (!X || !Array.isArray(X.v) || !X.v.length) return { porIdx, total: 0, tipoDom: "" };
+    let tipoDom = "";
+    const reg = (idx, tipo) => {
+      let e = porIdx.get(idx);
+      if (!e) porIdx.set(idx, (e = { n: 0, tipo, tipos: new Set() }));
+      e.n++; e.tipos.add(tipo);
+      if ((VM_PRIO[tipo] || 0) > (VM_PRIO[e.tipo] || 0)) e.tipo = tipo;
+      if ((VM_PRIO[tipo] || 0) > (VM_PRIO[tipoDom] || 0)) tipoDom = tipo;
+    };
+    const maxI = Math.max(0, (nToks | 0) - 1);
+    for (const vr of X.v) {
+      const tipo = vr && vr[0] ? String(vr[0]) : "sust";
+      const poss = Array.isArray(vr && vr[1]) ? vr[1] : [];
+      if (tipo === "add") { const p0 = poss.length ? poss[0] | 0 : 0; reg(p0 < 0 ? 0 : Math.min(p0, maxI), tipo); }
+      else if (poss.length) { for (const p of poss) reg(Math.max(0, Math.min(p | 0, maxI)), tipo); }
+      else reg(0, tipo);
+    }
+    return { porIdx, total: X.v.length, tipoDom: tipoDom || "sust" };
+  }
+
+  function envolverTramosVariantes(vtxEl, rangos) {
+    if (!vtxEl || !rangos.length || !Array.isArray(vtxEl.__mapa)) return 0;
+    const mapa = vtxEl.__mapa;
+    const ordenados = rangos.filter((r) => r && r.a < r.z).sort((a, b) => a.a - b.a || b.z - a.z);
+    const vis = [];
+    for (const r of ordenados) {
+      let d0 = -1, d1 = -1;
+      for (let k = 0; k < mapa.length; k++) {
+        if (mapa[k] >= r.a && mapa[k] < r.z) { if (d0 < 0) d0 = k; d1 = k + 1; }
+      }
+      if (d0 >= 0 && d1 > d0) vis.push({ d0, d1, tipo: r.tipo, n: r.n, titulo: r.titulo });
+    }
+    if (!vis.length) return 0;
+    vis.sort((a, b) => a.d0 - b.d0);
+    const limpios = [];
+    for (const x of vis) {
+      const ult = limpios[limpios.length - 1];
+      if (ult && x.d0 < ult.d1) {
+        ult.d1 = Math.max(ult.d1, x.d1); ult.n = Math.min(2, ult.n + x.n);
+        if ((VM_PRIO[x.tipo] || 0) > (VM_PRIO[ult.tipo] || 0)) ult.tipo = x.tipo;
+      } else limpios.push(Object.assign({}, x));
+    }
+    const nodos = [], tw = document.createTreeWalker(vtxEl, NodeFilter.SHOW_TEXT);
+    let nd, off = 0;
+    while ((nd = tw.nextNode())) {
+      const len = nd.nodeValue ? nd.nodeValue.length : 0;
+      if (!len) continue;
+      nodos.push({ nd, ini: off, fin: off + len, enCap: !!(nd.parentElement && nd.parentElement.closest(".cod-ini")) });
+      off += len;
+    }
+    let aplicados = 0;
+    for (let ri = limpios.length - 1; ri >= 0; ri--) {
+      const r = limpios[ri];
+      for (let ni = nodos.length - 1; ni >= 0; ni--) {
+        const info = nodos[ni];
+        if (info.enCap) continue;
+        const a = Math.max(r.d0, info.ini), b = Math.min(r.d1, info.fin);
+        if (b <= a) continue;
+        const txt = info.nd.nodeValue, s0 = a - info.ini, s1 = b - info.ini;
+        const frag = document.createDocumentFragment(), antes = s0 > 0 ? document.createTextNode(txt.slice(0, s0)) : null;
+        if (antes) frag.append(antes);
+        frag.append(h("span", { class: "vm-w vm-" + r.tipo, "data-vm-n": r.n >= 2 ? "2" : "1", "data-vm-t": r.tipo, title: r.titulo }, txt.slice(s0, s1)));
+        if (s1 < txt.length) frag.append(txt.slice(s1));
+        info.nd.parentNode.replaceChild(frag, info.nd);
+        // los tramos van del último al primero: a uno anterior en el mismo texto solo le queda lo que había antes de este
+        if (antes) { info.nd = antes; info.fin = a; } else info.fin = info.ini;
+        aplicados++;
+        break;
+      }
+    }
+    return aplicados;
+  }
+
+  async function aplicarVariantesCapitulo(c, cap, modo, versos) {
+    if (prefs.varMs === false) return;
+    let MC = null, A = null;
+    try {
+      const reqs = [msCap(c, cap)];
+      if (modo !== "a") reqs.push(analisis(c), tablas());
+      const res = await Promise.all(reqs);
+      MC = res[0];
+      if (modo !== "a") A = res[1];
+    } catch (e) { return; }
+    if (!MC || esc.libro !== c || esc.cap !== cap || esc.modo !== modo) return;
+
+    if (modo === "a") {
+      const porV = new Map();
+      for (const btn of esc.lista || []) {
+        const v = +btn.dataset.v;
+        let arr = porV.get(v); if (!arr) porV.set(v, (arr = [])); arr.push(btn);
+      }
+      for (const [v, btns] of porV) {
+        const X = MC[String(v)]; if (!X || !X.v || !X.v.length) continue;
+        const resV = resumenVariantesVerso(X, btns.length);
+        for (const [idx, info] of resV.porIdx) {
+          const btn = btns[idx]; if (!btn || btn.querySelector(".vm-pts")) continue;
+          btn.classList.add("vm-pal", "vm-" + info.tipo);
+          btn.dataset.vmN = info.n >= 2 ? "2" : "1"; btn.dataset.vmT = info.tipo;
+          const det = (VM_NOM[info.tipo] || info.tipo) + " (" + info.n + (info.n === 1 ? " variante manuscrita)" : " variantes manuscritas)");
+          btn.title = btn.title ? btn.title + " · " + det : det;
+          btn.append(h("span", { class: "vm-pts", "aria-hidden": "true", text: info.n >= 2 ? "••" : "•" }));
+        }
+      }
+      return;
+    }
+
+    if (!A || !A.caps || !A.caps[cap]) return;
+    const toksPorV = new Map((A.caps[cap] || []).map(([v, tk]) => [v, tk]));
+    for (const L of versos || []) {
+      const X = MC[String(L.v)]; if (!X || !X.v || !X.v.length) continue;
+      const vEl = document.getElementById("v" + L.v); if (!vEl || vEl.dataset.vmOk === "1") continue;
+      const vtxEl = vEl.querySelector(".vtx"); if (!vtxEl) continue;
+      const toks = toksPorV.get(L.v) || [];
+      const resV = resumenVariantesVerso(X, toks.length);
+      const al = toks.length ? alinearTokens(L, toks) : [];
+      const rangos = [];
+      for (const [idx, info] of resV.porIdx) {
+        const tr = al[idx];
+        if (tr && tr[1] > tr[0]) {
+          const det = (VM_NOM[info.tipo] || info.tipo) + " (" + info.n + (info.n === 1 ? " variante manuscrita)" : " variantes manuscritas)");
+          rangos.push({ a: tr[0], z: tr[1], tipo: info.tipo, n: info.n >= 2 ? 2 : 1, titulo: det });
+        }
+      }
+      const nMarc = envolverTramosVariantes(vtxEl, rangos);
+      if (!nMarc && resV.total > 0) {
+        vtxEl.append(h("span", { class: "vm-w vm-res vm-" + resV.tipoDom, "data-vm-n": resV.total >= 2 ? "2" : "1", "data-vm-t": resV.tipoDom, "aria-hidden": "true", title: (VM_NOM[resV.tipoDom] || "Variante") + " (" + resV.total + (resV.total === 1 ? " variante manuscrita)" : " variantes manuscritas)") }));
+      }
+      vEl.dataset.vmOk = "1";
+    }
+  }
+
+  function leyendaVariantesEl() {
+    return h("div", { class: "vm-ley", "aria-label": "Leyenda de variantes de manuscritos" },
+      h("span", { class: "vm-ley-it" }, h("i", { style: "--vm-c:var(--vt-sust)", text: "•" }), "1 variante"),
+      h("span", { class: "vm-ley-it" }, h("i", { style: "--vm-c:var(--vt-sust)", text: "••" }), "2 o más"),
+      h("span", { class: "vm-ley-it" }, h("i", { style: "--vm-c:var(--vt-sust)", text: "•" }), "Sustitución"),
+      h("span", { class: "vm-ley-it" }, h("i", { style: "--vm-c:var(--vt-om)", text: "•" }), "Omisión"),
+      h("span", { class: "vm-ley-it" }, h("i", { style: "--vm-c:var(--vt-add)", text: "•" }), "Adición"),
+      h("span", { class: "vm-ley-it" }, h("i", { style: "--vm-c:var(--vt-orden)", text: "•" }), "Orden"),
+      h("span", { class: "vm-ley-it" }, h("i", { style: "--vm-c:var(--vt-aus)", text: "•" }), "Ausente"));
+  }
+
 
   // Con sesión de Escudriña, el juego observa la lectura del capítulo (sin sesión no se carga nada)
   function juegoCapitulo(c, cap, modo) {
@@ -7049,7 +7204,7 @@
       e && e.d ? fila("Definición de Strong (inglés, sin revisar): ", e.d, true) : null,
       e && e.de ? fila("Formación según Strong (inglés): ", e.de, true) : null,
       e && e.u ? fila("Opciones de Strong (King James, inglés): ", e.u, true) : null,
-      h("p", { class: "lx-st-cred", text: "Strong (1890), dominio público; versión de Open Scriptures, CC BY-SA. La base no explica el sentido: lo decide la revisión de BiEx." }),
+      h("p", { class: "lx-st-cred", text: "Strong (1890), dominio público; edición de Open Scriptures (CC BY-SA), que desarrolla las abreviaturas y añade el lema (sin transliteración ni pronunciación). La base no explica el sentido: lo decide la revisión de BiEx." }),
     ].filter(Boolean);
   }
   function lexico() {
@@ -8226,7 +8381,7 @@
       KOINE_S1.hablar(forma, {
         lento,
         repetir: 2,
-        pausaMs: 1000,
+        pausaMs: 750,
         alInicio: () => iluminarPalabra(true),
         alPausa: () => iluminarPalabra(false),
         alFin: () => { btn.classList.remove("sonando"); iluminarPalabra(false); },
@@ -10227,7 +10382,7 @@
     versionCerrada = 0;
     const el = h("div", { class: "aviso-version", role: "status" },
       h("span", { text: "Hay una versión nueva" }),
-      h("button", { type: "button", class: "av-si", text: "Actualizar", onclick: () => location.reload() }),
+      h("button", { type: "button", class: "av-si", text: "Actualizar", onclick: (e) => { const b = e.currentTarget; b.disabled = true; b.textContent = "Actualizando…"; requestAnimationFrame(() => setTimeout(() => location.reload(), 60)); } }),
       h("button", { type: "button", class: "av-no", "aria-label": "Ahora no", title: "Ahora no", onclick: () => { versionCerrada = Date.now(); el.classList.remove("av-vis"); setTimeout(() => { try { if (el.hidePopover) el.hidePopover(); } catch (e) { /* ignorar */ } el.remove(); }, 300); } }, svg(ICO.cerrar)));
     const capa = typeof el.showPopover === "function";
     if (capa) el.setAttribute("popover", "manual");
@@ -10945,7 +11100,7 @@
     GAL: "Defensa firme de la libertad frente a las cargas añadidas y llamado a caminar en el fruto del espíritu.",
     "1TH": "Escrito temprano de aliento en medio de la presión: perseverancia, santidad cotidiana y esperanza despierta.",
     "2TH": "Aclara rumores sobre el día del Señor y llama a la calma, al trabajo fiel y a no ceder al desánimo.",
-    "1CO": "Responde a divisiones y preguntas concretas de una comunidad real, coronado por el camino superior de la benevolencia.",
+    "1CO": "Responde a divisiones y preguntas concretas de una comunidad real, que culmina en la senda superior de la benevolencia.",
     "2CO": "Revela la fuerza que se perfecciona en la debilidad y el ministerio de la reconciliación.",
     ROM: "Exposición ordenada de la justicia, la misericordia y la unidad entre judíos y naciones.",
     EPH: "Dibuja el propósito eterno de unidad y equipa al creyente con la armadura completa para mantenerse firme.",
@@ -10954,7 +11109,7 @@
     PHM: "Carta breve y personal donde la fraternidad transforma desde dentro las relaciones humanas.",
     "1TI": "Guía pastoral para cuidar la enseñanza sana, el carácter probado y el orden en la congregación.",
     TIT: "Une doctrina íntegra con conducta digna en la vida pública y doméstica.",
-    "2TI": "Testamento final de fidelidad: guardar el depósito, resistir con temple y aprovechar toda Escritura inspirada.",
+    "2TI": "Voluntad final de fidelidad: guardar el depósito, resistir con temple y aprovechar toda Escritura inspirada.",
     HEB: "Contrasta sombras y realidad plena, llamando a acercarse con confianza y correr con perseverancia.",
     "1PE": "Fortalece a lectores extranjeros y probados recordando su identidad como cantos [bloques] viviendo.",
     "2PE": "Advierte contra distorsiones de las Escrituras y anima a añadir virtud, conocimiento y dominio propio.",
@@ -11237,7 +11392,7 @@
     const o = [mdYaml({ title: nom + " " + cap, aliases: [b.n + " " + cap], libro: nom, capitulo: cap, hebreo: C.h || "", fuente: mdEnlace("#/" + c + "/" + cap), exportado: mdFecha(), tags: ["biex", "nueva-voluntad", claveEs(b.n).replace(/\s+/g, "-")] })];
     o.push("# " + mdLinea(nom) + " · " + cap + "\n");
     o.push("> [!info]- Biblia Exacta · cómo leer esta nota\n> Traducción, transliteración y análisis: BiEx – Biblia Exacta ©™. Ningún verso se da por terminado: la traducción sigue abierta a ajustes. Los versos sin traducción completa van como texto base, palabra por palabra; " +
-      '<span style="color:' + MDC.gr + '">en dorado</span>, el griego aún sin traducción fijada; <span style="color:' + MDC.tm + '">en naranja</span>, palabras del Mashíaḥ; <span style="font-variant:small-caps">en versalitas</span>, citas de la Antigua Voluntad; <span style="color:' + MDC.tk + '">en gris</span>, las ampliaciones; ' +
+      '<span style="color:' + MDC.gr + '">en dorado</span>, el griego aún sin traducción fijada; <span style="color:' + MDC.tm + '">en naranja</span>, dichos del Ungido; <span style="font-variant:small-caps">en versalitas</span>, citas de la Antigua Voluntad; <span style="color:' + MDC.tk + '">en gris</span>, las ampliaciones; ' +
       '<span style="color:' + MDC.ta + ';font-style:italic">en violeta y cursiva</span>, texto añadido después (no está en los manuscritos más antiguos).\n> Fuente: ' + mdEnlace("#/" + c + "/" + cap) + "\n");
     vs.forEach((x, k) => {
       const A2 = anadido(c, cap, x.v);
@@ -13552,7 +13707,7 @@
     { sec: "arbol", t: "Tu ser interior y la cosecha", d: "Reparte tus puntos de atributo libres para subir poder y recoge tu cesta de la cosecha cuando se llene: trae experiencia y un verso especial." },
     { sec: "arbol", t: "Las ramas de tu árbol", d: "En «Las ramas» puedes pellizcar con dos dedos o usar + y − para acercarte a quienes llegaron gracias a tu enlace." },
     // Escudriña › El Coloso
-    { sec: "coloso", t: "Lee la postura del Coloso", d: "Antes de atacar, mira la brecha que anuncia arriba: usar una habilidad alineada y acertar la zona dorada del Pulso multiplica tu aporte." },
+    { sec: "coloso", t: "Lee la postura del Coloso", d: "Antes de atacar, observa la brecha que anuncia arriba: usar una habilidad alineada y acertar la zona dorada del Pulso multiplica tu aporte." },
     { sec: "coloso", t: "Un esfuerzo en comunidad", d: "Todos los lectores debilitan juntos al mismo Coloso durante la incursión. Tus cargas se recargan leyendo y cada golpe queda registrado." },
     // Escudriña › Ajedrez Bíblico
     { sec: "ajedrez", t: "Dos modos para entrenar la mente", d: "Enfrenta a 13 figuras bíblicas con dificultad progresiva o resuelve los Enigmas del Códice (que se abren tras leer 5 versos hoy)." },
@@ -14303,8 +14458,8 @@
     {"id": "betania", "n": "Bēṯ-ʿAnyā́h", "tr": "Betania", "reg": "Yehudā́h [Judea]", "x": 860.5, "y": 455.5, "lat": 31.77, "lon": 35.26, "pri": 0, "capas": ["yeshua"], "desc": "Aldea en la ladera oriental del monte de los Olivos, hogar de Martā́ʾ [Marta], Miryā́m [María] y Laʿzā́r [Lázaro], junto a Yᵉrūshāláyim.", "citas": [["JHN", 11, 1], ["JHN", 12, 1], ["LUK", 24, 50]]},
     {"id": "jerico", "n": "Yᵉrîḥṓ", "tr": "Jericó", "reg": "Valle del Yardḗn", "x": 863.0, "y": 446.5, "lat": 31.87, "lon": 35.44, "pri": 0, "capas": ["yeshua"], "desc": "Ciudad oasis junto al descenso hacia el mar Muerto, paso habitual de quienes subían desde Gālī́l hacia Yᵉrūshāláyim.", "citas": [["MRK", 10, 46], ["LUK", 19, 1], ["HEB", 11, 30]]},
     {"id": "jordan", "n": "Yardḗn", "tr": "Río Jordán", "reg": "Valle del Yardḗn", "x": 866.0, "y": 435.5, "lat": 32.12, "lon": 35.55, "pri": 0, "capas": ["yeshua"], "desc": "Río que une el mar de Gālī́l con el mar Muerto; allí sumergía YÔḥānā́n [Juan] y allí inició públicamente YēshŪ́aʿ.", "citas": [["MAT", 3, 13], ["MRK", 1, 9], ["JHN", 1, 28]]},
-    {"id": "samaria", "n": "Shōmᵉrṓn", "tr": "Samaria", "reg": "Región central", "x": 851.5, "y": 432.5, "lat": 32.28, "lon": 35.2, "pri": 0, "capas": ["yeshua"], "desc": "Región intermedia entre Yehudā́h y Gālī́l; allí conversó YēshŪ́aʿ junto a la fuente de Yaʿăqṓḇ y luego Fίlιppος proclamó al Mashíaḥ [Ungido].", "citas": [["JHN", 4, 4], ["ACT", 8, 5], ["ACT", 1, 8]]},
-    {"id": "jope", "n": "Yāfṓ", "tr": "Jope", "reg": "Costa de Yehudā́h", "x": 836.5, "y": 443.5, "lat": 32.05, "lon": 34.75, "pri": 0, "capas": ["yeshua", "paulos"], "desc": "Puerto mediterráneo donde Pέτrος [Pedro] levantó a Ταβιθά [Tabita] y recibió la visión antes de ir a casa de Κοrnḗlιος [Cornelio] en Καιsάrεια.", "citas": [["ACT", 9, 36], ["ACT", 10, 9]]},
+    {"id": "samaria", "n": "Shōmᵉrṓn", "tr": "Samaria", "reg": "Región central", "x": 851.5, "y": 432.5, "lat": 32.28, "lon": 35.2, "pri": 0, "capas": ["yeshua"], "desc": "Región intermedia entre Yehudā́h y Gālī́l; allí conversó YēshŪ́aʿ junto a la fuente de Yaʿăqṓḇ y luego Fίlιppος proclamó al Ungido.", "citas": [["JHN", 4, 4], ["ACT", 8, 5], ["ACT", 1, 8]]},
+    {"id": "jope", "n": "Yāfṓ", "tr": "Jope", "reg": "Costa de Yehudā́h", "x": 836.5, "y": 443.5, "lat": 32.05, "lon": 34.75, "pri": 0, "capas": ["yeshua", "paulos"], "desc": "Puerto mediterráneo donde Pέτrος [Pedrusco] levantó a Ταβιθά [Tabita] y recibió la visión antes de ir a casa de Κοrnḗlιος [Cornelio] en Καιsάrεια.", "citas": [["ACT", 9, 36], ["ACT", 10, 9]]},
     {"id": "cesarea", "n": "Καιsάrεια", "tr": "Cesarea Marítima", "reg": "Costa de Yehudā́h", "x": 841.5, "y": 426.5, "lat": 32.5, "lon": 34.89, "pri": 1, "capas": ["yeshua", "paulos"], "desc": "Puerto edificado por ῾Hērṓͅidēs [Herodes] y sede del guía romano. Allí Κοrnḗlιος [Cornelio] recibió el espíritu [soplo] consagrado [santificado] y Pαῦlος permaneció custodiado dos años antes de partir a ῾Hrṓmē.", "citas": [["ACT", 10, 1], ["ACT", 23, 23], ["ACT", 25, 1]]},
     {"id": "nazaret", "n": "Naṫzḗret", "tr": "Nazaret", "reg": "Gālī́l [Galilea]", "x": 853.0, "y": 418.5, "lat": 32.7, "lon": 35.3, "pri": 1, "capas": ["yeshua"], "desc": "Población de las colinas de Gālī́l donde se crió YēshŪ́aʿ y donde leyó el documento [rollo] de Yᵉshaʿyā́HŪ [Isaías] en la reunión del shabbā́ṯ.", "citas": [["LUK", 1, 26], ["LUK", 4, 16], ["MAT", 2, 23], ["JHN", 1, 46]]},
     {"id": "cana", "n": "Qānā́h", "tr": "Caná de Gālī́l", "reg": "Gālī́l [Galilea]", "x": 855.0, "y": 411.5, "lat": 32.8, "lon": 35.34, "pri": 0, "capas": ["yeshua"], "desc": "Aldea de Gālī́l cercana a Naṫzḗret donde YēshŪ́aʿ constituyó la iniciación de las señales en una boda.", "citas": [["JHN", 2, 1], ["JHN", 4, 46]]},
@@ -15243,7 +15398,7 @@
         KOINE_S1.hablar(formaRaiz, {
           lento,
           repetir: 2,
-          pausaMs: 1000,
+          pausaMs: 750,
           alInicio: () => grEl.classList.add("sonando"),
           alPausa: () => grEl.classList.remove("sonando"),
           alFin: () => { bt.classList.remove("sonando"); grEl.classList.remove("sonando"); },

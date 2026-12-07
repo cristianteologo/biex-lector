@@ -2240,12 +2240,21 @@ html.jg-sube .hoja:not(.jg-pies) .fin-leido.jg-fin.hecho{margin-top:14px}
    se omite la línea duplicada del borde (.vl::before / .jg-ah .f), dejando el hilo únicamente en vista continua y el halo suave en el número */
 .hoja.jg-pies .vl{position:relative;contain:layout style}
 .hoja.jg-pies .jg-ah .f{display:none}
-.hoja .vl.jg-verso-act{border-radius:10px;background:linear-gradient(90deg,color-mix(in srgb,var(--oro) 15%,transparent),color-mix(in srgb,var(--oro) 6%,transparent) 82%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--oro-vivo) 34%,transparent);transition:background .22s ease,box-shadow .22s ease}
+/* (fluidez, 7-dic) el resaltado del verso activo vive en dos capas propias del verso que solo cambian de opacidad: la dorada al
+   activarse y la verde al marcarlo, encima. Antes se animaban el fondo y la sombra del verso: se repintaba y se rehacían las capas
+   en cada cuadro al cambiar de verso mientras se desplaza. Mismo aspecto y mismo fundido de .22 s. */
+.hoja .vl.jg-verso-act{position:relative;isolation:isolate;border-radius:10px;background:transparent}
+.hoja .vl.jg-verso-act::before,.hoja .vl.jg-verso-act::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none}
+.hoja .vl.jg-verso-act::before{background:linear-gradient(90deg,color-mix(in srgb,var(--oro) 15%,transparent),color-mix(in srgb,var(--oro) 6%,transparent) 82%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--oro-vivo) 34%,transparent);animation:jg-vact .22s ease backwards;transition:opacity .22s ease}
+.hoja .vl.jg-verso-act::after{background:linear-gradient(90deg,color-mix(in srgb,#6fc08f 13%,transparent),color-mix(in srgb,var(--oro) 4%,transparent) 82%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,#6fc08f 38%,var(--oro));opacity:0;transition:opacity .22s ease}
+.hoja .vl.jg-verso-act.jg-verso-marc::before{opacity:0}
+.hoja .vl.jg-verso-act.jg-verso-marc::after{opacity:1}
+html[data-theme="light"] .hoja .vl.jg-verso-act::before{background:linear-gradient(90deg,color-mix(in srgb,var(--oro) 16%,transparent),color-mix(in srgb,var(--oro) 6%,transparent) 82%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--oro) 42%,transparent)}
+html[data-theme="light"] .hoja .vl.jg-verso-act::after{background:linear-gradient(90deg,color-mix(in srgb,#237246 12%,transparent),color-mix(in srgb,var(--oro) 4%,transparent) 82%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,#237246 42%,transparent)}
+@keyframes jg-vact{from{opacity:0}to{opacity:1}}
+html[data-mov="no"] .hoja .vl.jg-verso-act::before,html[data-mov="no"] .hoja .vl.jg-verso-act::after{animation:none;transition:none}
 .hoja .vl.jg-verso-act>.vn{color:var(--oro-vivo);text-shadow:0 0 10px color-mix(in srgb,var(--oro) 45%,transparent)}
 .hoja .vl.jg-verso-act>.vn::after{background:var(--oro-vivo);box-shadow:0 0 8px color-mix(in srgb,var(--oro-vivo) 70%,transparent)}
-.hoja .vl.jg-verso-act.jg-verso-marc{background:linear-gradient(90deg,color-mix(in srgb,#6fc08f 13%,transparent),color-mix(in srgb,var(--oro) 4%,transparent) 82%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,#6fc08f 38%,var(--oro))}
-html[data-theme="light"] .hoja .vl.jg-verso-act{background:linear-gradient(90deg,color-mix(in srgb,var(--oro) 16%,transparent),color-mix(in srgb,var(--oro) 6%,transparent) 82%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--oro) 42%,transparent)}
-html[data-theme="light"] .hoja .vl.jg-verso-act.jg-verso-marc{background:linear-gradient(90deg,color-mix(in srgb,#237246 12%,transparent),color-mix(in srgb,var(--oro) 4%,transparent) 82%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,#237246 42%,transparent)}
 .hoja .vs.jg-verso-act{border-radius:5px;background:color-mix(in srgb,var(--oro) 16%,transparent);box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .hoja .vs.jg-verso-act>sup{color:var(--oro-vivo)}
 .hoja .vs.jg-verso-act.jg-verso-marc{background:color-mix(in srgb,#6fc08f 14%,transparent)}
@@ -2812,7 +2821,7 @@ html[data-mov="no"] .jg-jp-hero::before,html[data-mov="no"] .jg-jp-hero::after,h
 .aj-arena{display:grid;gap:14px;align-items:start}
 @media (min-width:900px){.aj-arena{grid-template-columns:minmax(320px,min(468px,calc(100dvh - 440px))) minmax(0,1fr);gap:18px}}
 .aj-col-tab{display:grid;gap:9px;min-width:0}
-.aj-ult{display:flex;align-items:center;gap:8px;height:52px;box-sizing:border-box;padding:4px 6px;border-radius:13px;border:1px solid var(--linea-2);background:color-mix(in srgb,var(--hoja-2) 80%,transparent)}
+.aj-ult{display:flex;align-items:center;gap:8px;min-height:52px;height:auto;box-sizing:border-box;padding:4px 6px;border-radius:13px;border:1px solid var(--linea-2);background:color-mix(in srgb,var(--hoja-2) 80%,transparent)}
 .aj-ult.rev{border-color:color-mix(in srgb,var(--oro-vivo) 62%,transparent)}
 .aj-ult-b{flex:none;width:42px;height:42px;display:grid;place-items:center;border-radius:11px;border:1px solid var(--linea-2);background:transparent;color:var(--oro-vivo);cursor:pointer}
 .aj-ult-b:disabled{opacity:.32;cursor:default}
@@ -2820,6 +2829,7 @@ html[data-mov="no"] .jg-jp-hero::before,html[data-mov="no"] .jg-jp-hero::after,h
 .aj-ult-c{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:10px;overflow:hidden}
 .aj-ult-j{display:grid;justify-items:center;gap:1px;min-width:0;white-space:nowrap}
 .aj-ult-j small{font:500 .66rem/1.2 var(--f-ui);color:var(--tenue);overflow:hidden;text-overflow:ellipsis;max-width:100%}
+@media (max-width:340px){.aj-ult-c{overflow:visible}.aj-ult-j{white-space:normal;text-align:center}.aj-ult-j small{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word}}
 .aj-ult-j b{font:600 .9rem/1.2 var(--f-ui);color:var(--tinta);font-variant-numeric:tabular-nums}
 .aj-col-lat{display:grid;gap:12px;min-width:0}
 
