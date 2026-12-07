@@ -497,10 +497,15 @@ async function verificarEstadoEnScroll(target, etiqueta) {
     window.scrollBy(0, Math.round(dy));
   });
   await target.waitForTimeout(180);
+  // Cada lado se aparta entero (BiEx, 7-dic-2026): Jünemann y el Faro van con el escudo, nunca uno a la vista y otro apartado
+  // (antes se exigía que Jünemann siguiera visible aunque el escudo se apartara: el lado quedaba partido sobre el texto)
   const sFinAsoma = await medirFlot("fin-en-vh-50");
-  if (sFinAsoma.jnm && sFinAsoma.jnm.existe && !sFinAsoma.jnm.hidden && sFinAsoma.jnm.b < (sFinAsoma.finTop || 9999) - 10) {
-    await esperarVisibles([".jnm-fl"]);
-    exigirVisibles(await medirFlot("fin-en-vh-50"), ["jnm"]);
+  for (const k of ["jnm", "faro"]) {
+    const a = sFinAsoma[k], m = sFinAsoma.med;
+    if (!a || !m || !a.existe || !m.existe || a.hidden || m.hidden) continue;
+    if ((a.enPie || a.op <= 0.5) !== (m.enPie || m.op <= 0.5)) {
+      throw new Error(`Lado izquierdo partido en ${etiqueta} (fin-en-vh-50): ${k}=${JSON.stringify(a)} med=${JSON.stringify(m)}`);
+    }
   }
 
   // Al pie completo: .jg-lb no puede solapar .barra-hoja ni header.barra
@@ -532,6 +537,63 @@ async function verificarEstadoEnScroll(target, etiqueta) {
   await esperarVisibles([".jnm-fl", ".faro-btn", ".jg-med", ".saltos-rap"]);
   const sVuelta = await medirFlot("vuelta-420");
   exigirVisibles(sVuelta, ["jnm", "faro", "med", "sr"]);
+}
+
+// Íconos flotantes de abajo al final del capítulo (BiEx, 7-dic-2026): cada lado se aparta ENTERO (nunca el escudo sí y el Faro y
+// Jünemann no), ningún ícono visible queda encima de lo que sigue al último verso (el botón y su nota, el pulso, la presencia, los
+// capítulos vecinos, el pie) y ningún lado se aparta sin nada a menos de 60 px. Recorre el final del capítulo de 24 en 24 px.
+async function exigirLadosEnteros(target, etiqueta) {
+  const ICON = { izq: ["body > .adelante.vis:not(.m-adelante)", ".jnm-fl", ".faro-btn", ".jg-med"], der: [".saltos-rap", ".jg-pres-pill"] };
+  const info = await target.evaluate(() => {
+    const f = document.querySelector("#vista .fin-leido");
+    return f ? { max: document.documentElement.scrollHeight - innerHeight, finY: scrollY + f.getBoundingClientRect().top, vh: innerHeight } : null;
+  });
+  if (!info) throw new Error(`Falta .fin-leido en ${etiqueta}`);
+  const fallos = [];
+  for (let y = Math.max(0, Math.round(info.finY - info.vh - 40)); y <= info.max + 1; y += 24) {
+    await target.evaluate((y) => window.scrollTo(0, y), y);
+    await target.waitForTimeout(240);
+    const m = await target.evaluate((ICON) => {
+      const vh = innerHeight;
+      const visible = (e) => {
+        let op = 1;
+        for (let x = e; x && x !== document.documentElement; x = x.parentElement) {
+          const cs = getComputedStyle(x);
+          if (cs.display === "none" || cs.visibility === "hidden") return false;
+          op *= +cs.opacity;
+        }
+        return op > 0.3;
+      };
+      const caja = (e) => { const r = e.getBoundingClientRect(); return { t: r.top, b: r.bottom, l: r.left, r: r.right }; };
+      const obst = [];
+      for (const f of document.querySelectorAll("#vista .fin-leido")) { if (!f.children.length) obst.push(f); else for (const c of f.children) obst.push(c); }
+      for (const e of document.querySelectorAll("#vista .ps-cap, #vista nav.fin-cap, #vista .jg-pres, footer.pie-a")) obst.push(e);
+      const ob = obst.map((e) => Object.assign(caja(e), { n: (e.className || e.tagName).toString().split(" ")[0] })).filter((r) => r.b > 0 && r.t < vh && r.r - r.l > 2);
+      const out = { sy: Math.round(scrollY), lados: {} };
+      for (const lado of Object.keys(ICON)) {
+        const els = ICON[lado].map((s) => document.querySelector(s)).filter((e) => e && !e.hidden);
+        out.lados[lado] = els.map((e) => ({ n: e.className.split(" ")[0], v: visible(e), c: caja(e), enPie: e.classList.contains("en-pie") }));
+      }
+      out.ob = ob;
+      return out;
+    }, ICON);
+    for (const lado of Object.keys(m.lados)) {
+      const st = m.lados[lado];
+      if (!st.length) continue;
+      const nv = st.filter((x) => x.v).length;
+      if (nv && nv < st.length) fallos.push(`lado ${lado} partido en y=${m.sy}: ` + st.map((x) => x.n + (x.v ? "✓" : "✗")).join(" "));
+      for (const x of st) {
+        if (!x.v) continue;
+        const o = m.ob.find((o) => o.t < x.c.b && o.b > x.c.t && o.l < x.c.r && o.r > x.c.l);
+        if (o) fallos.push(`${x.n} visible encima de ${o.n} en y=${m.sy}`);
+      }
+      const t = Math.min(...st.map((x) => x.c.t - (x.enPie ? 10 : 0))), b = Math.max(...st.map((x) => x.c.b));
+      const l = Math.min(...st.map((x) => x.c.l)), r = Math.max(...st.map((x) => x.c.r));
+      if (!nv && !m.ob.some((o) => o.t < b + 60 && o.b > t - 60 && o.l < r + 24 && o.r > l - 24)) fallos.push(`lado ${lado} apartado sin nada cerca en y=${m.sy}`);
+    }
+    if (fallos.length >= 6) break;
+  }
+  if (fallos.length) throw new Error(`Íconos flotantes al final del capítulo en ${etiqueta}:\n  ` + fallos.join("\n  "));
 }
 
 async function probarLeidoYFlotantesMultiPantalla(browser) {
@@ -570,7 +632,30 @@ async function probarLeidoYFlotantesMultiPantalla(browser) {
     await p.waitForSelector(".jg-med", { timeout: 15000 });
     await p.waitForSelector(".jnm-fl:not([hidden])", { timeout: 15000 });
     await verificarEstadoEnScroll(p, `standalone ${vp.width}×${vp.height}`);
+    await exigirLadosEnteros(p, `standalone ${vp.width}×${vp.height}`);
     await ctx.close();
+  }
+
+  // 1b) Más tamaños (BiEx, 7-dic-2026): teléfono angosto y bajo, teléfono con la barra del navegador, tableta vertical y horizontal
+  for (const vp of [
+    { width: 280, height: 653, movil: true },
+    { width: 390, height: 664, movil: true },
+    { width: 768, height: 1024, movil: true },
+    { width: 1024, height: 768, movil: false },
+  ]) {
+    for (const ruta of ["#/LUK/1", "#/PHM/1"]) {
+      const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, isMobile: vp.movil, hasTouch: vp.movil, bypassCSP: true });
+      await silenciarJuego(ctx);
+      await ctx.addInitScript(initLector, { yo: YO_BASE, origen: null });
+      const p = await ctx.newPage();
+      p.on("pageerror", (e) => errores.push(`viewport ${vp.width} ${ruta}: ${e.message}`));
+      await p.goto(URL + ruta, { waitUntil: "domcontentloaded" });
+      await p.waitForSelector("#vista .hoja .fin-leido", { state: "attached", timeout: 15000 });
+      await p.waitForSelector(".jg-med", { timeout: 15000 });
+      await p.waitForTimeout(600);
+      await exigirLadosEnteros(p, `standalone ${vp.width}×${vp.height} ${ruta}`);
+      await ctx.close();
+    }
   }
 
   // 2) Iframe Wix cross-origin real (?incrustado=1 con transform: scale(0.7767)) en móvil 412×915
@@ -608,13 +693,14 @@ async function probarLeidoYFlotantesMultiPantalla(browser) {
     await frame.waitForSelector(".jg-med", { timeout: 15000 });
     await frame.waitForSelector(".jnm-fl:not([hidden])", { timeout: 15000 });
     await verificarEstadoEnScroll(frame, "Wix iframe cross-origin 412×915");
+    await exigirLadosEnteros(frame, "Wix iframe cross-origin 412×915");
     await ctx.close();
   } finally {
     await new Promise((resolve) => hostSrv.close(resolve));
   }
 
   if (errores.length) throw new Error("Errores JS en flotantes/Leído multi-pantalla: " + errores.join("; "));
-  console.log("✓ Flotantes laterales y tope superior de «Leído» (360×780, 412×915, 1280×800 + Wix iframe cross-origin)");
+  console.log("✓ Flotantes laterales (cada lado entero, de 280 a 1280 px y en el marco de Wix) y tope superior de «Leído»");
 }
 
 async function probarFormasDelLemaMultiYVolver(browser) {

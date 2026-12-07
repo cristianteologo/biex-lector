@@ -3191,7 +3191,7 @@ html.con-modal .vq-bar, html.desplazando .vq-bar { opacity: 0; pointer-events: n
 .nav-cont small { color: var(--tenue); font-size: .74rem; white-space: nowrap; }
 .nav-rot-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
 .nav-rot-cab .rotulo { margin: 0; }
-.nav-sin-leer { appearance: none; display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--linea); background: var(--hoja-2); color: var(--tenue); font: 600 .66rem/1 var(--f-ui); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; transition: border-color .15s, color .15s, background-color .15s; }
+.nav-sin-leer { appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 24px; box-sizing: border-box; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--linea); background: var(--hoja-2); color: var(--tenue); font: 600 .66rem/1 var(--f-ui); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; transition: border-color .15s, color .15s, background-color .15s; }
 .nav-sin-leer:hover, .nav-sin-leer:focus-visible { border-color: var(--oro); color: var(--tinta); outline: none; }
 .nav-sin-leer[aria-pressed="true"] { border-color: var(--oro-vivo); color: var(--oro-vivo); background: color-mix(in srgb, var(--oro) 16%, var(--hoja)); box-shadow: inset 0 1px 0 rgba(255, 246, 214, .2); }
 .solo-sin-leer .cap.lei-c, .solo-sin-leer .tesela.lei-v, .solo-sin-leer .tesela.lei-r { opacity: .22; }
@@ -5031,3 +5031,12 @@ html.sin-var-ms .vm-w::after, html.sin-var-ms .vm-res, html.sin-var-ms .pal .vm-
 .vm-ley-it { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--linea-2); background: var(--hoja-2); }
 .vm-ley-it i { font-style: normal; font-weight: 700; color: var(--vm-c); letter-spacing: -.04em; }
 html.sin-var-ms .vm-ley { opacity: .48; }
+/* L22 · Ningún texto recortado a 280 px (tamaños 1 a 9): selectores (.mm-tx), «Reordenamiento» (.cc-et) y título del libro (.bh-tit) */
+@media (max-width: 340px) {
+  .filtro-niv { height: auto; min-height: 30px; padding-top: 3px; padding-bottom: 3px; }
+  .mm-btn, .filtro-niv .mm-btn { height: auto; min-height: 28px; }
+  .mm-btn .mm-tx, .filtro-niv .mm-btn .mm-tx { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; line-height: 1.2; }
+  .encab-cifras .cc-et { font-size: min(.68rem, 11.5px); letter-spacing: .04em; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; line-height: 1.2; }
+  .bh-tit, .bh-tit .bh-lib { flex-wrap: wrap; white-space: normal; row-gap: 2px; }
+  .bh-tit .tr, .bh-tit .es { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; }
+}

@@ -16,16 +16,18 @@ const REGLAS = {
   maestro: { re: re(L + "maestr[oa]s?" + F), di: "ningún «Maestro» en títulos, rangos ni textos de la interfaz" },
   originario: { re: re(L + "(?:idiomas?|lenguas?|textos?|manuscritos?)\\s+original(?:es)?" + F), di: "«originario» (o «texto base»), no «original»" },
   interno: { re: re(L + "prompt\\s+[a-z]" + F), di: "ninguna mención interna de prompts en textos públicos" },
+  muerte: { re: re(L + "(?:muert[eo]s?|mortal(?:es)?)" + F), di: "nunca «muerte/muerto/mortal»: «fallecimiento», «fallecido», «letal/perecedero» (salvo «mar Muerto»)", sinMarMuerto: true },
 };
 // Cada excepción: archivo, regla, un trozo exacto del texto y su motivo.
 const EXCEPCIONES = [
   { en: "busqueda.js", regla: "verso", texto: "verso versiculo versiculos pasaje", motivo: "palabras que el buscador pasa por alto cuando el lector las escribe" },
   { en: "datos/estudios.json", regla: "maestro", texto: "maestro de teología en Paris [París]", motivo: "grado académico histórico de Stephen [Esteban] Langton, no un título de la interfaz" },
   { en: "datos/estudios.json", regla: "originario", texto: "el texto original, la gramática, los manuscritos", motivo: "pendiente: se corrige en la herramienta que genera datos/, no a mano" },
+  { en: "datos/lugares.json", regla: "muerte", texto: "San Ignacio Río Muerto", motivo: "nombre legal oficial de municipio en Sonora, México (GeoNames; BiEx, 3-dic-2026: nombres legales de ciudades se conservan)" },
 ];
 // Muestras que la prueba debe señalar y dejar pasar: si una regla se rompe, la revisión lo dice antes de mirar la página.
-const DEBE = { verso: "Lee un Versículo", voluntad: "El Nuevo Testamento", azar: "Sorteo semanal", fechas: "en el año 70 d.C.", poder: "Tu poder crece", maestro: "Gran Maestro", originario: "Idioma original", interno: "regla del Prompt B" };
-const PASA = ["Washington, D.C.", "[Instituto para la Investigación del Nuevo Testamento]", "El poder en el ser interior", "para que se pueda poder", "70 d.H.D.", "versos de la Nueva Voluntad", "texto originario", "amaestrar", "suerte", "pronto volverá"];
+const DEBE = { verso: "Lee un Versículo", voluntad: "El Nuevo Testamento", azar: "Sorteo semanal", fechas: "en el año 70 d.C.", poder: "Tu poder crece", maestro: "Gran Maestro", originario: "Idioma original", interno: "regla del Prompt B", muerte: "Tras su muerte mortal" };
+const PASA = ["Washington, D.C.", "[Instituto para la Investigación del Nuevo Testamento]", "El poder en el ser interior", "para que se pueda poder", "70 d.H.D.", "versos de la Nueva Voluntad", "texto originario", "amaestrar", "suerte", "pronto volverá", "Yā́m hammélaḥ [mar Muerto]", "al fallecimiento de Shāʾū́l", "cuerpo perecedero"];
 
 function hallar(texto) {
   const t = String(texto).normalize("NFC"), r = [];
@@ -33,6 +35,8 @@ function hallar(texto) {
     for (const m of t.matchAll(regla.re)) {
       // dentro de [ ] se traduce el nombre de una institución u obra («… [Centro … del Nuevo Testamento]»)
       if (regla.entreCorchetes && t.lastIndexOf("[", m.index) > t.lastIndexOf("]", m.index)) continue;
+      // «mar Muerto» se admite: es el nombre histórico del lugar (BiEx, 3-dic-2026)
+      if (regla.sinMarMuerto && /\bmar\s+$/i.test(t.slice(Math.max(0, m.index - 8), m.index))) continue;
       r.push({ regla: nombre, trozo: t.slice(Math.max(0, m.index - 60), m.index + m[0].length + 60).replace(/\s+/g, " ") });
     }
   }
@@ -72,7 +76,7 @@ function recorrer(o, archivo, ruta, solo) {
   if (typeof o === "string") { if (!solo || solo.includes(ruta.split(".").pop())) ver(o, archivo, " " + ruta); }
   else if (o && typeof o === "object") for (const k of Object.keys(o)) recorrer(o[k], archivo, ruta + "." + k, solo);
 }
-for (const f of lista("datos/estudios.json", "datos/cronologia.json", "datos/avance.json", "datos/lugares.json", "datos/manuscritos", "widgets/*.json", "plantillas/*.json")) {
+for (const f of lista("datos/estudios.json", "datos/cronologia.json", "datos/avance.json", "datos/lugares.json", "datos/puntuacion.json", "datos/paralelos/libros.json", "datos/paralelos/fuentes.json", "datos/apocrifos/catalogo.json", "datos/ambiente-audio.json", "datos/manuscritos", "widgets/*.json", "plantillas/*.json")) {
   if (f.endsWith(".json")) recorrer(JSON.parse(leer(f)), f, "", null);
 }
 // de la ayuda del buscador se muestra la respuesta («r»); «k» son las palabras que el lector puede escribir
