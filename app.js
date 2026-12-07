@@ -8127,12 +8127,106 @@
       const espera = Math.round(sc.cad * (0.78 + Math.random() * 0.56) * 1000);
       timerArp = setTimeout(() => { pulsarNota(escenaAct); programarArp(); }, espera);
     };
+    // Pistas (BiEx, 7-dic-2026: «que no cruja» y que no gaste datos): antes cada pista se descomprimía entera con decodeAudioData
+    // (~62 MB de memoria por pista, hasta ~370 MB con las seis), causa probable del crujido ocasional. Ahora suena con un <audio> en
+    // la misma cadena de Web Audio (los mismos fundidos y posiciones), que la descomprime de a poco (~3 MB por pista). Dos voces: una
+    // sale con su fundido mientras la otra entra. El archivo se baja una sola vez: la copia sin conexión lo guarda al oírlo y de ahí
+    // en adelante lo sirve sin red (sw.js). Si un navegador no deja sonar una voz, la pista se descomprime entera como antes.
+    let voces = null, vocesNo = false, silencioUrl = "", precargaHecha = false;
+    const proBlob = new Map();
+    const urlSilencio = () => {
+      if (silencioUrl) return silencioUrl;
+      const n = 800, b = new ArrayBuffer(44 + n), v = new DataView(b);
+      const s = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+      s(0, "RIFF"); v.setUint32(4, 36 + n, true); s(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+      v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); s(36, "data"); v.setUint32(40, n, true);
+      new Uint8Array(b, 44).fill(128);
+      return (silencioUrl = URL.createObjectURL(new Blob([b], { type: "audio/wav" })));
+    };
+    const asegurarVoces = () => {
+      if (voces !== null || !ctx || !duck) return voces;
+      voces = false;
+      try {
+        if (!ctx.createMediaElementSource || typeof Audio === "undefined") return voces;
+        voces = [0, 1].map(() => {
+          const a = new Audio(); a.preload = "auto";
+          const g = ctx.createGain(); g.gain.value = 0.0001;
+          ctx.createMediaElementSource(a).connect(g); g.connect(duck);
+          return { a, g, ocupada: false, lista: false, nodo: null };
+        });
+      } catch (e) { voces = false; }
+      return voces;
+    };
+    // en el gesto que enciende el sonido, cada voz suena un instante en silencio: Safari solo deja sonar después un <audio> que ya
+    // sonó con un gesto
+    const desbloquearVoces = () => {
+      const vs = asegurarVoces(); if (!vs) return;
+      for (const v of vs) {
+        if (v.ocupada || v.lista) continue;
+        try { v.a.src = urlSilencio(); const p = v.a.play(); if (p && p.then) p.then(() => { v.lista = true; if (!v.ocupada) v.a.pause(); }, () => {}); } catch (e) { /* nada */ }
+      }
+    };
+    const soltarVoz = (v) => {
+      if (!v) return;
+      v.ocupada = false; v.nodo = null; v.a.onended = null; v.a.onerror = null;
+      try { v.a.pause(); } catch (e) { /* nada */ }
+      if (ctx) { const t = ctx.currentTime; v.g.gain.cancelScheduledValues(t); v.g.gain.setValueAtTime(0.0001, t); }
+      // suelta el descompresor (la pista sigue a la mano en proBlob)
+      try { v.a.removeAttribute("src"); v.a.load(); } catch (e) { /* nada */ }
+    };
+    // el archivo de cada pista, una vez por visita (como mucho tres a la mano; nunca se suelta el que suena)
+    const urlPista = async (url) => {
+      const ya = proBlob.get(url);
+      if (ya) { proBlob.delete(url); proBlob.set(url, ya); return ya; }
+      const r = await fetch(BASE + url, { cache: "force-cache" });
+      if (!r || !r.ok) return null;
+      const u = URL.createObjectURL(await r.blob());
+      proBlob.set(url, u);
+      for (const [k, b] of proBlob) {
+        if (proBlob.size <= 3) break;
+        if (voces && voces.some((x) => x.ocupada && x.nodo && x.nodo.url === k)) continue;
+        URL.revokeObjectURL(b); proBlob.delete(k);
+      }
+      return u;
+    };
+    // con Wi-Fi (nunca con datos móviles ni con «Ahorro de datos»), las demás pistas se bajan de a una y sin prisa a la copia sin conexión
+    const precargarPistas = () => {
+      if (precargaHecha || !proManif || !proManif.clips) return;
+      const n = navigator.connection;
+      if (!n || n.saveData || !(n.type === "wifi" || n.type === "ethernet")) return;
+      if (!navigator.serviceWorker || !navigator.serviceWorker.controller) return;
+      precargaHecha = true;
+      const lista = Object.values(proManif.clips).filter((u) => typeof u === "string" && !proBlob.has(u));
+      let i = 0;
+      const sig = () => {
+        if (i >= lista.length || !est.on) return;
+        const u = lista[i++];
+        fetch(BASE + u, { cache: "force-cache", priority: "low" }).then((r) => (r && r.ok ? r.arrayBuffer() : null)).catch(() => null).then(() => setTimeout(sig, 4000));
+      };
+      setTimeout(sig, 8000);
+    };
+    const posPro = (nodo) => (nodo.a ? nodo.a.currentTime || 0 : nodo.offset + Math.max(0, ctx.currentTime - nodo.inicioT));
     const registrarPosPro = (nodo) => {
       if (!nodo || !ctx || !nodo.dur) return;
-      const avanzado = Math.max(0, ctx.currentTime - nodo.inicioT);
-      const pos = (nodo.offset + avanzado) % nodo.dur;
+      const pos = posPro(nodo) % nodo.dur;
       posPorEscena[nodo.k] = pos > nodo.dur - 6 ? 0 : Math.round(pos * 100) / 100;
       guardarPos();
+    };
+    // fundido de entrada (al empezar) y de salida al final de la pista, contados desde donde va ahora (al volver de una pausa también)
+    const programarGanancia = (nodo, entrada) => {
+      if (!ctx || !nodo || !nodo.dur) return;
+      const g = nodo.g.gain, t = ctx.currentTime, fade = nodo.fade, rest = Math.max(1, nodo.dur - posPro(nodo));
+      g.cancelScheduledValues(t);
+      if (entrada) { g.setValueAtTime(0.0001, t); g.linearRampToValueAtTime(0.95, t + Math.min(fade, rest * 0.4)); }
+      else { g.setValueAtTime(Math.max(0.0001, g.value), t); if (rest > fade + 1) g.linearRampToValueAtTime(0.95, t + Math.min(1, rest - fade)); }
+      if (rest > fade * 2 + 1 || (!entrada && rest > fade + 1)) { g.setValueAtTime(0.95, t + rest - fade); g.linearRampToValueAtTime(0.0001, t + rest); }
+      else if (!entrada) g.linearRampToValueAtTime(0.0001, t + rest);
+    };
+    const pausarPro = () => { if (proNodo && proNodo.a) { registrarPosPro(proNodo); try { proNodo.a.pause(); } catch (e) { /* nada */ } } };
+    const seguirPro = () => {
+      const n = proNodo; if (!n || !n.a || !n.dur || !ctx || !est.on || document.hidden || !n.a.paused) return;
+      const p = n.a.play();
+      if (p && p.then) p.then(() => { if (proNodo === n) programarGanancia(n, false); }, () => {});
     };
     const pararPro = (tFade) => {
       clearTimeout(timerRespiroPro); timerRespiroPro = 0;
@@ -8141,55 +8235,99 @@
       registrarPosPro(viejo);
       const t = ctx.currentTime;
       try {
-        viejo.s.onended = null;
+        if (viejo.s) viejo.s.onended = null; else viejo.a.onended = null;
         viejo.g.gain.cancelScheduledValues(t);
         viejo.g.gain.setValueAtTime(viejo.g.gain.value, t);
         viejo.g.gain.linearRampToValueAtTime(0.0001, t + tFade);
-        setTimeout(() => { try { viejo.s.stop(); viejo.s.disconnect(); viejo.g.disconnect(); } catch (e) {} }, Math.round(tFade * 1000) + 120);
+        setTimeout(() => {
+          if (viejo.v) { if (viejo.v.nodo === viejo) soltarVoz(viejo.v); }
+          else try { viejo.s.stop(); viejo.s.disconnect(); viejo.g.disconnect(); } catch (e) {}
+        }, Math.round(tFade * 1000) + 120);
       } catch (e) { /* nada */ }
+    };
+    // respaldo: la pista descomprimida entera (como antes de las voces)
+    const proBuffer = async (k, url, fade, pausaMs) => {
+      let buf = proCache.get(url);
+      if (!buf) {
+        const r = await fetch(BASE + url, { cache: "force-cache" });
+        if (!r || !r.ok) return;
+        buf = await ctx.decodeAudioData((await r.arrayBuffer()).slice(0));
+        proCache.clear(); proCache.set(url, buf);
+      }
+      if (!est.on || escenaAct !== k || !ctx) return;
+      const lanzar = (desdeCero) => {
+        if (!est.on || escenaAct !== k || !ctx || document.hidden) return;
+        // Fundido cruzado superpuesto: el saliente baja a la vez que el entrante sube (cero huecos)
+        pararPro(fade);
+        pararSintetico(1.4);
+        const s = ctx.createBufferSource(); s.buffer = buf; s.loop = false;
+        const g = ctx.createGain(); const t = ctx.currentTime;
+        let off = desdeCero ? 0 : (Number(posPorEscena[k]) || 0);
+        if (!Number.isFinite(off) || off < 0 || off >= buf.duration - fade - 2) off = 0;
+        const nodo = { s, g, k, url, inicioT: t, offset: off, dur: buf.duration, fade };
+        s.onended = () => {
+          if (!proNodo || proNodo.s !== s) return;
+          proNodo = null;
+          posPorEscena[k] = 0; guardarPos();
+          if (est.on && escenaAct === k && !document.hidden) {
+            clearTimeout(timerRespiroPro);
+            timerRespiroPro = setTimeout(() => lanzar(true), pausaMs);
+          }
+        };
+        // Pistas remasterizadas directas a duck -> master (sin compresor -24 dB ni ruido rosa: cero crujido)
+        s.connect(g); g.connect(duck); s.start(t, off);
+        proNodo = nodo;
+        programarGanancia(nodo, true);
+      };
+      lanzar(false);
     };
     const intentarPro = async (k) => {
       const url = proManif && proManif.clips && proManif.clips[k];
       if (!url || !ctx || !est.on) { pararPro(1.6); return; }
-      if (proNodo && proNodo.k === k) return;
+      if (proNodo && proNodo.k === k) { seguirPro(); return; }
+      const fade = Math.max(2.5, Math.min(5.5, Number(proManif.fundidoSeg) || 4));
+      const pausaMs = Math.round(Math.max(3, Math.min(12, Number(proManif.pausaSeg) || 6)) * 1000);
       try {
-        let buf = proCache.get(url);
-        if (!buf) {
-          const r = await fetch(BASE + url, { cache: "force-cache" });
-          if (!r || !r.ok) return;
-          buf = await ctx.decodeAudioData((await r.arrayBuffer()).slice(0));
-          proCache.set(url, buf);
-        }
-        if (!est.on || escenaAct !== k || !ctx) return;
-        const fade = Math.max(2.5, Math.min(5.5, Number(proManif.fundidoSeg) || 4));
-        const pausaMs = Math.round(Math.max(3, Math.min(12, Number(proManif.pausaSeg) || 6)) * 1000);
+        const vs = vocesNo ? null : asegurarVoces();
+        if (!vs) { await proBuffer(k, url, fade, pausaMs); return; }
+        const src = await urlPista(url);
+        if (!src || !est.on || escenaAct !== k || !ctx) return;
         const lanzar = (desdeCero) => {
           if (!est.on || escenaAct !== k || !ctx || document.hidden) return;
           // Fundido cruzado superpuesto: el saliente baja a la vez que el entrante sube (cero huecos)
           pararPro(fade);
           pararSintetico(1.4);
-          const s = ctx.createBufferSource(); s.buffer = buf; s.loop = false;
-          const g = ctx.createGain(); const t = ctx.currentTime;
-          let off = desdeCero ? 0 : (Number(posPorEscena[k]) || 0);
-          if (!Number.isFinite(off) || off < 0 || off >= buf.duration - fade - 2) off = 0;
-          const rest = Math.max(1, buf.duration - off);
-          g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.95, t + Math.min(fade, rest * 0.4));
-          if (rest > fade * 2 + 1) {
-            g.gain.setValueAtTime(0.95, t + rest - fade);
-            g.gain.linearRampToValueAtTime(0.0001, t + rest);
-          }
-          s.onended = () => {
-            if (!proNodo || proNodo.s !== s) return;
-            proNodo = null;
+          const v = vs.find((x) => !x.ocupada) || vs[0];
+          if (v.ocupada) soltarVoz(v);
+          const a = v.a, nodo = { a, v, g: v.g, k, url, dur: 0, offset: 0, inicioT: 0, fade };
+          v.ocupada = true; v.nodo = nodo; proNodo = nodo;
+          // si el navegador no deja sonar la voz, la pista se descomprime entera como antes
+          const fallar = () => { if (v.nodo !== nodo) return; if (proNodo === nodo) proNodo = null; soltarVoz(v); vocesNo = true; proBuffer(k, url, fade, pausaMs).catch(() => {}); };
+          const arrancar = () => {
+            if (v.nodo !== nodo) return;
+            const dur = a.duration;
+            if (!Number.isFinite(dur) || dur <= 1) { fallar(); return; }
+            let off = desdeCero ? 0 : (Number(posPorEscena[k]) || 0);
+            if (!Number.isFinite(off) || off < 0 || off >= dur - fade - 2) off = 0;
+            nodo.dur = dur; nodo.offset = off;
+            try { a.currentTime = off; } catch (e) { /* desde el principio */ }
+            const listo = () => { if (v.nodo !== nodo) return; nodo.inicioT = ctx.currentTime; programarGanancia(nodo, true); precargarPistas(); };
+            const p = a.play();
+            if (p && p.then) p.then(listo, fallar); else listo();
+          };
+          a.onended = () => {
+            if (v.nodo !== nodo) return;
+            if (proNodo === nodo) proNodo = null;
+            soltarVoz(v);
             posPorEscena[k] = 0; guardarPos();
             if (est.on && escenaAct === k && !document.hidden) {
               clearTimeout(timerRespiroPro);
               timerRespiroPro = setTimeout(() => lanzar(true), pausaMs);
             }
           };
-          // Pistas remasterizadas directas a duck -> master (sin compresor -24 dB ni ruido rosa: cero crujido)
-          s.connect(g); g.connect(duck); s.start(t, off);
-          proNodo = { s, g, k, inicioT: t, offset: off, dur: buf.duration };
+          a.onerror = () => fallar();
+          if (a.getAttribute("src") === src && a.readyState >= 1) arrancar();
+          else { a.addEventListener("loadedmetadata", arrancar, { once: true }); a.src = src; }
         };
         lanzar(false);
       } catch (e) { /* respaldo sintético si falla la red */ if (est.on && escenaAct === k && !proNodo) { montarPad(k); programarArp(); } }
@@ -8204,6 +8342,7 @@
       const ac = asegurarGrafo();
       if (!ac) return;
       if (ac.state === "suspended") ac.resume().catch(() => {});
+      desbloquearVoces();
       escenaAct = escenaObjetivo();
       if (proManif && proManif.clips && proManif.clips[escenaAct]) {
         intentarPro(escenaAct);
@@ -8220,7 +8359,7 @@
       if (proNodo) registrarPosPro(proNodo);
       if (!ctx || !master) return;
       aplicarVolumen(0.25);
-      setTimeout(() => { if (!est.on && ctx && ctx.state === "running") ctx.suspend().catch(() => {}); }, 420);
+      setTimeout(() => { if (!est.on) pausarPro(); if (!est.on && ctx && ctx.state === "running") ctx.suspend().catch(() => {}); }, 420);
     };
     const activar = (si) => {
       est.on = !!si;
@@ -8275,11 +8414,15 @@
       duck.gain.cancelScheduledValues(t);
       duck.gain.setTargetAtTime(atenuado ? 0.24 : 1, t, atenuado ? 0.08 : 0.24);
     };
+    const OPUS_AMB = (() => { try { const a = document.createElement("audio"); return !!(a.canPlayType && a.canPlayType('audio/ogg; codecs="opus"')); } catch (e) { return false; } })();
     const activarPistasPro = (ruta) => {
       if (!ruta || proRuta === ruta) return;
       proRuta = ruta;
       cargar(ruta).then((m) => {
-        if (m && m.clips) { proManif = m; if (est.on && ctx) intentarPro(escenaAct); }
+        if (!m || !m.clips) return;
+        // (BiEx, 7-dic-2026) Opus de 96 kbps donde el navegador lo reproduce (como la narración); si no, el MP3
+        if (m.clipsOpus && OPUS_AMB) m = Object.assign({}, m, { clips: Object.assign({}, m.clips, m.clipsOpus) });
+        proManif = m; if (est.on && ctx) intentarPro(escenaAct);
       }).catch(() => {});
     };
     document.addEventListener("visibilitychange", () => {
@@ -8288,9 +8431,10 @@
         clearTimeout(timerArp); timerArp = 0;
         clearTimeout(timerCambio); timerCambio = 0;
         if (proNodo) registrarPosPro(proNodo);
+        pausarPro();
         if (ctx.state === "running") ctx.suspend().catch(() => {});
       } else if (est.on && est.vol > 0) {
-        ctx.resume().then(() => { aplicarVolumen(0.35); programarArp(); }).catch(() => {});
+        ctx.resume().then(() => { aplicarVolumen(0.35); seguirPro(); programarArp(); }).catch(() => {});
       }
     });
     window.addEventListener("pagehide", () => { if (proNodo) registrarPosPro(proNodo); });
@@ -10002,7 +10146,8 @@
         const r = await fetch(b + "datos/archivos.json", { cache: "no-store" });
         if (!r.ok) throw new Error(r.status);
         const L = await r.json();
-        L.base = b; L.archivos = (L.archivos || []).filter(([x]) => !/^voz\/.+\.(mp4|ogg)$/.test(x) || x.endsWith("." + VOZ));
+        // de la narración y del sonido ambiente, solo el formato que reproduce este navegador (Opus o, si no, MP4/MP3)
+        L.base = b; L.archivos = (L.archivos || []).filter(([x]) => (!/^voz\/.+\.(mp4|ogg)$/.test(x) || x.endsWith("." + VOZ)) && (!/^datos\/audio\/.+\.(mp3|ogg)$/.test(x) || x.endsWith(VOZ === "ogg" ? ".ogg" : ".mp3")));
         return L;
       } catch (e) { ultimo = e; }
     }

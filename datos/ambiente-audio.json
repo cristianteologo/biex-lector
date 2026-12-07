@@ -9,5 +9,13 @@
     "patmos": "datos/audio/ambiente/patmos.mp3",
     "escudrina": "datos/audio/ambiente/escudrina.mp3",
     "atlas": "datos/audio/ambiente/atlas.mp3"
+  },
+  "clipsOpus": {
+    "santuario": "datos/audio/ambiente/santuario.ogg",
+    "galilea": "datos/audio/ambiente/galilea.ogg",
+    "cartas": "datos/audio/ambiente/cartas.ogg",
+    "patmos": "datos/audio/ambiente/patmos.ogg",
+    "escudrina": "datos/audio/ambiente/escudrina.ogg",
+    "atlas": "datos/audio/ambiente/atlas.ogg"
   }
 }
