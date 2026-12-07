@@ -451,10 +451,7 @@ async function verificarEstadoEnScroll(target, etiqueta) {
     }, sels, { timeout: 5000 });
   };
 
-  await target.evaluate(() => window.scrollTo(0, 0));
-  await esperarVisibles([".jnm-fl", ".faro-btn", ".jg-med", ".saltos-rap"]);
-  const s0 = await medirFlot("y=0");
-  exigirVisibles(s0, ["jnm", "faro", "med", "sr"]);
+  // y = 0: cada lado espera al primer verso (BiEx, 7-dic-2026): lo comprueba exigirLlegadaConElTexto
 
   await target.evaluate(() => {
     const v1 = document.getElementById("v1");
@@ -542,8 +539,11 @@ async function verificarEstadoEnScroll(target, etiqueta) {
 // Íconos flotantes de abajo al final del capítulo (BiEx, 7-dic-2026): cada lado se aparta ENTERO (nunca el escudo sí y el Faro y
 // Jünemann no), ningún ícono visible queda encima de lo que sigue al último verso (el botón y su nota, el pulso, la presencia, los
 // capítulos vecinos, el pie) y ningún lado se aparta sin nada a menos de 60 px. Recorre el final del capítulo de 24 en 24 px.
+// Con el acople (BiEx, 7-dic-2026: «desaparecen muy rápido al final de la página»), lo que sigue al último verso empuja cada lado
+// hacia arriba y el lado se aparta solo cuando lo alto de su franja llegó al 40 % de la pantalla: nunca antes.
 async function exigirLadosEnteros(target, etiqueta) {
-  const ICON = { izq: ["body > .adelante.vis:not(.m-adelante)", ".jnm-fl", ".faro-btn", ".jg-med"], der: [".saltos-rap", ".jg-pres-pill"] };
+  const ICON = { izq: ["body > .adelante.vis:not(.m-adelante)", ".jnm-fl", ".faro-btn", ".jg-med"], der: [".saltos-rap"], libre: [".jg-pres-pill"] };
+  const acople = await target.evaluate(() => typeof ScrollTimeline === "function");
   const info = await target.evaluate(() => {
     const f = document.querySelector("#vista .fin-leido");
     return f ? { max: document.documentElement.scrollHeight - innerHeight, finY: scrollY + f.getBoundingClientRect().top, vh: innerHeight } : null;
@@ -570,10 +570,16 @@ async function exigirLadosEnteros(target, etiqueta) {
       for (const e of document.querySelectorAll("#vista .ps-cap, #vista nav.fin-cap, #vista .jg-pres, footer.pie-a")) obst.push(e);
       const ob = obst.map((e) => Object.assign(caja(e), { n: (e.className || e.tagName).toString().split(" ")[0] })).filter((r) => r.b > 0 && r.t < vh && r.r - r.l > 2);
       const out = { sy: Math.round(scrollY), lados: {} };
-      for (const lado of Object.keys(ICON)) {
+      for (const lado of ["izq", "der"]) {
         const els = ICON[lado].map((s) => document.querySelector(s)).filter((e) => e && !e.hidden);
         out.lados[lado] = els.map((e) => ({ n: e.className.split(" ")[0], v: visible(e), c: caja(e), enPie: e.classList.contains("en-pie") }));
       }
+      // la presencia va con el lado donde está (como en el lector) o sola, si va al centro
+      for (const e of ICON.libre.map((s) => document.querySelector(s)).filter((e) => e && !e.hidden)) {
+        const c = caja(e), cx = (c.l + c.r) / 2, lado = cx < innerWidth * 0.36 ? "izq" : cx > innerWidth * 0.64 ? "der" : "centro";
+        (out.lados[lado] = out.lados[lado] || []).push({ n: e.className.split(" ")[0], v: visible(e), c, enPie: e.classList.contains("en-pie") });
+      }
+      out.vh = vh;
       out.ob = ob;
       return out;
     }, ICON);
@@ -589,11 +595,67 @@ async function exigirLadosEnteros(target, etiqueta) {
       }
       const t = Math.min(...st.map((x) => x.c.t - (x.enPie ? 10 : 0))), b = Math.max(...st.map((x) => x.c.b));
       const l = Math.min(...st.map((x) => x.c.l)), r = Math.max(...st.map((x) => x.c.r));
-      if (!nv && !m.ob.some((o) => o.t < b + 60 && o.b > t - 60 && o.l < r + 24 && o.r > l - 24)) fallos.push(`lado ${lado} apartado sin nada cerca en y=${m.sy}`);
+      // (un lado que el final ya empujó fuera de la pantalla, por arriba, no cuenta: no se ve)
+      if (!nv && b > 0 && !m.ob.some((o) => o.t < b + 60 && o.b > t - 60 && o.l < r + 24 && o.r > l - 24)) fallos.push(`lado ${lado} apartado sin nada cerca en y=${m.sy}`);
+      // con el acople, apartado mientras lo alto de su franja sigue abajo del 40 % de la pantalla: se fue antes de tiempo
+      if (acople && !nv && lado !== "centro" && t > m.vh * 0.4 + 16) fallos.push(`lado ${lado} apartado demasiado pronto en y=${m.sy} (arriba de la franja en ${Math.round(t)}, 40 % = ${Math.round(m.vh * 0.4)})`);
     }
     if (fallos.length >= 6) break;
   }
   if (fallos.length) throw new Error(`Íconos flotantes al final del capítulo en ${etiqueta}:\n  ` + fallos.join("\n  "));
+}
+
+// Arriba de la página (BiEx, 7-dic-2026: «los íconos laterales aparecen muy rápido al principio de la página y se solapan»): mientras
+// el capítulo empieza, ningún ícono flotante visible queda sobre la cabecera (encima del primer verso) ni encima de otro; cada lado
+// llega con el texto. Recorre desde y = 0 hasta que el primer verso pasa la mitad de la pantalla, de 24 en 24 px, y luego exige
+// que en plena lectura todos estén a la vista.
+async function exigirLlegadaConElTexto(target, etiqueta) {
+  const fallos = [];
+  const hasta = await target.evaluate(() => {
+    const v = [...document.querySelectorAll("#vista .hoja .vl, #vista .hoja .vs")].find((e) => e.getBoundingClientRect().height > 0);
+    return v ? Math.max(0, Math.round(scrollY + v.getBoundingClientRect().top - innerHeight * 0.5)) : 0;
+  });
+  for (let y = 0; y <= hasta + 24; y += 24) {
+    await target.evaluate((y) => window.scrollTo(0, y), Math.min(y, hasta));
+    await target.waitForTimeout(200);
+    const m = await target.evaluate(() => {
+      const vh = innerHeight;
+      const visible = (e) => {
+        if (e.hidden || e.classList.contains("en-pie")) return false;
+        let op = 1;
+        for (let x = e; x && x !== document.documentElement; x = x.parentElement) {
+          const cs = getComputedStyle(x);
+          if (cs.display === "none" || cs.visibility === "hidden") return false;
+          op *= +cs.opacity;
+        }
+        const r = e.getBoundingClientRect();
+        return op > 0.3 && r.bottom > 0 && r.top < vh && r.width > 2;
+      };
+      const v = [...document.querySelectorAll("#vista .hoja .vl, #vista .hoja .vs")].find((e) => e.getBoundingClientRect().height > 0);
+      const v1 = v ? v.getBoundingClientRect().top : -Infinity;
+      const ic = [...document.querySelectorAll("body > .adelante.vis:not(.m-adelante), .faro-btn, .jnm-fl, .jg-med, .saltos-rap.vis, .jg-pres-pill")].filter(visible)
+        .map((e) => { const r = e.getBoundingClientRect(); return { n: e.className.split(" ")[0], t: r.top, b: r.bottom, l: r.left, r: r.right }; });
+      const bo = document.querySelector(".jg-med:not(.en-pie) .jg-bonos");
+      if (bo && bo.childElementCount && ic.some((x) => x.n === "jg-med")) { const r = bo.getBoundingClientRect(); ic.push({ n: "bonos", t: r.top, b: r.bottom, l: r.left, r: r.right }); }
+      const out = [];
+      for (const x of ic) if (x.t < v1 - 2) out.push(`${x.n} sobre la cabecera (arriba ${Math.round(x.t)}, primer verso ${Math.round(v1)})`);
+      for (let i = 0; i < ic.length; i++) for (let j = i + 1; j < ic.length; j++) {
+        const a = ic[i], c = ic[j];
+        if ((a.n === "jg-med" && c.n === "bonos") || (a.n === "bonos" && c.n === "jg-med")) continue;
+        if (a.l < c.r - 1 && a.r > c.l + 1 && a.t < c.b - 1 && a.b > c.t + 1) out.push(`${a.n} encima de ${c.n}`);
+      }
+      return { sy: Math.round(scrollY), out };
+    });
+    for (const f of m.out) fallos.push(`${f} en y=${m.sy}`);
+    if (fallos.length >= 6) break;
+  }
+  // en plena lectura (el primer verso ya pasó la mitad de la pantalla) todos están a la vista
+  await target.evaluate((y) => window.scrollTo(0, y + Math.round(innerHeight * 0.6)), hasta);
+  await target.waitForTimeout(400);
+  const ocultos = await target.evaluate(() => [...document.querySelectorAll(".jnm-fl:not([hidden]), .faro-btn:not([hidden]), .jg-med")]
+    .filter((e) => e.classList.contains("en-pie") || +getComputedStyle(e).opacity <= 0.5 || e.getBoundingClientRect().bottom > innerHeight + 1).map((e) => e.className.split(" ")[0]));
+  if (ocultos.length) fallos.push(`en plena lectura siguen sin verse: ${ocultos.join(", ")}`);
+  if (fallos.length) throw new Error(`Íconos flotantes al principio del capítulo en ${etiqueta}:\n  ` + fallos.join("\n  "));
 }
 
 async function probarLeidoYFlotantesMultiPantalla(browser) {
@@ -631,6 +693,7 @@ async function probarLeidoYFlotantesMultiPantalla(browser) {
     await p.waitForSelector("#vista .hoja .fin-leido", { state: "attached", timeout: 15000 });
     await p.waitForSelector(".jg-med", { timeout: 15000 });
     await p.waitForSelector(".jnm-fl:not([hidden])", { timeout: 15000 });
+    await exigirLlegadaConElTexto(p, `standalone ${vp.width}×${vp.height}`);
     await verificarEstadoEnScroll(p, `standalone ${vp.width}×${vp.height}`);
     await exigirLadosEnteros(p, `standalone ${vp.width}×${vp.height}`);
     await ctx.close();
@@ -653,9 +716,27 @@ async function probarLeidoYFlotantesMultiPantalla(browser) {
       await p.waitForSelector("#vista .hoja .fin-leido", { state: "attached", timeout: 15000 });
       await p.waitForSelector(".jg-med", { timeout: 15000 });
       await p.waitForTimeout(600);
+      await exigirLlegadaConElTexto(p, `standalone ${vp.width}×${vp.height} ${ruta}`);
       await exigirLadosEnteros(p, `standalone ${vp.width}×${vp.height} ${ruta}`);
       await ctx.close();
     }
+  }
+
+  // 1c) Sin ScrollTimeline (Firefox y Safari anteriores): sin acople, cada lado espera al texto y se aparta entero al final
+  for (const ruta of ["#/LUK/1", "#/PHM/1"]) {
+    const ctx = await browser.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, bypassCSP: true });
+    await silenciarJuego(ctx);
+    await ctx.addInitScript(() => { try { delete window.ScrollTimeline; } catch (e) { /* nada */ } });
+    await ctx.addInitScript(initLector, { yo: YO_BASE, origen: null });
+    const p = await ctx.newPage();
+    p.on("pageerror", (e) => errores.push(`sin ScrollTimeline ${ruta}: ${e.message}`));
+    await p.goto(URL + ruta, { waitUntil: "domcontentloaded" });
+    await p.waitForSelector("#vista .hoja .fin-leido", { state: "attached", timeout: 15000 });
+    await p.waitForSelector(".jg-med", { timeout: 15000 });
+    await p.waitForTimeout(600);
+    await exigirLlegadaConElTexto(p, `sin ScrollTimeline 412×915 ${ruta}`);
+    await exigirLadosEnteros(p, `sin ScrollTimeline 412×915 ${ruta}`);
+    await ctx.close();
   }
 
   // 2) Iframe Wix cross-origin real (?incrustado=1 con transform: scale(0.7767)) en móvil 412×915
@@ -692,6 +773,7 @@ async function probarLeidoYFlotantesMultiPantalla(browser) {
     await frame.waitForSelector("#vista .hoja .fin-leido", { state: "attached", timeout: 15000 });
     await frame.waitForSelector(".jg-med", { timeout: 15000 });
     await frame.waitForSelector(".jnm-fl:not([hidden])", { timeout: 15000 });
+    await exigirLlegadaConElTexto(frame, "Wix iframe cross-origin 412×915");
     await verificarEstadoEnScroll(frame, "Wix iframe cross-origin 412×915");
     await exigirLadosEnteros(frame, "Wix iframe cross-origin 412×915");
     await ctx.close();
@@ -700,7 +782,7 @@ async function probarLeidoYFlotantesMultiPantalla(browser) {
   }
 
   if (errores.length) throw new Error("Errores JS en flotantes/Leído multi-pantalla: " + errores.join("; "));
-  console.log("✓ Flotantes laterales (cada lado entero, de 280 a 1280 px y en el marco de Wix) y tope superior de «Leído»");
+  console.log("✓ Flotantes laterales (llegan con el texto, cada lado entero y empujado por el final, de 280 a 1280 px, sin ScrollTimeline y en el marco de Wix) y tope superior de «Leído»");
 }
 
 async function probarFormasDelLemaMultiYVolver(browser) {

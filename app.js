@@ -11039,8 +11039,68 @@
   const FIN_SEL = ".fin-leido, nav.fin-cap, .ps-cap, .jg-pres";
   let FL = { grupos: [], bh: null }, rafFl = 0, rafFlMed = 0, tFlMed = 0, flRO = null, flMO = null, enPieJgEstado = null, tFranja = 0, scrollEnPie = false;
   // la caja de un ícono en su lugar de reposo: sin la transformación que tenga ahora (.en-pie la baja 10 px y la achica, :hover la agranda)
+  // Acople al texto (BiEx, 7-dic-2026: «aparecen muy rápido al principio de la página y se solapan, y desaparecen muy rápido al final
+  // de la página»): cada lado llega con el primer verso (nunca se pone sobre la cabecera del capítulo) y, al final, lo que sigue al
+  // último verso lo empuja hacia arriba en vez de borrarlo de golpe; se aparta cuando ya subió hasta el 40 % de la pantalla. Es una
+  // animación de `translate` atada al desplazamiento (ScrollTimeline) que mueve el compositor, sin JavaScript en cada cuadro: sus
+  // cuadros clave se calculan al medir. Sin ScrollTimeline, los íconos esperan al texto y se apartan al final como antes.
+  const FL_SDA = (() => { try { return typeof ScrollTimeline === "function" && typeof Element.prototype.animate === "function" && CSS.supports("translate", "0 1px"); } catch (e) { return false; } })();
+  const FL_DESP = ".jg-med, .saltos-rap, .faro-btn, .jnm-fl, .adelante, .jg-pres-pill";
+  let flTl = null;
+  const flAcoplados = new Set();
+  function flTimeline() {
+    const s = document.scrollingElement || document.documentElement;
+    if (!flTl || flTl.source !== s) flTl = new ScrollTimeline({ source: s, axis: "block" });
+    return flTl;
+  }
+  // lo que el acople desplaza ahora un ícono flotante (o el ícono que lo contiene: los bonos van en el escudo)
+  function flDesp(e) {
+    const f = e && e.closest ? e.closest(FL_DESP) : null;
+    if (!f || !flAcoplados.has(f)) return [0, 0];
+    const t = getComputedStyle(f).translate;
+    if (!t || t === "none") return [0, 0];
+    const p = t.split(" ").map(parseFloat);
+    return [p[0] || 0, p[1] || 0];
+  }
+  // cuadros clave del acople de un grupo: abajo del primer verso mientras no llega (yIni) y encima de lo que sigue al último (aFin)
+  function acoplar(e, ac, maxS) {
+    const f = (y) => (ac.yIni != null ? Math.max(0, ac.yIni - y) : 0) - (ac.aFin != null ? Math.max(0, y - ac.aFin) : 0);
+    const ys = [0, maxS];
+    if (ac.yIni != null && ac.yIni > 0 && ac.yIni < maxS) ys.push(ac.yIni);
+    if (ac.aFin != null && ac.aFin > 0 && ac.aFin < maxS) ys.push(ac.aFin);
+    ys.sort((a, b) => a - b);
+    const kf = ys.map((y, i) => ({ offset: i === 0 ? 0 : i === ys.length - 1 ? 1 : y / maxS, translate: "0 " + Math.round(f(y)) + "px" }));
+    const firma = kf.map((k) => k.offset.toFixed(5) + k.translate).join("|");
+    if (e.__flFirma === firma && e.__flAn) return;
+    e.__flFirma = firma;
+    if (e.__flAn) { e.__flAn.effect.setKeyframes(kf); return; }
+    // una animación nueva empieza en el cuadro siguiente: este cuadro ya va en su lugar con el mismo valor puesto en línea
+    e.style.translate = "0 " + Math.round(f(window.scrollY)) + "px";
+    const an = e.animate(kf, { timeline: flTimeline(), fill: "both", easing: "linear" });
+    e.__flAn = an; flAcoplados.add(e);
+    an.ready.then(() => { if (e.__flAn === an) e.style.removeProperty("translate"); }, () => {});
+  }
+  function soltar(e) {
+    if (!e.__flAn && !flAcoplados.has(e)) return;
+    try { e.__flAn.cancel(); } catch (er) { /* ya no está */ }
+    e.__flAn = null; e.__flFirma = ""; e.style.removeProperty("translate"); flAcoplados.delete(e);
+  }
+  // el acople solo existe cerca de donde mueve algo: arriba, hasta una pantalla después de que el texto llega; abajo, desde una
+  // pantalla antes de que lo empuje el final. Mientras se lee en medio no hay ninguna animación (ni su recálculo en cada cuadro);
+  // se pone y se quita donde su desplazamiento es 0, así que no se nota
+  function acoplesVivos(y, forzar) {
+    for (const g of FL.grupos) {
+      const ac = g.acople;
+      const on = !!ac && ((ac.yIni != null && y < ac.yIni + FL.M) || (ac.aFin != null && y > ac.aFin - FL.M));
+      if (on === g.vivo && !forzar) continue;
+      g.vivo = on;
+      for (const { e } of g.els) { if (on) acoplar(e, ac, FL.maxS); else soltar(e); }
+    }
+    if (forzar) for (const e of [...flAcoplados]) if (!FL.grupos.some((g) => g.vivo && g.els.some((x) => x.e === e))) soltar(e);
+  }
   function cajaReposo(e) {
-    const r = e.getBoundingClientRect();
+    const r0 = e.getBoundingClientRect(), [dx, dy] = flDesp(e);
+    const r = { top: r0.top - dy, bottom: r0.bottom - dy, left: r0.left - dx, right: r0.right - dx, width: r0.width, height: r0.height };
     let m = null, o = [r.width / 2, r.height / 2];
     try {
       const cs = getComputedStyle(e);
@@ -11082,7 +11142,7 @@
       if (!el || !el.isConnected) return;
       const r = el.getBoundingClientRect();
       if (r.width < 2 || r.height < 2) return;
-      obst.push({ t: r.top + sy, b: r.bottom + sy, l: r.left, r: r.right, tipo });
+      obst.push({ t: r.top + sy, t0: r.top + sy, b: r.bottom + sy, l: r.left, r: r.right, tipo });
     };
     for (const f of document.querySelectorAll("#vista .fin-leido")) {
       if (f.classList.contains("hecho") || !f.children.length) anadir(f, "fin");
@@ -11094,8 +11154,11 @@
     if (pie) {
       const r = pie.getBoundingClientRect();
       // sin capítulo (Biblioteca, Escudriña, herramientas): se apartan cuando el pie está a 120 px de asomar
-      if (r.height > 0) obst.push({ t: r.top + sy - (hayCap ? 0 : 120), b: Infinity, l: hayCap ? r.left : -Infinity, r: hayCap ? r.right : Infinity, tipo: "pie" });
+      if (r.height > 0) obst.push({ t: r.top + sy - (hayCap ? 0 : 120), t0: r.top + sy, b: Infinity, l: hayCap ? r.left : -Infinity, r: hayCap ? r.right : Infinity, tipo: "pie" });
     }
+    // dónde empieza el texto del capítulo (el primer verso que se ve): arriba, cada lado llega con él
+    let F = null;
+    for (const v of document.querySelectorAll("#vista .hoja .vl, #vista .hoja .vs")) { const r = v.getBoundingClientRect(); if (r.height > 0) { F = r.top + sy; break; } }
     // un grupo por lado (y uno por cada ícono centrado); su franja es la unión de sus íconos, con 8 px de margen
     const grupos = [];
     for (const ld of ["izq", "der", "centro"]) {
@@ -11105,7 +11168,19 @@
       for (const p of partes) {
         const S = { t: Math.min(...p.map((x) => x.c.t)) - 8, b: Math.max(...p.map((x) => x.c.b)) + 8, l: Math.min(...p.map((x) => x.c.l)) - 8, r: Math.max(...p.map((x) => x.c.r)) + 8 };
         const tramos = [];
-        for (const o of obst) {
+        // el texto llega a lo alto de la franja en y = yIni; lo que sigue al último verso llega a su borde de abajo en y = aFin
+        const yIni = F != null ? F - S.t : -Infinity;
+        let aFin = Infinity;
+        for (const o of obst) if (!(o.r <= S.l || o.l >= S.r)) aFin = Math.min(aFin, o.t0 - S.b);
+        const conIni = yIni > 0, conFin = aFin >= 0 && aFin < Infinity;
+        // la sala va pegada al texto (sticky): ya se mueve con él y no se acopla
+        let acople = null;
+        if (FL_SDA && maxS > 0 && (conIni || conFin) && !(conIni && conFin && yIni >= aFin) && !p.some((x) => x.e.matches(".jg-sala-p"))) {
+          acople = { yIni: conIni ? yIni : null, aFin: conFin ? aFin : null };
+          // empujado por el final, se aparta cuando lo alto de su franja llega al 40 % de la pantalla
+          if (conFin) tramos.push([aFin + Math.max(0, S.t - vh * 0.4), Infinity]);
+        }
+        if (!acople || !conFin) for (const o of obst) {
           if (o.r <= S.l || o.l >= S.r) continue;
           // cruza la franja mientras o.t − y < S.b y o.b − y > S.t
           let a = o.t - S.b, b = o.b - S.t;
@@ -11114,10 +11189,13 @@
           a = Math.max(a, desde);
           if (b > a) tramos.push([a, b]);
         }
-        grupos.push({ els: p.map((x) => ({ e: x.e, k: x.e.matches(".jg-med") ? "med" : x.e.matches(".jg-pres-pill") ? "pres" : x.e.matches(".jg-sala-p") ? "sala" : "" })), lado: ld, tramos });
+        // sin acople, cada lado espera a que el texto llegue a su franja (no se pone sobre la cabecera del capítulo)
+        if (!acople && conIni) tramos.push([-Infinity, yIni]);
+        grupos.push({ els: p.map((x) => ({ e: x.e, k: x.e.matches(".jg-med") ? "med" : x.e.matches(".jg-pres-pill") ? "pres" : x.e.matches(".jg-sala-p") ? "sala" : "" })), lado: ld, tramos, acople });
       }
     }
-    FL = { grupos, bh: $(".barra-hoja") };
+    FL = { grupos, bh: $(".barra-hoja"), maxS, M: vh };
+    acoplesVivos(sy, true);
     vigilarOcultos();
     leerPegada();
     aplicarFl();
@@ -11127,7 +11205,7 @@
   let ocultosMO = null; const ocultosVistos = new WeakSet();
   function vigilarOcultos() {
     if (!window.MutationObserver) return;
-    if (!ocultosMO) ocultosMO = new MutationObserver((ms) => { if (ms.some((m) => (m.oldValue === null) !== !m.target.hasAttribute("hidden"))) pedirEnPie(); });
+    if (!ocultosMO) ocultosMO = new MutationObserver((ms) => { if (ms.some((m) => (m.oldValue === null) !== !m.target.hasAttribute("hidden"))) medirYa(); });
     for (const e of document.querySelectorAll(".faro-btn, .jnm-fl, .jg-pres-pill")) {
       if (ocultosVistos.has(e)) continue;
       ocultosVistos.add(e);
@@ -11138,6 +11216,7 @@
   function aplicarFl() {
     rafFl = 0;
     const y = window.scrollY;
+    if (flAcoplados.size || FL.grupos.some((g) => g.acople)) acoplesVivos(y, false);
     if (pegY != null && FL.bh && FL.bh.isConnected) { const peg = y >= pegY; if (peg !== FL.bh.classList.contains("bh-pegada")) FL.bh.classList.toggle("bh-pegada", peg); }
     let izq = false;
     const sig = { med: false, pres: false, sala: false, general: false };
@@ -11164,6 +11243,13 @@
     if (!rafFlMed) rafFlMed = requestAnimationFrame(medirFl);
     clearTimeout(tFlMed); tFlMed = setTimeout(() => { if (!rafFlMed) rafFlMed = requestAnimationFrame(medirFl); }, 320);
   }
+  // un ícono acaba de aparecer o de ocultarse: se mide antes de pintar (el observador corre antes del cuadro), para que nunca se vea
+  // un cuadro sobre la cabecera antes de su acople; y otra vez al terminar de moverse
+  function medirYa() {
+    if (rafFlMed) { cancelAnimationFrame(rafFlMed); rafFlMed = 0; }
+    medirFl();
+    clearTimeout(tFlMed); tFlMed = setTimeout(() => { if (!rafFlMed) rafFlMed = requestAnimationFrame(medirFl); }, 320);
+  }
   function observarFinVista() {
     if (!scrollEnPie) {
       scrollEnPie = true;
@@ -11174,14 +11260,15 @@
       // el juego pone y quita el escudo, la presencia y la sala
       if (window.MutationObserver) {
         flMO = new MutationObserver((ms) => {
-          for (const m of ms) for (const n of [...m.addedNodes, ...m.removedNodes]) if (n.nodeType === 1 && n.matches(".jg-med, .jg-pres-pill, .jg-sala-p, .faro-btn, .jnm-fl, .adelante, .saltos-rap")) { pedirEnPie(); return; }
+          for (const m of ms) for (const n of [...m.addedNodes, ...m.removedNodes]) if (n.nodeType === 1 && n.matches(".jg-med, .jg-pres-pill, .jg-sala-p, .faro-btn, .jnm-fl, .adelante, .saltos-rap")) { medirYa(); return; }
         });
         flMO.observe(document.body, { childList: true });
       }
     }
     if (flRO) {
       flRO.disconnect();
-      for (const el of [document.getElementById("vista"), document.querySelector("footer.pie-a"), document.querySelector(".jg-med .jg-bonos")]) if (el) flRO.observe(el);
+      // los saltos rápidos se abren y se pliegan (solo Compartir): cambia lo alto de la franja derecha
+      for (const el of [document.getElementById("vista"), document.querySelector("footer.pie-a"), document.querySelector(".jg-med .jg-bonos"), document.querySelector(".saltos-rap")]) if (el) flRO.observe(el);
     }
     medirFl();
   }
@@ -14257,7 +14344,8 @@
         for (const q of sels) {
           for (const el of document.querySelectorAll(q)) {
             if (!el.isConnected || el.hidden) continue;
-            const r = el.getBoundingClientRect();
+            const r0 = el.getBoundingClientRect(), [dx, dy] = flDesp(el);
+            const r = { top: r0.top - dy, bottom: r0.bottom - dy, left: r0.left - dx, width: r0.width, height: r0.height };
             if (r.width < 2 || r.height < 2 || r.bottom < vh * 0.4) continue;
             const cs = getComputedStyle(el);
             if (cs.display === "none" || cs.visibility === "hidden") continue;
