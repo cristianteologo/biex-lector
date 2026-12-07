@@ -4,3 +4,8 @@
 /CLAUDE.md / 301
 /README.md / 301
 /.github/* / 301
+
+# La mesa sinóptica cambió de dirección (BiEx, 4-dic-2026): /sinopsis-evangelios/ → /mesa-sinoptica/
+/sinopsis-evangelios /mesa-sinoptica/ 301
+/sinopsis-evangelios/ /mesa-sinoptica/ 301
+/sinopsis-evangelios/* /mesa-sinoptica/ 301

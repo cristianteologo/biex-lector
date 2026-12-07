@@ -440,7 +440,7 @@ PILARES = [
             ("¿El Atlas bíblico funciona sin internet?",
              "Sí. El relieve topográfico y todos los enclaves están empaquetados localmente en el lector sin depender de servidores externos de mapas."),
         ],
-        "rel": ["cronologia-biblica", "planes-de-lectura", "sinopsis-evangelios", "manuscritos"],
+        "rel": ["cronologia-biblica", "planes-de-lectura", "mesa-sinoptica", "manuscritos"],
     },
     {
         "slug": "fuente-q",
@@ -454,7 +454,7 @@ PILARES = [
         "img": "/img/og/fuente-q.jpg",
         "ruta": "/#/fuente-q",
         "cta": "Explorar las 58 perícopas de Q",
-        "cta2": ("Abrir la mesa sinóptica libre", "/sinopsis-evangelios/"),
+        "cta2": ("Abrir la mesa sinóptica libre", "/mesa-sinoptica/"),
         "intro": "Mattáy [Mateo] y Lουκᾶς [Lucas] comparten alrededor de 235 versos de dichos de YēshŪ́aʿ que no figuran en Μᾶrκος [Marcos], a menudo con coincidencias palabra por palabra en griego. La sección Fuente Q de BiEx pone esos 58 pasajes uno al lado del otro, junto a dobletes, acuerdos menores y los principales modelos de explicación.",
         "datos": [
             ("58", "perícopas compartidas analizadas"),
@@ -484,10 +484,10 @@ PILARES = [
             ("¿Qué significa que haya coincidencia verbal en griego?",
              "Que la similitud no se debe solo a recordar una misma enseñanza en arameo: coincide la elección exacta de palabras griegas raras, conjugaciones e incluso comentarios editoriales."),
         ],
-        "rel": ["sinopsis-evangelios", "cronologia-biblica", "manuscritos", "griego-koine"],
+        "rel": ["mesa-sinoptica", "cronologia-biblica", "manuscritos", "griego-koine"],
     },
     {
-        "slug": "sinopsis-evangelios",
+        "slug": "mesa-sinoptica",
         "corto": "Mesa sinóptica",
         "resumen": "Compara cualquier par de versos de la Nueva Voluntad lado a lado con lemas y raíces en vivo.",
         "kicker": "Comparación textual en paralelo",
@@ -572,7 +572,7 @@ PILARES = [
             ("¿Qué pasa si prefiero una interfaz sin movimiento?",
              "BiEx respeta la configuración de «Sin animaciones» del lector y del sistema operativo para mostrar la red con calma visual."),
         ],
-        "rel": ["raices-griegas", "concordancia-strong", "sinopsis-evangelios", "planes-de-lectura"],
+        "rel": ["raices-griegas", "concordancia-strong", "mesa-sinoptica", "planes-de-lectura"],
     },
     {
         "slug": "cronologia-biblica",

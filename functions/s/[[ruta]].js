@@ -39,7 +39,7 @@ const DE = { "": "inicio", libros: "lectura", niveles: "lectura", mapa: "atlas",
 const DE_JUEGO = { coloso: "coloso", ajedrez: "ajedrez", juntos: "juntos", sala: "juntos", c: "juntos", compania: "juntos", companias: "juntos", mundo: "mundo",
   clasificacion: "mundo", liga: "mundo", prestigio: "mundo", tesoro: "tesoro", arbol: "arbol" };
 // página estática canónica equivalente a cada sección (para que los buscadores indexen el contenido real y no el puente /s/)
-const CANON = { inicio: "/", lectura: "/biblia/", atlas: "/atlas-biblico/", constelacion: "/constelacion-lexica/", sinopsis: "/sinopsis-evangelios/",
+const CANON = { inicio: "/", lectura: "/biblia/", atlas: "/atlas-biblico/", constelacion: "/constelacion-lexica/", sinopsis: "/mesa-sinoptica/",
   raices: "/raices-griegas/", concordancia: "/concordancia-strong/", cronologia: "/cronologia-biblica/", "fuente-q": "/fuente-q/", estudios: "/manuscritos/",
   ranking: "/ranking-traducciones/", planes: "/planes-de-lectura/", paralelos: "/paralelos-antigua-voluntad/", apocrifos: "/apocrifos-y-gnosticos/",
   escudrina: "/escudrina/", coloso: "/escudrina/", ajedrez: "/escudrina/", juntos: "/comunidad/", mundo: "/comunidad/", tesoro: "/escudrina/", arbol: "/escudrina/" };
