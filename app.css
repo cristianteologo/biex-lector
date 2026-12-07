@@ -5000,6 +5000,22 @@ button.ms-u.activa, button.ms-u.toca { background: color-mix(in srgb, var(--oro)
 }
 
 
+/* L2 #15 · Búsqueda por construcciones sintácticas */
+.bc-tabs { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; padding: 4px; border-radius: 999px; border: 1px solid var(--linea); background: var(--hoja-2); }
+.bc-tabs button { border: 0; border-radius: 999px; padding: 7px 14px; background: transparent; color: var(--tinta-2); font: 500 .8rem/1.2 var(--f-ui); cursor: pointer; }
+.bc-tabs button[aria-pressed="true"] { background: var(--oro); color: var(--sobre-oro); }
+.bc-wrap { display: grid; gap: 12px; }
+.bc-ej { display: flex; flex-wrap: wrap; gap: 6px; }
+.bc-ctrl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 10px; }
+.bc-ctrl label, .bc-pz-grid label { display: grid; gap: 4px; font: 500 .78rem/1.3 var(--f-ui); color: var(--tenue); }
+.bc-ctrl select, .bc-pz-grid select, .bc-pz-grid input { min-height: 36px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--linea); background: var(--hoja); color: var(--tinta); font: 400 .86rem/1.2 var(--f-ui); min-width: 0; }
+.bc-piezas { display: grid; gap: 10px; }
+.bc-pieza { padding: 12px; border-radius: 14px; border: 1px solid var(--linea-2); background: var(--hoja-2); display: grid; gap: 10px; }
+.bc-pz-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.bc-dist { display: inline-flex; align-items: center; gap: 6px; font: 500 .78rem/1 var(--f-ui); color: var(--tinta-2); }
+.bc-dist input { width: 56px; min-height: 30px; padding: 4px 6px; border-radius: 8px; border: 1px solid var(--linea); background: var(--hoja); color: var(--tinta); text-align: center; }
+.bc-pz-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: 8px; }
+.bc-acc { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 
 /* Bug A · Variantes textuales 100 % (Opción B aprobada 7-dic-2026) */
 :root { --vt-sust: #e6b85c; --vt-om: #e87d6b; --vt-add: #6da8e8; --vt-orden: #5bc4b3; --vt-aus: #bfa3f0; }

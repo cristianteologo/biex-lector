@@ -6253,7 +6253,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "bcae1e7873", juego: "299efb3ce5", paralelos: "f457cc105c", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "9294e7e88b", juego: "299efb3ce5", paralelos: "f457cc105c", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -8703,13 +8703,79 @@
     navActual("#/buscar");
     if (!T) { vista().replaceChildren(cargando("Preparando la búsqueda…")); alTope(); }
     try { await tablas(); } catch (e) { vista().replaceChildren(fallo("No se pudieron cargar los datos.")); return; }
+    // L2 #15: dos pestañas, por palabra y rasgos (la de siempre) y por construcciones sintácticas (se arma al abrirla)
+    let tab = "morf", cEl = null;
+    const cuerpo = h("div", {}), mEl = buscadorMorfologico();
+    const bM = h("button", { type: "button", "aria-pressed": "true", onclick: () => { tab = "morf"; pintarTab(); } }, "Por palabra y rasgos");
+    const bC = h("button", { type: "button", "aria-pressed": "false", onclick: () => { tab = "constr"; pintarTab(); } }, "Por construcciones sintácticas");
+    const pintarTab = () => {
+      if (tab === "constr" && !cEl) cEl = buscadorConstrucciones();
+      cuerpo.replaceChildren(tab === "constr" ? cEl : mEl);
+      bM.setAttribute("aria-pressed", String(tab === "morf")); bC.setAttribute("aria-pressed", String(tab === "constr"));
+    };
+    pintarTab();
     vista().replaceChildren(h("div", { class: "in" }, h("section", { class: "panel" },
       barraVolver(),
-      cabPanel( h("span", { class: "eyebrow", text: "Búsqueda avanzada" }), h("h1", { class: "texto", text: "Buscar por rasgos gramaticales" }),
+      cabPanel( h("span", { class: "eyebrow", text: "Búsqueda avanzada" }), h("h1", { class: "texto", text: "Buscar por rasgos y construcciones" }),
         h("p", { class: "nota-ui" }, "¿Buscas un verso, una escena, un nombre o una palabra? ", h("button", { class: "enlace", type: "button", onclick: () => abrirBusqueda(""), text: "Abre el buscador" }), ".")),
-      buscadorMorfologico())));
+      h("div", { class: "bc-tabs", role: "group", "aria-label": "Modo de búsqueda avanzada" }, bM, bC),
+      cuerpo)));
     alTope();
   }
+
+
+  // L2 #15 · Constructor visual de búsquedas por construcciones sintácticas
+  function buscadorConstrucciones() {
+    const PRESETS = [
+      { t: "ἐν + dativo (dist. ≤ 2)", ord: "seguido", p: [{ lema: "ἐν", pos: "PREP" }, { pos: "N", case: "D", maxDist: 2 }] },
+      { t: "Artículo + participio (dist. 1)", ord: "seguido", p: [{ pos: "T" }, { pos: "V", mood: "P", maxDist: 1 }] },
+      { t: "πίστις + genitivo (dist. ≤ 3)", ord: "seguido", p: [{ lema: "πίστις" }, { case: "G", maxDist: 3 }] },
+      { t: "Aoristo + infinitivo (dist. ≤ 3)", ord: "seguido", p: [{ pos: "V", tense: "A" }, { pos: "V", mood: "N", maxDist: 3 }] },
+    ];
+    const piezas = [{ lema: "ἐν", pos: "PREP", case: "", tense: "", mood: "", maxDist: 2 }, { lema: "", pos: "N", case: "D", tense: "", mood: "", maxDist: 2 }];
+    let orden = "seguido", libroSel = "";
+    const listaEl = h("div", { class: "bc-piezas" }), salida = h("div", { class: "resultados" }), barra = h("div", { class: "progreso", hidden: true }, h("i"));
+    const selOpt = (val, ops, onCh, aria) => h("select", { "aria-label": aria, onchange: (e) => onCh(e.target.value) }, h("option", { value: "", selected: !val ? true : null, text: "cualquiera" }), Object.entries(ops).map(([k, v]) => h("option", { value: k, selected: val === k ? true : null, text: v })));
+    function pintarPiezas() {
+      listaEl.replaceChildren(...piezas.map((pz, idx) => h("div", { class: "bc-pieza" },
+        h("div", { class: "bc-pz-cab" }, h("b", { text: "Pieza " + (idx + 1) }),
+          idx > 0 ? h("label", { class: "bc-dist" }, "Distancia ≤ ", h("input", { type: "number", min: "1", max: "15", value: String(pz.maxDist || 2), "aria-label": "Distancia máxima desde pieza " + idx, onchange: (e) => { pz.maxDist = Math.max(1, Math.min(15, +e.target.value || 1)); } }), " pal.") : null,
+          piezas.length > 2 ? h("button", { type: "button", class: "btn chico", onclick: () => { piezas.splice(idx, 1); pintarPiezas(); } }, "Quitar") : null),
+        h("div", { class: "bc-pz-grid" },
+          h("label", {}, "Lema o griego", h("input", { type: "text", lang: "grc", placeholder: "p. ej. ἐν, πίστις", value: pz.lema || "", oninput: (e) => { pz.lema = e.target.value; } })),
+          h("label", {}, "Categoría", selOpt(pz.pos, CLASE, (v) => { pz.pos = v; }, "Categoría pieza " + (idx + 1))),
+          h("label", {}, "Caso", selOpt(pz.case, CASO, (v) => { pz.case = v; }, "Caso pieza " + (idx + 1))),
+          h("label", {}, "Tiempo", selOpt(pz.tense, TIEMPO, (v) => { pz.tense = v; }, "Tiempo pieza " + (idx + 1))),
+          h("label", {}, "Modo", selOpt(pz.mood, MODO, (v) => { pz.mood = v; }, "Modo pieza " + (idx + 1)))))));
+    }
+    async function correr() {
+      if (!piezas.some((p) => p.lema || p.pos || p.case || p.tense || p.mood)) { salida.replaceChildren(h("p", { class: "vacio", text: "Define al menos un rasgo o lema en las piezas." })); return; }
+      await cargarScript("busqueda");
+      const BQ = window.BiExBusqueda, libros = libroSel ? [libroDe(libroSel)].filter(Boolean) : D.libros;
+      barra.hidden = false; barra.firstChild.style.width = "0%"; salida.replaceChildren(h("p", { class: "nota-ui", text: "Recorriendo la sintaxis griega…" }));
+      const hallados = [];
+      for (let li = 0; li < libros.length; li++) {
+        const b = libros[li], A = await analisis(b.c);
+        for (const ht of BQ.buscarConstruccion(A.caps, piezas, T, { orden, tope: Math.max(1, 200 - hallados.length) })) hallados.push(Object.assign({ b }, ht));
+        barra.firstChild.style.width = Math.round(((li + 1) * 100) / libros.length) + "%";
+        if (hallados.length >= 200) break;
+      }
+      barra.hidden = true;
+      if (!hallados.length) { salida.replaceChildren(h("p", { class: "vacio", text: "Ninguna construcción coincide con esa combinación y distancia." })); return; }
+      const items = hallados.map((ht) => {
+        const setI = new Set(ht.indices), gr = h("span", { class: "gtx", lang: "grc" });
+        ht.toks.forEach((t, k) => { if (k) gr.append(" "); gr.append(setI.has(k) ? h("mark", {}, spanGk(T.F[t[0]])) : spanGk(T.F[t[0]]), punt(t[4])); });
+        return h("li", {}, h("a", { class: "cita", href: "#/" + ht.b.c + "/" + ht.cap + "/a/" + ht.v + "/" + ht.indices[0] }, h("span", { class: "ref", text: nombreLibro(ht.b) + " " + ht.cap + ":" + ht.v + " · " + ht.indices.length + " piezas" }), gr));
+      });
+      salida.replaceChildren(h("p", { class: "nota-ui", text: hallados.length + (hallados.length >= 200 ? "+ versos hallados (mostrando los primeros 200)." : (hallados.length === 1 ? " verso hallado." : " versos hallados.")) }), h("ol", { class: "citas" }, items));
+    }
+    const selLib = h("select", { id: "bc-libro", "aria-label": "Ámbito de libros", onchange: (e) => { libroSel = e.target.value; } }, h("option", { value: "", text: "toda la Nueva Voluntad" }), D.libros.map((b) => h("option", { value: b.c, text: nombreLibro(b) })));
+    const selOrd = h("select", { id: "bc-orden", "aria-label": "Orden de las piezas", onchange: (e) => { orden = e.target.value; } }, h("option", { value: "seguido", text: "En este orden" }), h("option", { value: "cualquiera", text: "En cualquier orden" }));
+    const ejBtns = h("div", { class: "chips bc-ej" }, PRESETS.map((pr) => h("button", { type: "button", class: "chip", onclick: () => { piezas.length = 0; for (const x of pr.p) piezas.push(Object.assign({ lema: "", pos: "", case: "", tense: "", mood: "", maxDist: 2 }, x)); orden = pr.ord; selOrd.value = orden; pintarPiezas(); correr(); } }, pr.t)));
+    pintarPiezas();
+    return h("div", { class: "bc-wrap" }, h("p", { class: "nota-ui", text: "Combina de 2 a 4 palabras o rasgos gramaticales y la distancia máxima entre ellas dentro del mismo verso griego." }), ejBtns, h("div", { class: "bc-ctrl" }, h("label", {}, "Libros", selLib), h("label", {}, "Orden", selOrd)), listaEl, h("div", { class: "bc-acc" }, h("button", { type: "button", class: "btn chico", onclick: () => { if (piezas.length < 4) { piezas.push({ lema: "", pos: "", case: "", tense: "", mood: "", maxDist: 2 }); pintarPiezas(); } } }, "+ Añadir pieza"), h("button", { type: "button", class: "btn oro", onclick: correr }, svg(ICO.buscar), h("span", { text: "Buscar construcción" }))), barra, salida);
+  }
+
 
   function buscadorMorfologico() {
     const sel = (id, t, ops) => h("label", {}, t, h("select", { id }, h("option", { value: "", text: "cualquiera" }), Object.entries(ops).map(([v, x]) => h("option", { value: v, text: x }))));

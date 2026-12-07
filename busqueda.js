@@ -695,6 +695,89 @@
     return null;
   };
 
+
+  // L2 #15 · construcciones sintácticas (palabra + rasgos + distancia)
+  BQ.parseM = function (code) {
+    const m = { code: code || "", pos: "" };
+    if (!code) return m;
+    const p = String(code).split("-"), hd = p[0]; m.pos = hd;
+    if (hd === "V") {
+      let t = p[1] || ""; if (t[0] === "2") { m.second = true; t = t.slice(1); }
+      m.tense = t[0]; m.voice = t[1]; m.mood = t[2];
+      const c = p[2] || "";
+      if (m.mood === "P" || m.mood === "R") { m.case = c[0]; m.number = c[1]; m.gender = c[2]; }
+      else if (m.mood !== "N") { m.person = c[0]; m.number = c[1]; }
+    } else if (["N", "A", "T", "R", "C", "D", "K", "I", "X", "Q"].includes(hd)) {
+      const c = p[1] || ""; if (!/^(PRI|NUI|LI|OI)$/.test(c)) { m.case = c[0]; m.number = c[1]; m.gender = c[2]; }
+      m.propio = p.includes("P") && hd === "N";
+    } else if (hd === "P" || hd === "F") {
+      const c = p[1] || ""; if (/^[123]/.test(c)) { m.person = c[0]; m.case = c[1]; m.number = c[2]; m.gender = c[3]; } else { m.case = c[0]; m.number = c[1]; m.gender = c[2]; }
+    } else if (hd === "S") { const c = p[1] || ""; m.person = c[0]; m.case = c[2]; m.number = c[3]; m.gender = c[4]; }
+    return m;
+  };
+  BQ.prepararMorf = function (T) {
+    if (!T) return T;
+    if (!T.P && Array.isArray(T.M)) T.P = T.M.map(BQ.parseM);
+    if (!T._Lnorm && Array.isArray(T.L)) T._Lnorm = T.L.map((l) => String(l).split(/,\s*/).map(BQ.norm));
+    return T;
+  };
+  BQ.lemasDeConsulta = function (T, q) {
+    const s = BQ.norm(String(q || "").trim()); if (!s || !T) return null;
+    BQ.prepararMorf(T); const out = new Set();
+    (T._Lnorm || []).forEach((partes, li) => { if (partes.includes(s)) out.add(li); });
+    if (!out.size) { const lat = BQ.claveLatina(s); (T.L || []).forEach((l, li) => { for (const p of String(l).split(/,\s*/)) if (BQ.claveLatina(BQ.translit(p)) === lat) out.add(li); }); }
+    return out;
+  };
+  BQ.coincidePieza = function (tok, pieza, T) {
+    if (!tok || !pieza || !T) return false;
+    if (pieza._lemas && !pieza._lemas.has(tok[1])) return false;
+    const mi = tok[2], m = (T.P && T.P[mi]) || {}, cl = (T.MC && T.MC[mi]) || m.pos;
+    if (pieza.pos && cl !== pieza.pos) return false;
+    if (pieza.tense && m.tense !== pieza.tense) return false;
+    if (pieza.mood && m.mood !== pieza.mood) return false;
+    if (pieza.voice && String(tok[8] || "") !== String(pieza.voice)) return false;
+    if (pieza.case && m.case !== pieza.case) return false;
+    if (pieza.number && m.number !== pieza.number) return false;
+    if (pieza.gender && m.gender !== pieza.gender) return false;
+    if (pieza.person && m.person !== pieza.person) return false;
+    if (pieza.aor && String(tok[7] || "") !== String(pieza.aor)) return false;
+    return true;
+  };
+  BQ.buscarConstruccionVerso = function (toks, piezas, T, opts) {
+    if (!Array.isArray(toks) || !toks.length || !Array.isArray(piezas) || piezas.length < 2) return null;
+    BQ.prepararMorf(T); const ord = !opts || opts.orden !== "cualquiera";
+    const prep = piezas.map((p) => p._prep ? p : Object.assign({}, p, { _prep: true, _lemas: typeof p.lema === "string" && p.lema ? BQ.lemasDeConsulta(T, p.lema) : (p.lema instanceof Set ? p.lema : null) }));
+    const cands = prep.map((p) => { const a = []; for (let i = 0; i < toks.length; i++) if (BQ.coincidePieza(toks[i], p, T)) a.push(i); return a; });
+    if (cands.some((a) => !a.length)) return null;
+    const usados = new Set(), elegidos = [];
+    const rec = (k) => {
+      if (k === prep.length) return true;
+      const distMax = Math.max(1, Math.min(25, Number(prep[k].maxDist != null ? prep[k].maxDist : (opts && opts.maxDist) || 3)));
+      const prev = k > 0 ? elegidos[k - 1] : -1;
+      for (const idx of cands[k]) {
+        if (usados.has(idx)) continue;
+        if (k > 0) { const d = ord ? (idx - prev) : Math.abs(idx - prev); if (d < 1 || d > distMax) continue; }
+        usados.add(idx); elegidos.push(idx);
+        if (rec(k + 1)) return true;
+        elegidos.pop(); usados.delete(idx);
+      }
+      return false;
+    };
+    return rec(0) ? elegidos.slice() : null;
+  };
+  BQ.buscarConstruccion = function (capsObj, piezas, T, opts) {
+    BQ.prepararMorf(T); const tope = (opts && opts.tope) || 200;
+    const prep = piezas.map((p) => Object.assign({}, p, { _prep: true, _lemas: typeof p.lema === "string" && p.lema ? BQ.lemasDeConsulta(T, p.lema) : (p.lema instanceof Set ? p.lema : null) }));
+    const out = [];
+    for (const [cap, vs] of Object.entries(capsObj || {})) {
+      for (const [v, toks] of vs || []) {
+        const hit = BQ.buscarConstruccionVerso(toks, prep, T, opts);
+        if (hit) { out.push({ cap: +cap, v, indices: hit, toks }); if (out.length >= tope) return out; }
+      }
+    }
+    return out;
+  };
+
   if (typeof module !== "undefined" && module.exports) module.exports = BQ;
   else raiz.BiExBusqueda = BQ;
 })(typeof window !== "undefined" ? window : globalThis);
