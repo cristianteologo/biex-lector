@@ -2812,7 +2812,7 @@ html[data-mov="no"] .jg-jp-hero::before,html[data-mov="no"] .jg-jp-hero::after,h
 .aj-arena{display:grid;gap:14px;align-items:start}
 @media (min-width:900px){.aj-arena{grid-template-columns:minmax(320px,min(468px,calc(100dvh - 440px))) minmax(0,1fr);gap:18px}}
 .aj-col-tab{display:grid;gap:9px;min-width:0}
-.aj-ult{display:flex;align-items:center;gap:8px;height:52px;box-sizing:border-box;padding:4px 6px;border-radius:13px;border:1px solid var(--linea-2);background:color-mix(in srgb,var(--hoja-2) 80%,transparent)}
+.aj-ult{display:flex;align-items:center;gap:8px;min-height:52px;height:auto;box-sizing:border-box;padding:4px 6px;border-radius:13px;border:1px solid var(--linea-2);background:color-mix(in srgb,var(--hoja-2) 80%,transparent)}
 .aj-ult.rev{border-color:color-mix(in srgb,var(--oro-vivo) 62%,transparent)}
 .aj-ult-b{flex:none;width:42px;height:42px;display:grid;place-items:center;border-radius:11px;border:1px solid var(--linea-2);background:transparent;color:var(--oro-vivo);cursor:pointer}
 .aj-ult-b:disabled{opacity:.32;cursor:default}
@@ -2820,6 +2820,7 @@ html[data-mov="no"] .jg-jp-hero::before,html[data-mov="no"] .jg-jp-hero::after,h
 .aj-ult-c{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:10px;overflow:hidden}
 .aj-ult-j{display:grid;justify-items:center;gap:1px;min-width:0;white-space:nowrap}
 .aj-ult-j small{font:500 .66rem/1.2 var(--f-ui);color:var(--tenue);overflow:hidden;text-overflow:ellipsis;max-width:100%}
+@media (max-width:340px){.aj-ult-c{overflow:visible}.aj-ult-j{white-space:normal;text-align:center}.aj-ult-j small{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word}}
 .aj-ult-j b{font:600 .9rem/1.2 var(--f-ui);color:var(--tinta);font-variant-numeric:tabular-nums}
 .aj-col-lat{display:grid;gap:12px;min-width:0}
 
