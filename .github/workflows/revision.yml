@@ -116,6 +116,8 @@ jobs:
         # Entrada #30 de la sesión del dueño (5-dic-2026): lector #138 las quitó de las vacías solo en la consulta; el índice y
         # BQ.versos las seguían saltando y «voluntad» no hallaba ningún verso.
         run: node .github/pruebas/buscador.js
+      - name: Búsqueda por construcciones sintácticas (L2 #15)
+        run: node .github/pruebas/construcciones.js
       - name: Palabra tocada ↔ palabra griega (alineación en Textual y Lectura)
         # Sesión del dueño (5-dic-2026): tras los datos del 5-dic la Lectura tenía 839 palabras sin tramo (antes 690) y la Textual 1.
         run: node .github/pruebas/alinear.js
