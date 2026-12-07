@@ -14,12 +14,7 @@ const VISTAS = [[280, 653, true], [390, 844, true], [412, 915, true], [1280, 800
   .filter((v) => !process.env.ANCHOS || process.env.ANCHOS.split(",").includes(String(v[0])));
 const PASES = [...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((t) => [t, "dark"]), ...[1, 4, 9].map((t) => [t, "light"])];
 // Casos conocidos que no bloquean (⚠), con su motivo. Quien corrija uno lo quita de aquí.
-const CONOCIDOS = [
-  { que: /^texto recortado · .*span\.mm-tx /, motivo: "selectores propios a 280 px: la opción elegida no cabe junto a los demás controles de su fila (falta un rótulo corto o pasar la fila a dos renglones)" },
-  { que: /^texto recortado · .*cc-et «Reordenamiento»/, motivo: "280 px con tamaño 6 o más: la palabra no cabe ni sola en su renglón (falta una forma corta)" },
-  { que: /^texto recortado · button\.bh-tit /, motivo: "título del libro en la barra a 280 px con tamaño 8 y 9 (falta que pase a dos renglones)" },
-  { que: /^texto recortado · .*aj-ult-j/, motivo: "Escudriña · ajedrez a 280 px con tamaño 3 o más: «Aquí verás las últimas jugadas» (falta en el CSS del juego)" },
-];
+const CONOCIDOS = [];
 
 function medir(raizSel) {
   const W = document.documentElement.clientWidth, malos = [];
