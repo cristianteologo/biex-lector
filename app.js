@@ -10641,12 +10641,16 @@
       e.preventDefault(); ponerContemplar(!document.documentElement.classList.contains("contemplar"));
     }
   });
-  // Medición geométrica en rAF (compatible también dentro de iframe Wix cross-origin, donde IntersectionObserver ignora rootMargin)
-  let pegadaIO = null, bhTopCache = 0;
+  // Barra del capítulo pegada (.bh-pegada). Se mide al dibujar, al cambiar el tamaño y al retirar las barras; al desplazar solo se
+  // compara window.scrollY con la altura ya medida (pegY): ninguna lectura de diseño en el desplazamiento, y lo mismo dentro del
+  // marco de Wix (allí IntersectionObserver ignora rootMargin y por eso no se usa)
+  let pegadaIO = null, bhTopCache = 0, pegY = null;
   function leerPegada() {
-    const bh = $(".barra-hoja"), c = $(".bh-centinela"); if (!bh || !c) return null;
+    const bh = $(".barra-hoja"), c = $(".bh-centinela"); if (!bh || !c) { pegY = null; return null; }
     const tope = bhTopCache || (parseFloat(getComputedStyle(bh).top) || 0);
-    const peg = c.getBoundingClientRect().top <= tope + 0.5;
+    const top = c.getBoundingClientRect().top;
+    pegY = window.scrollY + top - tope - 0.5;
+    const peg = top <= tope + 0.5;
     return peg !== bh.classList.contains("bh-pegada") ? { bh, peg } : null;
   }
   function marcarPegada() {
@@ -10656,119 +10660,177 @@
   function observarPegada() {
     if (pegadaIO) { pegadaIO.disconnect(); pegadaIO = null; }
     const bh = $(".barra-hoja"), c = $(".bh-centinela");
-    if (!bh || !c) return;
+    if (!bh || !c) { pegY = null; return; }
     bhTopCache = Math.max(0, Math.round(parseFloat(getComputedStyle(bh).top) || 56));
     marcarPegada();
   }
   window.addEventListener("resize", () => { if ($(".barra-hoja")) observarPegada(); }, { passive: true });
-  // PR #18 + B2b + Blindaje iframe Wix cross-origin: cada icono flotante se oculta solo cuando el pie o un bloque real del final lo toca
+  // Íconos flotantes de abajo (B2b, BiEx 30-nov-2026: «los íconos de la parte inferior derecha e izquierda desaparecen muy pronto»;
+  // BiEx 7-dic-2026: tras lector #154 se seguían viendo mal). Cada lado se aparta ENTERO, nunca la mitad de sus íconos (#154 los
+  // evaluaba uno por uno: el escudo se iba y el Faro y Jünemann quedaban sueltos sobre el texto), y solo cuando lo que sigue al
+  // último verso (el botón y su nota, el pulso, la presencia, los capítulos vecinos) o el pie de la página llega a la franja de sus
+  // íconos, 8 px antes de tocarlos. Lo que va centrado (la sala) se aparta por su cuenta. La franja de cada lado y los tramos del
+  // desplazamiento en que algo la cruza se calculan al dibujar, al cambiar el tamaño de la ventana o del contenido y cuando un ícono
+  // aparece, se oculta o cambia de lugar; al desplazar solo se compara window.scrollY con esos tramos: ninguna lectura de diseño
+  // (#154 medía 10 cajas en cada cuadro) y el mismo resultado en la página y dentro del marco de Wix (?incrustado=1).
   var enPieGlobal = false;
-  let finObjetivos = [], pieGlobalEl = null, faroMO = null, rafEnPie = 0, tEnPie = 0, scrollEnPie = false, enPieJgEstado = null, tFranja = 0;
-  const FLOT_IZQ = [".faro-btn", ".jnm-fl", ".adelante"], FLOT_DER = [".saltos-rap"];
-  function recolectarFinObjetivos() {
-    const out = [];
-    const anadir = (el) => { if (el && !out.includes(el)) out.push(el); };
-    for (const f of document.querySelectorAll("#vista .fin-leido")) {
-      if (f.classList.contains("hecho") || !f.children.length) anadir(f);
-      else for (const ch of f.children) anadir(ch);
-    }
-    // Lista blanca estricta: excluye expresamente .jg-ah (en top: 0 de .hoja) y .jg-pie (sobre el verso activo)
-    for (const el of document.querySelectorAll("#vista .ps-cap, #vista nav.fin-cap, #vista .jg-pres")) anadir(el);
-    return out;
+  const FLOT_IZQ = ["body > .adelante:not(.m-adelante)", ".faro-btn", ".jnm-fl", ".jg-med"], FLOT_DER = [".saltos-rap"], FLOT_LIBRE = [".jg-pres-pill", ".jg-sala-p"];
+  const FIN_SEL = ".fin-leido, nav.fin-cap, .ps-cap, .jg-pres";
+  let FL = { grupos: [], bh: null }, rafFl = 0, rafFlMed = 0, tFlMed = 0, flRO = null, flMO = null, enPieJgEstado = null, tFranja = 0, scrollEnPie = false;
+  // la caja de un ícono en su lugar de reposo: sin la transformación que tenga ahora (.en-pie la baja 10 px y la achica, :hover la agranda)
+  function cajaReposo(e) {
+    const r = e.getBoundingClientRect();
+    let m = null, o = [r.width / 2, r.height / 2];
+    try {
+      const cs = getComputedStyle(e);
+      if (cs.transform && cs.transform !== "none") { m = new DOMMatrixReadOnly(cs.transform); const p = cs.transformOrigin.split(" ").map(parseFloat); if (p.length >= 2 && p.every(Number.isFinite)) o = p; }
+    } catch (er) { m = null; }
+    if (!m || m.isIdentity) return { t: r.top, b: r.bottom, l: r.left, r: r.right };
+    const sx = Math.abs(m.a) > 0.05 ? m.a : 1, sy = Math.abs(m.d) > 0.05 ? m.d : 1, w = r.width / sx, hh = r.height / sy;
+    const l = r.left - o[0] * (1 - sx) - m.e, t = r.top - o[1] * (1 - sy) - m.f;
+    return { t, b: t + hh, l, r: l + w };
   }
-  function evaluarEnPie() {
-    const camPeg = leerPegada();
-    const sy = window.scrollY, vh = window.innerHeight, vw = window.innerWidth;
+  function medirFl() {
+    rafFlMed = 0;
+    const vw = window.innerWidth, vh = window.innerHeight, sy = window.scrollY;
     const maxS = Math.max(0, document.documentElement.scrollHeight - vh);
-    const pie = pieGlobalEl && pieGlobalEl.isConnected ? pieGlobalEl : (pieGlobalEl = document.querySelector("footer.pie-a"));
-    const rPie = pie ? pie.getBoundingClientRect() : null;
-    const hayCap = finObjetivos.length > 0;
-    const objRects = [];
-    if (hayCap && sy > 40) {
-      for (const o of finObjetivos) {
-        if (!o.isConnected) continue;
-        const r = o.getBoundingClientRect();
-        if (r.width > 2 && r.height > 2 && r.top < vh && r.bottom > 0) objRects.push(r);
+    const cajas = [];
+    const tomar = (sel, lado) => {
+      for (const e of document.querySelectorAll(sel)) {
+        if (!e.isConnected || e.hidden) continue;
+        if (e.matches(".adelante") && !e.classList.contains("vis")) continue;
+        const r = e.getBoundingClientRect();
+        if (r.width < 2 || r.height < 2) continue;
+        let c = cajaReposo(e);
+        // los bonos del escudo (+50 %, ×2) van encima de él, fuera de su caja
+        if (e.matches(".jg-med")) { const bo = e.querySelector(".jg-bonos"); if (bo && bo.childElementCount) c = { t: c.t - bo.offsetHeight - 5, b: c.b, l: c.l, r: c.r }; }
+        // la sala va pegada al borde de abajo mientras se lee: su lugar es ese, aunque ahora esté más arriba, junto al pie
+        if (e.matches(".jg-sala-p")) { const hh = c.b - c.t; c = { t: vh - 16 - hh, b: vh - 16, l: c.l, r: c.r }; }
+        if (c.b < vh * 0.4) continue;
+        const cx = (c.l + c.r) / 2;
+        const ld = lado || (cx < vw * 0.36 ? "izq" : cx > vw * 0.64 ? "der" : "centro");
+        cajas.push({ e, c, lado: ld });
+      }
+    };
+    for (const s of FLOT_IZQ) tomar(s, "izq");
+    for (const s of FLOT_DER) tomar(s, "der");
+    for (const s of FLOT_LIBRE) tomar(s, null);
+    // lo que de verdad ocupa lugar al final del capítulo (lista blanca: nunca .jg-ah ni .jg-pie, que van arriba y sobre el verso)
+    const obst = [];
+    const anadir = (el, tipo) => {
+      if (!el || !el.isConnected) return;
+      const r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) return;
+      obst.push({ t: r.top + sy, b: r.bottom + sy, l: r.left, r: r.right, tipo });
+    };
+    for (const f of document.querySelectorAll("#vista .fin-leido")) {
+      if (f.classList.contains("hecho") || !f.children.length) anadir(f, "fin");
+      else for (const ch of f.children) anadir(ch, "fin");
+    }
+    for (const el of document.querySelectorAll("#vista .ps-cap, #vista nav.fin-cap, #vista .jg-pres")) anadir(el, "fin");
+    const hayCap = obst.length > 0;
+    const pie = document.querySelector("footer.pie-a");
+    if (pie) {
+      const r = pie.getBoundingClientRect();
+      // sin capítulo (Biblioteca, Escudriña, herramientas): se apartan cuando el pie está a 120 px de asomar
+      if (r.height > 0) obst.push({ t: r.top + sy - (hayCap ? 0 : 120), b: Infinity, l: hayCap ? r.left : -Infinity, r: hayCap ? r.right : Infinity, tipo: "pie" });
+    }
+    // un grupo por lado (y uno por cada ícono centrado); su franja es la unión de sus íconos, con 8 px de margen
+    const grupos = [];
+    for (const ld of ["izq", "der", "centro"]) {
+      const lista = cajas.filter((x) => x.lado === ld);
+      if (!lista.length) continue;
+      const partes = ld === "centro" ? lista.map((x) => [x]) : [lista];
+      for (const p of partes) {
+        const S = { t: Math.min(...p.map((x) => x.c.t)) - 8, b: Math.max(...p.map((x) => x.c.b)) + 8, l: Math.min(...p.map((x) => x.c.l)) - 8, r: Math.max(...p.map((x) => x.c.r)) + 8 };
+        const tramos = [];
+        for (const o of obst) {
+          if (o.r <= S.l || o.l >= S.r) continue;
+          // cruza la franja mientras o.t − y < S.b y o.b − y > S.t
+          let a = o.t - S.b, b = o.b - S.t;
+          // arriba del todo nada se aparta por el final de un capítulo corto; el pie sí, salvo a la derecha en y = 0 (Compartir, PR #119)
+          const desde = o.tipo === "fin" ? 40 : (ld === "der" || maxS >= 140 ? 24 : -Infinity);
+          a = Math.max(a, desde);
+          if (b > a) tramos.push([a, b]);
+        }
+        grupos.push({ els: p.map((x) => ({ e: x.e, k: x.e.matches(".jg-med") ? "med" : x.e.matches(".jg-pres-pill") ? "pres" : x.e.matches(".jg-sala-p") ? "sala" : "" })), lado: ld, tramos });
       }
     }
-    const enFooter = !!(rPie && rPie.height > 0 && rPie.top < vh - 20 && rPie.bottom > 0);
-    const enFooterNoCap = !hayCap && !!(rPie && rPie.height > 0 && rPie.top < vh + 120 && rPie.bottom > 0);
-    // Preserva PR #119: en Biblioteca/Escudriña a y=0 el botón Compartir a la derecha queda visible
-    const izqPie = hayCap ? (enFooter && sy > 24) : (enFooterNoCap && (sy > 24 || maxS < 140));
-    const derPie = hayCap ? (enFooter && sy > 24) : (enFooterNoCap && sy > 24);
-    const calcularOculto = (el, esDer, shift) => {
-      if (!el || el.hidden || (el.matches(".adelante") && !el.classList.contains("vis"))) return false;
-      const base = esDer ? derPie : izqPie;
-      if (base) return true;
-      if (!objRects.length) return false;
-      const r = el.getBoundingClientRect();
-      if (r.width < 2 || r.height < 2) return false;
-      const ya = el.classList.contains("en-pie");
-      const padH = ya && shift ? Math.round(r.height * 0.04) : 0;
-      const top = r.top - (ya ? shift : 0) - padH;
-      const bottom = r.bottom - (ya ? shift : 0) + padH;
-      const left = r.left - (ya && shift ? 1 : 0);
-      const right = r.right + (ya && shift ? 1 : 0);
-      return objRects.some((o) => o.top < bottom + 4 && o.bottom > top - 4 && o.left < right + 4 && o.right > left - 4);
-    };
-    const cambios = [];
-    for (const s of FLOT_IZQ) {
-      const e = $(s);
-      if (!e) continue;
-      const oc = calcularOculto(e, false, 10);
-      if (e.classList.contains("en-pie") !== oc) cambios.push([e, oc]);
+    FL = { grupos, bh: $(".barra-hoja") };
+    vigilarOcultos();
+    leerPegada();
+    aplicarFl();
+  }
+  // el Faro aparece y desaparece con sus avisos, Jünemann según la vista y la presencia según la sesión: cambia la franja de su lado
+  // (solo cuando de verdad cambia: FARO.ubicar y el juego vuelven a poner el mismo valor a menudo)
+  let ocultosMO = null; const ocultosVistos = new WeakSet();
+  function vigilarOcultos() {
+    if (!window.MutationObserver) return;
+    if (!ocultosMO) ocultosMO = new MutationObserver((ms) => { if (ms.some((m) => (m.oldValue === null) !== !m.target.hasAttribute("hidden"))) pedirEnPie(); });
+    for (const e of document.querySelectorAll(".faro-btn, .jnm-fl, .jg-pres-pill")) {
+      if (ocultosVistos.has(e)) continue;
+      ocultosVistos.add(e);
+      ocultosMO.observe(e, { attributes: true, attributeFilter: ["hidden"], attributeOldValue: true });
     }
-    for (const s of FLOT_DER) {
-      const e = $(s);
-      if (!e) continue;
-      const oc = calcularOculto(e, true, 10);
-      if (e.classList.contains("en-pie") !== oc) cambios.push([e, oc]);
+  }
+  // al desplazar: solo window.scrollY contra los tramos ya medidos, y las escrituras solo si algo cambia
+  function aplicarFl() {
+    rafFl = 0;
+    const y = window.scrollY;
+    if (pegY != null && FL.bh && FL.bh.isConnected) { const peg = y >= pegY; if (peg !== FL.bh.classList.contains("bh-pegada")) FL.bh.classList.toggle("bh-pegada", peg); }
+    let izq = false;
+    const sig = { med: false, pres: false, sala: false, general: false };
+    for (const g of FL.grupos) {
+      let oc = false;
+      for (const t of g.tramos) if (y > t[0] && y < t[1]) { oc = true; break; }
+      if (g.lado === "izq") izq = oc;
+      // el escudo, la presencia y la sala los aparta el juego (BiExJuego.enPie); los demás, aquí
+      for (const { e, k } of g.els) {
+        if (k) sig[k] = oc;
+        else if (e.classList.contains("en-pie") !== oc) e.classList.toggle("en-pie", oc);
+      }
     }
-    const medEl = document.querySelector(".jg-med"), presEl = document.querySelector(".jg-pres-pill"), salaEl = document.querySelector(".jg-sala-p");
-    const medOculto = calcularOculto(medEl, false, 10);
-    const presRect = presEl && !presEl.hidden ? presEl.getBoundingClientRect() : null;
-    const presDer = presRect && presRect.width >= 2 ? (presRect.left + presRect.right) >= vw : true;
-    const presOculto = calcularOculto(presEl, presDer, 0);
-    const salaOculto = calcularOculto(salaEl, false, 10);
-    // Escrituras tras completar TODAS las lecturas (cero layout thrash)
-    if (camPeg) camPeg.bh.classList.toggle("bh-pegada", camPeg.peg);
-    for (const [e, oc] of cambios) e.classList.toggle("en-pie", oc);
-    enPieGlobal = izqPie || medOculto;
-    const sig = { med: medOculto, pres: presOculto, sala: salaOculto, general: izqPie };
+    enPieGlobal = izq;
+    sig.general = izq;
     if (!enPieJgEstado || enPieJgEstado.med !== sig.med || enPieJgEstado.pres !== sig.pres || enPieJgEstado.sala !== sig.sala || enPieJgEstado.general !== sig.general) {
       enPieJgEstado = sig;
       try { if (window.BiExJuego && window.BiExJuego.enPie) BiExJuego.enPie(sig); } catch (e) { /* sin juego */ }
     }
   }
+  const pedirAplicarFl = () => { if (!rafFl) rafFl = requestAnimationFrame(aplicarFl); };
+  // volver a medir (un cuadro después; y otra vez al terminar de moverse lo que acaba de cambiar de lugar)
   function pedirEnPie() {
-    if (rafEnPie) return;
-    rafEnPie = requestAnimationFrame(() => { rafEnPie = 0; evaluarEnPie(); });
+    if (!rafFlMed) rafFlMed = requestAnimationFrame(medirFl);
+    clearTimeout(tFlMed); tFlMed = setTimeout(() => { if (!rafFlMed) rafFlMed = requestAnimationFrame(medirFl); }, 320);
   }
   function observarFinVista() {
-    finObjetivos = recolectarFinObjetivos();
-    pieGlobalEl = document.querySelector("footer.pie-a");
     if (!scrollEnPie) {
       scrollEnPie = true;
-      window.addEventListener("scroll", () => { pedirEnPie(); clearTimeout(tEnPie); tEnPie = setTimeout(pedirEnPie, 140); }, { passive: true });
+      window.addEventListener("scroll", pedirAplicarFl, { passive: true });
       window.addEventListener("resize", () => { clearTimeout(tFranja); tFranja = setTimeout(observarFinVista, 140); }, { passive: true });
+      // el contenido cambia de alto (letra, imágenes, la nota de la semana, el pulso abierto, el zoom): los tramos se vuelven a medir
+      if ("ResizeObserver" in window) flRO = new ResizeObserver(() => pedirEnPie());
+      // el juego pone y quita el escudo, la presencia y la sala
+      if (window.MutationObserver) {
+        flMO = new MutationObserver((ms) => {
+          for (const m of ms) for (const n of [...m.addedNodes, ...m.removedNodes]) if (n.nodeType === 1 && n.matches(".jg-med, .jg-pres-pill, .jg-sala-p, .faro-btn, .jnm-fl, .adelante, .saltos-rap")) { pedirEnPie(); return; }
+        });
+        flMO.observe(document.body, { childList: true });
+      }
     }
-    const faro = document.querySelector(".faro-btn"), jnm = document.querySelector(".jnm-fl");
-    if (faro && window.MutationObserver && (!faroMO || faroMO.el !== faro || faroMO.jnm !== jnm)) {
-      if (faroMO) faroMO.disconnect();
-      faroMO = new MutationObserver((ms) => { if (ms.some((m) => (m.oldValue === null) !== !m.target.hasAttribute("hidden"))) pedirEnPie(); });
-      faroMO.el = faro; faroMO.jnm = jnm;
-      for (const e of [faro, jnm]) if (e) faroMO.observe(e, { attributes: true, attributeFilter: ["hidden"], attributeOldValue: true });
+    if (flRO) {
+      flRO.disconnect();
+      for (const el of [document.getElementById("vista"), document.querySelector("footer.pie-a"), document.querySelector(".jg-med .jg-bonos")]) if (el) flRO.observe(el);
     }
-    evaluarEnPie();
+    medirFl();
   }
   setTimeout(observarFinVista, 0);
-  // B2 (29-nov-2026): vigila dentro de #vista y .hoja para actualizar la lista blanca de fin de capítulo al instante
+  // B2 (29-nov-2026): vigila dentro de #vista y .hoja para medir de nuevo en cuanto se dibuja el final del capítulo
   let finMO = null;
   function vigilarFinVista() {
     const vEl = document.getElementById("vista");
     if (finMO || !vEl || !window.MutationObserver) return;
     let finPend = false;
-    const FIN_SEL = ".fin-leido, nav.fin-cap, .ps-cap, .jg-pres";
     finMO = new MutationObserver((ms) => {
       if (finPend) return;
       for (const m of ms) {
