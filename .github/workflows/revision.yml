@@ -62,6 +62,8 @@ jobs:
       - name: Puerta del juego (la clave del buzón llega; la red y el lugar solo los pone la puerta)
         # BiEx (28-nov-2026): la puerta borraba también x-biex-admin y el buzón nunca entraba en el sitio publicado.
         run: node .github/pruebas/puerta.mjs
+      - name: Guarda de acceso de Wix (orden de vías y espera tras load >= 4,5 s)
+        run: node .github/pruebas/wix_acceso.js
       - name: Datos JSON válidos
         run: |
           python3 - <<'PY'
