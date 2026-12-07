@@ -8414,11 +8414,15 @@
       duck.gain.cancelScheduledValues(t);
       duck.gain.setTargetAtTime(atenuado ? 0.24 : 1, t, atenuado ? 0.08 : 0.24);
     };
+    const OPUS_AMB = (() => { try { const a = document.createElement("audio"); return !!(a.canPlayType && a.canPlayType('audio/ogg; codecs="opus"')); } catch (e) { return false; } })();
     const activarPistasPro = (ruta) => {
       if (!ruta || proRuta === ruta) return;
       proRuta = ruta;
       cargar(ruta).then((m) => {
-        if (m && m.clips) { proManif = m; if (est.on && ctx) intentarPro(escenaAct); }
+        if (!m || !m.clips) return;
+        // (BiEx, 7-dic-2026) Opus de 96 kbps donde el navegador lo reproduce (como la narración); si no, el MP3
+        if (m.clipsOpus && OPUS_AMB) m = Object.assign({}, m, { clips: Object.assign({}, m.clips, m.clipsOpus) });
+        proManif = m; if (est.on && ctx) intentarPro(escenaAct);
       }).catch(() => {});
     };
     document.addEventListener("visibilitychange", () => {
@@ -10142,7 +10146,8 @@
         const r = await fetch(b + "datos/archivos.json", { cache: "no-store" });
         if (!r.ok) throw new Error(r.status);
         const L = await r.json();
-        L.base = b; L.archivos = (L.archivos || []).filter(([x]) => !/^voz\/.+\.(mp4|ogg)$/.test(x) || x.endsWith("." + VOZ));
+        // de la narración y del sonido ambiente, solo el formato que reproduce este navegador (Opus o, si no, MP4/MP3)
+        L.base = b; L.archivos = (L.archivos || []).filter(([x]) => (!/^voz\/.+\.(mp4|ogg)$/.test(x) || x.endsWith("." + VOZ)) && (!/^datos\/audio\/.+\.(mp3|ogg)$/.test(x) || x.endsWith(VOZ === "ogg" ? ".ogg" : ".mp3")));
         return L;
       } catch (e) { ultimo = e; }
     }

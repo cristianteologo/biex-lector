@@ -84,7 +84,9 @@ async function comparar(lista, completa, voz, auto) {
   const res = await enTandas(lista, 8, async ([r, b, h]) => {
     if (sinAudio && esAudioAmb(r)) return null;
     const m = await c.match(claveDe(r));
-    if (!m) return completa && (!esVoz(r) || (voz && r.endsWith("." + voz))) ? { r } : null;
+    // una pista de ambiente que nunca se guardó no la baja la puesta al día automática (no sabe qué formato reproduce el
+    // navegador, Opus o MP3): se guarda al oírla, al adelantarla la página con Wi-Fi o con «Descargar todo»
+    if (!m) return completa && !(auto && esAudioAmb(r)) && (!esVoz(r) || (voz && r.endsWith("." + voz))) ? { r } : null;
     let hm = m.headers.get("x-biex-h");
     if (!hm) { try { hm = await guardar(c, r, m); } catch (e) { hm = ""; } }
     return h && hm !== h ? { r, cambia: true } : { r, b: b || 0, ok: true };
