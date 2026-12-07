@@ -2165,14 +2165,16 @@ html.jg-sube .hoja:not(.jg-pies) .fin-leido.jg-fin.hecho{margin-top:14px}
 .jg-lbp .jg-lb-i{width:1rem;height:1rem}
 /* X15: «Leído» al pie del verso (vista por versos), sobre el borde de la fila: no mueve el texto */
 /* (15-nov-2026, fluidez) el pie vive en la capa de la hoja y se coloca con una transformación: nunca cambia la fila mientras se lee */
-.jg-pie{position:absolute;left:0;top:0;right:auto;bottom:auto;z-index:3;display:inline-flex;gap:.32rem;align-items:center;will-change:transform;transition:transform .26s cubic-bezier(.2,.7,.2,1)}
+.jg-pie{position:absolute;left:0;top:0;right:auto;bottom:auto;z-index:3;display:inline-flex;gap:.32rem;align-items:center;will-change:transform,opacity;transition:transform .26s cubic-bezier(.2,.7,.2,1)}
 .jg-pie.jg-pie-quieto{transition:none}
 /* cada fila reserva desde el principio, bajo su último renglón, el lugar de su «Leído» (sin crecer ni encoger al leer) */
 .hoja.jg-pies .vl{padding-bottom:calc(9px + 1.14rem)}
 @media (max-width:600px){.hoja.jg-pies .vl{padding-bottom:calc(7px + 1.14rem)}}
 .jg-pie-n{font:600 .56rem/1 var(--f-ui);letter-spacing:.04em;opacity:.78}
 .jg-pie-n:not(:empty)::before{content:"·";margin:0 .3em 0 .1em;opacity:.7}
-.jg-pie[hidden],.jg-pie [hidden]{display:none}
+.jg-pie [hidden]{display:none}
+/* (fluidez, 7-dic-2026, 2) oculto con la opacidad de su capa (y inert, sin foco ni lectura): sin salir del diseño ni rehacer su capa */
+.jg-pie[hidden]{display:inline-flex;opacity:0;pointer-events:none}
 .jg-pie-b{all:unset;box-sizing:border-box;position:relative;display:inline-flex;align-items:center;gap:.3rem;height:1.14rem;padding:0 .56rem 0 .16rem;border-radius:999px;cursor:pointer;-webkit-tap-highlight-color:transparent;
   font:600 .58rem/1 var(--f-ui);letter-spacing:.08em;text-transform:uppercase;color:var(--oro-vivo);border:1px solid color-mix(in srgb,var(--oro-vivo) 46%,transparent);
   background:radial-gradient(120% 100% at 50% -30%,rgba(255,246,214,.24),transparent 62%),linear-gradient(180deg,color-mix(in srgb,var(--oro) 22%,var(--hoja)),color-mix(in srgb,var(--oro) 8%,var(--hoja)));
@@ -2181,8 +2183,8 @@ html.jg-sube .hoja:not(.jg-pies) .fin-leido.jg-fin.hecho{margin-top:14px}
 .jg-pie-b:active{transform:scale(.95)}
 .jg-pie-b:focus-visible{outline:2px solid var(--oro);outline-offset:2px}
 .jg-pie-p{color:var(--tinta);border-color:color-mix(in srgb,var(--oro) 32%,transparent)}
-.jg-pie-i{width:.82rem;height:.82rem;border-radius:50%;border:1.1px solid currentColor;display:grid;place-items:center;flex:none;transition:background .2s}
-.jg-pie-i::after{content:"";width:.3rem;height:.15rem;margin-top:-.08rem;border:solid currentColor;border-width:0 0 1.3px 1.3px;transform:rotate(-45deg);opacity:.6;transition:opacity .2s}
+.jg-pie-i{width:.82rem;height:.82rem;border-radius:50%;border:1.1px solid currentColor;display:grid;place-items:center;flex:none;transition:background .26s}
+.jg-pie-i::after{content:"";width:.3rem;height:.15rem;margin-top:-.08rem;border:solid currentColor;border-width:0 0 1.3px 1.3px;transform:rotate(-45deg);opacity:.6;transition:opacity .26s}
 .jg-pie.espera .jg-pie-v .jg-pie-i::after{opacity:.28}
 /* (BiEx, 21-nov-2026, AF51) la marca se enciende solo en el botón tocado: «Leído» no enciende la perícopa */
 .jg-pie.hecho-p .jg-pie-i,.jg-pie.hecho-v .jg-pie-v .jg-pie-i{background:var(--oro-vivo)}
@@ -2224,11 +2226,11 @@ html.jg-sube .hoja:not(.jg-pies) .fin-leido.jg-fin.hecho{margin-top:14px}
    transformaciones (sin tocar el diseño de la hoja); al pasar de un verso al siguiente se deslizan en vez de apagarse y encenderse,
    y el tono del verso ya marcado entra con un fundido */
 .jg-ah .f{position:absolute;left:-1px;top:0;width:2px;height:100px;transform-origin:50% 0;will-change:transform,opacity;transition:transform .26s cubic-bezier(.2,.7,.2,1)}
-.jg-ah .f>i{position:absolute;inset:0;border-radius:2px;transition:opacity .35s ease}
+.jg-ah .f>i{position:absolute;inset:0;border-radius:2px;transition:opacity .26s ease;will-change:opacity}
 .jg-ah .f .fo{background:linear-gradient(180deg,transparent,var(--oro-vivo) 14%,color-mix(in srgb,var(--oro-vivo) 70%,#fff8e6) 50%,var(--oro-vivo) 86%,transparent)}
 .jg-ah .f>i::before{content:"";position:absolute;left:-10px;right:-10px;top:-4px;bottom:-4px;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--oro) 30%,transparent),transparent)}
 .jg-ah .n{position:absolute;left:0;top:0;width:40px;height:40px;transform-origin:0 0;will-change:transform,opacity;transition:transform .26s cubic-bezier(.2,.7,.2,1)}
-.jg-ah .n>i{position:absolute;inset:0;border-radius:50%;transition:opacity .35s ease}
+.jg-ah .n>i{position:absolute;inset:0;border-radius:50%;transition:opacity .26s ease;will-change:opacity} /* (fluidez, 7-dic-2026, 2) capas fijas: el fundido al marcar ya no crea ni quita capas; .26 s, como el deslizamiento: todo lo que acompaña a un cambio de verso termina en el mismo cuadro (cada final aparte recomponía las capas otra vez) */
 .jg-ah .n .no{background:radial-gradient(closest-side,color-mix(in srgb,var(--oro-vivo) 48%,transparent),color-mix(in srgb,var(--oro) 16%,transparent) 64%,transparent)}
 /* (fluidez, 7-dic-2026) oculto con la opacidad de sus capas y no con visibility: así la capa del halo no aparece ni desaparece (cada vez se rehacían todas las capas de la página); vuelve con su fundido */
 .jg-ah .n.oculto>i{opacity:0;transition:none}
@@ -2241,19 +2243,26 @@ html.jg-sube .hoja:not(.jg-pies) .fin-leido.jg-fin.hecho{margin-top:14px}
    se omite la línea duplicada del borde (.vl::before / .jg-ah .f), dejando el hilo únicamente en vista continua y el halo suave en el número */
 .hoja.jg-pies .vl{position:relative;contain:layout style}
 .hoja.jg-pies .jg-ah .f{display:none}
-/* (fluidez, 7-dic) el resaltado del verso activo vive en dos capas propias del verso que solo cambian de opacidad: la dorada al
-   activarse y la verde al marcarlo, encima. Antes se animaban el fondo y la sombra del verso: se repintaba y se rehacían las capas
-   en cada cuadro al cambiar de verso mientras se desplaza. Mismo aspecto y mismo fundido de .22 s. */
-.hoja .vl.jg-verso-act{position:relative;isolation:isolate;border-radius:10px;background:transparent}
-.hoja .vl.jg-verso-act::before,.hoja .vl.jg-verso-act::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none}
-.hoja .vl.jg-verso-act::before{background:linear-gradient(90deg,color-mix(in srgb,var(--oro) 15%,transparent),color-mix(in srgb,var(--oro) 6%,transparent) 82%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--oro-vivo) 34%,transparent);animation:jg-vact .22s ease backwards;transition:opacity .22s ease}
-.hoja .vl.jg-verso-act::after{background:linear-gradient(90deg,color-mix(in srgb,#6fc08f 13%,transparent),color-mix(in srgb,var(--oro) 4%,transparent) 82%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,#6fc08f 38%,var(--oro));opacity:0;transition:opacity .22s ease}
-.hoja .vl.jg-verso-act.jg-verso-marc::before{opacity:0}
-.hoja .vl.jg-verso-act.jg-verso-marc::after{opacity:1}
-html[data-theme="light"] .hoja .vl.jg-verso-act::before{background:linear-gradient(90deg,color-mix(in srgb,var(--oro) 16%,transparent),color-mix(in srgb,var(--oro) 6%,transparent) 82%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--oro) 42%,transparent)}
-html[data-theme="light"] .hoja .vl.jg-verso-act::after{background:linear-gradient(90deg,color-mix(in srgb,#237246 12%,transparent),color-mix(in srgb,var(--oro) 4%,transparent) 82%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,#237246 42%,transparent)}
-@keyframes jg-vact{from{opacity:0}to{opacity:1}}
-html[data-mov="no"] .hoja .vl.jg-verso-act::before,html[data-mov="no"] .hoja .vl.jg-verso-act::after{animation:none;transition:none}
+/* (fluidez, 7-dic-2026, 2) el resaltado del verso activo es UNA capa fija de la hoja (.jg-av, junto al halo y al pie): se coloca
+   con una transformación y toma el tamaño del verso solo al cambiar de verso; entra con su fundido de .22 s (opacidad de la capa)
+   y al marcarlo pasa del dorado al verde. Antes eran dos capas nuevas en cada verso (::before y ::after con isolation): al cambiar
+   de verso mientras se desplaza se rehacía la fila y aparecían y desaparecían capas (se recomponían todas). Mismo aspecto. */
+.hoja .vl.jg-verso-act{border-radius:10px;background:transparent}
+.jg-av{position:absolute;left:0;top:0;width:0;height:0;z-index:-1;pointer-events:none;border-radius:10px;opacity:0;will-change:transform,opacity}
+.jg-av.jg-av-ver{opacity:1}
+.jg-av>i{position:absolute;inset:0;border-radius:inherit;transition:opacity .26s ease}
+.jg-av.sin-t>i{transition:none}
+.jg-av .jg-av-o{background:linear-gradient(90deg,color-mix(in srgb,var(--oro) 15%,transparent),color-mix(in srgb,var(--oro) 6%,transparent) 82%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--oro-vivo) 34%,transparent)}
+.jg-av .jg-av-v{background:linear-gradient(90deg,color-mix(in srgb,#6fc08f 13%,transparent),color-mix(in srgb,var(--oro) 4%,transparent) 82%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,#6fc08f 38%,var(--oro));opacity:0}
+.jg-av.jg-av-marc .jg-av-o{opacity:0}
+.jg-av.jg-av-marc .jg-av-v{opacity:1}
+html[data-theme="light"] .jg-av .jg-av-o{background:linear-gradient(90deg,color-mix(in srgb,var(--oro) 16%,transparent),color-mix(in srgb,var(--oro) 6%,transparent) 82%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--oro) 42%,transparent)}
+html[data-theme="light"] .jg-av .jg-av-v{background:linear-gradient(90deg,color-mix(in srgb,#237246 12%,transparent),color-mix(in srgb,var(--oro) 4%,transparent) 82%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,#237246 42%,transparent)}
+html[data-mov="no"] .jg-av>i{transition:none}
+/* el número del verso activo solo cambia de color: sus sombras ya están puestas (transparentes) en toda fila, así activarlo no
+   cambia lo que ocupa su pintura (antes cada cambio de verso recalculaba el diseño del número y de su línea) */
+.hoja.jg-pies .vl>.vn{text-shadow:0 0 10px transparent}
+.hoja.jg-pies .vl>.vn::after{box-shadow:0 0 8px transparent}
 .hoja .vl.jg-verso-act>.vn{color:var(--oro-vivo);text-shadow:0 0 10px color-mix(in srgb,var(--oro) 45%,transparent)}
 .hoja .vl.jg-verso-act>.vn::after{background:var(--oro-vivo);box-shadow:0 0 8px color-mix(in srgb,var(--oro-vivo) 70%,transparent)}
 .hoja .vs.jg-verso-act{border-radius:5px;background:color-mix(in srgb,var(--oro) 16%,transparent);box-decoration-break:clone;-webkit-box-decoration-break:clone}
@@ -10129,6 +10138,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     if (R.io) { R.io.disconnect(); R.io = null; }
     if (LB.io) { LB.io.disconnect(); LB.io = null; } if (LB.ioB) { LB.ioB.disconnect(); LB.ioB = null; }
     if (LB.pieIO) { LB.pieIO.disconnect(); LB.pieIO = null; }
+    if (LB.finIO) { LB.finIO.disconnect(); LB.finIO = null; } LB.finEl = null; LB.finAbajo = false;
     LB.enPie = false;
     if (LB.el) LB.el.classList.remove("en-pie");
     if (LB.pb) LB.pb.classList.remove("en-pie");
@@ -10317,6 +10327,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   const LD = LB; // (nombre anterior)
   function limpiarVersoAct() {
     if (LB.actEl) { LB.actEl.classList.remove("jg-verso-act", "jg-verso-marc"); LB.actEl = null; }
+    if (LB.av && LB.avEl) { LB.av.classList.remove("jg-av-ver"); LB.avEl = null; }
   }
   const numeroDe = (el) => el && (el.querySelector(":scope > .vn") || el.querySelector(":scope > sup"));
   // AD2 (BiEx, 15-nov-2026, versión exacta): «jg:cf» guarda por capítulo cuántas veces se marcó cada verso (un carácter en
@@ -10341,6 +10352,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     for (const s of document.querySelectorAll(".jg-sello, .jg-ld")) s.remove();
     if (LB.io) { LB.io.disconnect(); LB.io = null; } if (LB.ioB) { LB.ioB.disconnect(); LB.ioB = null; } if (LB.ro) { LB.ro.disconnect(); LB.ro = null; }
     if (LB.pieIO) { LB.pieIO.disconnect(); LB.pieIO = null; }
+    if (LB.finIO) { LB.finIO.disconnect(); LB.finIO = null; } LB.finEl = null; LB.finAbajo = false;
     LB.enPie = false;
     LB.vis = new Set();
     if (!S.token || !R.lib || !R.pal.length || !R.els.length || !("IntersectionObserver" in window)) { ponerLB(0); return; }
@@ -10355,6 +10367,8 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     }
     LB.el.classList.remove("en-pie");
     if (!LB.ah || LB.ah.parentElement !== hoja) { if (LB.ah) LB.ah.remove(); LB.ah = h("div", { class: "jg-ah", hidden: true, "aria-hidden": "true" }, h("i", { class: "f" }, h("i", { class: "fo" }), h("i", { class: "fa" })), h("i", { class: "n" }, h("i", { class: "no" }), h("i", { class: "na" }))); hoja.append(LB.ah); }
+    // (fluidez, 7-dic-2026, 2) la capa fija del verso activo, debajo del halo (ver .jg-av)
+    if (!LB.av || LB.av.parentElement !== hoja) { if (LB.av) LB.av.remove(); LB.av = h("div", { class: "jg-av sin-t", "aria-hidden": "true" }, h("i", { class: "jg-av-o" }), h("i", { class: "jg-av-v" })); LB.avEl = null; LB.avW = LB.avH = LB.avT = ""; hoja.insertBefore(LB.av, LB.ah); }
     // X15 y X16 (BiEx, 13-nov-2026): en la vista por versos, «Leído» va discreto al pie del verso; al terminar una perícopa
     // cuyos versos ya tienen su tiempo, se ofrece también marcarla entera. En la vista continua, el botón fijo de abajo y,
     // encima, el de la perícopa cuando su final está a la vista.
@@ -10364,6 +10378,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
         h("button", { type: "button", class: "jg-pie-b jg-pie-p", hidden: true, onclick: (ev) => { ev.stopPropagation(); tocarPeri(ev.currentTarget); } }, h("span", { class: "jg-pie-i", "aria-hidden": "true" }), h("span", { class: "jg-pie-t" })),
         h("button", { type: "button", class: "jg-pie-b jg-pie-v", onclick: (ev) => { ev.stopPropagation(); tocarLB(ev.currentTarget); } }, h("span", { class: "jg-pie-i", "aria-hidden": "true" }), h("span", { class: "jg-pie-t", text: "Leído" }), h("small", { class: "jg-pie-n" })));
       for (const ev of ["pointerdown", "click", "keydown"]) LB.pie.addEventListener(ev, (e) => e.stopPropagation());
+      LB.pie.inert = true;
       hoja.append(LB.pie);
     }
     if (!LB.pb || !LB.pb.isConnected) {
@@ -10413,10 +10428,32 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   function lbTab(el, n) { if (el.tabIndex !== n) el.tabIndex = n; }
   function lbEtiq(el, s) { if (el.getAttribute("aria-label") !== s) el.setAttribute("aria-label", s); }
   function lbTexto(el, s) { const t = el.firstChild; if (t && t.nodeType === 3 && !t.nextSibling) { if (t.data !== s) t.data = s; } else if (el.textContent !== s) el.textContent = s; }
+  // (fluidez, 7-dic-2026, 2) el pie oculto sigue en el diseño (ver .jg-pie[hidden]): inert lo saca del foco y de la lectura
+  const SIN_INERT = !("inert" in HTMLElement.prototype);
+  function pieVer(P, ver) { if (P.hidden === !ver) return; P.hidden = !ver; P.inert = !ver; if (SIN_INERT) for (const b of P.querySelectorAll("button")) b.tabIndex = ver ? 0 : -1; }
   function pedirLB() { if (LB.raf) return; LB.raf = requestAnimationFrame(() => { LB.raf = 0; elegirLB(); }); }
   function pedirTopeLB() { if (LB.rafTope) return; LB.rafTope = requestAnimationFrame(() => { LB.rafTope = 0; actualizarTopeLB(); }); }
+  // (fluidez, 7-dic-2026, 2) el final del capítulo, vigilado sin medir: mientras está por debajo de la pantalla y los dos botones
+  // fijos están fuera, ninguno puede ir «en el pie» y actualizarTopeLB no mide nada (cada medida en mitad del cuadro recalculaba
+  // el estilo de la página, ya sucio por las animaciones ambientales)
+  function vigilarFin() {
+    if (LB.finEl && LB.finEl.isConnected) return;
+    if (LB.finIO) { LB.finIO.disconnect(); LB.finIO = null; }
+    LB.finAbajo = false; LB.finEl = document.querySelector(".hoja .fin-leido");
+    if (!LB.finEl || !("IntersectionObserver" in window)) return;
+    LB.finIO = new IntersectionObserver((ents) => { const e = ents[ents.length - 1], ab = !e.isIntersecting && e.boundingClientRect.top > 0; if (ab !== LB.finAbajo) { LB.finAbajo = ab; pedirTopeLB(); } }, { threshold: 0 });
+    LB.finIO.observe(LB.finEl);
+  }
   function actualizarTopeLB() {
     if (!LB.el) return;
+    vigilarFin();
+    if (LB.finAbajo && LB.el.classList.contains("fuera") && (!LB.pb || LB.pb.classList.contains("fuera"))) {
+      LB.enPie = false;
+      if (LB.el.classList.contains("en-pie")) LB.el.classList.remove("en-pie");
+      lbTab(LB.el, -1);
+      if (LB.pb) { if (LB.pb.classList.contains("en-pie")) LB.pb.classList.remove("en-pie"); lbTab(LB.pb, -1); }
+      return;
+    }
     // todas las lecturas antes de cualquier escritura (cero reflujo en scroll)
     const T = topeBarras();
     const fin = document.querySelector(".hoja .fin-leido");
@@ -10621,7 +10658,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   function ponerLB(v, forzar, m, dos) {
     if (!LB.el) return;
     LB.modal = document.documentElement.classList.contains("con-modal");
-    if (!v || LB.modal) { const habia = LB.v; LB.v = 0; LB.m = 0; LB.mm = []; LB.clave = ""; LB.el.classList.add("fuera"); lbTab(LB.el, -1); if (LB.ah) LB.ah.hidden = true; if (LB.pie) LB.pie.hidden = true; if (LB.pb) { LB.pb.classList.add("fuera"); lbTab(LB.pb, -1); } document.documentElement.classList.remove("jg-con-lb", "jg-con-lbp"); quitarMeta(); limpiarVersoAct(); if (habia && !LB.modal && R.lib) document.dispatchEvent(new CustomEvent("biex:verso-activo", { detail: { c: R.lib, cap: R.cap, v: 0 } })); return; }
+    if (!v || LB.modal) { const habia = LB.v; LB.v = 0; LB.m = 0; LB.mm = []; LB.clave = ""; LB.el.classList.add("fuera"); lbTab(LB.el, -1); if (LB.ah) LB.ah.hidden = true; if (LB.pie) pieVer(LB.pie, false); if (LB.pb) { LB.pb.classList.add("fuera"); lbTab(LB.pb, -1); } document.documentElement.classList.remove("jg-con-lb", "jg-con-lbp"); quitarMeta(); limpiarVersoAct(); if (habia && !LB.modal && R.lib) document.dispatchEvent(new CustomEvent("biex:verso-activo", { detail: { c: R.lib, cap: R.cap, v: 0 } })); return; }
     const el = document.getElementById("v" + v); if (!el) { limpiarVersoAct(); return; }
     m = m || 0;
     // m: el verso al que va el «Leído» (0 = nada que marcar); dos: los dos versos que tocan la zona a la vez
@@ -10643,10 +10680,10 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       else if (!fila) { const rf = pe.fin.getBoundingClientRect(); verPb = rf.bottom > T + 20 && rf.bottom < vh - 70; }
     }
     // el resplandor: guarda las métricas estables del número (.vn) (15-nov-2026 + Neon 23-nov-2026)
-    let r = null, fx = 0, y0 = 0, y1 = 0;
+    let r = null, fx = 0, y0 = 0, y1 = 0, rAv = null;
     const num = numeroDe(el), enFila = fila;
     if (hoja) {
-      const r0 = el.getBoundingClientRect(), e1 = dos && document.getElementById("v" + dos[0]), e2 = dos && document.getElementById("v" + dos[dos.length - 1]);
+      const r0 = el.getBoundingClientRect(); rAv = fila ? r0 : null; const e1 = dos && document.getElementById("v" + dos[0]), e2 = dos && document.getElementById("v" + dos[dos.length - 1]);
       r = e1 && e2 ? { top: Math.min(e1.getBoundingClientRect().top, r0.top), bottom: Math.max(e2.getBoundingClientRect().bottom, r0.bottom) } : r0;
       if (enFila && num) {
         const nr = num.getBoundingClientRect();
@@ -10661,9 +10698,10 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     // ---- 2. escrituras
     if (LB.actEl !== el) { limpiarVersoAct(); el.classList.add("jg-verso-act"); LB.actEl = el; }
     LB.actEl.classList.toggle("jg-verso-marc", !marcable(v));
+    escribirAv(el, rAv, rh, z, !marcable(v));
     if (LB.ah) LB.ah.classList.toggle("marcado", !marcable(v));
     const pieOk = medPie ? escribirPie(medPie, elm, m, pe, rep, dos, z, vw, vh) : false;
-    if (!pieOk && LB.pie && !LB.pie.hidden) LB.pie.hidden = true;
+    if (!pieOk && LB.pie) pieVer(LB.pie, false);
     if (!nuevo && !forzar && (!mm.length || (fila ? pieOk === LB.el.classList.contains("fuera") : !LB.el.classList.contains("fuera")))) { LB.el.classList.toggle("espera", !listo); if (LB.pie) LB.pie.classList.toggle("espera", !listo); escribirHalo(medHalo); pedirTopeLB(); return; }
     if (LB.pb) {
       LB.pb.classList.toggle("fuera", !verPb); lbTab(LB.pb, verPb && !LB.enPie ? 0 : -1);
@@ -10695,7 +10733,25 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     if (f.style.transform !== tf) f.style.transform = tf;
     if (LB.meta !== num) { quitarMeta(); if (num) { num.classList.add("jg-meta"); LB.meta = num; } }
     escribirHalo(medHalo);
-    if (antes) { LB.ah.hidden = false; if (LB.ah.animate && document.documentElement.getAttribute("data-mov") !== "no") LB.ah.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 280, easing: "ease-out" }); }
+    if (antes) { LB.ah.hidden = false; if (LB.ah.animate && document.documentElement.getAttribute("data-mov") !== "no") LB.ah.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: "ease-out" }); }
+  }
+  // la capa del verso activo (vista por versos): se coloca con una transformación y toma el tamaño del verso solo si cambió;
+  // un verso nuevo entra con el fundido de la capa entera (.22 s); el paso del dorado al verde se funde solo al marcarlo
+  function escribirAv(el, r, rh, z, marc) {
+    const A = LB.av; if (!A) return;
+    if (!r || !rh) { if (LB.avEl) { A.classList.remove("jg-av-ver"); LB.avEl = null; } return; }
+    const nuevo = LB.avEl !== el;
+    if (nuevo) A.classList.add("sin-t"); else if (A.classList.contains("jg-av-marc") !== marc) A.classList.remove("sin-t");
+    if (A.classList.contains("jg-av-marc") !== marc) A.classList.toggle("jg-av-marc", marc);
+    const w = (r.width / z).toFixed(1) + "px", hh = (r.height / z).toFixed(1) + "px", t = "translate3d(" + ((r.left - rh.left) / z).toFixed(1) + "px," + ((r.top - rh.top) / z).toFixed(1) + "px,0)";
+    if (LB.avW !== w) { A.style.width = w; LB.avW = w; }
+    if (LB.avH !== hh) { A.style.height = hh; LB.avH = hh; }
+    if (LB.avT !== t) { A.style.transform = t; LB.avT = t; }
+    if (!nuevo) return;
+    LB.avEl = el;
+    if (!A.classList.contains("jg-av-ver")) A.classList.add("jg-av-ver");
+    if (LB.avAn) { LB.avAn.cancel(); LB.avAn = null; }
+    if (A.animate && document.documentElement.getAttribute("data-mov") !== "no") LB.avAn = A.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: "ease" });
   }
   function quitarMeta() { if (LB.meta) { LB.meta.classList.remove("jg-meta"); LB.meta = null; } }
   // al pie del verso, a la derecha de su texto (15-nov-2026, fluidez: «micro sobresaltos» y «la luz titila»). Antes el pie se
@@ -10726,7 +10782,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     return { rb, rh, der, vtRect, ult, T };
   }
   function escribirPie(md, el, v, pe, rep, dos, z, vw, vh) {
-    const P = LB.pie; if (!P || !md) { if (P && !P.hidden) P.hidden = true; LB.pieV = 0; return false; }
+    const P = LB.pie; if (!P || !md) { if (P) pieVer(P, false); LB.pieV = 0; return false; }
     const { rb, rh, der, vtRect, ult, T } = md;
     const conPeri = !!(pe && pe.ok && v === pe.b);
     const bp = P.querySelector(".jg-pie-p"); if (bp.hidden === conPeri) bp.hidden = !conPeri;
@@ -10739,7 +10795,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     lbEtiq(bv, et + ": marcar " + (dos ? "los versos " + dos.join(" y ") + " como leídos" : "el verso " + v + " como leído"));
     const espera = !(dos || [v]).every((x) => R.pend.has(x));
     P.classList.toggle("espera", espera); P.classList.remove("hecho-v", "hecho-p");
-    const vuelve = P.hidden; if (vuelve) P.hidden = false;
+    const vuelve = P.hidden; if (vuelve) pieVer(P, true);
     // Neon (23-nov-2026): guardar el ancho/alto del pie por su contenido para evitar un reflujo síncrono en cada cambio de verso
     const pKey = (conPeri ? "p:" + tp.length : "v") + ":" + et + ":" + nn.length;
     if (LB.pieKey !== pKey || !LB.pieW) { LB.pieW = P.offsetWidth || 90; LB.pieH = P.offsetHeight || 18; LB.pieKey = pKey; }
@@ -10749,12 +10805,12 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     const y = ((cabe ? ult.top + (ult.height - ph * z) / 2 : ult.bottom + 3 * z) - rh.top) / z;
     const vx1 = rh.left + x * z, vx2 = vx1 + pw * z, vy1 = rh.top + y * z, vy2 = vy1 + ph * z;
     if (vx1 < 2 || vx2 > vw - 2 || vy1 < T + 4 || vy2 > vh - 6) {
-      P.hidden = true; LB.pieV = 0; return false;
+      pieVer(P, false); LB.pieV = 0; return false;
     }
     P.classList.toggle("jg-pie-quieto", vuelve || !LB.pieV || LB.pieY == null || Math.abs(y - LB.pieY) > (vh / z) * 0.9);
     const t = "translate3d(" + x.toFixed(1) + "px," + y.toFixed(1) + "px,0)";
     if (P.style.transform !== t) P.style.transform = t;
-    if (vuelve && P.animate && document.documentElement.getAttribute("data-mov") !== "no") P.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: "ease-out" });
+    if (vuelve && P.animate && document.documentElement.getAttribute("data-mov") !== "no") P.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: "ease-out" });
     LB.pieV = v; LB.pieY = y;
     return true;
   }
