@@ -1,4 +1,7 @@
-// Regresión automática de navegación cálida (alTope), Pulso léxico + Atrás, visibilidad de «Leído» bajo zoom/tamaño y Novedades.
+// Regresión automática de navegación cálida (alTope), Pulso léxico + Atrás, visibilidad de «Leído» bajo zoom/tamaño,
+// flotantes laterales y tope de «Leído» multi-pantalla + iframe Wix cross-origin, Formas del lema (iluminación múltiple + Atrás) y Novedades.
+const http = require("http");
+const { URL: NodeURL } = require("url");
 const { chromium } = require("playwright");
 
 const URL = process.argv[2] || "http://127.0.0.1:8766/index.html";
@@ -371,12 +374,344 @@ async function probarLeidoTamZoomYNovedades(browser) {
   console.log("✓ Visibilidad de «Leído» (tam 1/5/9 móvil+escritorio, zoom 1×..2.5×) y auditoría de Novedades");
 }
 
+async function verificarEstadoEnScroll(target, etiqueta) {
+  const medirFlot = async (pasoNom) => {
+    await target.waitForTimeout(340);
+    return target.evaluate((paso) => {
+      const leer = (sel) => {
+        const el = document.querySelector(sel);
+        if (!el) return { existe: false };
+        const cs = getComputedStyle(el);
+        const r = el.getBoundingClientRect();
+        return {
+          existe: true,
+          hidden: !!el.hidden,
+          enPie: el.classList.contains("en-pie"),
+          fuera: el.classList.contains("fuera"),
+          op: parseFloat(cs.opacity || "0"),
+          t: Math.round(r.top),
+          b: Math.round(r.bottom),
+          l: Math.round(r.left),
+          r: Math.round(r.right),
+        };
+      };
+      let barBottom = 0;
+      for (const q of ["header.barra", ".barra-hoja"]) {
+        const el = document.querySelector(q);
+        if (!el) continue;
+        const r = el.getBoundingClientRect();
+        if (q === ".barra-hoja" && !el.classList.contains("bh-pegada") && r.top > 96) continue;
+        if (r.top < 240 && r.bottom > barBottom) barBottom = r.bottom;
+      }
+      const fin = document.querySelector("#vista .fin-leido");
+      return {
+        paso,
+        sy: Math.round(window.scrollY),
+        vh: window.innerHeight,
+        maxS: Math.max(0, Math.round(document.documentElement.scrollHeight - window.innerHeight)),
+        barBottom: Math.round(barBottom),
+        finTop: fin ? Math.round(fin.getBoundingClientRect().top) : null,
+        jnm: leer(".jnm-fl"),
+        faro: leer(".faro-btn"),
+        med: leer(".jg-med"),
+        sr: leer(".saltos-rap"),
+        lb: leer(".jg-lb"),
+      };
+    }, pasoNom);
+  };
+
+  const exigirVisibles = (snap, lista) => {
+    for (const k of lista) {
+      const it = snap[k];
+      if (!it || !it.existe || it.hidden) continue;
+      if (it.enPie || it.op <= 0.5) {
+        throw new Error(`Icono ${k} oculto indebidamente en ${etiqueta} (${snap.paso}): ${JSON.stringify(it)} (sy=${snap.sy}, vh=${snap.vh}, finTop=${snap.finTop})`);
+      }
+    }
+  };
+
+  const exigirLbSinSolape = (snap) => {
+    const lb = snap.lb;
+    if (!lb || !lb.existe) throw new Error(`Falta .jg-lb en ${etiqueta} (${snap.paso})`);
+    const oculto = lb.enPie || lb.fuera || lb.op < 0.05;
+    if (!oculto && lb.t < snap.barBottom + 4) {
+      throw new Error(`SOLAPE de .jg-lb con barras superiores en ${etiqueta} (${snap.paso}): lbTop=${lb.t}, barBottom=${snap.barBottom}, lb=${JSON.stringify(lb)}`);
+    }
+  };
+
+  const esperarVisibles = async (sels) => {
+    await target.waitForFunction((lista) => {
+      for (const s of lista) {
+        const el = document.querySelector(s);
+        if (!el || el.hidden) continue;
+        if (s === ".saltos-rap" && !el.classList.contains("vis")) return false;
+        if (el.classList.contains("en-pie") || parseFloat(getComputedStyle(el).opacity || "0") <= 0.5) return false;
+      }
+      return true;
+    }, sels, { timeout: 5000 });
+  };
+
+  await target.evaluate(() => window.scrollTo(0, 0));
+  await esperarVisibles([".jnm-fl", ".faro-btn", ".jg-med", ".saltos-rap"]);
+  const s0 = await medirFlot("y=0");
+  exigirVisibles(s0, ["jnm", "faro", "med", "sr"]);
+
+  await target.evaluate(() => {
+    const v1 = document.getElementById("v1");
+    const yV1 = v1 ? Math.max(420, Math.round(window.scrollY + v1.getBoundingClientRect().top - window.innerHeight * 0.4)) : 420;
+    window.scrollTo(0, yV1);
+  });
+  await target.waitForFunction(() => {
+    const lb = document.querySelector(".jg-lb");
+    return !!(lb && !lb.classList.contains("fuera") && !lb.classList.contains("en-pie") && parseFloat(getComputedStyle(lb).opacity || "0") > 0.5);
+  }, null, { timeout: 15000 });
+  await esperarVisibles([".jnm-fl", ".faro-btn", ".jg-med", ".saltos-rap"]);
+  const s420 = await medirFlot("y=420");
+  exigirVisibles(s420, ["jnm", "faro", "med", "sr"]);
+  if (s420.lb.fuera || s420.lb.enPie || s420.lb.op < 0.5) {
+    throw new Error(`«Leído» (.jg-lb) no visible en lectura inicial (${etiqueta}): ${JSON.stringify(s420.lb)}`);
+  }
+
+  await target.evaluate(() => window.scrollTo(0, 2200));
+  await esperarVisibles([".jnm-fl", ".faro-btn", ".jg-med", ".saltos-rap"]);
+  const s2200 = await medirFlot("y=2200");
+  exigirVisibles(s2200, ["jnm", "faro", "med", "sr"]);
+
+  // Antes de entrar .fin-leido y justo al asomar en el borde inferior (vh - 50): .jnm-fl sigue arriba y visible
+  await target.evaluate(() => {
+    const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    window.scrollTo(0, Math.max(0, max - 950));
+  });
+  await target.waitForTimeout(180);
+  const sAntesFin = await medirFlot("max-950");
+  if (sAntesFin.finTop == null || sAntesFin.finTop > sAntesFin.vh) {
+    await esperarVisibles([".jnm-fl", ".faro-btn", ".jg-med", ".saltos-rap"]);
+    const sAntesFin2 = await medirFlot("max-950");
+    exigirVisibles(sAntesFin2, ["jnm", "faro", "med", "sr"]);
+  }
+
+  await target.evaluate(() => {
+    const fin = document.querySelector("#vista .fin-leido");
+    if (!fin) return;
+    const dy = fin.getBoundingClientRect().top - (window.innerHeight - 50);
+    window.scrollBy(0, Math.round(dy));
+  });
+  await target.waitForTimeout(180);
+  const sFinAsoma = await medirFlot("fin-en-vh-50");
+  if (sFinAsoma.jnm && sFinAsoma.jnm.existe && !sFinAsoma.jnm.hidden && sFinAsoma.jnm.b < (sFinAsoma.finTop || 9999) - 10) {
+    await esperarVisibles([".jnm-fl"]);
+    exigirVisibles(await medirFlot("fin-en-vh-50"), ["jnm"]);
+  }
+
+  // Al pie completo: .jg-lb no puede solapar .barra-hoja ni header.barra
+  await target.evaluate(() => {
+    const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    window.scrollTo(0, max);
+  });
+  await target.waitForFunction(() => {
+    const lb = document.querySelector(".jg-lb");
+    if (!lb) return false;
+    const cs = getComputedStyle(lb);
+    const oculto = (lb.classList.contains("en-pie") || lb.classList.contains("fuera")) && parseFloat(cs.opacity || "0") < 0.05;
+    if (oculto) return true;
+    let barBottom = 0;
+    for (const q of ["header.barra", ".barra-hoja"]) {
+      const el = document.querySelector(q);
+      if (!el) continue;
+      const r = el.getBoundingClientRect();
+      if (q === ".barra-hoja" && !el.classList.contains("bh-pegada") && r.top > 96) continue;
+      if (r.top < 240 && r.bottom > barBottom) barBottom = r.bottom;
+    }
+    return lb.getBoundingClientRect().top >= barBottom + 4;
+  }, null, { timeout: 5000 });
+  const sFondo = await medirFlot("fondo");
+  exigirLbSinSolape(sFondo);
+
+  // Al subir de nuevo a y=420, los flotantes laterales vuelven a mostrarse (no quedan atrapados en .en-pie)
+  await target.evaluate(() => window.scrollTo(0, 420));
+  await esperarVisibles([".jnm-fl", ".faro-btn", ".jg-med", ".saltos-rap"]);
+  const sVuelta = await medirFlot("vuelta-420");
+  exigirVisibles(sVuelta, ["jnm", "faro", "med", "sr"]);
+}
+
+async function probarLeidoYFlotantesMultiPantalla(browser) {
+  const errores = [];
+  const initLector = ({ yo, origen }) => {
+    try {
+      if (origen && location.origin !== origen) return;
+      localStorage.setItem("biex:intro:visto", "1");
+      localStorage.setItem("biex:jg:t", JSON.stringify("tok-prueba-123"));
+      localStorage.setItem("biex:jg:yo", JSON.stringify(yo));
+      localStorage.setItem("biex:jg:guia", "1");
+      localStorage.setItem("biex:ap", JSON.stringify({ tam: 4, v: 9, rst: 1 }));
+      localStorage.setItem("biex:prefs", JSON.stringify({ disp: "continuo" }));
+    } catch (e) { /* nada */ }
+  };
+
+  // 1) Multi-pantalla standalone: móvil compacto (360), móvil Android (412) y escritorio (1280)
+  for (const vp of [
+    { width: 360, height: 780, movil: true },
+    { width: 412, height: 915, movil: true },
+    { width: 1280, height: 800, movil: false },
+  ]) {
+    const ctx = await browser.newContext({
+      viewport: { width: vp.width, height: vp.height },
+      isMobile: vp.movil,
+      hasTouch: vp.movil,
+      bypassCSP: true,
+    });
+    await silenciarJuego(ctx);
+    await ctx.addInitScript(initLector, { yo: YO_BASE, origen: null });
+    const p = await ctx.newPage();
+    p.on("pageerror", (e) => errores.push(`viewport ${vp.width}: ${e.message}`));
+    await p.goto(URL + "#/LUK/1", { waitUntil: "domcontentloaded" });
+    await p.waitForSelector("#vista .hoja #v80", { state: "attached", timeout: 15000 });
+    await p.waitForSelector("#vista .hoja .fin-leido", { state: "attached", timeout: 15000 });
+    await p.waitForSelector(".jg-med", { timeout: 15000 });
+    await p.waitForSelector(".jnm-fl:not([hidden])", { timeout: 15000 });
+    await verificarEstadoEnScroll(p, `standalone ${vp.width}×${vp.height}`);
+    await ctx.close();
+  }
+
+  // 2) Iframe Wix cross-origin real (?incrustado=1 con transform: scale(0.7767)) en móvil 412×915
+  const lectorUrl = new NodeURL(URL);
+  const origenLector = lectorUrl.origin;
+  const hostSrv = http.createServer((req, res) => {
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+    res.end(
+      `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">` +
+      `<style>html,body{margin:0;height:100%;overflow:hidden;background:#09090a}` +
+      `iframe{border:0;width:128.75%;height:128.75%;transform:scale(0.7767);transform-origin:0 0;display:block}</style></head>` +
+      `<body><iframe src="${URL}?incrustado=1#/LUK/1" title="BiEx"></iframe></body></html>`
+    );
+  });
+  await new Promise((resolve) => hostSrv.listen(0, "127.0.0.1", resolve));
+  try {
+    const port = hostSrv.address().port;
+    const hostUrl = `http://127.0.0.1:${port}/`;
+    const ctx = await browser.newContext({
+      viewport: { width: 412, height: 915 },
+      isMobile: true,
+      hasTouch: true,
+      bypassCSP: true,
+    });
+    await silenciarJuego(ctx);
+    await ctx.addInitScript(initLector, { yo: YO_BASE, origen: origenLector });
+    const p = await ctx.newPage();
+    p.on("pageerror", (e) => errores.push(`wix-iframe: ${e.message}`));
+    await p.goto(hostUrl, { waitUntil: "domcontentloaded" });
+    await p.waitForFunction(() => window.frames.length > 0, { timeout: 10000 });
+    const frame = p.frames().find((f) => f !== p.mainFrame());
+    if (!frame) throw new Error("No se halló el iframe del lector en la prueba cross-origin");
+    await frame.waitForSelector("#vista .hoja #v80", { state: "attached", timeout: 15000 });
+    await frame.waitForSelector("#vista .hoja .fin-leido", { state: "attached", timeout: 15000 });
+    await frame.waitForSelector(".jg-med", { timeout: 15000 });
+    await frame.waitForSelector(".jnm-fl:not([hidden])", { timeout: 15000 });
+    await verificarEstadoEnScroll(frame, "Wix iframe cross-origin 412×915");
+    await ctx.close();
+  } finally {
+    await new Promise((resolve) => hostSrv.close(resolve));
+  }
+
+  if (errores.length) throw new Error("Errores JS en flotantes/Leído multi-pantalla: " + errores.join("; "));
+  console.log("✓ Flotantes laterales y tope superior de «Leído» (360×780, 412×915, 1280×800 + Wix iframe cross-origin)");
+}
+
+async function probarFormasDelLemaMultiYVolver(browser) {
+  const errores = [];
+  const ctx = await browser.newContext({
+    viewport: { width: 412, height: 915 },
+    isMobile: true,
+    hasTouch: true,
+    bypassCSP: true,
+  });
+  await ctx.addInitScript(() => {
+    try { localStorage.setItem("biex:intro:visto", "1"); } catch (e) { /* nada */ }
+  });
+  const p = await ctx.newPage();
+  p.on("pageerror", (e) => errores.push(e.message));
+
+  await p.goto(URL + "#/LUK/1/a", { waitUntil: "domcontentloaded" });
+  await p.waitForSelector('#vista #v7 .pal[data-v="7"][data-i="2"]', { timeout: 15000 });
+  await p.click('#vista #v7 .pal[data-v="7"][data-i="2"]');
+  await p.waitForSelector(".modal[open] .fl-it.esta .fl-b", { timeout: 10000 });
+  await p.locator(".modal[open] .fl-it.esta .fl-b").click();
+  await p.waitForSelector(".modal[open] .fl-lugares:not([hidden]) .fl-ref small", { timeout: 15000 });
+
+  const infoRef = await p.evaluate(() => {
+    const links = [...document.querySelectorAll(".modal[open] .fl-lugares .fl-ref")];
+    const mul = links.find((a) => a.querySelector("small"));
+    if (!mul) return null;
+    mul.scrollIntoView({ block: "center", behavior: "instant" });
+    const m = /^×(\d+)/.exec((mul.querySelector("small") || {}).textContent || "");
+    return {
+      ref: mul.dataset.ref || "",
+      href: mul.getAttribute("href") || "",
+      n: m ? +m[1] : 2,
+    };
+  });
+  if (!infoRef || !infoRef.ref) {
+    throw new Error("No se halló enlace .fl-ref con ×2+ en «Dónde aparece»");
+  }
+  const [bookDest, capDest, vStr] = infoRef.ref.split(":");
+  const vDest = +(vStr || 0);
+  await p.waitForTimeout(100);
+  await p.click(`.modal[open] .fl-lugares .fl-ref[data-ref="${infoRef.ref}"]`);
+
+  await p.waitForFunction(({ b, c, v, minN }) => {
+    const h = (location.hash || "").toUpperCase();
+    const vEl = document.getElementById("v" + v);
+    return h.includes(`#/${b}/${c}/A/${v}`) && !!(vEl && vEl.querySelectorAll(".pal.destello").length >= minN && !document.querySelector(".modal[open]"));
+  }, { b: bookDest, c: capDest, v: vDest, minN: infoRef.n }, { timeout: 15000 });
+
+  const destCount = await p.evaluate((v) => document.querySelectorAll(`#v${v} .pal.destello`).length, vDest);
+  if (destCount < infoRef.n) {
+    throw new Error(`Solo se iluminaron ${destCount} palabras (esperadas >= ${infoRef.n}) en verso ${vDest}`);
+  }
+
+  // Primer Atrás: vuelve exactamente a la ventana abierta con «Dónde aparece» desplegado y el verso tocado marcado
+  await p.goBack();
+  await p.waitForFunction((ref) => {
+    const mod = document.querySelector(".modal[open]");
+    const lug = mod && mod.querySelector(".fl-lugares");
+    const ab = mod && mod.querySelector(".fl-it.abierta");
+    const sel = mod && mod.querySelector(`.fl-ref.sel[aria-current="true"][data-ref="${ref}"]`);
+    return !!(mod && lug && !lug.hidden && ab && sel);
+  }, infoRef.ref, { timeout: 15000 });
+  await p.waitForTimeout(220);
+
+  const visibleEnModal = await p.evaluate((ref) => {
+    const mc = document.querySelector(".modal[open] .m-cuerpo");
+    const sel = document.querySelector(`.modal[open] .fl-ref.sel[data-ref="${ref}"]`);
+    if (!mc || !sel) return false;
+    const rm = mc.getBoundingClientRect(), rs = sel.getBoundingClientRect();
+    return rs.bottom > rm.top && rs.top < rm.bottom;
+  }, infoRef.ref);
+  if (!visibleEnModal) {
+    throw new Error(`Tras Atrás, el verso marcado (${infoRef.ref}) quedó fuera de la vista de .m-cuerpo`);
+  }
+
+  // Segundo Atrás: cierra la ventana sin reabrirla ni provocar parpadeo
+  await p.goBack();
+  await p.waitForFunction(() => !document.querySelector(".modal[open]"), null, { timeout: 10000 });
+  await p.waitForTimeout(250);
+  const sigueAbierta = await p.evaluate(() => !!document.querySelector(".modal[open]"));
+  if (sigueAbierta) throw new Error("El segundo Atrás no mantuvo la ventana cerrada");
+
+  await ctx.close();
+  if (errores.length) throw new Error("Errores JS en Formas del lema + Atrás: " + errores.join("; "));
+  console.log("✓ Formas del lema → Dónde aparece: iluminación de todas las apariciones y retorno exacto con Atrás");
+}
+
 (async () => {
   const b = await chromium.launch();
   try {
     await probarNavegacionYAlTope(b);
     await probarLeidoTamZoomYNovedades(b);
+    await probarLeidoYFlotantesMultiPantalla(b);
+    await probarFormasDelLemaMultiYVolver(b);
   } finally {
     await b.close();
   }
 })();
+

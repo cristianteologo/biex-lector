@@ -2931,6 +2931,8 @@ html[data-mov="no"] .panorama a i, html[data-mov="no"] .tt-c i { animation: none
 .fl-lib { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; padding: 4px 0; }
 .fl-lib b { font: 500 .82rem/1.3 var(--f-display); color: var(--oro-vivo); margin-right: 2px; }
 .fl-ref { font: 500 .74rem/1 var(--f-ui); padding: 4px 7px; border-radius: 999px; border: 1px solid var(--linea-2); color: var(--tinta-2); text-decoration: none; font-variant-numeric: tabular-nums; }
+.fl-ref.sel, .fl-ref[aria-current="true"] { border-color: var(--oro-vivo); background: color-mix(in srgb, var(--oro) 22%, var(--hoja)); color: var(--oro-vivo); font-weight: 600; box-shadow: 0 0 0 1px color-mix(in srgb, var(--oro) 38%, transparent); }
+:root[data-theme="light"] .fl-ref.sel, :root[data-theme="light"] .fl-ref[aria-current="true"] { border-color: var(--oro); background: color-mix(in srgb, var(--oro) 24%, var(--hoja)); color: var(--tinta); }
 @media (hover: hover) and (pointer: fine) { .fl-ref:hover { border-color: var(--oro); color: var(--oro-vivo); } }
 /* «En el verso»: la palabra española también se toca (X11) */
 .contexto-es.toca { cursor: pointer; }

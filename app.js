@@ -1780,7 +1780,10 @@
       modal.classList.add("sin-entrada");
       cerrarModal();
       setTimeout(() => modal.classList.remove("sin-entrada"), 80);
-      if ((location.hash || "#/") === accion) { prepararPos(); enrutar(); } else location.hash = accion;
+      if ((location.hash || "#/") === accion) {
+        try { history.pushState({}, "", urlHash(accion)); } catch (e) {}
+        prepararPos(); enrutar();
+      } else location.hash = accion;
       return;
     }
     const navegarEnSitio = (dest) => {
@@ -4766,6 +4769,7 @@
     if (!el && esc.modo !== "a" && prefs.nivel) { prefs.nivel = ""; guardarPrefs(); const c = esc.libro, cap = esc.cap; esc.libro = null; vistaLibro(c, cap, "l", v, i); return; }
     const dSig = esc.modo === "a" && i != null && i !== "m" ? destelloSig : null;
     const iraDestello = !!(dSig && dSig.c === esc.libro && dSig.cap === esc.cap && dSig.v === v && String(dSig.i) === String(i));
+    const dIs = iraDestello && dSig && Array.isArray(dSig.is) && dSig.is.length ? dSig.is.slice() : null;
     if (el) {
       marcarVerso(v, true);
       if (iraDestello) {
@@ -4780,12 +4784,12 @@
       }
     }
     if (esc.modo === "a" && i != null && i !== "m") {
-      // llegando desde «Ver en el análisis»: la palabra se muestra en su sitio y se ilumina; un enlace directo abre su ficha
+      // llegando desde «Ver en el análisis»: la palabra se muestra en su sitio y se ilumina; un enlace directo abre su ficha si no reabrió ventana por Atrás
       destelloSig = null;
-      if (iraDestello) destellarPalabra(v, +i);
-      else abrirPalabraAnalisis(v, i);
+      if (iraDestello) destellarPalabra(v, +i, dIs);
+      else if (!modal.open) abrirPalabraAnalisis(v, i);
     }
-    if (esc.modo !== "a" && i === "m") { const b = libroDe(esc.libro); if (b) abrirVerso(b, esc.cap, v, true); }
+    if (esc.modo !== "a" && i === "m" && !modal.open) { const b = libroDe(esc.libro); if (b) abrirVerso(b, esc.cap, v, true); }
   }
   // PR #18 · Asienta el verso citado justo en la franja activa de lectura (~39,5 % de pantalla) para que su número quede iluminado con precisión
   function asentar(obj, elVerso) {
@@ -4879,9 +4883,11 @@
     ajustar();
     for (const ms of [140, 420]) setTimeout(() => { if (!movio) ajustar(); }, ms);
   }
-  function destellarPalabra(v, i) {
-    const el = $("#vista .pal[data-v='" + v + "'][data-i='" + i + "']");
-    if (!el) return;
+  function destellarPalabra(v, i, listaI) {
+    const idxs = Array.isArray(listaI) && listaI.length ? [...new Set(listaI.map((x) => +x))] : [+i];
+    const els = idxs.map((idx) => $("#vista .pal[data-v='" + v + "'][data-i='" + idx + "']")).filter(Boolean);
+    if (!els.length) return;
+    const el = els[0];
     const vEl = document.getElementById("v" + v); if (vEl) vEl.classList.add("cv-vis");
     // ir a estudiar una palabra manda sobre la posición recordada: queda en el centro y se sostiene ahí mientras las fichas
     // de arriba terminan de medirse (si no, en los versos largos quedaba fuera de la pantalla)
@@ -4894,7 +4900,7 @@
       const corta = () => { quieto = 99; }; for (const ev of ["wheel", "touchstart", "keydown"]) window.addEventListener(ev, corta, { once: true, passive: true });
       requestAnimationFrame(sostener);
       for (const x of $$("#vista .pal.destello")) x.classList.remove("destello");
-      destello(el);
+      for (const x of els) destello(x);
       ponerHash("#/" + esc.libro + "/" + esc.cap + "/a/" + v);
     });
   }
@@ -5000,7 +5006,7 @@
       const { b, cap, v, toks } = ctx;
       const t = toks[ctx.i], m = T.P[t[2]], cl = T.MC[t[2]], li = t[1], tr = T.TR[t[3] || 0];
       const n = toks.length;
-      const mover = (j) => { if (j < 0 || j >= n || j === ctx.i) return; ctx.i = j; if (ctx.alMover) ctx.alMover(j); reemplazar(vistaPalabra(ctx)); };
+      const mover = (j) => { if (j < 0 || j >= n || j === ctx.i) return; delete ctx._fl; ctx.i = j; if (ctx.alMover) ctx.alMover(j); reemplazar(vistaPalabra(ctx)); };
       const nav = { prev: ctx.i > 0 ? () => mover(ctx.i - 1) : null, next: ctx.i < n - 1 ? () => mover(ctx.i + 1) : null, etiqueta: ["Palabra anterior", "Palabra siguiente"] };
       M.nav = nav;
       const irAVerso = async (c2, v2) => {
@@ -5009,6 +5015,7 @@
         const enc = vs.find(([vv]) => vv === v2) || vs[0];
         if (!enc) { avisar("No se halló ese verso en este capítulo"); return; }
         const [vReal, toks2] = enc;
+        delete ctx._fl;
         Object.assign(ctx, { cap: c2, v: vReal, toks: toks2, i: 0, alMover: null, L: (Lc.caps[c2] || []).find((y) => y.v === vReal) || null });
         historial(b.c, c2, vReal, "a");
         reemplazar(vistaPalabra(ctx));
@@ -5018,6 +5025,7 @@
         let c2 = cap, vs = A.caps[c2] || [], j = vs.findIndex(([vv]) => vv === v) + dir;
         if (j < 0 || j >= vs.length) { c2 = cap + dir; if (!A.caps[c2] || !A.caps[c2].length) { avisar(dir > 0 ? "Fin del libro" : "Comienzo del libro"); return; } vs = A.caps[c2]; j = dir > 0 ? 0 : vs.length - 1; }
         const [v2, toks2] = vs[j];
+        delete ctx._fl;
         Object.assign(ctx, { cap: c2, v: v2, toks: toks2, i: 0, alMover: null, L: (Lc.caps[c2] || []).find((y) => y.v === v2) || null });
         historial(b.c, c2, v2, "a");
         reemplazar(vistaPalabra(ctx));
@@ -5043,39 +5051,79 @@
       const sin = T.ediciones.filter((_, k) => falta & (1 << k));
       const par = T.LP[li] || [];
       // X11/Z8 (BiEx, 13 y 14-nov-2026): todas las formas del lema, con su transliteración, por páginas que giran sobre su lomo;
-      // al tocar una forma se ven los lugares donde aparece (sin salir de la ficha)
+      // al tocar una forma se ven los lugares donde aparece (sin salir de la ficha) y Atrás conserva lista, marca y posición
+      const pagIni = Math.max(0, Math.floor(par.findIndex((r) => r[0] === t[0] && r[1] === t[2]) / 6));
+      const flMem = ctx._fl || (ctx._fl = { k: "", r: null, pag: pagIni, ref: "", scroll: 0 });
       const lugares = h("div", { class: "fl-lugares", hidden: true, "aria-live": "polite" });
       let formaAbierta = -1;
-      const abrirForma = (r) => {
-        const fi = r[0];
-        if (formaAbierta === fi + "|" + r[1]) { formaAbierta = -1; lugares.hidden = true; for (const x of $$(".fl-it.abierta")) x.classList.remove("abierta"); return; }
-        formaAbierta = fi + "|" + r[1]; for (const x of $$(".fl-it")) x.classList.toggle("abierta", x.dataset.k === formaAbierta);
+      const abrirForma = (r, opts) => {
+        const fi = r[0], k = fi + "|" + r[1], restaurar = !!(opts && opts.restaurar);
+        if (!restaurar && formaAbierta === k) {
+          formaAbierta = -1; flMem.k = ""; flMem.r = null; flMem.ref = "";
+          lugares.hidden = true;
+          for (const x of $$(".fl-it.abierta", modal)) x.classList.remove("abierta");
+          return;
+        }
+        formaAbierta = k; flMem.k = k; flMem.r = r;
+        for (const x of $$(".fl-it", modal)) x.classList.toggle("abierta", x.dataset.k === formaAbierta);
         const lista = h("div", { class: "fl-refs" }), estado = h("p", { class: "nota-ui", text: "Reuniendo los lugares…" });
         lugares.hidden = false; lugares.replaceChildren(h("h5", {}, "Dónde aparece ", spanGk(T.F[fi]), h("small", { text: " · " + fmt(r[2]) + (r[2] === 1 ? " vez" : " veces") })), lista, estado);
-        // un lugar por verso (×2 si se repite en él); como mucho 60 a la vista y el resto en la concordancia del lema
+        // un lugar por verso (×2 si se repite en él, iluminando todas sus apariciones al ir); como mucho 60 a la vista
         let total = 0, cortado = false; const clave = formaAbierta, TOPE = 60;
+        const tRest = performance.now();
+        const aplicarRest = () => {
+          if (!restaurar || formaAbierta !== clave || !lugares.isConnected || toqueM > tRest) return;
+          const mc = $(".m-cuerpo", modal); if (!mc) return;
+          const selEl = flMem.ref ? lista.querySelector(".fl-ref.sel") : null;
+          if (flMem.scroll > 0 && mc.scrollHeight >= flMem.scroll + mc.clientHeight - 40) mc.scrollTop = flMem.scroll;
+          if (selEl) enfocarEnModal(selEl, true);
+        };
         aparicionesForma(li, fi, (bb, hall) => {
           if (formaAbierta !== clave) return false;
-          const porV = new Map(); for (const [c2, v2, i2] of hall) { const k2 = c2 + ":" + v2; if (porV.has(k2)) porV.get(k2).n++; else porV.set(k2, { c2, v2, i2, n: 1 }); }
+          const porV = new Map();
+          for (const [c2, v2, i2] of hall) {
+            const k2 = c2 + ":" + v2;
+            if (porV.has(k2)) { const it = porV.get(k2); it.n++; it.is.push(i2); }
+            else porV.set(k2, { c2, v2, i2, is: [i2], n: 1 });
+          }
           const vs2 = [...porV.values()].slice(0, Math.max(0, TOPE - total)); total += vs2.length;
-          if (vs2.length) lista.append(h("div", { class: "fl-lib" }, h("b", { text: bb.t || bb.n, title: nombreLibro(bb) }), ...vs2.map(({ c2, v2, i2, n: nn }) => h("a", { class: "fl-ref", href: "#/" + bb.c + "/" + c2 + "/a/" + v2 + "/" + i2, onclick: () => { destelloSig = { c: bb.c, cap: c2, v: v2, i: i2 }; } }, c2 + ":" + v2, nn > 1 ? h("small", { text: "×" + nn }) : null))));
+          if (vs2.length) {
+            lista.append(h("div", { class: "fl-lib" }, h("b", { text: bb.t || bb.n, title: nombreLibro(bb) }), ...vs2.map(({ c2, v2, i2, is, n: nn }) => {
+              const refKey = bb.c + ":" + c2 + ":" + v2, destHref = "#/" + bb.c + "/" + c2 + "/a/" + v2 + "/" + i2, esSel = flMem.ref === refKey;
+              return h("a", {
+                class: "fl-ref" + (esSel ? " sel" : ""), "data-ref": refKey, "aria-current": esSel ? "true" : null, href: destHref,
+                onclick: (e) => {
+                  if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+                  e.preventDefault();
+                  flMem.ref = refKey;
+                  for (const x of lista.querySelectorAll(".fl-ref.sel")) { x.classList.remove("sel"); x.removeAttribute("aria-current"); }
+                  e.currentTarget.classList.add("sel"); e.currentTarget.setAttribute("aria-current", "true");
+                  const mc = $(".m-cuerpo", modal); if (mc) flMem.scroll = Math.round(mc.scrollTop);
+                  destelloSig = { c: bb.c, cap: c2, v: v2, i: i2, is: is.slice() };
+                  irDesdeModal(destHref, { reabrir: true });
+                },
+              }, c2 + ":" + v2, nn > 1 ? h("small", { text: "×" + nn }) : null);
+            })));
+            if (restaurar) aplicarRest();
+          }
           if (total >= TOPE) { cortado = true; return false; }
         }).then(() => {
           if (formaAbierta !== clave) return;
           if (!total) { estado.textContent = "No se hallaron sus lugares."; return; }
           estado.replaceWith(cortado ? h("a", { class: "btn chico fl-todas", href: "#/lema/" + li }, svg(ICO.lista), "Todas las apariciones en la concordancia del lema") : "");
+          if (restaurar) { aplicarRest(); requestAnimationFrame(aplicarRest); setTimeout(aplicarRest, 140); }
         });
-        requestAnimationFrame(() => lugares.scrollIntoView({ block: "nearest", behavior: document.documentElement.getAttribute("data-mov") === "no" ? "auto" : "smooth" }));
+        if (!restaurar) requestAnimationFrame(() => lugares.scrollIntoView({ block: "nearest", behavior: document.documentElement.getAttribute("data-mov") === "no" ? "auto" : "smooth" }));
       };
-      const formaEl = (r) => h("li", { class: "fl-it fl-it-fila" + (r[0] === t[0] && r[1] === t[2] ? " esta" : ""), "data-k": r[0] + "|" + r[1] },
+      const formaEl = (r) => h("li", { class: "fl-it fl-it-fila" + (r[0] === t[0] && r[1] === t[2] ? " esta" : "") + (flMem.k === r[0] + "|" + r[1] ? " abierta" : ""), "data-k": r[0] + "|" + r[1] },
         h("button", { type: "button", class: "fl-b", onclick: () => abrirForma(r), "aria-label": "Lugares de " + T.F[r[0]] },
           h("span", { class: "fl-g" }, spanGk(T.F[r[0]]), h("small", { class: "fl-tl", text: T.FT[r[0]] || "" })),
           h("span", { class: "fl-n", text: fmt(r[2]) }),
           h("span", { class: "fl-m", text: (abreviar(T.P[r[1]], T.MC[r[1]], 0, r[4]) || T.MD[r[1]] || "") + (r[3] ? " · " + T.TR[r[3]] : "") })),
         botonAudioMini(T.F[r[0]]));
-      const pagIni = Math.max(0, Math.floor(par.findIndex((r) => r[0] === t[0] && r[1] === t[2]) / 6));
       const cajonF = par.length > 1 ? cajonAudioFormas(par.map((r) => ({ f: T.F[r[0]], tl: T.FT[r[0]] || "" })), "Escuchar pronunciación de sus formas") : null;
-      const tabla = h("div", {}, libroPaginas(par, 6, formaEl, { clase: "fl-libro", etiqueta: "Páginas de las formas", pag: pagIni, pagina: (nodos) => h("ol", { class: "fl-lista" }, nodos) }), cajonF, lugares);
+      const tabla = h("div", {}, libroPaginas(par, 6, formaEl, { clase: "fl-libro", etiqueta: "Páginas de las formas", pag: flMem.pag, alCambiar: (p) => { flMem.pag = p; }, pagina: (nodos) => h("ol", { class: "fl-lista" }, nodos) }), cajonF, lugares);
+      if (flMem.r) requestAnimationFrame(() => { if (lugares.isConnected) abrirForma(flMem.r, { restaurar: true }); });
       const lb = T.LB[li] || [];
       const pares = []; for (let k = 0; k < lb.length; k += 2) pares.push([lb[k], lb[k + 1]]);
       pares.sort((a, x) => x[1] - a[1]);
@@ -6202,7 +6250,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "bcae1e7873", juego: "8f6eee8c9a", paralelos: "f457cc105c", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "bcae1e7873", juego: "caa671d784", paralelos: "f457cc105c", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -10593,140 +10641,137 @@
       e.preventDefault(); ponerContemplar(!document.documentElement.classList.contains("contemplar"));
     }
   });
-  // PR #18 · Observador pasivo para .bh-pegada (cero getBoundingClientRect / getComputedStyle por evento de scroll)
-  let pegadaIO = null;
+  // Medición geométrica en rAF (compatible también dentro de iframe Wix cross-origin, donde IntersectionObserver ignora rootMargin)
+  let pegadaIO = null, bhTopCache = 0;
+  function leerPegada() {
+    const bh = $(".barra-hoja"), c = $(".bh-centinela"); if (!bh || !c) return null;
+    const tope = bhTopCache || (parseFloat(getComputedStyle(bh).top) || 0);
+    const peg = c.getBoundingClientRect().top <= tope + 0.5;
+    return peg !== bh.classList.contains("bh-pegada") ? { bh, peg } : null;
+  }
   function marcarPegada() {
-    const bh = $(".barra-hoja"), c = $(".bh-centinela"); if (!bh || !c) return;
-    const peg = c.getBoundingClientRect().top <= (parseFloat(getComputedStyle(bh).top) || 0) + 0.5;
-    if (peg !== bh.classList.contains("bh-pegada")) bh.classList.toggle("bh-pegada", peg);
+    const x = leerPegada();
+    if (x) x.bh.classList.toggle("bh-pegada", x.peg);
   }
   function observarPegada() {
     if (pegadaIO) { pegadaIO.disconnect(); pegadaIO = null; }
     const bh = $(".barra-hoja"), c = $(".bh-centinela");
     if (!bh || !c) return;
-    if (!("IntersectionObserver" in window)) { marcarPegada(); return; }
-    const tope = Math.max(0, Math.round(parseFloat(getComputedStyle(bh).top) || 56));
-    pegadaIO = new IntersectionObserver((es) => {
-      const e = es[es.length - 1];
-      if (!e || !bh.isConnected) return;
-      const peg = !e.isIntersecting && e.boundingClientRect.top <= tope + 2;
-      if (peg !== bh.classList.contains("bh-pegada")) bh.classList.toggle("bh-pegada", peg);
-    }, { rootMargin: (-tope - 1) + "px 0px 0px 0px", threshold: 0 });
-    pegadaIO.observe(c);
+    bhTopCache = Math.max(0, Math.round(parseFloat(getComputedStyle(bh).top) || 56));
     marcarPegada();
   }
   window.addEventListener("resize", () => { if ($(".barra-hoja")) observarPegada(); }, { passive: true });
-  // PR #18 · Ocultación inmediata de iconos flotantes inferiores al llegar al final de cualquier página (footer.pie-a)
+  // PR #18 + B2b + Blindaje iframe Wix cross-origin: cada icono flotante se oculta solo cuando el pie o un bloque real del final lo toca
   var enPieGlobal = false;
-  let pieGlobalIO = null, finCapIO = null, hitPieGlobal = false, hitFinIzq = false, hitFinDer = false, hitPieCap = false, faroMO = null;
-  // B2b: cada lado se aparta por su cuenta (Faro, Jünemann y «Adelante» a la izquierda; los saltos rápidos a la derecha)
+  let finObjetivos = [], pieGlobalEl = null, faroMO = null, rafEnPie = 0, tEnPie = 0, scrollEnPie = false, enPieJgEstado = null, tFranja = 0;
   const FLOT_IZQ = [".faro-btn", ".jnm-fl", ".adelante"], FLOT_DER = [".saltos-rap"];
-  function actualizarEnPie() {
-    const hayPie = finCapIO ? hitPieCap : hitPieGlobal;
-    let izq = false, der = false;
-    if (hayPie || hitFinIzq || hitFinDer) {
-      const sy = window.scrollY;
-      // en un capítulo, el pie de la página es uno más de los que llegan a la franja (no se aparta todo 180 px antes de que asome)
-      const pie = hayPie && (sy > 24 || Math.max(0, document.documentElement.scrollHeight - window.innerHeight) < 140), bajo = sy > 40;
-      const pieDer = hayPie && sy > 24;
-      izq = pie || (hitFinIzq && bajo); der = pieDer || (hitFinDer && bajo);
+  function recolectarFinObjetivos() {
+    const out = [];
+    const anadir = (el) => { if (el && !out.includes(el)) out.push(el); };
+    for (const f of document.querySelectorAll("#vista .fin-leido")) {
+      if (f.classList.contains("hecho") || !f.children.length) anadir(f);
+      else for (const ch of f.children) anadir(ch);
     }
-    const on = izq || der;
-    for (const s of FLOT_IZQ) { const e = $(s); if (e && e.classList.contains("en-pie") !== izq) e.classList.toggle("en-pie", izq); }
-    for (const s of FLOT_DER) { const e = $(s); if (e && e.classList.contains("en-pie") !== der) e.classList.toggle("en-pie", der); }
-    // enPieGlobal sigue al lado izquierdo (Jünemann lo lee en FARO.ubicar); el juego recibe los dos lados juntos
-    enPieGlobal = izq;
-    if (enPieJuegoApp === on) return;
-    enPieJuegoApp = on;
-    try { if (window.BiExJuego && window.BiExJuego.enPie) BiExJuego.enPie(on); } catch (e) { /* sin juego */ }
+    // Lista blanca estricta: excluye expresamente .jg-ah (en top: 0 de .hoja) y .jg-pie (sobre el verso activo)
+    for (const el of document.querySelectorAll("#vista .ps-cap, #vista nav.fin-cap, #vista .jg-pres")) anadir(el);
+    return out;
   }
-  let enPieJuegoApp = false, tFranja = 0;
-  window.addEventListener("resize", () => { clearTimeout(tFranja); tFranja = setTimeout(observarFinVista, 160); }, { passive: true });
-  // B2b (BiEx, 30-nov-2026: «los íconos de la parte inferior derecha e izquierda desaparecen muy pronto, hay que dejarlos más
-  // tiempo presentes»): antes se apartaban en cuanto el final del capítulo asomaba por abajo, con los últimos versos aún por leer.
-  // Ahora cada lado se aparta cuando lo que sigue al último verso (el botón y su nota, el pulso, los capítulos) llega a la franja
-  // que ocupan sus íconos, 8 px antes de tocarlos. La franja se mide al dibujar, al cambiar el tamaño o al aparecer el Faro; nunca
-  // al desplazar: el cruce lo calcula el navegador (IntersectionObserver con la franja como margen)
-  function franjaFlot(izq) {
-    const W = window.innerWidth, H = window.innerHeight;
-    let t = Infinity, l = Infinity, r = -Infinity;
-    for (const s of [...FLOT_IZQ, ...FLOT_DER, ".jg-med", ".jg-pres-pill"]) for (const e of document.querySelectorAll(s)) {
-      if (e.hidden || (e.matches(".adelante") && !e.classList.contains("vis"))) continue;
-      const b = e.getBoundingClientRect();
-      if (b.width < 2 || b.height < 2 || b.bottom < H * 0.4 || ((b.left + b.right) / 2 < W / 2) !== izq) continue;
-      t = Math.min(t, b.top); l = Math.min(l, b.left); r = Math.max(r, b.right);
+  function evaluarEnPie() {
+    const camPeg = leerPegada();
+    const sy = window.scrollY, vh = window.innerHeight, vw = window.innerWidth;
+    const maxS = Math.max(0, document.documentElement.scrollHeight - vh);
+    const pie = pieGlobalEl && pieGlobalEl.isConnected ? pieGlobalEl : (pieGlobalEl = document.querySelector("footer.pie-a"));
+    const rPie = pie ? pie.getBoundingClientRect() : null;
+    const hayCap = finObjetivos.length > 0;
+    const objRects = [];
+    if (hayCap && sy > 40) {
+      for (const o of finObjetivos) {
+        if (!o.isConnected) continue;
+        const r = o.getBoundingClientRect();
+        if (r.width > 2 && r.height > 2 && r.top < vh && r.bottom > 0) objRects.push(r);
+      }
     }
-    // sin íconos medibles en ese lado: la esquina de siempre
-    if (t === Infinity) { t = H - 110; l = izq ? 0 : W - 64; r = izq ? 64 : W; }
-    return { t: Math.max(0, Math.round(t - 8)), l: Math.max(0, Math.round(l - 8)), r: Math.min(W, Math.round(r + 8)), W };
+    const enFooter = !!(rPie && rPie.height > 0 && rPie.top < vh - 20 && rPie.bottom > 0);
+    const enFooterNoCap = !hayCap && !!(rPie && rPie.height > 0 && rPie.top < vh + 120 && rPie.bottom > 0);
+    // Preserva PR #119: en Biblioteca/Escudriña a y=0 el botón Compartir a la derecha queda visible
+    const izqPie = hayCap ? (enFooter && sy > 24) : (enFooterNoCap && (sy > 24 || maxS < 140));
+    const derPie = hayCap ? (enFooter && sy > 24) : (enFooterNoCap && sy > 24);
+    const calcularOculto = (el, esDer, shift) => {
+      if (!el || el.hidden || (el.matches(".adelante") && !el.classList.contains("vis"))) return false;
+      const base = esDer ? derPie : izqPie;
+      if (base) return true;
+      if (!objRects.length) return false;
+      const r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) return false;
+      const ya = el.classList.contains("en-pie");
+      const padH = ya && shift ? Math.round(r.height * 0.04) : 0;
+      const top = r.top - (ya ? shift : 0) - padH;
+      const bottom = r.bottom - (ya ? shift : 0) + padH;
+      const left = r.left - (ya && shift ? 1 : 0);
+      const right = r.right + (ya && shift ? 1 : 0);
+      return objRects.some((o) => o.top < bottom + 4 && o.bottom > top - 4 && o.left < right + 4 && o.right > left - 4);
+    };
+    const cambios = [];
+    for (const s of FLOT_IZQ) {
+      const e = $(s);
+      if (!e) continue;
+      const oc = calcularOculto(e, false, 10);
+      if (e.classList.contains("en-pie") !== oc) cambios.push([e, oc]);
+    }
+    for (const s of FLOT_DER) {
+      const e = $(s);
+      if (!e) continue;
+      const oc = calcularOculto(e, true, 10);
+      if (e.classList.contains("en-pie") !== oc) cambios.push([e, oc]);
+    }
+    const medEl = document.querySelector(".jg-med"), presEl = document.querySelector(".jg-pres-pill"), salaEl = document.querySelector(".jg-sala-p");
+    const medOculto = calcularOculto(medEl, false, 10);
+    const presRect = presEl && !presEl.hidden ? presEl.getBoundingClientRect() : null;
+    const presDer = presRect && presRect.width >= 2 ? (presRect.left + presRect.right) >= vw : true;
+    const presOculto = calcularOculto(presEl, presDer, 0);
+    const salaOculto = calcularOculto(salaEl, false, 10);
+    // Escrituras tras completar TODAS las lecturas (cero layout thrash)
+    if (camPeg) camPeg.bh.classList.toggle("bh-pegada", camPeg.peg);
+    for (const [e, oc] of cambios) e.classList.toggle("en-pie", oc);
+    enPieGlobal = izqPie || medOculto;
+    const sig = { med: medOculto, pres: presOculto, sala: salaOculto, general: izqPie };
+    if (!enPieJgEstado || enPieJgEstado.med !== sig.med || enPieJgEstado.pres !== sig.pres || enPieJgEstado.sala !== sig.sala || enPieJgEstado.general !== sig.general) {
+      enPieJgEstado = sig;
+      try { if (window.BiExJuego && window.BiExJuego.enPie) BiExJuego.enPie(sig); } catch (e) { /* sin juego */ }
+    }
+  }
+  function pedirEnPie() {
+    if (rafEnPie) return;
+    rafEnPie = requestAnimationFrame(() => { rafEnPie = 0; evaluarEnPie(); });
   }
   function observarFinVista() {
-    if (!("IntersectionObserver" in window)) return;
-    if (!pieGlobalIO) {
-      const pie = document.querySelector("footer.pie-a");
-      if (pie) {
-        pieGlobalIO = new IntersectionObserver((es) => {
-          for (const x of es) hitPieGlobal = x.isIntersecting;
-          actualizarEnPie();
-        }, { rootMargin: "0px 0px 180px 0px", threshold: 0 });
-        pieGlobalIO.observe(pie);
-      }
+    finObjetivos = recolectarFinObjetivos();
+    pieGlobalEl = document.querySelector("footer.pie-a");
+    if (!scrollEnPie) {
+      scrollEnPie = true;
+      window.addEventListener("scroll", () => { pedirEnPie(); clearTimeout(tEnPie); tEnPie = setTimeout(pedirEnPie, 140); }, { passive: true });
+      window.addEventListener("resize", () => { clearTimeout(tFranja); tFranja = setTimeout(observarFinVista, 140); }, { passive: true });
     }
-    if (finCapIO) { for (const io of finCapIO) io.disconnect(); finCapIO = null; }
-    hitFinIzq = hitFinDer = hitPieCap = false;
-    // lo que de verdad ocupa lugar: dentro del final, el botón y su nota (no la caja entera, que va de borde a borde); después, todo
-    // lo que sigue (el pulso del capítulo, los capítulos vecinos)
-    const objetivos = [];
-    for (const f of document.querySelectorAll("#vista .fin-leido")) {
-      if (f.classList.contains("hecho") || !f.children.length) objetivos.push(f); else objetivos.push(...f.children);
-      for (let x = f.nextElementSibling; x; x = x.nextElementSibling) objetivos.push(x);
-    }
-    for (const n of document.querySelectorAll("#vista nav.fin-cap")) if (!objetivos.includes(n)) objetivos.push(n);
-    if (objetivos.length) {
-      finCapIO = [true, false].map((izq) => {
-        const f = franjaFlot(izq), visSet = new Set();
-        const io = new IntersectionObserver((es) => {
-          for (const x of es) { if (x.isIntersecting) visSet.add(x.target); else visSet.delete(x.target); }
-          if (izq) hitFinIzq = visSet.size > 0; else hitFinDer = visSet.size > 0;
-          actualizarEnPie();
-        }, { rootMargin: -f.t + "px " + (izq ? -(f.W - f.r) : 0) + "px 0px " + (izq ? 0 : -f.l) + "px", threshold: 0 });
-        for (const el of objetivos) io.observe(el);
-        return io;
-      });
-      // el pie de la página entra siempre por abajo, ya dentro de las dos franjas: mientras se vea, los dos lados quedan apartados
-      // (también al final del todo, donde ya no queda nada bajo los íconos)
-      const pieA = document.querySelector("footer.pie-a");
-      if (pieA) {
-        const io = new IntersectionObserver((es) => { hitPieCap = es[es.length - 1].isIntersecting; actualizarEnPie(); }, { threshold: 0 });
-        io.observe(pieA); finCapIO.push(io);
-      }
-    }
-    // el Faro aparece y desaparece con sus avisos, y Jünemann según la vista: su lugar cambia la franja de la izquierda
     const faro = document.querySelector(".faro-btn"), jnm = document.querySelector(".jnm-fl");
     if (faro && window.MutationObserver && (!faroMO || faroMO.el !== faro || faroMO.jnm !== jnm)) {
       if (faroMO) faroMO.disconnect();
-      // solo cuando de verdad cambia (FARO.ubicar vuelve a poner el mismo valor a menudo)
-      faroMO = new MutationObserver((ms) => { if (ms.some((m) => (m.oldValue === null) !== !m.target.hasAttribute("hidden"))) requestAnimationFrame(observarFinVista); });
+      faroMO = new MutationObserver((ms) => { if (ms.some((m) => (m.oldValue === null) !== !m.target.hasAttribute("hidden"))) pedirEnPie(); });
       faroMO.el = faro; faroMO.jnm = jnm;
       for (const e of [faro, jnm]) if (e) faroMO.observe(e, { attributes: true, attributeFilter: ["hidden"], attributeOldValue: true });
     }
-    actualizarEnPie();
+    evaluarEnPie();
   }
   setTimeout(observarFinVista, 0);
-  // B2 (29-nov-2026): el vigilante del final se ponía al cargar, cuando #vista aún no existía (getElementById daba null): nunca
-  // vigiló nada y, en un capítulo abierto directamente, los flotantes no se apartaban al asomar «Marcar el capítulo como leído»
-  // (tapaban el aviso de los versos que faltan por marcar) hasta llegar al pie. Ahora se pone con la primera ruta dibujada y
-  // también mira dentro de la hoja (el final del capítulo se dibuja después del resto)
+  // B2 (29-nov-2026): vigila dentro de #vista y .hoja para actualizar la lista blanca de fin de capítulo al instante
   let finMO = null;
   function vigilarFinVista() {
     const vEl = document.getElementById("vista");
     if (finMO || !vEl || !window.MutationObserver) return;
     let finPend = false;
-    const FIN_SEL = ".fin-leido, nav.fin-cap";
+    const FIN_SEL = ".fin-leido, nav.fin-cap, .ps-cap, .jg-pres";
     finMO = new MutationObserver((ms) => {
       if (finPend) return;
       for (const m of ms) {
-        // B2b: también cuando el juego rehace el final por dentro (botón y nota nuevos, o «Capítulo leído»)
         if (m.target === vEl || (m.target.classList && m.target.classList.contains("fin-leido"))) { finPend = true; break; }
         for (const n of m.addedNodes) if (n.nodeType === 1 && (n.matches(FIN_SEL) || (n.firstElementChild && n.querySelector(FIN_SEL)))) { finPend = true; break; }
         if (finPend) break;
@@ -13809,15 +13854,16 @@
       } else if (ad && ad.style.bottom) {
         ad.style.removeProperty("bottom");
       }
-      if (!this.btn || !this.btn.isConnected) return;
+      if (!this.btn || !this.btn.isConnected) { pedirEnPie(); return; }
       const bh = document.querySelector("#vista .barra-hoja");
-      if (this.jnm) { this.jnm.hidden = !(bh && bh.__jnm); this.jnm.classList.toggle("en-pie", this.btn.classList.contains("en-pie") || enPieGlobal); }
+      if (this.jnm) this.jnm.hidden = !(bh && bh.__jnm);
       const minTop = Math.min(baseTop, medirBase([".adelante.vis"]));
       const piso = document.documentElement.classList.contains("jg-con-muelle") ? 92 : 16;
       const bPx = Math.max(piso, Math.min(vh - 96, Math.round(vh - minTop + 14)));
       this.btn.style.setProperty("--faro-b", "calc(" + bPx + "px + env(safe-area-inset-bottom, 0px))");
       // sin pendientes no hay Faro y el de Jünemann ocupa su lugar
       if (this.jnm) this.jnm.style.setProperty("--faro-b", "calc(" + (bPx + (this.btn.hidden ? 0 : 41)) + "px + env(safe-area-inset-bottom, 0px))");
+      pedirEnPie();
     },
     enfocar(selector, mismaRuta) {
       if (!selector) return;

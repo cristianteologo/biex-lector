@@ -2139,7 +2139,7 @@ html[data-mov="no"] .ap-vitrina li .ap-mu::after{animation:none;opacity:0}
   box-shadow:inset 0 1px 0 rgba(255,246,214,.45),inset 0 -10px 16px -12px rgba(255,224,140,.6),0 12px 28px -10px rgba(0,0,0,.78),0 0 0 1px rgba(0,0,0,.22);
   will-change:opacity,transform;transition:opacity .26s ease,transform .28s cubic-bezier(.25,.9,.35,1)}
 .jg-lb::after,.jg-lbp::after{content:"";position:absolute;inset:-.6rem -.3rem}
-.jg-lb.fuera,.jg-lbp.fuera,.jg-lb.en-pie,.jg-lbp.en-pie{opacity:0;transform:translate3d(-50%,14px,0);pointer-events:none}
+.jg-lb.fuera,.jg-lbp.fuera,.jg-lb.en-pie,.jg-lbp.en-pie{opacity:0!important;transform:translate3d(-50%,14px,0);pointer-events:none!important}
 html.contemplar .jg-lb.en-pie,html.contemplar .jg-lbp.en-pie{transform:translate3d(-50%,12px,0)}
 .jg-lb:active,.jg-lbp:active{transform:translate3d(-50%,0,0) scale(.96)}
 /* B2 (BiEx, 29-nov-2026, Filēmōn [Filemón] 1): al llegar al final del capítulo, «Leído» y «Perícopa leída» suben con el bloque
@@ -10360,49 +10360,34 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
         h("span", { class: "jg-lb-i", "aria-hidden": "true" }), h("span", { class: "jg-lb-t" }, h("b", { text: "Perícopa leída" }), h("small", { text: "" })));
       document.body.append(LB.pb);
     }
-    const piePagIni = document.querySelector("footer.pie-a"), rPie = piePagIni ? piePagIni.getBoundingClientRect() : null;
     document.documentElement.classList.toggle("jg-sube", SUBE_LB);
-    const epIni = !subeLB() && !!(rPie && rPie.top < innerHeight - 6 && rPie.bottom > 0);
-    LB.enPie = epIni;
-    LB.el.classList.toggle("en-pie", epIni);
-    LB.pb.classList.toggle("en-pie", epIni);
+    actualizarTopeLB();
     LB.ok = new Set([...LB.ok].filter((k) => k.startsWith(R.lib + "." + R.cap + ".")));
     pintarMarcados();
     sincronizarFocoCita(R.lib, R.cap);
     // los versos a la vista (la franja fija de lectura los recorre: ver zonaLectura y versoFranja)
     LB.io = new IntersectionObserver((ents) => { for (const e of ents) { const v = +e.target.id.slice(1); if (e.isIntersecting) LB.vis.add(v); else LB.vis.delete(v); } pedirLB(); }, { threshold: 0 });
     for (const e of R.els) LB.io.observe(e);
-    // PR #14 + PR #18 (fluidez y ocultación inmediata al pie): IntersectionObserver pasivo con margen anticipado
-    const piePag = document.querySelector("footer.pie-a");
-    if (piePag) {
-      LB.pieIO = new IntersectionObserver((ents) => {
-        // con «subir con el final» (B2) los botones nunca llegan al pie: no hace falta apartarlos
-        const en = !subeLB() && ents.some((x) => x.isIntersecting);
-        if (!!LB.enPie === en) return;
-        LB.enPie = en;
-        if (LB.el) { LB.el.classList.toggle("en-pie", en); LB.el.tabIndex = en || LB.el.classList.contains("fuera") ? -1 : 0; }
-        if (LB.pb) { LB.pb.classList.toggle("en-pie", en); LB.pb.tabIndex = en || LB.pb.classList.contains("fuera") ? -1 : 0; }
-        // B2 (29-nov-2026): se aparta cuando el pie llega a la altura del botón, no 88 px antes (en capítulos cortos se iba con los
-        // últimos versos aún por marcar)
-      }, { rootMargin: "0px 0px -6px 0px", threshold: 0 });
-      LB.pieIO.observe(piePag);
-    }
     // si cambia la letra, la vista o el ancho, el hilo y el halo vuelven a su verso
     // si la hoja cambia de alto (letra, imágenes, ventana), el resplandor y el pie se vuelven a colocar eligiendo de nuevo
     // (antes se llamaba a ponerLB sin su verso de «Leído»: el pie se ocultaba y volvía a aparecer, un titileo)
-    if ("ResizeObserver" in window) { LB.ro = new ResizeObserver(() => { LB.vnMet = null; LB.pieKey = ""; if (LB.v) { LB.forzar = true; pedirLB(); } }); LB.ro.observe(hoja); }
+    if ("ResizeObserver" in window) { LB.ro = new ResizeObserver(() => { LB.vnMet = null; LB.pieKey = ""; pedirTopeLB(); if (LB.v) { LB.forzar = true; pedirLB(); } }); LB.ro.observe(hoja); }
     // al detenerse el desplazamiento, y otra vez cuando las barras terminan de esconderse o volver (.42 s)
     if (!LB.scroll) {
       LB.scroll = true;
       const reescala = () => {
         LB.vnMet = null; LB.plCont = 0; LB.pieKey = ""; LB.pieW = 0; LB.pieH = 0;
-        if (LB.v) { LB.forzar = true; pedirLB(); requestAnimationFrame(() => { if (LB.v) { LB.forzar = true; pedirLB(); } }); }
+        pedirTopeLB();
+        if (LB.v) { LB.forzar = true; pedirLB(); requestAnimationFrame(() => { pedirTopeLB(); if (LB.v) { LB.forzar = true; pedirLB(); } }); }
       };
-      addEventListener("scroll", () => { clearTimeout(LB.st); clearTimeout(LB.st2); LB.st = setTimeout(pedirLB, 110); LB.st2 = setTimeout(pedirLB, 650); }, { passive: true });
+      addEventListener("scroll", () => {
+        if (LB.el && (!LB.el.classList.contains("fuera") || LB.enPie)) pedirTopeLB();
+        clearTimeout(LB.st); clearTimeout(LB.st2); LB.st = setTimeout(pedirLB, 110); LB.st2 = setTimeout(pedirLB, 650);
+      }, { passive: true });
       addEventListener("resize", reescala, { passive: true });
       if (window.visualViewport) visualViewport.addEventListener("resize", reescala, { passive: true });
       document.addEventListener("biex:vista-escala", reescala);
-      document.addEventListener("transitionend", (e) => { if (e.propertyName === "transform" && e.target instanceof Element && e.target.matches("header.barra, .barra-hoja")) pedirLB(); }, true);
+      document.addEventListener("transitionend", (e) => { if (e.propertyName === "transform" && e.target instanceof Element && e.target.matches("header.barra, .barra-hoja")) { pedirTopeLB(); pedirLB(); } }, true);
     }
     finCapJuego();
     pedirLB();
@@ -10413,10 +10398,50 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     return Number.isFinite(z) && z > 0 ? z : 1;
   }
   function pedirLB() { if (LB.raf) return; LB.raf = requestAnimationFrame(() => { LB.raf = 0; elegirLB(); }); }
+  function pedirTopeLB() { if (LB.rafTope) return; LB.rafTope = requestAnimationFrame(() => { LB.rafTope = 0; actualizarTopeLB(); }); }
+  function actualizarTopeLB() {
+    if (!LB.el) return;
+    // todas las lecturas antes de cualquier escritura (cero reflujo en scroll)
+    const T = topeBarras();
+    const fin = document.querySelector(".hoja .fin-leido");
+    const pie = document.querySelector("footer.pie-a");
+    const rFin = fin ? fin.getBoundingClientRect() : null;
+    const rPie = pie ? pie.getBoundingClientRect() : null;
+    const sube = subeLB();
+    const elFuera = LB.el.classList.contains("fuera");
+    const pbFuera = !LB.pb || LB.pb.classList.contains("fuera");
+    const shift = document.documentElement.classList.contains("contemplar") ? 12 : 14;
+    const rEl = !elFuera ? LB.el.getBoundingClientRect() : null;
+    const topEl = rEl ? rEl.top - (LB.el.classList.contains("en-pie") ? shift : 0) : Infinity;
+    const rPb = !pbFuera ? LB.pb.getBoundingClientRect() : null;
+    const topPb = rPb ? rPb.top - (LB.pb.classList.contains("en-pie") ? shift : 0) : Infinity;
+    let epEl = false, epPb = false;
+    if (!sube) {
+      epEl = epPb = !!(rPie && rPie.top < innerHeight - 6 && rPie.bottom > 0);
+    } else {
+      const finAlto = !!(rFin && rFin.top < T + 46);
+      const pieCerca = !!(rPie && rPie.top < innerHeight - 6 && rFin && rFin.top < T + 72);
+      epEl = finAlto || pieCerca || (!elFuera && topEl < T + 8);
+      epPb = epEl || !!(rFin && rFin.top < T + 86) || (!pbFuera && topPb < T + 8);
+    }
+    LB.enPie = epEl;
+    if (LB.el.classList.contains("en-pie") !== epEl) LB.el.classList.toggle("en-pie", epEl);
+    LB.el.tabIndex = epEl || elFuera ? -1 : 0;
+    if (LB.pb) {
+      if (LB.pb.classList.contains("en-pie") !== epPb) LB.pb.classList.toggle("en-pie", epPb);
+      LB.pb.tabIndex = epPb || pbFuera ? -1 : 0;
+    }
+  }
   // borde inferior de las barras de arriba (la superior y la del capítulo cuando está pegada): lo que queda debajo no se ve
   function topeBarras() {
     let t = 0;
-    for (const q of ["header.barra", ".barra-hoja.bh-pegada"]) { const el = document.querySelector(q); if (el) { const r = el.getBoundingClientRect(); if (r.top < 240 && r.bottom > t) t = r.bottom; } }
+    for (const q of ["header.barra", ".barra-hoja"]) {
+      const el = document.querySelector(q);
+      if (!el) continue;
+      const r = el.getBoundingClientRect();
+      if (q === ".barra-hoja" && !el.classList.contains("bh-pegada") && r.top > 96) continue;
+      if (r.top < 240 && r.bottom > t) t = r.bottom;
+    }
     return t;
   }
   // B2: los botones de «Leído» suben con el final del capítulo donde el navegador ata animaciones al desplazamiento
@@ -10494,6 +10519,12 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
         }
       }
     }
+    const T = topeBarras();
+    if (LB.vis && LB.vis.size === 0) {
+      const ult = R.els[R.els.length - 1], pri = R.els[0];
+      const ru = ult ? ult.getBoundingClientRect() : null, rp = pri ? pri.getBoundingClientRect() : null;
+      if ((ru && ru.bottom <= T + 2) || (rp && rp.top >= innerHeight)) { LB.zona = []; LB.dos = null; R.vf = 0; return 0; }
+    }
     const [a, b] = zonaLectura(), vis = LB.vis && LB.vis.size ? LB.vis : null, dentro = [];
     let cruza = 0;
     for (const el of R.els) {
@@ -10512,8 +10543,13 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     }
     LB.zona = []; LB.dos = null;
     const sigue = R.vf && document.getElementById("v" + R.vf);
-    if (sigue && (!vis || vis.has(R.vf))) { const r = sigue.getBoundingClientRect(); if (r.bottom > topeFijo() && r.top < innerHeight) return R.vf; }
-    R.vf = cruza || +R.els[0].id.slice(1);
+    if (sigue && (!vis || vis.has(R.vf))) { const r = sigue.getBoundingClientRect(); if (r.bottom > T + 2 && r.top < innerHeight) return R.vf; }
+    const cand = cruza || +R.els[0].id.slice(1);
+    const elC = cand ? document.getElementById("v" + cand) : null;
+    if (!elC) { R.vf = 0; return 0; }
+    const rc = elC.getBoundingClientRect();
+    if (rc.bottom <= T + 2 || rc.top >= innerHeight) { R.vf = 0; return 0; }
+    R.vf = cand;
     return R.vf;
   }
   // al final del capítulo (ya no se puede bajar): el primero que cumpla «ok» entre los que quedaron debajo de la franja
@@ -10579,7 +10615,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     const fila = el.classList.contains("vl"), pe = periDe(v), z = zoomVista();
     const pieOk = fila && mm.length ? !!ponerPie(elm, m, pe, rep, dos) : false;
     if (!pieOk && LB.pie) LB.pie.hidden = true;
-    if (!nuevo && !forzar && (!mm.length || (fila ? pieOk === LB.el.classList.contains("fuera") : !LB.el.classList.contains("fuera")))) { LB.el.classList.toggle("espera", !listo); if (LB.pie) LB.pie.classList.toggle("espera", !listo); halo(el); return; }
+    if (!nuevo && !forzar && (!mm.length || (fila ? pieOk === LB.el.classList.contains("fuera") : !LB.el.classList.contains("fuera")))) { LB.el.classList.toggle("espera", !listo); if (LB.pie) LB.pie.classList.toggle("espera", !listo); halo(el); actualizarTopeLB(); return; }
     const sp = document.querySelector(".jg-sala-p"), alza = sp ? Math.round(sp.offsetHeight + 10) + "px" : "0px";
     if (LB.pb) {
       // vista continua y modo Contemplar: ofrecer «Perícopa leída» cuando su final está a la vista (en Contemplar, en ambas disposiciones y con margen amplio)
@@ -10589,8 +10625,8 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
         if (enCont) {
           ver = true;
         } else if (!fila) {
-          const rf = pe.fin.getBoundingClientRect(), T = topeFijo();
-          ver = rf.bottom > T + 20 && rf.bottom < innerHeight - 70;
+          const rf = pe.fin.getBoundingClientRect(), Tf = topeFijo();
+          ver = rf.bottom > Tf + 20 && rf.bottom < innerHeight - 70;
         }
       }
       LB.pb.classList.toggle("fuera", !ver); LB.pb.tabIndex = ver && !LB.enPie ? 0 : -1;
@@ -10631,6 +10667,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     const conLbp = !!(LB.pb && !LB.pb.classList.contains("fuera"));
     if (document.documentElement.classList.contains("jg-con-lb") !== conLb) document.documentElement.classList.toggle("jg-con-lb", conLb);
     if (document.documentElement.classList.contains("jg-con-lbp") !== conLbp) document.documentElement.classList.toggle("jg-con-lbp", conLbp);
+    actualizarTopeLB();
     if (!hoja) return;
     const f = LB.ah.firstChild, antes = LB.ah.hidden, ty = (y0 - rh.top) / z;
     const salto = antes || LB.y0 == null || Math.abs(ty - LB.y0) > (innerHeight / z) * 0.9;
@@ -13310,14 +13347,14 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
       if (R.lib === c && R.cap === +cap) { R.vf = +v; LB.forzar = true; pedirLB(); }
     },
     enPie(si) {
-      enPieJg = !!si;
-      if (MED.el) MED.el.classList.toggle("en-pie", enPieJg);
-      if (PRES_P.el) PRES_P.el.classList.toggle("en-pie", enPieJg);
+      const m = si && typeof si === "object" ? si : null;
+      enPieJg = m ? !!m.general : !!si;
+      if (MED.el) MED.el.classList.toggle("en-pie", m ? !!m.med : enPieJg);
+      if (PRES_P.el) PRES_P.el.classList.toggle("en-pie", m ? !!m.pres : enPieJg);
       const sp = document.querySelector(".jg-sala-p");
-      if (sp) sp.classList.toggle("en-pie", enPieJg);
-      // B2 (BiEx, 29-nov-2026, captura en Filēmōn [Filemón] 1): «Leído» y «Perícopa leída» ya no se apartan al asomar el final del
-      // capítulo («Marcar el capítulo como leído»): ahí todavía quedan los últimos versos por marcar. Suben con ese bloque (.jg-sube)
-      // o, donde el navegador no puede atarlos al desplazamiento, se apartan solo con el pie de la página (LB.pieIO).
+      if (sp) sp.classList.toggle("en-pie", m ? !!m.sala : enPieJg);
+      // B2 (BiEx, 29-nov-2026, captura en Filēmōn [Filemón] 1): «Leído» y «Perícopa leída» suben con «Marcar el capítulo como leído»
+      // y se ocultan por geometría (actualizarTopeLB) antes de tocar la barra superior o quedar sobre el pie de la página.
     },
     estadoSalaVence: () => ({ aviso: avisoVenceSala(), vencida: A && A.store ? A.store.get("jg:salaVencida", null) : null }),
     actividadRuta(ruta) { if (S.token) latirPresencia(false, ruta); },
