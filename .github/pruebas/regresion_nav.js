@@ -789,6 +789,35 @@ async function probarFormasDelLemaMultiYVolver(browser) {
   console.log("✓ Formas del lema → Dónde aparece: iluminación de todas las apariciones y retorno exacto con Atrás");
 }
 
+
+async function probarVariantesTextuales(browser) {
+  const errores = [];
+  const ctx = await browser.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, bypassCSP: true });
+  await ctx.addInitScript(() => { try { localStorage.setItem("biex:intro:visto", "1"); } catch (e) {} });
+  const p = await ctx.newPage(); p.on("pageerror", (e) => errores.push(e.message));
+  await p.goto(URL + "#/MRK/1", { waitUntil: "domcontentloaded" });
+  await p.waitForSelector("#vista #v2 .vm-w", { timeout: 15000 });
+  await p.evaluate(() => { location.hash = "#/MRK/16"; });
+  await p.waitForSelector("#vista #v9 .ta", { timeout: 15000 });
+  await p.evaluate(() => { location.hash = "#/MRK/1/a"; });
+  await p.waitForSelector("#vista #v2 .pal.vm-pal .vm-pts", { timeout: 15000 });
+  await p.evaluate(() => { location.hash = "#/MRK/1"; });
+  await p.waitForSelector("#vista #v2 .vm-w", { timeout: 15000 });
+  await p.click(".btn-aa");
+  await p.waitForSelector("dialog.modal[open]", { timeout: 8000 });
+  await p.locator("dialog.modal[open] button", { hasText: "Opciones del texto" }).click();
+  await p.waitForSelector("dialog.modal[open] .vm-ley", { timeout: 8000 });
+  const filaVar = p.locator("dialog.modal[open] .ap-fila", { hasText: "Variantes de manuscritos" });
+  await filaVar.locator("button", { hasText: "Ocultar" }).click();
+  if (!(await p.evaluate(() => document.documentElement.classList.contains("sin-var-ms")))) throw new Error("Bug A Aa: Ocultar falló");
+  await filaVar.locator("button", { hasText: "Mostrar" }).click();
+  if (await p.evaluate(() => document.documentElement.classList.contains("sin-var-ms"))) throw new Error("Bug A Aa: Mostrar falló");
+  await ctx.close();
+  if (errores.length) throw new Error("Errores JS Bug A: " + errores.join("; "));
+  console.log("✓ Bug A: variantes textuales •/•• activas en Lectura, Textual y Análisis, .ta preservada y apagable en Aa");
+}
+
+
 (async () => {
   const b = await chromium.launch();
   try {
@@ -796,6 +825,7 @@ async function probarFormasDelLemaMultiYVolver(browser) {
     await probarLeidoTamZoomYNovedades(b);
     await probarLeidoYFlotantesMultiPantalla(b);
     await probarFormasDelLemaMultiYVolver(b);
+    await probarVariantesTextuales(b);
   } finally {
     await b.close();
   }
