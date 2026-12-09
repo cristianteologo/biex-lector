@@ -8081,11 +8081,12 @@
     const cacheNeural = new Map();
     const cargarManifiestoNeural = () => {
       if (manifNeural !== undefined) return Promise.resolve(manifNeural);
-      const urlM = window.__biexKoineAudioUrl || (neuralDisponible ? "datos/koine-audio.json" : "");
-      if (!urlM) { manifNeural = null; return Promise.resolve(null); }
+      const urlM = window.__biexKoineAudioUrl || "";
+      if (!urlM && !neuralDisponible) { manifNeural = null; return Promise.resolve(null); }
       if (manifProm) return manifProm;
-      manifProm = fetch(urlM, { cache: "force-cache" })
-        .then((r) => (r && r.ok ? r.json() : null))
+      // L15 (2): el manifiesto del sitio se pide con cargar(), desde la misma base que los demás datos (también dentro del sitio
+      // oficial, donde la página no está en bibliaexacta.pages.dev) y validándolo con el servidor, no de una copia vieja
+      manifProm = (urlM ? fetch(urlM, { cache: "force-cache" }).then((r) => (r && r.ok ? r.json() : null)) : cargar("datos/koine-audio.json"))
         .then((j) => { manifNeural = j && typeof j === "object" && j.clips ? j : null; return manifNeural; })
         .catch(() => { manifNeural = null; return null; });
       return manifProm;
@@ -8107,6 +8108,72 @@
       if (cacheNeural.size > 48) cacheNeural.delete(cacheNeural.keys().next().value);
       return buf;
     };
+    // L15 (2) · Banco de voz neural koiné (Kokoro-82M, voz em_alex; BiEx eligió la voz neural el 9-dic-2026). Un audio por
+    // pronunciación, hecho con el mismo AFI koiné que muestra la página (pronunciar(), tal cual), en fragmentos koine/<000…7ff>.bin:
+    // el de cada AFI es FNV-1a de 32 bits de sus unidades UTF-16, módulo «fragmentos» del manifiesto (datos/koine-audio.json). Cada
+    // fragmento trae una línea JSON {"c": {AFI: [desde, largo]}} y los MP3 seguidos; se baja entero la primera vez (unos 30 KB) y
+    // queda en memoria. Si el AFI no está (una forma sin audio o una pronunciación que cambió), habla la síntesis local: nunca suena
+    // un audio de otra pronunciación.
+    const fnv1aBanco = (s) => { let x = 0x811c9dc5; for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 0x01000193) >>> 0; } return x >>> 0; };
+    const fragsBanco = new Map();
+    const clipBanco = (forma) => {
+      const m = manifNeural;
+      if (!m || !(m.fragmentos > 0)) return null;
+      let afi = "";
+      // la misma limpieza que hace la síntesis (analizar): lo que va después de una coma, un punto alto o un paréntesis no se dice
+      try { afi = (pronunciar(String(forma || "").split(/[,·;()[\]]/)[0].trim()) || {}).k || ""; } catch (e) { afi = ""; }
+      if (!afi) return null;
+      // desde la misma base que los datos; «?v=» con la huella del banco: si el banco se rehace, cada fragmento se pide de nuevo
+      const b = m.base || "koine/", raiz = /^(https?:)?\/\//.test(b) || b[0] === "/" ? b : (BASES[baseOk] || "") + b;
+      return { afi, url: raiz + (fnv1aBanco(afi) % m.fragmentos).toString(16).padStart(3, "0") + ".bin" + (m.huella ? "?v=" + encodeURIComponent(m.huella) : "") };
+    };
+    const decodificarBanco = async (ctx, { afi, url }) => {
+      const clave = url + "#" + afi;
+      if (cacheNeural.has(clave)) return cacheNeural.get(clave);
+      let fr = fragsBanco.get(url);
+      if (!fr) {
+        fr = fetch(url, { cache: "force-cache" }).then((r) => (r && r.ok ? r.arrayBuffer() : null)).then((ab) => {
+          const u8 = ab ? new Uint8Array(ab) : null, nl = u8 ? u8.indexOf(10) : -1;
+          return nl > 0 ? { c: JSON.parse(new TextDecoder().decode(u8.subarray(0, nl))).c || {}, ab, ini: nl + 1 } : null;
+        }).catch(() => null);
+        fragsBanco.set(url, fr);
+        if (fragsBanco.size > 24) fragsBanco.delete(fragsBanco.keys().next().value);
+        fr.then((F) => { if (!F && fragsBanco.get(url) === fr) fragsBanco.delete(url); }); // sin red: se vuelve a pedir la próxima vez
+      }
+      const F = await fr, e = F && F.c[afi];
+      if (!e) return null;
+      const buf = await ctx.decodeAudioData(F.ab.slice(F.ini + e[0], F.ini + e[0] + e[1]));
+      cacheNeural.set(clave, buf);
+      if (cacheNeural.size > 48) cacheNeural.delete(cacheNeural.keys().next().value);
+      return buf;
+    };
+    // «Despacio» con la voz neural sin bajarle el tono (antes se tocaba a 0,72 de velocidad, que la hace más grave): WSOLA, ventanas
+    // de 30 ms que se solapan a la mitad, cada una tomada del punto que mejor continúa a la anterior.
+    const estirarVoz = (ctx, buf, f) => {
+      const x = buf.getChannelData(0), sr = buf.sampleRate, N = Math.max(64, Math.round(0.03 * sr) & ~1), Hs = N >> 1;
+      const Ha = Math.max(1, Math.round(Hs / f)), D = N >> 2, y = new Float32Array(Math.ceil(x.length * f) + 2 * N), w = new Float32Array(N);
+      for (let i = 0; i < N; i++) w[i] = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / N);
+      let prev = 0, fin = 0;
+      for (let k = 0, sal = 0; k * Ha + N <= x.length && sal + N <= y.length; k++, sal += Hs) {
+        let pos = k * Ha;
+        const nat = prev + Hs;
+        if (k > 0 && nat + N <= x.length) {
+          let mejor = -Infinity;
+          for (let p = Math.max(0, pos - D), b = Math.min(x.length - N, pos + D); p <= b; p++) {
+            let s = 0;
+            for (let i = 0; i < N; i += 3) s += x[nat + i] * x[p + i];
+            if (s > mejor) { mejor = s; pos = p; }
+          }
+        }
+        for (let i = 0; i < N; i++) y[sal + i] += w[i] * x[pos + i];
+        prev = pos; fin = sal + N;
+      }
+      const nb = ctx.createBuffer(1, Math.max(1, fin), sr);
+      nb.copyToChannel(y.subarray(0, Math.max(1, fin)), 0);
+      return nb;
+    };
+    const lentoNeural = new WeakMap();
+    const despacio = (ctx, buf) => { let b = lentoNeural.get(buf); if (!b) { b = estirarVoz(ctx, buf, 1 / 0.72); lentoNeural.set(buf, b); } return b; };
     const hablar = (forma, op = {}) => {
       parar();
       const ctx = asegurarCtx();
@@ -8149,12 +8216,12 @@
         };
         tocarVez(1);
       };
-      const urlYa = claveClipNeural(forma);
-      if (urlYa) {
+      const urlYa = claveClipNeural(forma), banco = urlYa ? null : clipBanco(forma);
+      if (urlYa || banco) {
         ultInfo = { forma, lento, repetir, pausaMs, dur: 0, modo: "neural", vecesIniciadas: 0 };
-        decodificarNeural(ctx, urlYa).then((buf) => {
+        (urlYa ? decodificarNeural(ctx, urlYa) : decodificarBanco(ctx, banco)).then((buf) => {
           if (miSes !== sesionId) return;
-          if (buf) reproducirBuffer(buf, buf.duration / (lento ? 0.72 : 1), "neural", lento ? 0.72 : 1);
+          if (buf) { const b = lento ? despacio(ctx, buf) : buf; reproducirBuffer(b, b.duration, "neural", 1); }
           else { const s = sintetizar(ctx, forma, lento); if (s && s.buf) reproducirBuffer(s.buf, s.dur, "sintesis", 1); }
         }).catch(() => {
           if (miSes !== sesionId) return;
