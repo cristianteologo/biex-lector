@@ -4728,7 +4728,12 @@ html[data-mov="no"]::view-transition-old(root), html[data-mov="no"]::view-transi
 
 /* Capitular iluminada de apertura de capítulo (se repliega en Clara, Dislexia y <= 319 px) */
 .continuo p.cod-p1 > .par { display: none; }
-.continuo p.cod-p1 .cod-v1 > sup { margin-right: 4px; opacity: .78; }
+/* El número del verso 1 va ANTES de la capitular (BiEx, 10-dic-2026: «poner el número del verso después de la letra especial se ve
+   mal»). La capitular flota a la izquierda y se ponía delante del número aunque en el texto va después; ahora el número flota también,
+   antes que ella, arriba y a su izquierda. Donde la capitular se repliega al renglón (Dislexia y <= 319 px), el número sigue en su sitio. */
+@media (min-width: 320px) {
+  html:not([data-letra="dislexia"]) .continuo p.cod-p1 .cod-v1 > sup { float: left; top: 0; line-height: 1; margin: 6px 6px 0 0; }
+}
 .cod-ini { float: left; font-family: var(--f-display); font-weight: 500; font-size: 2.85em; line-height: .84;
   padding: 5px 10px 4px 8px; margin: 3px 10px 2px 0; color: var(--oro-vivo); border-radius: 9px;
   border: 1px solid color-mix(in srgb, var(--oro) 64%, transparent);
