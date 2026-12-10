@@ -4141,7 +4141,18 @@ html.con-modal .hero .acciones > .btn,
 .rr-fin p { margin: 0; color: var(--tinta-2); font: 400 .93rem/1.55 var(--f-texto); }
 .rr-enlaces { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 /* PR #19 · Motor de pronunciación histórica del griego koiné del siglo I (.fp-aud-*) */
-.fp-pron-aud { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 2px; }
+/* L15 (3) · un par de botones («Escuchar» y «0,7×») por pronunciación (BiEx, 10-dic-2026: «Botones para cada una»): los dos pares en
+   una fila si caben; si no (teléfonos angostos), uno debajo del otro en la misma columna y del mismo ancho, con los dos «0,7×»
+   alineados. Si un par no cabe ni solo (a 280 px con letra grande), el texto de su «Escuchar» pasa a dos renglones y el «0,7×»
+   sigue a su lado, en lugar de desbordar. */
+.fp-pron-aud { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--fp-par, calc(8.75rem + 74.5px))), max-content)); justify-content: start; gap: 6px 12px; margin-top: 2px; }
+/* el ancho de un par sin partirse (el de la erasmiana, el más largo), medido de 280 a 1280 px con los 9 tamaños: 8,74 rem + 73,8 px
+   con Clara, 8,55 rem + 73,7 px con la letra de la interfaz y 13,33 rem + 73,9 px con la de dislexia (los botones van en rem y su
+   relleno en px); con el tamaño de siempre, en escritorio los dos pares caben en una fila */
+html[data-letra="dislexia"] .fp-pron-aud { --fp-par: calc(13.34rem + 74.6px); }
+.fp-aud-par { display: flex; align-items: center; gap: 6px; }
+.fp-aud-par > .fp-aud-btn:not(.lento) { flex: 1 1 auto; min-width: 0; justify-content: center; text-align: center; }
+.fp-aud-par > .fp-aud-btn.lento { flex: none; }
 .fp-aud-btn {
   appearance: none; display: inline-flex; align-items: center; gap: 6px;
   min-height: 32px; padding: 5px 12px; border-radius: 999px;
