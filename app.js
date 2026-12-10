@@ -5174,6 +5174,11 @@
       // (1-dic-2026) Strong (1890) de la Nueva Voluntad, como en la Antigua: la base en inglés y el lugar de la traducción de BiEx
       const cajaSt = h("div", { class: "lx-st" }, h("p", { class: "nota-ui", text: "Cargando…" }));
       Promise.all([strongNV(), lexico()]).then(([D0]) => cajaSt.replaceChildren(...fichaStrong(D0, strongTok(b.c, cap, v, ctx.i, li) || LX.S[li]))).catch(() => cajaSt.replaceChildren(h("p", { class: "nota-ui", text: "No se pudo cargar el Strong de esta palabra." })));
+      // (L14, 10-dic-2026) Abbott-Smith y el LSJ del lema, con su mapa de acepciones; se cargan al abrir la ficha
+      const cajaDic = h("div", { class: "dic" }, h("p", { class: "nota-ui", text: "Cargando los diccionarios…" }));
+      Promise.all([diccionario(li), siglasDic(), avLibros().catch(() => null)]).then(([e, k, av]) => {
+        cajaDic.replaceChildren(...(e ? fichaDic(e, av, k) : [h("p", { class: "nota-ui", text: "Esta palabra aún no tiene entrada en los diccionarios." })]));
+      }).catch(() => cajaDic.replaceChildren(h("p", { class: "nota-ui", text: "No se pudieron cargar los diccionarios; inténtalo de nuevo en un momento." })));
       const pie = h("div", { class: "m-pie" },
         h("a", { class: "btn chico", href: "#/lema/" + li }, svg(ICO.lista), "Concordancia del lema"),
         enCap ? h("button", { class: "btn chico oro", type: "button", onclick: () => { const k = ctx.i; cerrarModal(); setTimeout(() => destellarPalabra(v, k), 60); } }, svg(ICO.lupa), "Ver en el análisis del capítulo")
@@ -5203,6 +5208,7 @@
               h("p", { class: "nota-ui", text: fmt(T.LN[li]) + " veces en la Nueva Voluntad; esta forma, " + fmt(T.FN[t[0]]) + "." })),
             h("div", { class: "bloque" }, h("h4", { text: "Raíz y formación" }), cajaLx),
             h("div", { class: "bloque" }, h("h4", { text: "Strong (1890)" }), cajaSt),
+            h("div", { class: "bloque" }, h("h4", { text: "Diccionarios" }), cajaDic),
             h("div", { class: "bloque" }, h("h4", { text: "Formas del lema · " + fmt(par.length) + (par.length === 1 ? " forma" : " formas") }), tabla),
             pares.length ? h("div", { class: "bloque" }, h("h4", {}, h("a", { class: "h4-enl", href: "#/lema/" + li, text: "Dónde aparece" }), h("small", { class: "h4-n", text: " · por libro" })), h("div", { class: "barras enl" }, pares.slice(0, 10).map(([bi, k]) => {
               const bb = D.libros[bi];
@@ -7239,6 +7245,187 @@
       e && e.de ? fila("Formación según Strong (inglés): ", e.de, true) : null,
       e && e.u ? fila("Opciones de Strong (King James, inglés): ", e.u, true) : null,
       h("p", { class: "lx-st-cred", text: "Strong (1890), dominio público; edición de Open Scriptures (CC BY-SA), que desarrolla las abreviaturas y añade el lema (sin transliteración ni pronunciación). La base no explica el sentido: lo decide la revisión de BiEx." }),
+    ].filter(Boolean);
+  }
+  // ------------------------------------------------------------------ Diccionarios de cada lema (L14, 10-dic-2026)
+  // datos/lexicos/lNN.json (100 lemas por archivo, en el orden de lexico.json: { d: { "<lema>": { s, g, a, l } } }) y
+  // datos/lexicos/abrev.json (las siglas de Abbott-Smith en español: [sigla, desplegada, explicación]), de tools/lexicos/diccionarios.py
+  // del Taller. Abbott-Smith (1922) y el LSJ (1940) en la edición de Tyndale House (STEPBible.org, CC BY 4.0), convertidos en nodos:
+  // nunca se inserta HTML ajeno. Nodos: texto · 0 (salto) · ["b"|"i"|"u", …] · ["n", nivel, ["b", número]] (comienza una acepción) ·
+  // ["r", rótulo, citas] (fuentes del LSJ) · ["v"|"w", libro, [[cap, verso]…], texto] (Nueva y Antigua Voluntad) · ["k", n] (sigla).
+  // Para que no abrume (BiEx, 4 y 5-dic-2026: «solo con un comienzo a la vista y lo demás plegado»): arriba, el mapa de acepciones con
+  // su número, su definición en negrita y cuántas citas tiene (las fuentes del LSJ, por época); cada acepción se abre aparte y lo de
+  // dentro se dibuja solo al abrirla; al final, la entrada entera de corrido.
+  const DIC = new Map();
+  let DICK = null;
+  function diccionario(li) {
+    const k = Math.floor(li / 100);
+    if (!DIC.has(k)) DIC.set(k, cargar("datos/lexicos/l" + String(k).padStart(2, "0") + ".json").catch((e) => { DIC.delete(k); throw e; }));
+    return DIC.get(k).then((x) => (x && x.d && x.d[li]) || null);
+  }
+  const siglasDic = () => DICK || (DICK = cargar("datos/lexicos/abrev.json").then((x) => (x && x.k) || []).catch((e) => { DICK = null; throw e; }));
+  function citaDic(n, av) {
+    const [tipo, c, vs, orig] = n, nv = tipo === "v";
+    const b = nv ? libroDe(c) : null, ba = !nv && av && av.libros ? av.libros[c] : null;
+    if (nv ? !b : !ba) return orig || "";
+    const nom = nv ? nombreLibro(b) : ba.tl ? ba.tl + " [" + ba.n + "]" : ba.n;
+    const ir = (cap, v) => (nv ? "#/" + c + "/" + cap + "/l/" + v : "#/paralelos/" + c + "/" + cap + "/" + v);
+    const out = [];
+    vs.forEach(([cap, v], k) => {
+      const mismo = k > 0 && vs[k - 1][0] === cap;
+      if (k) out.push(mismo ? ", " : "; ");
+      out.push(h("a", { href: ir(cap, v), text: (k ? "" : nom + " ") + (mismo ? v : cap + ":" + v) }));
+    });
+    return out;
+  }
+  // el hebreo dentro del inglés va aislado en su propia dirección: así no desordena los números de las citas vecinas
+  const RE_HE_DIC = /([֐-׿יִ-ﭏ]+(?:[ ־][֐-׿יִ-ﭏ]+)*)/;
+  const textoDic = (t) => (RE_HE_DIC.test(t) ? t.split(RE_HE_DIC).map((x, k) => (k % 2 ? h("bdi", { lang: "he", dir: "rtl", class: "he", text: x }) : x)) : t);
+  const llanoDic = (ns, k) => (ns || []).map((n) => (typeof n === "string" ? n : !Array.isArray(n) ? " " : n[0] === "k" ? ((k && k[n[1]]) || [])[1] || ""
+    : n[0] === "b" || n[0] === "i" || n[0] === "u" ? llanoDic(n.slice(1), k) : n[0] === "v" || n[0] === "w" ? n[3] || "" : "")).join("");
+  function nodosDic(nodos, cx) {
+    const out = [];
+    for (const n of nodos || []) {
+      if (typeof n === "string") out.push(textoDic(n));
+      else if (n === 0) out.push(h("br"));
+      else if (!Array.isArray(n)) continue;
+      else if (n[0] === "b" || n[0] === "i" || n[0] === "u") out.push(h(n[0], {}, nodosDic(n.slice(1), cx)));
+      else if (n[0] === "n") out.push(h("b", { class: "dic-nn" }, nodosDic(n.slice(2), cx)));
+      else if (n[0] === "v" || n[0] === "w") out.push(h("span", { class: "dic-cita" }, citaDic(n, cx.av)));
+      else if (n[0] === "k") {
+        // la sigla va desplegada en español; al tocarla, su explicación para todos
+        const s = cx.k[n[1]];
+        if (!s) continue;
+        if (!s[2]) { out.push(h("span", { class: "dic-k", lang: "es", text: s[1] })); continue; }
+        const ex = h("span", { class: "dic-k-ex", lang: "es", hidden: true, text: " (" + s[2] + ")" });
+        const bt = h("button", { type: "button", class: "dic-k", lang: "es", "aria-expanded": "false", title: s[2], text: s[1] });
+        bt.addEventListener("click", () => { const abrir = ex.hidden; ex.hidden = !abrir; bt.setAttribute("aria-expanded", String(abrir)); });
+        out.push(bt, ex);
+      } else if (n[0] === "r") {
+        const lista = h("span", { class: "dic-fu", hidden: true }, (n[2] || []).map((x, k) => [k ? " · " : "", Array.isArray(x) ? h("span", { class: "dic-cita" }, citaDic(x, cx.av)) : textoDic(x)]));
+        const bt = h("button", { type: "button", class: "dic-ref", lang: "es", "aria-expanded": "false", text: n[1] });
+        bt.addEventListener("click", () => { const abrir = lista.hidden; lista.hidden = !abrir; bt.setAttribute("aria-expanded", String(abrir)); });
+        out.push(h("span", { class: "dic-r" }, bt, lista));
+      }
+    }
+    return out;
+  }
+  // sin saltos ni espacios sueltos al principio y al final
+  const recorteDic = (ns) => { let a = 0, z = ns.length; const vacio = (x) => x === 0 || (typeof x === "string" && !x.trim()); while (a < z && vacio(ns[a])) a++; while (z > a && vacio(ns[z - 1])) z--; return ns.slice(a, z); };
+  // las acepciones: en el LSJ, cada nodo ["n", …] abre una; en Abbott-Smith, cada renglón que empieza con su número («I.», «1.», «a.»
+  // o «(a)»). Devuelve el encabezado y el árbol (las de número mayor van dentro de la anterior de número menor).
+  const RE_AC_DIC = /^\s*((?:[IVX]+|\d{1,2}|[a-z])\.|\([a-z]\))\s*/;
+  function acepcionesDic(nodos, lsj) {
+    const cab = [], ac = [];
+    let dest = cab, salto = true;
+    for (const n of nodos || []) {
+      if (lsj && Array.isArray(n) && n[0] === "n") { const a = { niv: n[1], et: llanoDic(n.slice(2)).trim().split(".").pop(), nodos: [] }; ac.push(a); dest = a.nodos; continue; }
+      if (!lsj) {
+        if (n === 0) { salto = true; dest.push(n); continue; }
+        if (typeof n === "string" && !n.trim()) { dest.push(n); continue; }
+        const m = salto && typeof n === "string" ? n.match(RE_AC_DIC) : null;
+        salto = false;
+        if (m) {
+          const et = m[1].replace(/\.$/, ""), a = { niv: /^[IVX]+$/.test(et) ? 2 : /^\d/.test(et) ? 3 : 4, et, nodos: [] };
+          ac.push(a); dest = a.nodos;
+          if (n.length > m[0].length) dest.push(n.slice(m[0].length));
+          continue;
+        }
+      }
+      dest.push(n);
+    }
+    const raiz = { niv: 0, hijas: [] }, pila = [raiz];
+    for (const a of ac) {
+      a.hijas = []; a.nodos = recorteDic(a.nodos);
+      while (pila.length > 1 && pila[pila.length - 1].niv >= a.niv) pila.pop();
+      pila[pila.length - 1].hijas.push(a); pila.push(a);
+    }
+    return { cab: recorteDic(cab), arbol: raiz.hijas, n: ac.length };
+  }
+  // cuántas citas lleva una acepción con las suyas de dentro: fuentes del LSJ por época y versos de las dos Voluntades
+  function cuentaDic(a) {
+    const c = { a: 0, d: 0, o: 0, v: 0 };
+    const rec = (ns) => { for (const n of ns || []) if (Array.isArray(n)) {
+      if (n[0] === "r") { if (/a\.H\.D\./.test(n[1])) c.a++; else if (/d\.H\.D\./.test(n[1])) c.d++; else c.o++; }
+      else if (n[0] === "v" || n[0] === "w") c.v += (n[2] || []).length;
+      else if (n[0] === "b" || n[0] === "i" || n[0] === "u") rec(n.slice(1));
+    } };
+    rec(a.nodos);
+    for (const x of a.hijas) { const y = cuentaDic(x); c.a += y.a; c.d += y.d; c.o += y.o; c.v += y.v; }
+    return c;
+  }
+  function filaDic(a, cx, abierta) {
+    const c = cuentaDic(a), nf = c.a + c.d + c.o;
+    const partes = [c.a ? fmt(c.a) + " a.H.D." : "", c.d ? fmt(c.d) + " d.H.D." : "", c.o && (c.a || c.d) ? fmt(c.o) + " sin fecha" : ""].filter(Boolean);
+    const cuenta = cx.lsj ? (nf ? fmt(nf) + (nf === 1 ? " fuente" : " fuentes") + (partes.length > 1 ? ": " + partes.join(", ") : partes.length ? " " + partes[0].replace(/^\d[\d.]* /, "") : "") : "")
+      : c.v ? fmt(c.v) + (c.v === 1 ? " cita" : " citas") : "";
+    // la definición en negrita es la glosa de la acepción; si no la hay, el comienzo de su texto
+    const b = a.nodos.find((n) => Array.isArray(n) && n[0] === "b");
+    let gl = (b ? llanoDic(b.slice(1), cx.k) : llanoDic(a.nodos, cx.k)).replace(/\s+/g, " ").trim().replace(/[:;,.]+$/, "");
+    const entera = gl.length <= 120;
+    if (!entera) gl = gl.slice(0, 118).replace(/\s+\S*$/, "") + "…";
+    // al abrirla, su definición no se repite: ya está arriba, en el mapa
+    let cuerpo = a.nodos;
+    if (b && entera && cuerpo[0] === b) { cuerpo = cuerpo.slice(1); if (typeof cuerpo[0] === "string") cuerpo = [cuerpo[0].replace(/^\s*[:;,.]\s*/, ""), ...cuerpo.slice(1)]; cuerpo = recorteDic(cuerpo); }
+    // sin definición en negrita, si su texto entero cabe arriba (y no lleva citas ni fuentes), tampoco se repite
+    else if (!b && entera && !cuerpo.some((n) => Array.isArray(n) && (n[0] === "v" || n[0] === "w" || n[0] === "r"))) cuerpo = [];
+    const det = h("details", { class: "dic-ac" });
+    det.append(h("summary", {}, h("span", { class: "dic-ac-n", text: a.et }), h("span", { class: "dic-ac-g", lang: "en" }, textoDic(gl || "…")), cuenta ? h("small", { class: "dic-ac-c", text: cuenta }) : null));
+    let hecho = false;
+    // la que se abre sola (la primera) muestra el comienzo de un texto largo; la que abre cada quien, entera
+    const llenar = (sola) => {
+      if (hecho) return; hecho = true;
+      if (cuerpo.length) {
+        const cu = h("div", { class: "dic-tx dic-ac-cu", lang: "en" }, nodosDic(cuerpo, cx));
+        det.append(cu);
+        if (sola && llanoDic(cuerpo, cx.k).length > 420) {
+          cu.classList.add("dic-plegado");
+          const mas = h("button", { type: "button", class: "dic-mas dic-mas-ac", "aria-expanded": "false", text: "Ver toda la acepción" });
+          mas.addEventListener("click", () => { const abrir = cu.classList.contains("dic-plegado"); cu.classList.toggle("dic-plegado", !abrir); mas.setAttribute("aria-expanded", String(abrir)); mas.textContent = abrir ? "Ver menos" : "Ver toda la acepción"; });
+          det.append(mas);
+        }
+      }
+      if (a.hijas.length) det.append(h("div", { class: "dic-ac-hijas" }, a.hijas.map((x) => filaDic(x, cx, false))));
+    };
+    det.addEventListener("toggle", () => { if (det.open) llenar(false); });
+    if (abierta) { llenar(true); det.open = true; }
+    return det;
+  }
+  function entradaDic(titulo, sub, nodos, cx) {
+    if (!nodos || !nodos.length) return null;
+    const { cab, arbol, n } = acepcionesDic(nodos, cx.lsj);
+    const corta = llanoDic(nodos, cx.k).length < 600;
+    const cu = [];
+    if (cab.length) {
+      const c = h("div", { class: "dic-tx dic-cab", lang: "en" }, nodosDic(cab, cx));
+      cu.push(c);
+      // un encabezado largo (las formas y dialectos del LSJ) muestra su comienzo; lo demás, al pedirlo
+      if (llanoDic(cab, cx.k).length > 260) {
+        c.classList.add("dic-plegado");
+        const mas = h("button", { type: "button", class: "dic-mas", "aria-expanded": "false", text: cx.lsj ? "Ver todas las formas" : "Ver todo el comienzo" });
+        mas.addEventListener("click", () => { const abrir = c.classList.contains("dic-plegado"); c.classList.toggle("dic-plegado", !abrir); mas.setAttribute("aria-expanded", String(abrir)); mas.textContent = abrir ? "Ver menos" : cx.lsj ? "Ver todas las formas" : "Ver todo el comienzo"; });
+        cu.push(mas);
+      }
+    }
+    if (arbol.length) {
+      if (n > 1) cu.push(h("p", { class: "dic-mapa-t", text: (cx.lsj ? "Mapa de acepciones · " : "Acepciones · ") + fmt(n) }));
+      cu.push(h("div", { class: "dic-mapa" }, arbol.map((a, k) => filaDic(a, cx, corta || k === 0))));
+      // la entrada entera de corrido, para quien la quiera leer así (se dibuja al abrirla)
+      if (n > 1) {
+        const todo = h("details", { class: "dic-ac dic-todo" }, h("summary", {}, h("span", { class: "dic-ac-n", text: "\u00a0" }), h("span", { class: "dic-ac-g", text: "La entrada completa, de corrido" })));
+        todo.addEventListener("toggle", () => { if (todo.open && todo.children.length < 2) todo.append(h("div", { class: "dic-tx dic-ac-cu", lang: "en" }, nodosDic(nodos, cx))); });
+        cu.push(todo);
+      }
+    }
+    return h("section", { class: "dic-e" }, h("div", { class: "dic-t" }, h("b", { text: titulo }), h("small", { text: sub })),
+      h("p", { class: "dic-et", text: "Cita en inglés · en traducción al español" }), ...cu);
+  }
+  function fichaDic(e, av, k) {
+    return [
+      e.g ? h("p", { class: "dic-gl" }, h("span", { class: "dic-gl-et", text: "Glosa breve: " }), h("span", { lang: "en", text: e.g })) : null,
+      entradaDic("Abbott-Smith", "el griego de la Nueva Voluntad · 1922", e.a, { av, k, lsj: false }),
+      entradaDic("Liddell-Scott-Jones", "todo el griego antiguo · 1940", e.l, { av, k, lsj: true }),
+      h("p", { class: "dic-fuente", text: "En inglés, como sus originales, en la edición de Tyndale House (STEPBible.org, CC BY 4.0). BiEx pone en español las siglas, las etiquetas gramaticales y las fechas, enlaza las citas de la Nueva y la Antigua Voluntad y cambia «Jehovah» por יהוה [YHVH]. Su traducción al español llega con el Strong de BiEx." }),
     ].filter(Boolean);
   }
   function lexico() {
