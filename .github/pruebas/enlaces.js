@@ -8,7 +8,6 @@ const PROPIO = "https://bibliaexacta.pages.dev/";
 const CARPETAS = "biblia|comunidad|datos|escudrina|fuentes|icono|iconos|img|plantillas|voz|widgets|wix";
 // Casos conocidos que no bloquean (⚠), con su motivo. Quien corrija uno lo quita de aquí.
 const CONOCIDOS = [
-  { en: "app.js", ruta: "datos/koine-audio.json", motivo: "audio opcional: solo se pide si aparece en datos/archivos.json" },
 ];
 const seguidos = new Set(cp.execFileSync("git", ["ls-files", "-z"], { cwd: RAIZ, encoding: "utf8", maxBuffer: 1 << 26 }).split("\0").filter(Boolean));
 const carpetas = new Set([...seguidos].flatMap((f) => { const p = f.split("/"); return p.slice(0, -1).map((_, i) => p.slice(0, i + 1).join("/")); }));
