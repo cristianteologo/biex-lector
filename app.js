@@ -8108,20 +8108,21 @@
       if (cacheNeural.size > 48) cacheNeural.delete(cacheNeural.keys().next().value);
       return buf;
     };
-    // L15 (2) · Banco de voz neural koiné (Kokoro-82M, voz em_alex; BiEx eligió la voz neural el 9-dic-2026). Un audio por
-    // pronunciación, hecho con el mismo AFI koiné que muestra la página (pronunciar(), tal cual), en fragmentos koine/<000…7ff>.bin:
+    // L15 (2) y (3) · Banco de voz neural del griego (Kokoro-82M, voz pm_alex; BiEx eligió la voz neural el 9-dic-2026 y la
+    // portuguesa el 10-dic). Un audio por pronunciación, koiné o erasmiana, hecho con el mismo AFI que muestra la página
+    // (pronunciar(), tal cual), en fragmentos koine/<000…fff>.bin:
     // el de cada AFI es FNV-1a de 32 bits de sus unidades UTF-16, módulo «fragmentos» del manifiesto (datos/koine-audio.json). Cada
     // fragmento trae una línea JSON {"c": {AFI: [desde, largo]}} y los MP3 seguidos; se baja entero la primera vez (unos 30 KB) y
     // queda en memoria. Si el AFI no está (una forma sin audio o una pronunciación que cambió), habla la síntesis local: nunca suena
     // un audio de otra pronunciación.
     const fnv1aBanco = (s) => { let x = 0x811c9dc5; for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 0x01000193) >>> 0; } return x >>> 0; };
     const fragsBanco = new Map();
-    const clipBanco = (forma) => {
+    const clipBanco = (forma, cual = "k") => {
       const m = manifNeural;
       if (!m || !(m.fragmentos > 0)) return null;
       let afi = "";
       // la misma limpieza que hace la síntesis (analizar): lo que va después de una coma, un punto alto o un paréntesis no se dice
-      try { afi = (pronunciar(String(forma || "").split(/[,·;()[\]]/)[0].trim()) || {}).k || ""; } catch (e) { afi = ""; }
+      try { afi = (pronunciar(String(forma || "").split(/[,·;()[\]]/)[0].trim()) || {})[cual === "e" ? "e" : "k"] || ""; } catch (e) { afi = ""; }
       if (!afi) return null;
       // desde la misma base que los datos; «?v=» con la huella del banco: si el banco se rehace, cada fragmento se pide de nuevo
       const b = m.base || "koine/", raiz = /^(https?:)?\/\//.test(b) || b[0] === "/" ? b : (BASES[baseOk] || "") + b;
@@ -8182,14 +8183,14 @@
       const miSes = sesionId;
       const repetir = op.repetir === false ? 1 : (op.repetir > 0 ? op.repetir : 2);
       const pausaMs = op.pausaMs != null ? Math.max(0, +op.pausaMs) : 750;
-      const lento = !!op.lento;
+      const lento = !!op.lento, pron = op.pron === "e" ? "e" : "k";
       finAct = () => {
         if (typeof AMBIENTE_B40 !== "undefined" && AMBIENTE_B40.atenuar) AMBIENTE_B40.atenuar(false);
         if (op.alFin) op.alFin();
       };
       const reproducirBuffer = (buf, dur, modo, tasa) => {
         if (miSes !== sesionId || !buf) return;
-        ultInfo = { forma, lento, repetir, pausaMs, dur, modo, vecesIniciadas: 0 };
+        ultInfo = { forma, lento, repetir, pausaMs, dur, modo, pron, vecesIniciadas: 0 };
         const tocarVez = (vez) => {
           if (miSes !== sesionId) return;
           ultInfo.vecesIniciadas = vez;
@@ -8216,9 +8217,30 @@
         };
         tocarVez(1);
       };
+      // L15 (3) · La erasmiana también tiene voz (BiEx, 10-dic-2026: «Sí hay que poner para la erasmiana»), del mismo banco y por su
+      // AFI. La síntesis local es de la koiné: si el banco no tiene esa pronunciación erasmiana (una forma que no está en la Nueva
+      // Voluntad), lo avisa op.sinAudio y no suena nada en lugar de otra pronunciación.
+      if (pron === "e") {
+        ultInfo = { forma, lento, repetir, pausaMs, dur: 0, modo: "neural", pron, vecesIniciadas: 0 };
+        cargarManifiestoNeural().then(() => {
+          if (miSes !== sesionId) return null;
+          const b = clipBanco(forma, "e");
+          return b ? decodificarBanco(ctx, b) : null;
+        }).catch(() => null).then((buf) => {
+          if (miSes !== sesionId) return;
+          if (buf) { const b = lento ? despacio(ctx, buf) : buf; reproducirBuffer(b, b.duration, "neural", 1); return; }
+          ultInfo = { forma, lento, repetir, pausaMs, dur: 0, modo: "sin audio", pron, vecesIniciadas: 0 };
+          if (op.sinAudio) try { op.sinAudio(); } catch (e) {}
+          const fn = finAct; finAct = null;
+          if (fn) try { fn(); } catch (e) {}
+        });
+        let afiE = "";
+        try { afiE = (pronunciar(String(forma || "").split(/[,·;()[\]]/)[0].trim()) || {}).e || ""; } catch (e) { afiE = ""; }
+        return { afi: afiE, modo: "neural", pron };
+      }
       const urlYa = claveClipNeural(forma), banco = urlYa ? null : clipBanco(forma);
       if (urlYa || banco) {
-        ultInfo = { forma, lento, repetir, pausaMs, dur: 0, modo: "neural", vecesIniciadas: 0 };
+        ultInfo = { forma, lento, repetir, pausaMs, dur: 0, modo: "neural", pron, vecesIniciadas: 0 };
         (urlYa ? decodificarNeural(ctx, urlYa) : decodificarBanco(ctx, banco)).then((buf) => {
           if (miSes !== sesionId) return;
           if (buf) { const b = lento ? despacio(ctx, buf) : buf; reproducirBuffer(b, b.duration, "neural", 1); }
@@ -8788,7 +8810,7 @@
 
   // AM5 (BiEx, 27-nov-2026; regla de rigor 8 de la guía del colaborador): lo que es reconstrucción no se presenta como consenso.
   // Los rasgos son los de esta voz (KOINE_S1); a cada autor se le atribuye solo lo suyo.
-  const TXT_PRON = "El audio koiné es una reconstrucción probable del griego del siglo I d.H.D., no una grabación de la época. Se apoya en las faltas de ortografía de los papiros (F. T. Gignac), en la historia de la lengua (G. Horrocks) y en la propuesta de R. Buth para el koiné; W. S. Allen describe el ático clásico, anterior. En esta voz, η suena como una e cerrada; υ y οι, como la ü alemana; β, suave y sin cerrar del todo los labios (como la b de «haba»); φ, soplada entre los labios; y el acento es de intensidad. La «h» inicial (espíritu áspero) se conserva, aunque sigue en discusión para el siglo I. Cada reproducción suena 2 veces con 0,75 s de pausa para facilitar su escucha.";
+  const TXT_PRON = "El audio koiné es una reconstrucción probable del griego del siglo I d.H.D., no una grabación de la época. Se apoya en las faltas de ortografía de los papiros (F. T. Gignac), en la historia de la lengua (G. Horrocks) y en la propuesta de R. Buth para el koiné; W. S. Allen describe el ático clásico, anterior. En esta voz, η suena como una e cerrada; υ y οι, como la ü alemana; β, suave y sin cerrar del todo los labios (como la b de «haba»); φ, soplada entre los labios; y el acento es de intensidad. La «h» inicial (espíritu áspero) se conserva, aunque sigue en discusión para el siglo I. La erasmiana, con sus propios botones, es la pronunciación académica con que se enseña el griego en muchas universidades (la que propuso Erasmo en 1528 d.H.D.): distingue las vocales largas y lee los diptongos como se escriben. Cada reproducción suena 2 veces con 0,75 s de pausa para facilitar su escucha.";
   const lineaPron = (forma, tl) => {
     const p = pronunciar(forma), sil = (() => { try { const x = tl || tlDe(forma); return x ? silabasBiEx(x) : null; } catch (e) { return null; } })();
     const info = h("p", { class: "fp-pron-info", hidden: true, text: TXT_PRON });
@@ -8797,21 +8819,27 @@
     const silNodo = sil ? h("b", { class: "pr-sil" }, sil.flatMap((x, i) => [i ? h("i", { text: "·" }) : null, h("span", { class: "pr-s" }, x.ton ? h("em", { text: x.t }) : x.t)]).filter(Boolean)) : null;
     const bEsc = h("button", { type: "button", class: "fp-aud-btn", title: "Escuchar palabra completa en griego koiné s. I (2 veces)", "aria-label": "Escuchar " + forma + " en griego koiné del siglo I (2 veces)" }, svg(ICO.voz), h("span", { text: "Escuchar koiné s. I" }));
     const bLen = h("button", { type: "button", class: "fp-aud-btn lento", title: "Escuchar más despacio (0,7× · 2 veces)", "aria-label": "Escuchar " + forma + " más despacio en griego koiné del siglo I", text: "0,7×" });
+    // L15 (3) · la erasmiana con sus propios botones (BiEx, 10-dic-2026, «Botones para cada una»)
+    const bEscE = h("button", { type: "button", class: "fp-aud-btn", title: "Escuchar palabra completa en pronunciación erasmiana (2 veces)", "aria-label": "Escuchar " + forma + " en pronunciación erasmiana (2 veces)" }, svg(ICO.voz), h("span", { text: "Escuchar erasmiana" }));
+    const bLenE = h("button", { type: "button", class: "fp-aud-btn lento", title: "Escuchar la erasmiana más despacio (0,7× · 2 veces)", "aria-label": "Escuchar " + forma + " más despacio en pronunciación erasmiana", text: "0,7×" });
+    const botonesAud = [bEsc, bLen, bEscE, bLenE];
     const caja = h("div", { class: "fp-pron-caja" });
     const iluminarPalabra = (on) => {
       if (silNodo) silNodo.classList.toggle("sonando", on);
       const pal = caja.parentElement && caja.parentElement.querySelector(".fp-g, .rr-gr, h1[lang='grc']");
       if (pal) pal.classList.toggle("sonando", on);
     };
-    const disparar = (lento, btn) => (e) => {
+    const disparar = (lento, btn, pron) => (e) => {
       e.stopPropagation();
       const ya = btn.classList.contains("sonando");
       KOINE_S1.parar();
       if (ya) return;
-      bEsc.classList.remove("sonando"); bLen.classList.remove("sonando");
+      for (const b of botonesAud) b.classList.remove("sonando");
       btn.classList.add("sonando");
       KOINE_S1.hablar(forma, {
         lento,
+        pron,
+        sinAudio: () => avisar("Esta forma no tiene audio en pronunciación erasmiana"),
         repetir: 2,
         pausaMs: 750,
         alInicio: () => iluminarPalabra(true),
@@ -8819,14 +8847,16 @@
         alFin: () => { btn.classList.remove("sonando"); iluminarPalabra(false); },
       });
     };
-    bEsc.onclick = disparar(false, bEsc);
-    bLen.onclick = disparar(true, bLen);
+    bEsc.onclick = disparar(false, bEsc, "k");
+    bLen.onclick = disparar(true, bLen, "k");
+    bEscE.onclick = disparar(false, bEscE, "e");
+    bLenE.onclick = disparar(true, bLenE, "e");
     caja.append(
       h("p", { class: "fp-pron" },
         silNodo ? h("span", { class: "pr-biex", title: "Lectura BiEx para hispanohablantes: la transliteración de BiEx en sílabas, con la tónica resaltada" }, "BiEx ", silNodo) : null,
         h("span", { title: "Pronunciación histórica del griego koiné del siglo I en el alfabeto fonético internacional" }, "Koiné s. I ", h("b", { text: "[" + p.k + "]" })),
         h("span", { class: "pr-ult" }, h("span", { title: "Pronunciación académica erasmiana en el alfabeto fonético internacional" }, "Erasmiana ", h("b", { text: "[" + p.e + "]" })), bInfo)),
-      h("div", { class: "fp-pron-aud" }, bEsc, bLen),
+      h("div", { class: "fp-pron-aud" }, h("span", { class: "fp-aud-par" }, bEsc, bLen), h("span", { class: "fp-aud-par" }, bEscE, bLenE)),
       info);
     return caja;
   };
