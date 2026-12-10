@@ -93,13 +93,32 @@ html[data-tit="calamo"] { --f-display: "BiEx Calamo", "BiEx Titular", Georgia, s
 html[data-tit="calamo-suave"] { --f-display: "BiEx Calamo Suave", "BiEx Titular", Georgia, serif; }
 html[data-tit="tinta"] { --f-display: "BiEx Tinta", "BiEx Titular", Georgia, serif; }
 /* Titulares caligráficas artísticas opcionales (SIL OFL; solo se descargan si el lector las elige en Apariencia) */
-@font-face { font-family: "BiEx Cinzel Dec"; src: url("fuentes/biex-tit-cinzel-decorative.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+/* Monumental, la letra de los títulos por defecto (BiEx, 10-dic-2026): «BiEx Monumental» es Cinzel Decorative con 18 pares de espaciado
+   corregidos (i, j y h seguidas de E, y h de e, se montaban: «BiEx» se veía «BEx»); la doble o enlazada queda como en la original. Por ser
+   versión modificada lleva otro nombre */
+@font-face { font-family: "BiEx Monumental"; src: url("fuentes/biex-tit-monumental.woff2") format("woff2"); unicode-range: U+0000-036F, U+0400-1EFF, U+2000-FFFF; font-weight: 400; font-style: normal; font-display: swap; }
+/* Monumental solo trae letras latinas, y sus minúsculas son mayúsculas de otro dibujo: el griego de los títulos va en la letra del griego,
+   agrandada hasta la altura de esas mayúsculas (sin esto se veía en la letra de respaldo y a dos tercios de su tamaño) */
+@font-face { font-family: "BiEx Monumental"; src: url("fuentes/biex-texto.woff2") format("woff2"); unicode-range: U+0370-03FF, U+1F00-1FFF; size-adjust: 128%; ascent-override: 76.25%; descent-override: 29.06%; line-gap-override: 0%; font-weight: 400; font-style: normal; font-display: swap; }
+/* Las palabras con transliteración o con griego y latín mezclados (.np) se escriben enteras en la letra del griego, agrandada igual:
+   Monumental no tiene ā, ē, ū, ḥ, ʿ ni ᵉ y las mezclaba con otra letra, con lo demás en mayúsculas («nunca en mayúsculas»). Esas
+   caras se eligen por la anchura (font-stretch: 125%, que .np pide solo con Monumental y que ninguna otra letra del lector declara).
+   Todas las caras que reemplazan a Monumental declaran su alto y su fondo (0,976 y 0,372 de su tamaño, ya agrandado ×1,28): así no
+   ensanchan el renglón (la barra del capítulo crecía y sus botones dejaban de ser cuadrados) */
+@font-face { font-family: "BiEx Monumental"; src: url("fuentes/biex-texto.woff2") format("woff2"); size-adjust: 128%; ascent-override: 76.25%; descent-override: 29.06%; line-gap-override: 0%; font-weight: 400; font-style: normal; font-stretch: 125%; font-display: swap; }
+@font-face { font-family: "BiEx Monumental"; src: url("fuentes/biex-texto-it.woff2") format("woff2"); size-adjust: 128%; ascent-override: 76.25%; descent-override: 29.06%; line-gap-override: 0%; font-weight: 400; font-style: italic; font-stretch: 125%; font-display: swap; }
+@font-face { font-family: "BiEx Monumental"; src: url("fuentes/biex-texto-b.woff2") format("woff2"); size-adjust: 128%; ascent-override: 76.25%; descent-override: 29.06%; line-gap-override: 0%; font-weight: 700; font-style: normal; font-stretch: 125%; font-display: swap; }
+/* …y en la letra de la interfaz (con las letras de lectura que no son Clara ni la de dislexia), la del griego a su tamaño, que apila
+   bien los signos combinados, con el alto y el fondo de la letra de la interfaz */
+@font-face { font-family: "BiEx Interfaz"; src: url("fuentes/biex-texto.woff2") format("woff2"); ascent-override: 107%; descent-override: 37.5%; line-gap-override: 0%; font-weight: 400; font-style: normal; font-stretch: 125%; font-display: swap; }
+@font-face { font-family: "BiEx Interfaz"; src: url("fuentes/biex-texto-it.woff2") format("woff2"); ascent-override: 107%; descent-override: 37.5%; line-gap-override: 0%; font-weight: 400; font-style: italic; font-stretch: 125%; font-display: swap; }
+@font-face { font-family: "BiEx Interfaz"; src: url("fuentes/biex-texto-b.woff2") format("woff2"); ascent-override: 107%; descent-override: 37.5%; line-gap-override: 0%; font-weight: 700; font-style: normal; font-stretch: 125%; font-display: swap; }
 @font-face { font-family: "BiEx Tangerine"; src: url("fuentes/biex-tit-tangerine-bold.woff2") format("woff2"); font-weight: 400 700; font-style: normal; font-display: swap; }
 @font-face { font-family: "BiEx Uncial"; src: url("fuentes/biex-tit-uncial-antiqua.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
-html[data-tit="cinzel-dec"] { --f-display: "BiEx Cinzel Dec", "BiEx Titular", Georgia, serif; }
+html[data-tit="cinzel-dec"] { --f-display: "BiEx Monumental", "BiEx Titular", Georgia, serif; }
 html[data-tit="tangerine"] { --f-display: "BiEx Tangerine", "BiEx Titular", Georgia, serif; }
 html[data-tit="uncial"] { --f-display: "BiEx Uncial", "BiEx Titular", Georgia, serif; }
-.f-cinzel-dec { font-family: "BiEx Cinzel Dec", "BiEx Titular", serif; }
+.f-cinzel-dec { font-family: "BiEx Monumental", "BiEx Titular", serif; }
 .f-tangerine { font-family: "BiEx Tangerine", "BiEx Titular", cursive; font-size: 1.28em; }
 .f-uncial { font-family: "BiEx Uncial", "BiEx Titular", serif; }
 [lang="grc"] { font-family: var(--f-griego); }
@@ -1065,7 +1084,7 @@ ol.tl::before { content: ""; position: absolute; left: 7.4rem; top: 4px; bottom:
 .tl-es::before { background: var(--c-N); }
 .tl-f { font-family: var(--f-ui); font-size: .78rem; color: var(--tinta-2); text-align: right; padding-top: 5px; line-height: 1.35; }
 .tl-c { display: grid; gap: 6px; justify-items: start; padding: 10px 14px; border-radius: 12px; background: var(--hoja); border: 1px solid var(--linea-2); text-decoration: none; color: var(--tinta); }
-.tl-c b { font-weight: 500; font-size: 1.06rem; line-height: 1.35; }
+.tl-c b { font-weight: 500; font-size: 1.06rem; line-height: 1.35; overflow-wrap: anywhere; }
 .tl-c p { margin: 0; color: var(--tinta-2); line-height: 1.55; font-size: .95rem; }
 .tl-es .tl-c { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; background: transparent; border-style: dashed; }
 .tl-es .tl-c:hover { border-color: var(--c-N); }
@@ -1259,6 +1278,15 @@ html[data-mov="no"] .g-marco * { animation: none !important; transition: none !i
 /* signos combinados bien apilados en cualquier rótulo (BiEx, 10-nov-2026) */
 .np.cm { font-family: var(--f-texto) !important; letter-spacing: .02em !important; font-style: normal; }
 :is(.mayus, .eyebrow, .rotulo, .m-cab .m-tit b, .btn, .tl-ref, .rv-ref, .codice-cab .ref, .panorama-pie, .grupo-libros > h3, .tarjeta h2, .bloque h4, .encab .s, .navcap .lbl, .fp-tr small, .mv-tipo, .tl-k, .seg button, .nav a, .herr span, .herr-ir, .g-num, .tt-ir, .cifras span, .mini-cifras div, .tlibro .es, .banda-tit .es, .pista, .btn-cap, .ap-fila > h4, .bq-g > h3, .bq-grupo-ej h4, .fv-t small, .tl-dec, .gf-burbuja small, .go-chips span, .gc-modo, .gb-r small) .np { letter-spacing: .03em; font-family: var(--f-texto); font-size: 1.12em; }
+/* Con Monumental, cada .np pide las caras anchas de su letra (ver los @font-face de Monumental): en los títulos sale entera en la letra del
+   griego a la altura de las mayúsculas; en el texto y en la interfaz con Clara no cambia nada. Las de signos combinados heredan su letra
+   para tomar también esas caras; en los seis rótulos de arriba que usan la letra de los títulos vuelven a 1em (la cara ya viene agrandada).
+   En la barra del capítulo, además, sin alto de renglón propio: Safari no lee ascent-override y la barra crecería (ahí la .np siempre va
+   en línea; donde es hija directa de un flex o un grid se vuelve bloque, y con alto 0 se aplastaría) */
+html[data-tit="cinzel-dec"] .np { font-stretch: 125%; }
+html[data-tit="cinzel-dec"] .bh-tit .np { line-height: 0; }
+html[data-tit="cinzel-dec"] .np.cm { font-family: inherit !important; }
+html[data-tit="cinzel-dec"] :is(.mayus, .m-cab .m-tit b, .codice-cab .ref, .nav a, .tlibro .es, .banda-tit .es) .np { font-family: inherit; font-size: 1em; }
 html.ed .tm .gr, html.ed .tm [lang="grc"].gr { color: var(--oro-vivo); text-decoration: underline dotted rgba(232, 207, 148, .55); text-underline-offset: 3px; }
 html[data-theme="light"].ed .tm .gr { color: var(--oro); }
 .nav a { white-space: nowrap; }
@@ -1764,6 +1792,9 @@ html.restaurando .barra, html.restaurando .barra-hoja { transition: none !import
 .bh-tit:hover { background: color-mix(in srgb, var(--oro) 9%, transparent); }
 .bh-tit .bh-lib { display: inline-flex; align-items: baseline; gap: .55em; min-width: 0; }
 .bh-tit .tr { font-family: var(--f-display); font-size: .98rem; font-weight: 500; color: var(--oro); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; transition: color .25s; }
+/* Los signos apilados de algunos nombres («ʿIḇrî́m», «YÔḥānā́n», «Fιlιppḗsιοι») suben más que el renglón: la caja que recorta (por los
+   puntos suspensivos) se amplía arriba y abajo sin mover nada, para que no se corten */
+.bh-tit .tr { padding-block: .5em; margin-block: -.5em; }
 .bh-tit .es { font-family: var(--f-ui); font-size: .58rem; letter-spacing: .22em; text-transform: uppercase; color: var(--tenue); white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .bh-tit .bh-cap { display: inline-flex; align-items: baseline; gap: .45em; color: var(--tinta-2); white-space: nowrap; flex: none; }
 /* (7-nov-2026) sin el punto entre el libro y el capítulo: rompía la simetría (pedido de BiEx); el espacio los separa */
@@ -2157,7 +2188,7 @@ html.con-modal .meteoros { opacity: 0; }
 .est-nav .chip svg { width: 15px; height: 15px; color: var(--oro); }
 .est-nav .chip.activo { border-color: var(--oro); color: var(--oro-vivo); background: var(--oro-suave); }
 .est-intro { font-family: var(--f-texto); font-size: 1.02rem; line-height: 1.65; color: var(--tinta-2); max-width: 62ch; margin: 18px 0 26px; }
-.est-lista, .est-fal { display: grid; gap: 14px; }
+.est-lista, .est-fal { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
 .est-item { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 18px; padding: 20px 22px; border: 1px solid var(--linea-2); border-radius: 18px; background: linear-gradient(180deg, var(--vidrio-luz, transparent), transparent 40%), var(--hoja-2); position: relative; overflow: hidden; }
 .est-item::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: linear-gradient(180deg, var(--oro-vivo), color-mix(in srgb, var(--oro) 20%, transparent)); }
 .est-n { font-family: var(--f-display); font-size: 2.2rem; line-height: 1; color: color-mix(in srgb, var(--oro) 70%, transparent); padding-top: 4px; }
@@ -2308,6 +2339,8 @@ html[data-mov="no"] .meteoros { display: none; }
 .pl-tarjeta:hover { border-color: color-mix(in srgb, var(--oro) 55%, var(--linea-2)); transform: translateY(-1px); }
 .pl-tarjeta.act { border-color: var(--oro); }
 .pl-tarjeta h2 { margin: 0 0 4px; font-family: var(--f-display); font-weight: 500; font-size: 1.32rem; line-height: 1.2; }
+/* Monumental es más ancha: los títulos largos de las tarjetas van un poco más chicos para no pasar de 4 renglones con la letra más grande */
+html[data-tit="cinzel-dec"] .pl-tarjeta h2 { font-size: 1.2rem; }
 .pl-tarjeta p { margin: 0 0 6px; color: var(--tinta-2); font-size: .98rem; line-height: 1.5; }
 .pl-tarjeta > svg { width: 20px; height: 20px; color: var(--oro); }
 .pl-meta { font-family: var(--f-ui); font-size: .74rem; letter-spacing: .06em; color: var(--tenue); }
@@ -2891,6 +2924,7 @@ html[data-mov="no"] .panorama a i, html[data-mov="no"] .tt-c i { animation: none
 .rk-it::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: linear-gradient(180deg, var(--oro-vivo), color-mix(in srgb, var(--oro) 18%, transparent)); opacity: .75; }
 .rk-n { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--oro) 55%, transparent); background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--oro) 22%, transparent), transparent 70%); font: 500 1.22rem/1 var(--f-display); color: var(--oro-vivo); font-variant-numeric: lining-nums tabular-nums; }
 .rk-c h2 { margin: .1rem 0 .3rem; font: 500 1.12rem/1.25 var(--f-display); color: var(--tinta); text-wrap: balance; }
+html[data-tit="cinzel-dec"] .rk-c h2 { font-size: 1rem; }
 .rk-d { margin: 0; font: 400 .8rem/1.45 var(--f-ui); color: var(--tinta-2); font-variant-numeric: tabular-nums; }
 .rk-d b { font-weight: 600; letter-spacing: .06em; color: var(--oro-vivo); }
 .rk-p { margin: .25rem 0 0; font: 400 .78rem/1.45 var(--f-ui); color: var(--tenue); }
@@ -4372,7 +4406,7 @@ html.mp-fs-on header.barra, html.mp-fs-on .faro-btn, html.mp-fs-on .jnm-fl, html
 .mp-cod-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--oro); box-shadow: 0 0 8px color-mix(in srgb, var(--oro) 65%, transparent); }
 .mp-cod-fila.leido .mp-cod-dot { background: #6fc08f; box-shadow: 0 0 8px rgba(111, 192, 143, .65); }
 .mp-cod-txt { display: grid; gap: 2px; min-width: 0; }
-.mp-cod-txt b { font: 500 1.04rem/1.2 var(--f-display); color: var(--tinta); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mp-cod-txt b { font: 500 1.04rem/1.2 var(--f-display); color: var(--tinta); overflow-wrap: anywhere; }
 .mp-cod-fila[aria-current="true"] .mp-cod-txt b { color: var(--oro-vivo); }
 .mp-cod-txt small { font: 400 .8rem/1.3 var(--f-ui); color: var(--tenue); text-wrap: pretty; }
 .mp-cod-meta { display: inline-flex; align-items: center; gap: 5px; font: 500 .78rem/1 var(--f-ui); color: var(--oro); white-space: nowrap; }
@@ -4437,6 +4471,7 @@ html.mp-fs-on header.barra, html.mp-fs-on .faro-btn, html.mp-fs-on .jnm-fl, html
 @media (max-width: 340px) {
   .panel h1, .panel h2, .q-visor-cab h3, .q-col-t { overflow-wrap: break-word; }
   .panel h1.texto { font-size: min(calc(1.9rem), 11vw); }
+  html[data-tit="cinzel-dec"] .est-falacia h2 { font-size: min(1.36rem, 8.4vw); }
   .cifras .c { padding-left: 6px; padding-right: 6px; min-width: 0; }
   .cifras b { font-size: min(2rem, 10.5vw); }
   .cifras span { font-size: min(.72rem, 3.4vw); letter-spacing: .08em; overflow-wrap: break-word; }
