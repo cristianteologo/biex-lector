@@ -98,6 +98,12 @@ jobs:
           (python3 -m http.server 8769 > /dev/null 2>&1 &)
           sleep 1
           node .github/pruebas/capitular.js http://127.0.0.1:8769/index.html
+      - name: Puntos de las variantes bajo su palabra (en todos los capítulos) y en la ficha del verso
+        # BiEx, 11-dic-2026: en Juan 3:8 el punto de «πνεῦμα» caía bajo «[corriente]» y en Juan 3:5 el de θεοῦ quedaba suelto.
+        run: |
+          (python3 -m http.server 8771 > /dev/null 2>&1 &)
+          sleep 1
+          node .github/pruebas/variantes.js http://127.0.0.1:8771/index.html
       - name: Contrato de datos (todo lo que la página lee existe de verdad)
         # AM5 (BiEx, 27-nov-2026): un nombre que la página lee y que no existe en su código, en los datos, en el navegador ni en
         # el servidor del juego (.github/contrato/servidor.json, generado del código real) hace fallar la revisión.
