@@ -7593,7 +7593,7 @@
     "Mesías": "«Mesías» adapta el arameo מְשִׁיחָא (Mᵉshī́ḥāʾ), que significa «Ungido».",
     Jehovah: "«Jehovah» une las consonantes del Nombre, יהוה, con las vocales de otra palabra: BiEx escribe el Nombre como está, יהוה [YHVH].",
     "Jehová": "«Jehová» une las consonantes del Nombre, יהוה, con las vocales de otra palabra: BiEx escribe el Nombre como está, יהוה [YHVH].",
-    Jah: "«Jah» escribe con una letra de otras lenguas la forma breve del Nombre, יָהּ (Yā́H).",
+    Jah: "«Jah» es la forma breve del Nombre, יה, escrita con una letra de otras lenguas: BiEx la escribe como está, יה [YH].",
   };
   function notaBx(bx, fuente) {
     if (!Array.isArray(bx) || !bx.length) return null;
