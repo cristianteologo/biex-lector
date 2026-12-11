@@ -21,6 +21,9 @@ const LIM = {
   // altura de la «o» griega entre la de la «o» latina de la letra base de su renglón: la fuente del griego (var(--f-griego)) debe
   // verse del mismo tamaño que el texto que la rodea, ni encogida ni inflada
   griego: [0.8, 1.3],
+  // el griego de los títulos en Monumental (L25, BiEx, 11-dic-2026: «prefiero como estaba, incluso ligeramente más pequeña (×1,16)»):
+  // su cara va agrandada ×1,16 y su «ο» mide unas 0,75 de la «o» de Monumental (0,66 con la letra ajustada a los píxeles, como en GitHub)
+  griegoMonumental: [0.62, 1.3],
   // lo apilado (decisión 18, BiEx: «al menos 0,7 de su letra»): la traducción bajo cada palabra griega mide al menos 0,7 del tamaño
   // de la letra de esa palabra
   apilado: 0.7,
@@ -73,20 +76,22 @@ function medir([raizSel, LIM]) {
     // el bloque que lo contiene
     let b = el; while (b && b !== raiz && getComputedStyle(b).display.startsWith("inline")) b = b.parentElement;
     if (!b || vistos.has(b)) continue; vistos.add(b);
-    // la letra base: el texto latino más largo del mismo bloque que no lleve griego (de 12 caracteres o más: un rótulo suelto no es base)
+    // la letra base: el texto latino más largo del mismo bloque que no lleve griego (de 12 caracteres o más: un rótulo suelto no es base;
+    // tampoco uno en mayúsculas, como «Con altura ·» de #/falacias, que va en letra de interfaz más chica)
     let base = null, largo = 11;
     const tw2 = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
     for (let m = tw2.nextNode(); m; m = tw2.nextNode()) {
       const tx = m.textContent.trim();
-      if (tx.length > largo && LAT.test(tx) && !HAY_GR.test(tx) && m.parentElement && visible(m.parentElement)) { base = m.parentElement; largo = tx.length; }
+      if (tx.length > largo && LAT.test(tx) && !HAY_GR.test(tx) && m.parentElement && visible(m.parentElement) && getComputedStyle(m.parentElement).textTransform !== "uppercase") { base = m.parentElement; largo = tx.length; }
     }
     if (!base || base === el) continue;
     const cg = getComputedStyle(el), cb = getComputedStyle(base);
     const xg = altO(cg, "ο"), xb = altO(cb, "o");
     if (!xg || !xb) continue;
     const razon = xg / xb;
+    const limG = /^"?BiEx Monumental/.test(cg.fontFamily) ? LIM.griegoMonumental : LIM.griego;
     datos.push({ tipo: "griego", v: +razon.toFixed(2), en: cadena(el), fsG: +fs(el).toFixed(1), fsB: +fs(base).toFixed(1) });
-    if (razon < LIM.griego[0] || razon > LIM.griego[1])
+    if (razon < limG[0] || razon > limG[1])
       mal("griego " + (razon < 1 ? "chico" : "grande") + " · " + cadena(el), "griego " + (razon < 1 ? "más chico" : "más grande") + " que la letra base (x" + razon.toFixed(2) + ") · " + cadena(el));
   }
 
