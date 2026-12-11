@@ -98,16 +98,18 @@ html[data-tit="tinta"] { --f-display: "BiEx Tinta", "BiEx Titular", Georgia, ser
    versión modificada lleva otro nombre */
 @font-face { font-family: "BiEx Monumental"; src: url("fuentes/biex-tit-monumental.woff2") format("woff2"); unicode-range: U+0000-036F, U+0400-1EFF, U+2000-FFFF; font-weight: 400; font-style: normal; font-display: swap; }
 /* Monumental solo trae letras latinas, y sus minúsculas son mayúsculas de otro dibujo: el griego de los títulos va en la letra del griego,
-   agrandada hasta la altura de esas mayúsculas (sin esto se veía en la letra de respaldo y a dos tercios de su tamaño) */
-@font-face { font-family: "BiEx Monumental"; src: url("fuentes/biex-texto.woff2") format("woff2"); unicode-range: U+0370-03FF, U+1F00-1FFF; size-adjust: 128%; ascent-override: 76.25%; descent-override: 29.06%; line-gap-override: 0%; font-weight: 400; font-style: normal; font-display: swap; }
+   agrandada ×1,40 hasta la altura de esas mayúsculas (sin esto se veía en la letra de respaldo y a dos tercios de su tamaño). Con ×1,40 su «ο»
+   mide 0,91 de la «o» de Monumental, y no baja de 0,80 a ningún tamaño de 10 a 30 px ni con la letra ajustada a los píxeles (con ×1,28 bajaba
+   a 0,75 en algunos tamaños) */
+@font-face { font-family: "BiEx Monumental"; src: url("fuentes/biex-texto.woff2") format("woff2"); unicode-range: U+0370-03FF, U+1F00-1FFF; size-adjust: 140%; ascent-override: 69.71%; descent-override: 26.57%; line-gap-override: 0%; font-weight: 400; font-style: normal; font-display: swap; }
 /* Las palabras con transliteración o con griego y latín mezclados (.np) se escriben enteras en la letra del griego, agrandada igual:
    Monumental no tiene ā, ē, ū, ḥ, ʿ ni ᵉ y las mezclaba con otra letra, con lo demás en mayúsculas («nunca en mayúsculas»). Esas
    caras se eligen por la anchura (font-stretch: 125%, que .np pide solo con Monumental y que ninguna otra letra del lector declara).
-   Todas las caras que reemplazan a Monumental declaran su alto y su fondo (0,976 y 0,372 de su tamaño, ya agrandado ×1,28): así no
+   Todas las caras que reemplazan a Monumental declaran su alto y su fondo (0,976 y 0,372 de su tamaño, ya agrandado ×1,40): así no
    ensanchan el renglón (la barra del capítulo crecía y sus botones dejaban de ser cuadrados) */
-@font-face { font-family: "BiEx Monumental"; src: url("fuentes/biex-texto.woff2") format("woff2"); size-adjust: 128%; ascent-override: 76.25%; descent-override: 29.06%; line-gap-override: 0%; font-weight: 400; font-style: normal; font-stretch: 125%; font-display: swap; }
-@font-face { font-family: "BiEx Monumental"; src: url("fuentes/biex-texto-it.woff2") format("woff2"); size-adjust: 128%; ascent-override: 76.25%; descent-override: 29.06%; line-gap-override: 0%; font-weight: 400; font-style: italic; font-stretch: 125%; font-display: swap; }
-@font-face { font-family: "BiEx Monumental"; src: url("fuentes/biex-texto-b.woff2") format("woff2"); size-adjust: 128%; ascent-override: 76.25%; descent-override: 29.06%; line-gap-override: 0%; font-weight: 700; font-style: normal; font-stretch: 125%; font-display: swap; }
+@font-face { font-family: "BiEx Monumental"; src: url("fuentes/biex-texto.woff2") format("woff2"); size-adjust: 140%; ascent-override: 69.71%; descent-override: 26.57%; line-gap-override: 0%; font-weight: 400; font-style: normal; font-stretch: 125%; font-display: swap; }
+@font-face { font-family: "BiEx Monumental"; src: url("fuentes/biex-texto-it.woff2") format("woff2"); size-adjust: 140%; ascent-override: 69.71%; descent-override: 26.57%; line-gap-override: 0%; font-weight: 400; font-style: italic; font-stretch: 125%; font-display: swap; }
+@font-face { font-family: "BiEx Monumental"; src: url("fuentes/biex-texto-b.woff2") format("woff2"); size-adjust: 140%; ascent-override: 69.71%; descent-override: 26.57%; line-gap-override: 0%; font-weight: 700; font-style: normal; font-stretch: 125%; font-display: swap; }
 /* …y en la letra de la interfaz (con las letras de lectura que no son Clara ni la de dislexia), la del griego a su tamaño, que apila
    bien los signos combinados, con el alto y el fondo de la letra de la interfaz */
 @font-face { font-family: "BiEx Interfaz"; src: url("fuentes/biex-texto.woff2") format("woff2"); ascent-override: 107%; descent-override: 37.5%; line-gap-override: 0%; font-weight: 400; font-style: normal; font-stretch: 125%; font-display: swap; }
