@@ -27,6 +27,8 @@
   "updateByTag": "widgets de Windows (sw.js, Edge)",
   "widget": "widgets de Windows (sw.js, Edge)",
   "definition": "widgets de Windows (sw.js, Edge)",
-  "stack": "pila de llamadas de un Error: en Chromium es una propiedad propia de cada error, no del prototipo que la revisión enumera"
+  "stack": "pila de llamadas de un Error: en Chromium es una propiedad propia de cada error, no del prototipo que la revisión enumera",
+  "stem": "opción del motor del arte de la Ola 7 (arte_ola7.js, cfg.stem) que ningún motivo define todavía; sin ella, el tallo toma el borde de la paleta",
+  "uid": "opción de arteOla7(pieza, { tam, uid }) en arte_ola7.js que la página no pasa; sin ella, el motor numera solo los ids de cada SVG"
  }
 }

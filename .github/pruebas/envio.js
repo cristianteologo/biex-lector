@@ -45,9 +45,16 @@ function envios() {
     const objetos = new Map();
     walk.full(ast, (n) => { if (n.type === "VariableDeclarator" && n.id.type === "Identifier" && n.init && n.init.type === "ObjectExpression") objetos.set(n.id.name, n.init); });
     walk.full(ast, (n) => {
-      if (n.type !== "CallExpression" || n.arguments.length < 2) return;
+      if (n.type !== "CallExpression" || n.arguments.length < 1) return;
       const c = n.callee, nom = c.type === "Identifier" ? c.name : c.type === "MemberExpression" && !c.computed ? c.property.name : null;
-      if (nom !== "pedir") return;
+      // accionPoder(ruta, cuerpo, …) (juego.js: comprar en la tienda, equipar, repartir…) manda su cuerpo con POST por pedir
+      if (nom === "accionPoder") {
+        const ruta = rutaDe(n.arguments[0]); if (!ruta || !ruta.startsWith("/")) return;
+        const r = nombresDe(n.arguments[1], objetos);
+        lista.push({ ruta, metodo: "POST", nombres: [...r.nombres], completo: r.completo, donde: f + ":" + n.loc.start.line });
+        return;
+      }
+      if (nom !== "pedir" || n.arguments.length < 2) return;
       const ruta = rutaDe(n.arguments[0]), op = n.arguments[1]; if (!ruta || !ruta.startsWith("/") || op.type !== "ObjectExpression") return;
       let metodo = "GET", cuerpo = null;
       for (const p of op.properties) { const k = p.type === "Property" && !p.computed && clave(p.key); if (k === "metodo" && p.value.type === "Literal") metodo = String(p.value.value).toUpperCase(); if (k === "cuerpo") cuerpo = p.value; }
