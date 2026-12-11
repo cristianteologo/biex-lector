@@ -220,7 +220,7 @@
     const cortV = Number(A.store.get("jg:cortVisto", 0)) || 0, cort = l.find((a) => a.k === "cortesia" && a.t > cortV && Date.now() - a.t < 14 * 864e5);
     // M3: el día recuperado se recibe con «Recibir» (una vez en cada aparato; sigue también en Novedades)
     const rdV = Number(A.store.get("jg:rdiaVisto", 0)) || 0, rdl = l.find((a) => a.k === "recuperado" && a.t > rdV && Date.now() - a.t < 14 * 864e5);
-    if (rdl && !rec) { A.store.set("jg:rdiaVisto", rdl.t); setTimeout(() => recibir([{ t: "¡Día recuperado!", d: cap1(diaMin(rdl.f)) + (rdl.bono ? " · con el bono de día completo" : "") + " · en total", xp: rdl.xp | 0, dr: Math.round(Number(rdl.dr) || 0), ico: "mision" }]), 1700); }
+    if (rdl && !rec) { A.store.set("jg:rdiaVisto", rdl.t); setTimeout(() => recibir([{ t: "¡Día recuperado!", d: cap1(diaMin(rdl.f)) + (rdl.bono ? " · con el bono de día completo" : "") + (rdl.mitad ? " · a mitad de los premios" : "") + " · en total", xp: rdl.xp | 0, dr: Math.round(Number(rdl.dr) || 0), ico: "mision" }]), 1700); }
     if (cort && !rec) { A.store.set("jg:cortVisto", cort.t); setTimeout(() => recibir([{ t: "Cortesía de la semana", d: "Por haber leído" + (cort.s ? " la semana del " + diaSemanaCorta(cort.s) : " la semana pasada") + ". Gracias por perseverar.", xp: 0, dr: cort.dr | 0, ico: "mision" }]), 2200); }
     if (yo.inv) A.store.set("jg:mio", yo.inv);
     if (yo.miSala && yo.miSala.c) {
@@ -667,6 +667,7 @@
 .jg-rdia-t{display:grid;gap:3px;min-width:0}
 .jg-rdia-t b{font:500 .95rem/1.3 var(--f-ui);color:var(--tinta)}
 .jg-rdia-f{font:400 .8rem/1.4 var(--f-ui);color:var(--tinta-2);overflow-wrap:anywhere}
+.jg-rdia-m{font:500 .8rem/1.4 var(--f-ui);color:var(--tinta);overflow-wrap:anywhere}
 .jg-rdia-s{display:flex;align-items:flex-start;gap:6px;margin:0}
 .jg-rdia-s svg{flex:none;width:16px;height:16px;margin-top:2px;color:var(--oro)}
 .jg-piedras{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 6px}
@@ -3695,11 +3696,14 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   // desde que se activa, cada misión paga su premio y, al cumplirlas todas, el bono de día completo si ese día aún no lo tenía.
   // Hasta 2 días por semana (de domingo a sábado), contados por la semana del día recuperado; uno a la vez. El botón sale con la
   // misma condición que usa el servidor: sin recuperación en curso y con cupo en la semana de ese día (su «quedan»).
+  // L31 (BiEx, 11-dic-2026, decisiones 21 y 24; juego #14): el día con 0 misiones cumplidas y el día en que no se abrió Escudriña
+  // también se recuperan, a mitad de los premios (el servidor los marca con «mitad»); el segundo, con misiones que se eligen
+  // aleatoriamente al empezar y quedan fijas («aleatorias»).
   const diaMin = (f) => { const s = formatearDiaFecha(f); return s ? s.charAt(0).toLowerCase() + s.slice(1) : String(f || ""); };
   const REC_MSG = { tope_semana: "De esa semana ya recuperaste 2 días.", ya_activa: "Ya tienes un día en recuperación: complétalo o déjalo para después.",
     sin_activa: "No hay ningún día en recuperación.", fuera_de_ventana: "Ese día ya pasó de los 14 que se pueden recuperar.", completo: "Ese día ya está completo.",
     ya_recuperado: "Ese día ya lo recuperaste.", no_pasado: "Solo se recuperan días anteriores a hoy.", sin_registro: "Ese día no tiene su registro de misiones.",
-    dudoso: "Ese día aparece dos veces en tu historial (por un cambio de zona horaria) y no se puede recuperar.", sin_presencia: "Se recuperan los días en que cumpliste al menos una misión." };
+    dudoso: "Ese día aparece dos veces en tu historial (por un cambio de zona horaria) y no se puede recuperar." };
   function tarjetaRecuperar(y) {
     const R = y && y.rdia;
     if (!R || typeof R !== "object") return null;
@@ -3709,7 +3713,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     const partes = [];
     if (act) {
       const mis = Array.isArray(act.mis) ? act.mis : [], hechas = mis.filter((m) => m.hecha).length;
-      partes.push(h("p", { class: "jg-rdia-cab" }, "Recuperando el ", h("b", { text: diaMin(act.f) }), " · " + hechas + " de " + mis.length + (mis.length === 1 ? " misión" : " misiones")),
+      partes.push(h("p", { class: "jg-rdia-cab" }, "Recuperando el ", h("b", { text: diaMin(act.f) }), " · " + hechas + " de " + mis.length + (mis.length === 1 ? " misión" : " misiones") + (act.mitad === true ? " · a mitad de los premios" : "")),
         h("ul", { class: "jg-misiones" }, mis.map((m) => { const mm = m.hecha ? Object.assign({}, m, { prog: m.meta }) : m; return h("li", { class: "jg-mision" + (m.hecha ? " hecha" : "") },
           h("span", { class: "jg-ok", "aria-hidden": "true" }, ico("marca")),
           h(m.hecha ? "div" : "a", m.hecha ? {} : { class: "jg-mis-ir", href: destinoMision(m), title: "Ir a cumplirla" },
@@ -3721,19 +3725,20 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
         h("div", { class: "jg-acciones" }, h("button", { class: "btn chico", type: "button", onclick: (ev) => dejarRecuperacion(ev.currentTarget, act) }, h("span", { text: "Dejar para después" }))));
     }
     if (eleg.length) {
-      partes.push(h("p", { class: "jg-mini", text: act ? "Cuando completes este, podrás recuperar otro:" : "En estos días cumpliste parte de tus misiones. Completa las que faltaron y recibe su premio:" }),
+      partes.push(h("p", { class: "jg-mini", text: act ? "Cuando completes este, podrás recuperar otro:" : "Completa lo que faltó en estos días y recibe su premio:" }),
         h("ul", { class: "jg-rdia-l" }, eleg.map((d) => {
           const puede = !act && (d.quedan | 0) > 0, faltan = (Array.isArray(d.mis) ? d.mis : []).map(([tipo, meta]) => textoMision({ tipo, meta }));
           return h("li", { class: "jg-rdia-d" },
             h("div", { class: "jg-rdia-t" }, h("b", { text: cap1(diaMin(d.f)) }),
-              h("span", { class: "jg-mini", text: "Cumpliste " + (d.hechas | 0) + " de " + (d.total | 0) + " · " + (d.faltan === 1 ? "falta 1" : "faltan " + (d.faltan | 0)) + " · hasta el " + diaMin(d.vence) }),
+              h("span", { class: "jg-mini", text: (d.aleatorias === true && !(d.total | 0) ? "No abriste Escudriña ese día" : "Cumpliste " + (d.hechas | 0) + " de " + (d.total | 0) + " · " + (d.faltan === 1 ? "falta 1" : "faltan " + (d.faltan | 0))) + " · hasta el " + diaMin(d.vence) }),
               faltan.length ? h("span", { class: "jg-rdia-f", text: faltan.join(" · ") }) : null,
+              d.mitad === true ? h("span", { class: "jg-rdia-m", text: (d.aleatorias === true ? "A mitad de los premios; sus misiones se eligen aleatoriamente al empezar y quedan fijas para ese día." : "Día sin misiones cumplidas: a mitad de los premios.") }) : null,
               !act && !puede ? h("span", { class: "jg-mini", text: "De esa semana ya recuperaste " + tope + " días." }) : null),
             puede ? h("button", { class: "btn chico oro", type: "button", onclick: (ev) => activarRecuperacion(ev.currentTarget, d.f) }, h("span", { text: "Recuperar" })) : null);
         })));
     }
     if (sell.length) partes.push(h("p", { class: "jg-mini jg-rdia-s" }, ico("marca"), h("span", { text: (sell.length === 1 ? "Día recuperado: " : "Días recuperados: ") + sell.map((x) => diaMin(x.f)).join(", ") + "." })));
-    partes.push(h("p", { class: "jg-mini", text: "Puedes recuperar hasta " + tope + " días de cada semana (de domingo a sábado), de los " + ventana + " días anteriores y uno a la vez. Cuenta lo que leas desde que lo activas; cada misión paga su premio, como las de cada día, y al completarlas todas recibes el bono de día completo (500 de experiencia y 10 dracmas) si ese día aún no lo tenías. Lo que cobras nunca se pierde." }));
+    partes.push(h("p", { class: "jg-mini", text: "Puedes recuperar hasta " + tope + " días de cada semana (de domingo a sábado), de los " + ventana + " días anteriores y uno a la vez. Cuenta lo que leas desde que lo activas; cada misión paga su premio, como las de cada día, y al completarlas todas recibes el bono de día completo (500 de experiencia y 10 dracmas) si ese día aún no lo tenías. Los días en que no cumpliste ninguna misión, o en que no abriste Escudriña, se recuperan a mitad de los premios (el bono, 250 de experiencia y 5 dracmas). Lo que cobras nunca se pierde." }));
     const sec = tarjeta("Recuperar días", ico("hoy"), ...partes);
     sec.id = "jg-recuperar";
     return sec;
@@ -3936,7 +3941,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     recupera: (a) => "Recuperación de recompensas: por un fallo, " + [a.aj ? plural(a.aj | 0, "victoria de ajedrez", "victorias de ajedrez") : "", a.mis ? plural(a.mis | 0, "misión de minutos", "misiones de minutos") : ""].filter(Boolean).join(" y ") + " no se te habían sumado. Ya están en tu cuenta: +" + fmt(a.xp | 0) + " de experiencia y +" + fmt(a.dr | 0) + " dracmas. Gracias por tu paciencia.",
     // M3 (juego #12): recuperar días
     recMision: (a) => (a.n === 1 ? "Cumpliste una misión" : "Cumpliste " + (a.n | 0) + " misiones") + " del " + diaMin(a.f) + (a.faltan ? " (" + (a.faltan === 1 ? "falta 1" : "faltan " + (a.faltan | 0)) + ")" : "") + ". Llevas cobrado en ese día: +" + fmt(a.xp | 0) + " de experiencia y +" + fmt(a.dr || 0) + " dracmas.",
-    recuperado: (a) => "¡Recuperaste el " + diaMin(a.f) + "!" + (a.bono ? " Con el bono de día completo, en total" : " En total") + ": +" + fmt(a.xp | 0) + " de experiencia y +" + fmt(a.dr || 0) + " dracmas.",
+    recuperado: (a) => "¡Recuperaste el " + diaMin(a.f) + "!" + (a.mitad ? " A mitad de los premios." : "") + (a.bono ? " Con el bono de día completo, en total" : " En total") + ": +" + fmt(a.xp | 0) + " de experiencia y +" + fmt(a.dr || 0) + " dracmas.",
     recVencida: (a) => "El " + diaMin(a.f) + " llegó a su fecha límite para recuperarlo. Lo que cobraste se queda" + ((a.xp | 0) || a.dr ? " (+" + fmt(a.xp | 0) + " de experiencia y +" + fmt(a.dr || 0) + " dracmas)" : "") + " y el cupo de esa semana vuelve.",
     misCierre: (a) => (a.n === 1 ? "Una misión" : (a.n | 0) + " misiones") + " de tu día anterior se cumplieron al cerrarlo" + (a.dia ? ", también el día completo" : "") + ": +" + fmt(a.xp | 0) + " de experiencia y +" + fmt(a.dr | 0) + " dracmas.",
     nivel10: (a) => a.a + " llegó al nivel 10: +" + a.xp + ".", reparo: (a) => "Te devolvimos " + plural(a.pts | 0, "punto de atributo", "puntos de atributo") + (a.compras ? " (los " + a.compras + " que compraste por " + fmt(a.dr | 0) + " dracmas y los de tus niveles nuevos)" : " de tus niveles nuevos") + " que no se veían por un fallo. Ya puedes repartirlos.",
