@@ -7581,17 +7581,17 @@
   });
   // L33 (BiEx, 11-dic-2026): los nombres espurios no quedan en ningún diccionario. tools/lexicos/depurar_nombres.py del Taller los cambia
   // y deja en «bx» cada par [lo que decía, lo que dice ahora]; aquí se arma la nota crítica que lo explica
-  // BiEx (11-dic-2026), al leer la primera versión: «Además no hay reverencia» y «Nada de tibiezas»; el texto de «Jesus», «Jehovah» y «Jah»
-  // es el suyo. «Christianity» es «la senda [ruta]», como su traducción base de ἡ ὁδός («camino no existe en el griego, existe senda o
-  // ruta»). «%» es la palabra como la escribió la obra: cada par de «bx» la guarda así («Christians», «Messias», «Chr.»…), y su
-  // explicación es la de su palabra base
+  // BiEx (11-dic-2026), al leer la primera versión: «Además no hay reverencia» y «Nada de tibiezas»; el texto de «Jesus», «Jehovah», «Jah»
+  // y «Christ» es el suyo. Χριστιανός y «Christianity», por ahora sin traducir (BiEx: «vamos a tener que dejar xristianous sin traducir
+  // hasta que lo dejemos bien blindado»). «%» es la palabra como la escribió la obra: cada par de «bx» la guarda así («Christians»,
+  // «Messias», «Chr.»…), y su explicación es la de su palabra base
   const NOTA_BX = {
     Jesus: "«%» es la falsa grafía latina del griego Ἰησοῦς, intentando transcribir el nombre hebreo YēshŪ́aʿ; BiEx escribe el nombre original.",
     Jesús: "«%» es la falsa grafía latina del griego Ἰησοῦς, intentando transcribir el nombre hebreo YēshŪ́aʿ; BiEx escribe el nombre original.",
-    Christ: "«%» no traduce nada: calca en letras latinas el griego Χριστός y lo hace pasar por nombre propio, ocultando lo que dice, «Ungido»; BiEx lo traduce.",
-    Cristo: "«%» no traduce nada: calca en letras latinas el griego Χριστός y lo hace pasar por nombre propio, ocultando lo que dice, «Ungido»; BiEx lo traduce.",
-    Christian: "«%» arrastra la calca latina de Χριστός: el griego Χριστιανός designa al que pertenece al Ungido, y eso escribe BiEx, en singular y en plural.",
-    Christianity: "«%» no existe en los textos de la Nueva Voluntad: es un nombre posterior, hecho sobre la calca latina de Χριστός; esos textos llaman al movimiento «la senda [ruta]» (ἡ ὁδός: Prάc̅ṣεις 9:2; 19:9, 23; 22:4; 24:14, 22), y así lo escribe BiEx.",
+    Christ: "«%» no traduce nada: calca en letras latinas el título griego Χριστός y lo hace pasar por nombre propio, ocultando lo que dice, «Ungido»; BiEx lo traduce.",
+    Cristo: "«%» no traduce nada: calca en letras latinas el título griego Χριστός y lo hace pasar por nombre propio, ocultando lo que dice, «Ungido»; BiEx lo traduce.",
+    Christian: "«%» arrastra la calca latina de Χριστός; BiEx deja sin traducir la palabra griega, Χριστιανός (en plural, Χριστιανοί).",
+    Christianity: "«%» no existe en los textos de la Nueva Voluntad: es un nombre posterior, hecho sobre la calca latina de Χριστός; BiEx deja sin traducir la palabra griega que le corresponde, Χριστιανισμός.",
     Antichrist: "«%» calca el griego ἀντίχριστος sin traducirlo: ἀντί, «en lugar de», y χριστός, «Ungido», dicen «Ungido sustituto»; BiEx lo traduce.",
     Messiah: "«%» es una adaptación deformada del arameo מְשִׁיחָא (Mᵉshī́ḥāʾ), que significa «Ungido»; BiEx escribe la forma original con su significado.",
     Mesías: "«%» es una adaptación deformada del arameo מְשִׁיחָא (Mᵉshī́ḥāʾ), que significa «Ungido»; BiEx escribe la forma original con su significado.",
