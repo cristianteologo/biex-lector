@@ -1151,8 +1151,14 @@ html[data-mov="no"] .jg-coloso::after,html[data-mov="no"] .jg-coloso-dot::after{
 .ser-in svg{overflow:visible}
 .ser-in .si-mueve>svg{position:absolute;inset:0;width:100%;height:100%}
 .si-alma,.si-pecho{position:absolute;border-radius:50%;pointer-events:none;will-change:opacity}
-.si-alma{left:41%;top:18%;width:18%;height:16%;background:radial-gradient(closest-side,color-mix(in srgb,var(--si-luz,#ffe4a0) 55%,transparent),transparent);opacity:.38}
-.si-pecho{left:37%;top:31%;width:26%;height:18%;background:radial-gradient(closest-side,color-mix(in srgb,var(--si-luz,#ffe4a0) 70%,transparent),transparent);opacity:var(--si-pecho,.55)}
+.si-alma{left:36%;top:11%;width:28%;height:22%;background:radial-gradient(closest-side,#fffdf4 0%,color-mix(in srgb,var(--si-luz,#ffe4a0) 72%,transparent) 44%,transparent 76%);mix-blend-mode:screen;opacity:.62}
+.si-pecho{left:33%;top:29%;width:34%;height:22%;background:radial-gradient(closest-side,#fffef8 0%,color-mix(in srgb,var(--si-luz,#ffe4a0) 82%,transparent) 42%,transparent 76%);mix-blend-mode:screen;opacity:var(--si-pecho,.72)}
+:root[data-theme="light"] .si-alma,:root[data-theme="light"] .si-pecho{mix-blend-mode:normal}
+.ap-med{cursor:pointer;transform-box:fill-box;transform-origin:center;transition:transform .18s cubic-bezier(.2,.8,.2,1)}
+.ap-med:hover,.ap-med:focus-visible{transform:translateY(-4px) scale(1.06);outline:none}
+.ap-atajos-bar{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:2px}
+.ap-atajos-bar .btn{flex:0 1 auto}
+.ap-atr li.ap-foco{border-color:var(--oro-vivo);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 34%,transparent),0 0 22px -4px color-mix(in srgb,var(--ac) 72%,transparent)}
 .si-niebla{position:absolute;left:8%;right:8%;bottom:1%;height:13%;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,rgba(255,244,214,.16),rgba(255,244,214,0));will-change:transform,opacity;animation:si-niebla 23s ease-in-out infinite alternate}
 .si-niebla.n2{left:18%;right:-2%;bottom:3%;height:10%;animation-duration:31s;animation-delay:-9s;opacity:.8}
 @keyframes si-niebla{0%{transform:translate3d(-3%,0,0);opacity:.55}50%{opacity:1}100%{transform:translate3d(3%,-2%,0);opacity:.7}}
@@ -2364,7 +2370,12 @@ html[data-mov="no"] .jg-mm-dot::after{animation:none;display:none}
 .jg-cambio b{color:var(--oro-vivo);font-variant-numeric:tabular-nums}
 .cf-raiz{display:grid;justify-items:center;gap:10px;margin:6px 0 14px}
 .cf-tit{margin:0;color:var(--oro-vivo);letter-spacing:.08em;text-transform:uppercase;font-weight:600}
-.cf{position:relative;width:min(228px,64vw);aspect-ratio:180/156;display:grid;place-items:center;isolation:isolate}
+.cf{position:relative;width:min(228px,64vw);aspect-ratio:180/156;display:grid;place-items:center;perspective:560px;isolation:isolate}
+.cf-tilt{position:relative;width:100%;height:100%;transform-style:preserve-3d;transform:rotateY(calc(var(--px25,0)*14deg)) rotateX(calc(var(--py25,0)*-11deg));transition:transform .16s ease-out;will-change:transform}
+.cf-holo{position:absolute;inset:14% 11% 12%;border-radius:16px;pointer-events:none;z-index:3;mix-blend-mode:color-dodge;opacity:.48;background:linear-gradient(calc(118deg + var(--px25,0)*36deg),transparent 28%,rgba(255,244,200,.36) calc(45% + var(--px25,0)*16%),rgba(146,232,255,.28) calc(51% + var(--px25,0)*16%),rgba(255,224,140,.3) calc(57% + var(--px25,0)*16%),transparent 74%);transform:translate3d(calc(var(--px25,0)*10px),calc(var(--py25,0)*7px),0);transition:transform .16s ease-out}
+:root[data-theme="light"] .cf-holo{mix-blend-mode:overlay;opacity:.38}
+html[data-mov="no"] .cf-tilt,html[data-mov="no"] .cf-holo{transform:none!important}
+@media (prefers-reduced-motion:reduce){.cf-tilt,.cf-holo{transform:none!important}}
 .cf-esc{position:relative;width:100%;height:100%;transform-origin:50% 88%;will-change:transform}
 .cf-cuerpo-w,.cf-tapa-w,.cf-luz-w{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .cf-cuerpo-w svg,.cf-tapa-w svg{display:block;width:100%;height:100%;overflow:visible}
@@ -3021,6 +3032,13 @@ html[data-mov="no"] .ap-gr-b{transform:translate(-50%,-50%)!important}
 .jg-col-aura{position:absolute;inset:-10%;pointer-events:none;z-index:1;mix-blend-mode:screen;opacity:.62;background:radial-gradient(56% 52% at 50% 42%,color-mix(in srgb,var(--col-c1,#f4cf73) 34%,transparent) 0%,color-mix(in srgb,var(--col-c2,#e08e2e) 14%,transparent) 48%,transparent 76%);transform:translate3d(calc(var(--px25,0)*15px),calc(var(--py25,0)*11px),0);transition:transform .16s ease-out}
 .jg-col-destello{position:absolute;inset:0;pointer-events:none;z-index:5;opacity:0;mix-blend-mode:screen;background:radial-gradient(64% 62% at 50% 46%,color-mix(in srgb,var(--dc,var(--col-c1,#f4cf73)) 66%,#fff),transparent 72%);will-change:opacity}
 .jg-col-destello.on{animation:col-flash .44s ease-out 1}
+.jg-col-escena[data-fase="2"] .jg-col-aura{opacity:.74}
+.jg-col-escena[data-fase="3"] .jg-col-aura{opacity:.86}
+.jg-col-escena[data-fase="4"] .jg-col-aura{opacity:.98}
+.jg-col-escena[data-fase="3"] .jg-col-brecha-wrap{animation-duration:3.4s}
+.jg-col-escena[data-fase="4"] .jg-col-brecha-wrap{animation-duration:2.5s}
+.jg-col-escena[data-fase="4"] .jg-col-fase{color:#fff0bd}
+.jg-col-escena[data-fase="0"] .jg-col-aura{opacity:.22}
 @keyframes col-flash{0%{opacity:0}18%{opacity:.78}100%{opacity:0}}
 .jg-col-arq{justify-self:center;padding:3px 10px;border-radius:999px;font:600 .72rem/1.2 var(--f-ui);letter-spacing:.1em;text-transform:uppercase;color:#fff6dc;background:color-mix(in srgb,var(--col-c1,#f4cf73) 20%,rgba(10,9,8,.84));border:1px solid color-mix(in srgb,var(--col-c1,#f4cf73) 56%,transparent)}
 .jg-col-escena.jg-col-entra .jg-col-art-w:not(.sacude-1):not(.sacude-2):not(.sacude-3){animation:col-entra-art .88s cubic-bezier(.16,.84,.24,1) 1 both}
@@ -4608,6 +4626,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       "0 0 24 24"
     );
   }
+  const faseNumColoso = (p, d) => (d ? "0" : p > 75 ? "1" : p > 50 ? "2" : p > 25 ? "3" : "4");
   function faseColoso(pct, derrotado) {
     if (derrotado) return "Coloso derribado · Victoria de la comunidad";
     if (pct > 75) return "Fase I · Presencia entre la bruma";
@@ -4620,9 +4639,9 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   function montarAtmosferaColoso(canvas, opts) {
     const ctx = canvas && canvas.getContext && canvas.getContext("2d");
     if (!ctx) return { golpear: () => {} };
-    const pct = Math.max(0, Math.min(100, Number(opts.pct) || 0));
-    const derrotado = !!opts.derrotado;
-    const danoFrac = derrotado ? 1 : (100 - pct) / 100;
+    let pct = Math.max(0, Math.min(100, Number(opts.pct) || 0));
+    let derrotado = !!opts.derrotado;
+    let danoFrac = derrotado ? 1 : (100 - pct) / 100;
     const rgb1 = opts.rgb1 || "255,214,122", rgb2 = opts.rgb2 || "224,142,46";
     let w = 0, hC = 0, dpr = 1, raf = 0, visible = true, tSim = 0;
     const nBrasas = derrotado ? 14 : Math.round(28 + danoFrac * 18);
@@ -4841,7 +4860,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     if (ro) ro.observe(canvas);
     document.addEventListener("visibilitychange", onVis);
     requestAnimationFrame(arrancar);
-    return { golpear: lanzarFx };
+    return { golpear: lanzarFx, actualizar: (p, d) => { pct = Math.max(0, Math.min(100, Number(p) || 0)); derrotado = !!d; danoFrac = derrotado ? 1 : (100 - pct) / 100; } };
   }
   // Semana de apertura (BiEx, 27-nov-2026): hasta la incursión oficial, lo ganado contra El Coloso ya es real y entero; el
   // servidor no recorta nada (el 0,72–40 % se aplicó una sola vez, al lanzar el juego el 15-nov). El aviso anterior dependía de
@@ -5204,7 +5223,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
         hpBarEl.setAttribute("aria-valuemax", String(nvmax));
         hpFillEl.style.width = npct.toFixed(1) + "%";
         hpTrailEl.style.width = npct.toFixed(1) + "%";
-        faseEl.textContent = faseColoso(npct, false);
+        faseEl.textContent = faseColoso(npct, false); if (escenaRef) escenaRef.setAttribute("data-fase", faseNumColoso(npct, false)); if (fxCtrl && fxCtrl.actualizar) fxCtrl.actualizar(npct, false);
         stPartB.textContent = fmt(c.participantes | 0);
         stPartS.textContent = (c.participantes | 0) === 1 ? "Lector" : "Lectores";
         contarRapido(stAporteB, c.miAporte | 0, 520);
@@ -5433,6 +5452,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       const escena = h("section", {
         class: "jg-col-escena" + (esEnt ? " jg-col-entra" : ""),
         style: "--col-c1:" + tema.c1 + ";--col-c2:" + tema.c2,
+      "data-fase": faseNumColoso(pct, derrotado),
       }, stage, hud, comb);
       if (esEnt) setTimeout(() => { if (escena.isConnected) escena.classList.remove("jg-col-entra"); }, 950);
       escenaRef = escena;
@@ -5462,7 +5482,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
         hpBarEl.setAttribute("aria-valuemax", String(nvmax));
         hpFillEl.style.width = npct.toFixed(1) + "%";
         hpTrailEl.style.width = npct.toFixed(1) + "%";
-        faseEl.textContent = faseColoso(npct, false);
+        faseEl.textContent = faseColoso(npct, false); if (escenaRef) escenaRef.setAttribute("data-fase", faseNumColoso(npct, false)); if (fxCtrl && fxCtrl.actualizar) fxCtrl.actualizar(npct, false);
         stPartB.textContent = fmt(c.participantes | 0);
         stPartS.textContent = (c.participantes | 0) === 1 ? "Lector" : "Lectores";
         stAporteB.textContent = fmt(c.miAporte | 0);
@@ -6859,7 +6879,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       const d = ini + x + " " + (yy - 12), dS = ini + x + " " + (yy - 46);
       raices += '<path d="' + d + '" stroke="' + col + '" stroke-width="' + f1(w + 10) + '" opacity=".14" fill="none" stroke-linecap="round"/><path d="' + d + '" stroke="' + col + '" stroke-width="' + f1(w) + '" opacity="' + op + '" fill="none" stroke-linecap="round"/>';
       raizD.push([d, col, val, x, yy]); // (AF28, 21-nov-2026) la savia sigue la MISMA curva dibujada (dS, con otro final, se apartaba de ella)
-      med += '<g class="ap-med" style="color:' + col + '">' +
+      med += '<g class="ap-med" data-at="' + k + '" role="button" tabindex="0" aria-label="Ver atributo ' + nombres[k] + ": " + val + '" style="color:' + col + '">' +
         '<ellipse cx="' + x + '" cy="' + (yy + 46) + '" rx="38" ry="8" fill="url(#ap-med-somb)"/>' +
         '<circle cx="' + x + '" cy="' + yy + '" r="44" fill="url(#ap-med-esf)" stroke="' + col + '" stroke-width="3" stroke-opacity="' + op + '"/>' +
         '<circle cx="' + x + '" cy="' + yy + '" r="39" fill="' + col + '" opacity=".14"/>' +
@@ -6977,6 +6997,27 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       });
       IO_ARBOL.observe(caja);
     }
+      const irAtrib = (k) => {
+        const sec = document.getElementById("jg-atributos");
+        if (!sec) return;
+        sec.scrollIntoView({ behavior: sinAnim() ? "auto" : "smooth", block: "start" });
+        const li = sec.querySelector('li[data-at="' + k + '"]');
+        if (!li) return;
+        const cara = li.querySelector(".ap-cara");
+        if (cara) cara.click();
+        li.classList.add("ap-foco");
+        setTimeout(() => li.classList.remove("ap-foco"), 1400);
+        vibrar(8);
+      };
+      el.addEventListener("click", (ev) => {
+        const g = ev.target && ev.target.closest && ev.target.closest(".ap-med[data-at]");
+        if (g) irAtrib(g.getAttribute("data-at"));
+      });
+      el.addEventListener("keydown", (ev) => {
+        if (ev.key !== "Enter" && ev.key !== " ") return;
+        const g = ev.target && ev.target.closest && ev.target.closest(".ap-med[data-at]");
+        if (g) { ev.preventDefault(); irAtrib(g.getAttribute("data-at")); }
+      });
     // (BiEx, 21-nov-2026, AF5) la savia corre también mientras se desplaza la página (solo se detiene fuera de la pantalla o bajo modal)
     return caja;
   }
@@ -6991,111 +7032,132 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   const SI_MANTO = { "manto-lino": ["#f6efdf", "#ddd1b8", "#a99c80", "#6f6450"], "manto-escarlata": ["#d4555a", "#9c262c", "#5a0f14", "#2b0508"], "manto-azul": ["#5d8fe6", "#2f5fb8", "#16336e", "#081633"], "manto-purpura": ["#a865c2", "#7a3594", "#45165a", "#200829"] };
   const SI_AURA = { "aura-oro": "#f5c64e", "aura-zafiro": "#7da2ff", "aura-esmeralda": "#5fdca6", "aura-amatista": "#c39bff", "aura-alba": "#ffc4a0", "aura-columna": "#ff9a52", "aura-nube": "#eef4fb" };
   function figuraArmadura(av) {
-    const g = (k) => Math.max(0, Math.min(5, (av.eq || {})[k] | 0)), acc = av.acc || {}, u = "si" + (++FA_N) + "-", url = (n) => "url(#" + u + n + ")";
-    const M = SI_MANTO[acc.manto] || ["#4a5a6e", "#2a3644", "#121921", "#070b10"], luz = SI_AURA[acc.aura] || "#ffe4a0", borde = acc.manto === "manto-lino" ? "#fffaf0" : "#ffe9b8";
-    const st = (a) => a.map(([o, c, op]) => '<stop offset="' + o + '" stop-color="' + c + '"' + (op != null ? ' stop-opacity="' + op + '"' : "") + "/>").join("");
+    const g = (k) => Math.max(0, Math.min(5, (av.eq || {})[k] | 0));
+    const acc = av.acc || {}, u = "si" + (++FA_N) + "-";
+    const url = (n) => "url(#" + u + n + ")";
+    const M = SI_MANTO[acc.manto] || ["#f5ebd4", "#d9c59a", "#a88f5e", "#6e5a36"];
+    const luz = SI_AURA[acc.aura] || "#ffe7a8";
+    const borde = "#fffaf0";
+    const st = (a) => a.map(([o, c, op]) =>
+      '<stop offset="' + o + '" stop-color="' + c + '"' +
+      (op != null ? ' stop-opacity="' + op + '"' : "") + "/>"
+    ).join("");
     const lin = (n, x2, y2, a) => '<linearGradient id="' + u + n + '" x1="0" y1="0" x2="' + x2 + '" y2="' + y2 + '">' + st(a) + "</linearGradient>";
     const rad = (n, cx, cy, r, a) => '<radialGradient id="' + u + n + '" cx="' + cx + '" cy="' + cy + '" r="' + r + '">' + st(a) + "</radialGradient>";
-    // metal convexo (peto, celada): la luz cae arriba a la izquierda y se apaga hacia los bordes; la hoja, un reflejo a lo largo
-    const met = (n, k) => { const c = SI_MET[k]; return n === "g-espada" || n === "g-cinto" || n === "g-calzado" ? lin(n, 1, 0, [[0, c[2]], [0.4, c[1]], [0.5, c[0]], [0.62, c[1]], [1, c[2]]])
-      : rad(n, ".38", ".3", ".78", [[0, c[0]], [0.35, c[1]], [0.85, c[2]], [1, c[2]]]); };
-    let defs = lin("m", 1, 0, [[0, M[3]], [0.22, M[2]], [0.46, M[1]], [0.6, M[0]], [0.8, M[2]], [1, M[3]]]) + lin("mv", 0, 1, [[0, "#fff", 0.14], [0.4, "#fff", 0], [1, "#000", 0.42]]) +
-      lin("capa", 1, 0, [[0, M[3]], [0.3, M[2]], [0.55, M[0]], [0.75, M[1]], [1, M[3]]]) + rad("cara", ".5", ".62", ".62", [[0, luz, 0.18], [0.42, luz, 0.04], [1, "#030405", 0.97]]) +
-      lin("oro", 1, 1, [[0, "#fff3c4"], [0.45, "#e6b445"], [1, "#6e460b"]]) + lin("cuero", 1, 1, [[0, "#a2723f"], [0.55, "#6d4520"], [1, "#3c220c"]]) + lin("mtv", 0, 1, [[0, "#fff", 0.25], [1, "#000", 0.3]]) +
-      lin("pies", 0, 1, [[0.74, "#fff"], [0.985, "#fff", 0]]) + '<mask id="' + u + 'fun" maskUnits="userSpaceOnUse" x="0" y="0" width="300" height="420"><rect width="300" height="420" fill="' + url("pies") + '"/></mask>' +
+    const met = (n, k) => {
+      const c = SI_MET[k];
+      return n === "g-espada" || n === "g-cinto" || n === "g-calzado"
+        ? lin(n, 1, 0, [[0, c[2]], [0.4, c[1]], [0.5, c[0]], [0.62, c[1]], [1, c[2]]])
+        : rad(n, ".38", ".3", ".78", [[0, c[0]], [0.35, c[1]], [0.85, c[2]], [1, c[2]]]);
+    };
+    let defs = lin("m", 1, 0, [[0, M[3]], [0.22, M[2]], [0.46, M[1]], [0.58, M[0]], [0.8, M[2]], [1, M[3]]]) +
+      lin("mv", 0, 1, [[0, "#ffffff", 0.24], [0.45, "#fff8e6", 0.04], [1, "#1e160a", 0.28]]) +
+      lin("capa", 1, 0, [[0, M[2]], [0.25, M[1]], [0.5, M[0]], [0.75, M[1]], [1, M[2]]]) +
+      lin("tun", 0, 1, [[0, "#fffdf6"], [0.42, "#f7edd6"], [0.82, "#e5d2a8"], [1, "#c7ae7e"]]) +
+      rad("ser", ".5", ".36", ".65", [[0, "#ffffff", 0.98], [0.38, "#fff6dc", 0.94], [0.76, luz, 0.72], [1, "#d9b775", 0.55]]) +
+      rad("core", ".5", ".5", ".5", [[0, "#ffffff", 0.92], [0.45, luz, 0.55], [1, luz, 0]]) +
+      lin("oro", 1, 1, [[0, "#fff7d6"], [0.45, "#f0c458"], [1, "#9a6816"]]) +
+      lin("cuero", 1, 1, [[0, "#b8864c"], [0.55, "#825528"], [1, "#4a2c10"]]) +
+      lin("mtv", 0, 1, [[0, "#fff", 0.3], [1, "#000", 0.2]]) +
+      lin("pies", 0, 1, [[0.78, "#fff"], [0.99, "#fff", 0]]) +
+      '<mask id="' + u + 'fun" maskUnits="userSpaceOnUse" x="0" y="0" width="300" height="420"><rect width="300" height="420" fill="' + url("pies") + '"/></mask>' +
       '<filter id="' + u + 'b2" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.2"/></filter>';
     for (const k of ["coraza", "cinto", "calzado", "escudo", "yelmo", "espada"]) if (g(k)) defs += met("g-" + k, g(k));
-    const fant = (d) => '<path d="' + d + '" fill="none" stroke="#e8cf94" stroke-opacity=".38" stroke-width="1.2" stroke-dasharray="3 3"/>';
-    const fulgor = (x, y, r) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#fff" opacity=".55"/><circle cx="' + x + '" cy="' + y + '" r="' + (r * 2.6).toFixed(1) + '" fill="#bff3ff" opacity=".14"/>'; // bloque precioso: luz redonda, sin puntas
+    const fant = (d) => '<path d="' + d + '" fill="none" stroke="#f4d892" stroke-opacity=".5" stroke-width="1.25" stroke-dasharray="3 3"/>';
+    const fulgor = (x, y, r) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#fff" opacity=".82"/><circle cx="' + x + '" cy="' + y + '" r="' + (r * 2.8).toFixed(1) + '" fill="#d9f6ff" opacity=".24"/>';
     const P = {
-      manto: "M108 196C100 240 94 290 88 340C85 362 82 380 78 398C112 410 192 408 224 400C220 380 216 360 213 338C208 288 202 240 194 196Z",
-      capa: "M100 122C86 142 80 172 77 214C96 228 118 232 128 230C126 196 124 164 124 140C134 132 166 132 176 140C176 164 174 196 172 230C182 232 204 228 223 214C220 172 214 142 200 122C184 112 116 112 100 122Z",
-      capucha: "M150 30C124 30 105 50 102 84C99 108 102 126 96 144C112 134 132 130 150 130C168 130 188 134 204 144C198 126 201 108 198 84C195 50 176 30 150 30Z",
-      cara: "M150 56C133 56 123 73 123 95C123 113 133 125 150 129C167 125 177 113 177 95C177 73 167 56 150 56Z",
-      coraza: "M127 141C137 135 163 135 173 141C176 158 175 180 170 197C162 205 138 205 130 197C125 180 124 158 127 141Z",
+      manto: "M104 198C96 244 90 294 84 342C80 366 76 384 72 400C110 412 190 412 228 400C224 384 220 364 216 340C210 292 204 244 196 198Z",
+      capa: "M102 126C86 144 78 174 74 218C94 232 116 234 128 228C126 196 124 164 124 138C134 128 166 128 176 138C176 164 174 196 172 228C184 234 206 232 226 218C222 174 214 144 198 126C184 116 116 116 102 126Z",
+      cabeza: "M150 44C135 44 126 58 126 77C126 95 136 108 150 112C164 108 174 95 174 77C174 58 165 44 150 44Z",
+      cuello: "M138 108C140 120 132 127 116 132L184 132C168 127 160 120 162 108Z",
+      coraza: "M126 138C136 131 164 131 174 138C177 156 175 180 170 198C161 206 139 206 130 198C125 180 123 156 126 138Z",
       cinto: "M120 202C134 209 166 209 180 202L181 214C166 221 134 221 119 214Z",
-      calzado: "M130 400C131 393 142 391 145 397L146 405H128ZM156 397C159 391 170 393 171 400L173 405H155Z",
+      calzado: "M129 400C130 393 142 391 145 397L146 406H127ZM155 397C158 391 170 393 171 400L173 406H154Z",
       espada: "M146.5 254C146 300 148 334 156 362C152 340 152 300 153.5 254Z",
       escudo: "M198 176C214 168 236 168 252 176L250 318C236 330 214 330 200 318Z",
-      yelmo: "M108 76C106 48 124 32 150 32C176 32 194 48 192 76C178 66 122 66 108 76Z",
+      yelmo: "M123 68C123 44 135 34 150 34C165 34 177 44 177 68C164 59 136 59 123 68Z",
     };
-    // manto, túnica, calzado y el escudo apoyado (capa quieta, anclada al suelo)
     let pl = "";
-    for (const [x0, x1, x2, w, a] of [[112, 104, 96, 7, 0.34], [122, 118, 112, 4, 0.2], [188, 196, 206, 7, 0.34], [178, 182, 190, 4, 0.22], [103, 98, 90, 3, 0.18]]) {
+    for (const [x0, x1, x2, w, a] of [[112, 104, 94, 6, 0.22], [122, 118, 112, 3.5, 0.14], [188, 196, 206, 6, 0.22], [178, 182, 190, 3.5, 0.14]]) {
       const k = x0 < 150 ? 4 : -4;
-      pl += '<path d="M' + x0 + " 206C" + x1 + " 270 " + x1 + " 330 " + x2 + ' 398" fill="none" stroke="#000" stroke-opacity="' + a + '" stroke-width="' + w + '" stroke-linecap="round" filter="' + url("b2") + '"/>' +
-        '<path d="M' + (x0 + k) + " 210C" + (x1 + k) + " 272 " + (x1 + k) + " 330 " + (x2 + k) + ' 396" fill="none" stroke="' + borde + '" stroke-opacity=".17" stroke-width="1.1" stroke-linecap="round"/>';
+      pl += '<path d="M' + x0 + " 206C" + x1 + " 270 " + x1 + " 330 " + x2 + ' 398" fill="none" stroke="#3a2910" stroke-opacity="' + a + '" stroke-width="' + w + '" stroke-linecap="round" filter="' + url("b2") + '"/>' +
+        '<path d="M' + (x0 + k) + " 210C" + (x1 + k) + " 272 " + (x1 + k) + " 330 " + (x2 + k) + ' 396" fill="none" stroke="' + borde + '" stroke-opacity=".32" stroke-width="1.15" stroke-linecap="round"/>';
     }
-    const calz = g("calzado") ? '<path d="' + P.calzado + '" fill="' + url("cuero") + '"/><path d="M131 397H145M157 397H171" stroke="' + url("g-calzado") + '" stroke-width="2.2" stroke-linecap="round"/>' + (g("calzado") === 5 ? fulgor(138, 396, 1.6) : "") : fant(P.calzado);
-    const esc = g("escudo") ? '<g transform="rotate(4 224 260)"><path d="' + P.escudo + '" fill="' + url("cuero") + '" stroke="rgba(0,0,0,.5)" stroke-width="1"/>' +
-      '<path d="M202 180C216 173 234 173 248 180L246 314C234 324 216 324 204 314Z" fill="none" stroke="' + url("g-escudo") + '" stroke-width="2.8"/><path d="' + P.escudo + '" fill="' + url("mv") + '"/>' +
-      '<circle cx="225" cy="246" r="12" fill="' + url("g-escudo") + '" stroke="rgba(0,0,0,.45)" stroke-width=".8"/><circle cx="221" cy="242" r="3.6" fill="#fff" opacity=".45"/>' +
-      '<path d="M213 272C218 268 222 268 225 272C228 268 232 268 237 272L237 284C232 280 228 280 225 284C222 280 218 280 213 284Z" fill="none" stroke="#f3d08a" stroke-opacity=".78" stroke-width="1.1"/>' + (g("escudo") === 5 ? fulgor(236, 190, 2) : "") + "</g>"
+    const calz = g("calzado") ? '<path d="' + P.calzado + '" fill="' + url("cuero") + '"/><path d="M130 397H145M156 397H171" stroke="' + url("g-calzado") + '" stroke-width="2.4" stroke-linecap="round"/>' + (g("calzado") === 5 ? fulgor(138, 396, 1.8) : "") : fant(P.calzado);
+    const esc = g("escudo") ? '<g transform="rotate(4 224 260)"><path d="' + P.escudo + '" fill="' + url("cuero") + '" stroke="rgba(0,0,0,.38)" stroke-width="1"/>' +
+      '<path d="M202 180C216 173 234 173 248 180L246 314C234 324 216 324 204 314Z" fill="none" stroke="' + url("g-escudo") + '" stroke-width="3"/><path d="' + P.escudo + '" fill="' + url("mv") + '"/>' +
+      '<circle cx="225" cy="246" r="12" fill="' + url("g-escudo") + '" stroke="rgba(0,0,0,.35)" stroke-width=".8"/><circle cx="221" cy="242" r="3.8" fill="#fff" opacity=".62"/>' +
+      '<path d="M213 272C218 268 222 268 225 272C228 268 232 268 237 272L237 284C232 280 228 280 225 284C222 280 218 280 213 284Z" fill="none" stroke="#fff0c4" stroke-opacity=".86" stroke-width="1.15"/>' + (g("escudo") === 5 ? fulgor(236, 190, 2.2) : "") + "</g>"
       : '<g transform="rotate(4 224 260)">' + fant(P.escudo) + "</g>";
-    // V6·2 (BiEx, 12-nov-2026: «que los mantos se vean épicos»): el escarlata y la púrpura con orla de oro bordada; el azul con
-    // sus flecos y su cordón azul (Bᵉmiḏbar [Números] 15:38); el de lino, con su brillo fino
-    const orla = acc.manto === "manto-escarlata" || acc.manto === "manto-purpura";
-    const bordado = (d, w) => '<path d="' + d + '" fill="none" stroke="' + url("oro") + '" stroke-width="' + w + '"/><path d="' + d + '" fill="none" stroke="#fff6d6" stroke-opacity=".55" stroke-width=".7" stroke-dasharray="1.2 2.4"/>';
-    const flecos = (x, y, sx) => { let f2 = ""; for (let i = 0; i < 5; i++) f2 += '<path d="M' + (x + sx * i * 2.2).toFixed(1) + " " + y + "q" + (sx * 0.8).toFixed(1) + " 7 " + (sx * 0.2).toFixed(1) + ' 14" fill="none" stroke="' + (i === 2 ? "#3f7be0" : "#f3ead6") + '" stroke-width="' + (i === 2 ? 1.3 : 0.9) + '" stroke-linecap="round"/>'; return f2; };
-    const adorno = (orla ? bordado("M80 394C96 388 108 400 126 395M176 397C192 392 206 401 222 396", 2.4) : "") + (acc.manto === "manto-azul" ? flecos(84, 392, 1) + flecos(214, 392, -1) : "");
-    const adornoCapa = (orla ? bordado("M78 212C96 226 118 230 128 228M222 212C204 226 182 230 172 228M126 140C126 170 127 200 128 228M174 140C174 170 173 200 172 228", 2.2) : "") +
-      (acc.manto === "manto-azul" ? flecos(80, 212, 1) + flecos(220, 212, -1) : "") + (acc.manto === "manto-lino" ? '<path d="M110 130C106 160 104 190 102 216M196 132C200 160 202 190 204 214" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.6" filter="' + url("b2") + '"/>' : "");
+    const orla = acc.manto === "manto-escarlata" || acc.manto === "manto-purpura" || !acc.manto;
+    const bordado = (d, w) => '<path d="' + d + '" fill="none" stroke="' + url("oro") + '" stroke-width="' + w + '"/><path d="' + d + '" fill="none" stroke="#fffaf0" stroke-opacity=".68" stroke-width=".75" stroke-dasharray="1.4 2.2"/>';
+    const flecos = (x, y, sx) => { let f2 = ""; for (let i = 0; i < 5; i++) f2 += '<path d="M' + (x + sx * i * 2.2).toFixed(1) + " " + y + "q" + (sx * 0.8).toFixed(1) + " 7 " + (sx * 0.2).toFixed(1) + ' 14" fill="none" stroke="' + (i === 2 ? "#4c8ff0" : "#fff8e8") + '" stroke-width="' + (i === 2 ? 1.35 : 0.95) + '" stroke-linecap="round"/>'; return f2; };
+    const adorno = (orla ? bordado("M76 394C96 388 110 400 128 395M174 397C192 392 206 401 224 396", 2.3) : "") + (acc.manto === "manto-azul" ? flecos(80, 392, 1) + flecos(218, 392, -1) : "");
+    const adornoCapa = (orla ? bordado("M76 214C96 228 116 232 128 228M224 214C204 228 184 232 172 228M126 138C126 168 127 198 128 228M174 138C174 168 173 198 172 228", 2.1) : "") + (acc.manto === "manto-azul" ? flecos(78, 214, 1) + flecos(222, 214, -1) : "") + (acc.manto === "manto-lino" ? '<path d="M108 132C104 162 102 192 100 218M192 132C196 162 198 192 200 218" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.8" filter="' + url("b2") + '"/>' : "");
     const capaManto = '<g mask="url(#' + u + 'fun)"><path d="' + P.manto + '" fill="' + url("m") + '"/><path d="' + P.manto + '" fill="' + url("mv") + '"/>' +
-      '<path d="M134 214C132 280 129 340 126 402C142 406 160 406 176 402C172 340 168 280 166 214Z" fill="' + M[3] + '" opacity=".75"/>' +
-      '<path d="M139 216C138 282 136 342 134 404C146 406 156 406 168 404C165 342 162 282 161 216Z" fill="#e9dfca"/><path d="M139 216C138 282 136 342 134 404C146 406 156 406 168 404C165 342 162 282 161 216Z" fill="' + url("mv") + '"/>' +
-      '<path d="M134 214C132 280 129 340 126 402M166 214C168 280 172 340 176 402" fill="none" stroke="#000" stroke-opacity=".46" stroke-width="5" filter="' + url("b2") + '"/>' + pl +
-      '<path d="M78 398C96 392 108 404 126 399M176 401C192 396 206 405 224 400" fill="none" stroke="' + borde + '" stroke-opacity=".34" stroke-width="1.3"/>' + adorno + calz + "</g>" + esc;
-    // torso: capa, peto, cinta, mangas, manos y la μάχαιρα (respira junto con la cabeza)
-    const peto = g("coraza") ? '<path d="' + P.coraza + '" fill="' + url("g-coraza") + '" stroke="rgba(0,0,0,.42)" stroke-width="1"/><path d="' + P.coraza + '" fill="' + url("mtv") + '"/>' +
-      '<path d="M126.3 158C137 164 163 164 173.7 158M126.6 174C137 180 163 180 173.4 174M128.3 189C138 195 162 195 171.7 189" fill="none" stroke="#2f3843" stroke-opacity=".5" stroke-width="1.3"/>' +
-      '<path d="M127 156.4C137 162.4 163 162.4 173 156.4M127.3 172.4C137 178.4 163 178.4 172.7 172.4" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width=".8"/>' + (g("coraza") === 5 ? fulgor(136, 150, 2) : "")
-      : '<path d="' + P.coraza + '" fill="#e9dfca" opacity=".92"/><path d="' + P.coraza + '" fill="' + url("mtv") + '"/>' + fant(P.coraza);
-    const cinta = g("cinto") ? '<path d="' + P.cinto + '" fill="' + url("cuero") + '"/>' + [128, 137, 163, 172].map((x) => '<rect x="' + (x - 2.6) + '" y="' + (x < 150 ? 206.5 : 206.5) + '" width="5.2" height="7" rx="1.2" fill="' + url("g-cinto") + '"/>').join("") + '<circle cx="150" cy="211" r="5.4" fill="' + url("g-cinto") + '" stroke="rgba(0,0,0,.45)" stroke-width=".8"/>'
-      : '<path d="' + P.cinto + '" fill="' + url("cuero") + '" opacity=".55"/>' + fant(P.cinto);
-    const espada = g("espada") ? '<path d="M148 240L152 240L152 254L148 254Z" fill="' + url("cuero") + '"/><path d="' + P.espada + '" fill="' + url("g-espada") + '" stroke="rgba(0,0,0,.35)" stroke-width=".7"/>' +
-      '<path d="M150.5 258C150.6 300 152 332 155 352" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width=".8"/>' + (g("espada") === 5 ? fulgor(153, 300, 1.8) : "") : fant(P.espada);
-    const manos = '<path d="M144 236C146 230 154 230 156 236C155 240 145 240 144 236Z" fill="' + url("oro") + '"/>' +
-      '<path d="M139 232C140 224 148 222 152 226L151 236C147 240 141 238 139 232Z" fill="#c9a37e"/><path d="M161 232C160 224 152 222 148 226L149 236C153 240 159 238 161 232Z" fill="#b48c66"/>' +
-      '<path d="M141 230C144 228 148 228 150 230M150 230C152 228 156 228 159 230" fill="none" stroke="#000" stroke-opacity=".25" stroke-width=".8"/>';
+      '<path d="M133 214C131 280 128 340 125 402C142 406 160 406 175 402C172 340 169 280 167 214Z" fill="' + M[3] + '" opacity=".42"/>' +
+      '<path d="M137 215C136 282 134 342 132 404C145 407 155 407 168 404C166 342 164 282 163 215Z" fill="' + url("tun") + '"/>' +
+      '<path d="M148 216V402M152 216V402" fill="none" stroke="#fff" stroke-opacity=".46" stroke-width="1.2"/>' + pl +
+      '<path d="M74 398C96 392 110 404 128 399M174 401C192 396 206 405 226 400" fill="none" stroke="' + borde + '" stroke-opacity=".5" stroke-width="1.3"/>' + adorno + calz + "</g>" + esc;
+    const peto = g("coraza") ? '<path d="' + P.coraza + '" fill="' + url("g-coraza") + '" stroke="rgba(0,0,0,.32)" stroke-width="1"/><path d="' + P.coraza + '" fill="' + url("mtv") + '"/>' +
+      '<path d="M126.3 156C137 162 163 162 173.7 156M126.6 173C137 179 163 179 173.4 173M128.3 189C138 195 162 195 171.7 189" fill="none" stroke="#4a3a22" stroke-opacity=".42" stroke-width="1.25"/>' +
+      '<path d="M127 154.5C137 160.5 163 160.5 173 154.5M127.3 171.5C137 177.5 163 177.5 172.7 171.5" fill="none" stroke="#fff" stroke-opacity=".62" stroke-width=".9"/>' + (g("coraza") === 5 ? fulgor(136, 148, 2.2) : "")
+      : '<path d="' + P.coraza + '" fill="' + url("tun") + '"/><ellipse cx="150" cy="166" rx="14" ry="22" fill="' + url("core") + '" opacity=".75"/>' + fant(P.coraza);
+    const cinta = g("cinto") ? '<path d="' + P.cinto + '" fill="' + url("cuero") + '"/>' + [128, 137, 163, 172].map((x) => '<rect x="' + (x - 2.6) + '" y="206.5" width="5.2" height="7" rx="1.2" fill="' + url("g-cinto") + '"/>').join("") + '<circle cx="150" cy="211" r="5.6" fill="' + url("g-cinto") + '" stroke="rgba(0,0,0,.35)" stroke-width=".8"/>'
+      : '<path d="' + P.cinto + '" fill="' + url("oro") + '" opacity=".48"/>' + fant(P.cinto);
+    const espada = g("espada") ? '<path d="M148 240H152V254H148Z" fill="' + url("oro") + '"/><path d="' + P.espada + '" fill="' + url("g-espada") + '" stroke="rgba(0,0,0,.28)" stroke-width=".7"/>' +
+      '<path d="M150.5 258C150.6 300 152 332 155 352" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width=".95"/>' + (g("espada") === 5 ? fulgor(153, 300, 2) : "") : fant(P.espada);
+    const manos = '<path d="M143 236C145 229 155 229 157 236C155 241 145 241 143 236Z" fill="' + url("oro") + '"/>' +
+      '<path d="M138 232C139 224 147 222 151 226L150 236C146 240 140 238 138 232Z" fill="#fff2d4" stroke="#d4af64" stroke-width=".6"/><path d="M162 232C161 224 153 222 149 226L150 236C154 240 160 238 162 232Z" fill="#f3dfba" stroke="#c99f52" stroke-width=".6"/>';
+    const homb = '<path d="M104 128Q126 118 150 124Q174 118 196 128" fill="none" stroke="' + url("oro") + '" stroke-width="2.6" stroke-linecap="round"/><circle cx="118" cy="129" r="3.4" fill="' + url("oro") + '"/><circle cx="182" cy="129" r="3.4" fill="' + url("oro") + '"/>';
     const capaTorso = peto + cinta + '<path d="' + P.capa + '" fill="' + url("capa") + '"/><path d="' + P.capa + '" fill="' + url("mv") + '"/>' +
-      '<path d="M104 132C96 160 92 190 90 218M196 132C204 160 208 190 210 218" fill="none" stroke="#000" stroke-opacity=".32" stroke-width="4" filter="' + url("b2") + '"/>' +
-      '<path d="M126 140C126 170 127 200 128 230M174 140C174 170 173 200 172 230" fill="none" stroke="' + borde + '" stroke-opacity=".22" stroke-width="1.1"/>' + adornoCapa + espada +
+      '<path d="M102 134C94 162 90 192 88 218M198 134C206 162 210 192 212 218" fill="none" stroke="#fff8e6" stroke-opacity=".28" stroke-width="2.2" filter="' + url("b2") + '"/>' +
+      homb + adornoCapa + espada +
       '<path d="M112 206C116 220 126 230 140 236L146 226C134 222 126 214 122 204Z" fill="' + url("capa") + '"/><path d="M188 206C184 220 174 230 160 236L154 226C166 222 174 214 178 204Z" fill="' + url("capa") + '"/>' + manos;
-    // cabeza: capucha honda (o celada lisa), el rostro en penumbra, el lauro y el sello en el broche del manto
-    let cab = '<path d="' + P.capucha + '" fill="' + url("capa") + '"/><path d="' + P.capucha + '" fill="' + url("mv") + '"/><path d="' + P.cara + '" fill="' + url("cara") + '"/>' +
-      '<path d="M123 95C123 73 133 56 150 56C167 56 177 73 177 95" fill="none" stroke="' + borde + '" stroke-opacity=".38" stroke-width="1.4"/>' +
-      '<path d="M126 96C127 112 136 122 150 126C164 122 173 112 174 96" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="5" filter="' + url("b2") + '"/>' +
-      '<path d="M110 70C118 48 134 38 150 38C166 38 182 48 190 70" fill="none" stroke="' + borde + '" stroke-opacity=".26" stroke-width="1.2"/>';
-    cab += g("yelmo") ? '<path d="' + P.yelmo + '" fill="' + url("g-yelmo") + '" stroke="rgba(0,0,0,.45)" stroke-width="1"/><path d="' + P.yelmo + '" fill="' + url("mtv") + '"/><path d="M110 74C126 66 174 66 190 74" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="1"/>' + (g("yelmo") === 5 ? fulgor(134, 46, 2) : "") : fant(P.yelmo);
-    if (acc.corona) { const pal = acc.corona === "corona-palmas", verde = acc.corona === "corona-laurel" ? "#5f9a4c" : pal ? "#b9c96a" : "#8fbf6a"; let h2 = "";
-      for (let i = 0; i < 7; i++) for (const a of [Math.PI * (1.06 + i * 0.062), Math.PI * (1.94 - i * 0.062)]) { const x = 150 + 34 * Math.cos(a), y = 70 + 13 * Math.sin(a);
-        h2 += '<ellipse cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" rx="' + (pal ? 6 : 5) + '" ry="' + (pal ? 1.7 : 2.2) + '" transform="rotate(' + ((a * 180) / Math.PI + 90).toFixed(0) + " " + x.toFixed(1) + " " + y.toFixed(1) + ')" fill="' + verde + '"/>';
-        if (acc.corona === "corona-laurel" && i % 2) h2 += '<circle cx="' + x.toFixed(1) + '" cy="' + (y - 2).toFixed(1) + '" r="1.2" fill="#fffaf0"/>'; }
-      cab += h2; }
-    if (acc.sello && SELLO_RARO[acc.sello]) cab += '<g transform="translate(140.4 127.4) scale(.4)"><circle cx="24" cy="24" r="19" fill="#f2c14e" stroke="#7a5212" stroke-width="2"/>' + SELLO_RARO[acc.sello] + "</g>";
-    else if (acc.sello) cab += '<circle cx="150" cy="137" r="7.5" fill="#f2c14e" stroke="#7a5212"/>' + (acc.sello === "sello-estrella" ? '<path d="M144.6 139.6h10.8" stroke="#7a5212" stroke-width="1.2" stroke-linecap="round"/><circle cx="150" cy="135.8" r="3.9" fill="#fff6d6" opacity=".4"/><circle cx="150" cy="135.8" r="2.1" fill="#fffaf0"/>' : '<path d="M146.5 139h7l-1.2 2.6h-4.6zM148.5 139c0-3 1.5-5 1.5-5s1.5 2 1.5 5" fill="#7a5212"/>');
-    // luz de la pieza que se elige para forjar (capa aparte: solo cambia su opacidad)
+    // Cabeza luminosa sin capucha ni hábito: filamentos suaves de luz
+    let cab = '<path d="M120 104C108 76 114 42 136 22M180 104C192 76 186 42 164 22M130 98C122 74 128 48 144 30M170 98C178 74 172 48 156 30" fill="none" stroke="' + luz + '" stroke-opacity=".36" stroke-width="1.6" stroke-linecap="round"/>' +
+      '<ellipse cx="150" cy="76" rx="34" ry="38" fill="' + url("core") + '" opacity=".75"/>' +
+      '<path d="' + P.cuello + '" fill="' + url("ser") + '" opacity=".92"/>' +
+      '<path d="' + P.cabeza + '" fill="' + url("ser") + '" stroke="#fffdf5" stroke-opacity=".75" stroke-width="1.2"/>' +
+      '<ellipse cx="150" cy="72" rx="15" ry="20" fill="#ffffff" opacity=".52" filter="' + url("b2") + '"/>';
+    cab += g("yelmo") ? '<path d="' + P.yelmo + '" fill="' + url("g-yelmo") + '" stroke="rgba(0,0,0,.32)" stroke-width="1"/><path d="' + P.yelmo + '" fill="' + url("mtv") + '"/><path d="M150 36V61" fill="none" stroke="#fffef4" stroke-opacity=".72" stroke-width="1.4" stroke-linecap="round"/><path d="M125 66C138 58 162 58 175 66" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.1"/>' + (g("yelmo") === 5 ? fulgor(138, 44, 2.2) : "") : fant(P.yelmo);
+    if (acc.corona) {
+      const pal = acc.corona === "corona-palmas";
+      const verde = acc.corona === "corona-laurel" ? "#6eb458" : pal ? "#d6e278" : "#9bd474";
+      let h2 = "";
+      for (let i = 0; i < 7; i++) for (const a of [Math.PI * (1.06 + i * 0.062), Math.PI * (1.94 - i * 0.062)]) {
+        const x = 150 + 28 * Math.cos(a), y = 58 + 11 * Math.sin(a);
+        h2 += '<ellipse cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" rx="' + (pal ? 5.6 : 4.6) + '" ry="' + (pal ? 1.6 : 2.1) + '" transform="rotate(' + ((a * 180) / Math.PI + 90).toFixed(0) + " " + x.toFixed(1) + " " + y.toFixed(1) + ')" fill="' + verde + '"/>';
+        if (acc.corona === "corona-laurel" && i % 2) h2 += '<circle cx="' + x.toFixed(1) + '" cy="' + (y - 2).toFixed(1) + '" r="1.2" fill="#fffaf0"/>';
+      }
+      cab += h2;
+    }
+    if (acc.sello && SELLO_RARO[acc.sello]) cab += '<g transform="translate(140.4 120.4) scale(.4)"><circle cx="24" cy="24" r="19" fill="#f5cc62" stroke="#8a5a14" stroke-width="2"/>' + SELLO_RARO[acc.sello] + "</g>";
+    else if (acc.sello) cab += '<circle cx="150" cy="130" r="7.5" fill="#f5cc62" stroke="#8a5a14"/>' + (acc.sello === "sello-estrella" ? '<path d="M144.6 132.6h10.8" stroke="#8a5a14" stroke-width="1.2" stroke-linecap="round"/><circle cx="150" cy="128.8" r="3.9" fill="#fff6d6" opacity=".45"/><circle cx="150" cy="128.8" r="2.1" fill="#fffdf6"/>' : '<path d="M146.5 132h7l-1.2 2.6h-4.6zM148.5 132c0-3 1.5-5 1.5-5s1.5 2 1.5 5" fill="#8a5a14"/>');
     const LUZ = { coraza: P.coraza, cinto: P.cinto, calzado: P.calzado, escudo: P.escudo, yelmo: P.yelmo, espada: P.espada };
-    // (15-nov-2026, fluidez y calor) cada luz de pieza va en su propia capa HTML: su latido es solo de opacidad, por el compositor.
-    // Antes era un <g> dentro del SVG de la figura, y animar un <g> obligaba a volver a pintar la figura (con su desenfoque) en
-    // cada cuadro mientras se veía el Árbol.
-    const luces = h("div", { class: "si-luces" }, ...Object.entries(LUZ).map(([k, d]) => { const el = A.svg('<defs><filter id="' + u + 'luz' + k + '" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="3.4"/></filter></defs><g' + (k === "escudo" ? ' transform="rotate(4 224 260)"' : "") + '><path d="' + d + '" fill="#ffe6a3" fill-opacity=".2" stroke="#ffe39a" stroke-width="5" filter="url(#' + u + 'luz' + k + ')"/><path d="' + d + '" fill="none" stroke="#fff4cf" stroke-width="1.5" stroke-linejoin="round"/></g>', "0 0 300 420"); el.setAttribute("aria-hidden", "true"); return h("div", { class: "fa-luz", "data-pz": k }, el); }));
-    const capa = (cls, cuerpo, conDefs) => { const el = A.svg((conDefs ? "<defs>" + defs + "</defs>" : "") + cuerpo, "0 0 300 420"); el.setAttribute("class", "si-c " + cls); el.setAttribute("aria-hidden", "true"); return el; };
-    // escena sin bordes: el halo del color del aura, el haz desde lo alto y el suelo con su niebla
-    const fondo = capa("si-fondo", '<defs><radialGradient id="' + u + 'halo" cx=".5" cy=".34" r=".5">' + st([[0, luz, 0.4], [0.35, luz, 0.13], [0.75, luz, 0.02], [1, luz, 0]]) + '</radialGradient>' +
-      lin("haz", 0, 1, [[0, "#fff8e4", 0], [0.22, "#fff8e4", 0.17], [0.32, "#fff8e4", 0.2], [0.8, "#fff8e4", 0]]) + '<radialGradient id="' + u + 'suelo">' + st([[0, luz, 0.5], [0.45, luz, 0.14], [1, luz, 0]]) + "</radialGradient></defs>" +
-      // (BiEx, 15-nov-2026, 19:25: «la luz de arriba no debe verse cortada; parte del entorno, no una caja») el haz nace por encima
-      // de la figura, transparente, y el halo se dibuja entero (la capa no recorta: overflow visible)
-      '<ellipse cx="150" cy="200" rx="158" ry="222" fill="' + url("halo") + '"/><path d="M127 -62H173L236 420H64Z" fill="' + url("haz") + '" opacity=".75"/><ellipse cx="152" cy="400" rx="126" ry="18" fill="' + url("suelo") + '"/>');
-    const caja = h("div", { class: "av-fig ser-in", role: "img", "aria-label": "Tu ser interior, con su armadura: " + ["coraza", "cinto", "calzado", "escudo", "yelmo", "espada"].map((p) => p + " " + (g(p) ? "grado " + g(p) : "por forjar")).join(", ") },
+    const luces = h("div", { class: "si-luces" }, ...Object.entries(LUZ).map(([k, d]) => {
+      const el = A.svg('<defs><filter id="' + u + "luz" + k + '" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="3.4"/></filter></defs><g' + (k === "escudo" ? ' transform="rotate(4 224 260)"' : "") + '><path d="' + d + '" fill="#fff0be" fill-opacity=".28" stroke="#ffe79e" stroke-width="5" filter="url(#' + u + "luz" + k + ')"/><path d="' + d + '" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linejoin="round"/></g>', "0 0 300 420");
+      el.setAttribute("aria-hidden", "true");
+      return h("div", { class: "fa-luz", "data-pz": k }, el);
+    }));
+    const capa = (cls, cuerpo, conDefs) => {
+      const el = A.svg((conDefs ? "<defs>" + defs + "</defs>" : "") + cuerpo, "0 0 300 420");
+      el.setAttribute("class", "si-c " + cls);
+      el.setAttribute("aria-hidden", "true"); return el;
+    };
+    const fondo = capa("si-fondo", '<defs><radialGradient id="' + u + 'halo" cx=".5" cy=".36" r=".56">' + st([[0, "#fffef6", 0.52], [0.28, luz, 0.36], [0.64, luz, 0.12], [1, luz, 0]]) + "</radialGradient>" +
+      lin("haz", 0, 1, [[0, "#fffdf4", 0], [0.22, "#fff9e6", 0.28], [0.46, luz, 0.2], [0.88, "#fff8e4", 0]]) +
+      '<radialGradient id="' + u + 'suelo">' + st([[0, "#fffef6", 0.72], [0.42, luz, 0.34], [1, luz, 0]]) + "</radialGradient></defs>" +
+      '<ellipse cx="150" cy="192" rx="164" ry="226" fill="' + url("halo") + '"/><path d="M118 -56H182L248 420H52Z" fill="' + url("haz") + '" opacity=".88"/><ellipse cx="150" cy="400" rx="132" ry="20" fill="' + url("suelo") + '"/>');
+    const caja = h("div", { class: "av-fig ser-in", role: "img", "aria-label": "Tu ser interior luminoso, con su armadura: " + ["coraza", "cinto", "calzado", "escudo", "yelmo", "espada"].map((p) => p + " " + (g(p) ? "grado " + g(p) : "por forjar")).join(", ") },
       fondo, h("i", { class: "si-niebla n1" }), h("i", { class: "si-niebla n2" }),
-      // la figura entera (manto, torso, cabeza y luces de las piezas) respira como un todo (vivirSer)
       h("div", { class: "si-fig" }, capa("si-manto", capaManto, true),
         h("div", { class: "si-mueve si-torso" }, capa("", capaTorso, true), h("i", { class: "si-pecho" }),
           h("div", { class: "si-mueve si-cabeza" }, capa("", cab, true), h("i", { class: "si-alma" }))),
-        luces), ...Array.from({ length: 4 }, (_, i) => h("i", { class: "si-mo", style: "left:" + (24 + ((i * 37) % 52)) + "%;--t:" + (6.4 + (i % 3) * 1.7).toFixed(1) + "s;--d:" + (i * 1.6).toFixed(1) + "s" })));
+        luces),
+      ...Array.from({ length: 4 }, (_, i) => h("i", { class: "si-mo", style: "left:" + (24 + ((i * 37) % 52)) + "%;--t:" + (6.4 + (i % 3) * 1.7).toFixed(1) + "s;--d:" + (i * 1.6).toFixed(1) + "s" })));
     caja.style.setProperty("--si-luz", luz);
-    caja.dataset.sig = JSON.stringify([av.eq || {}, acc]); // si no cambia, al ponerse al día el Árbol se conserva este mismo (sin redibujarlo)
+    caja.dataset.sig = JSON.stringify([av.eq || {}, acc]);
     setTimeout(() => vivirSer(caja), 60);
     return caja;
   }
@@ -7208,7 +7270,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     const desc = h("p", { class: "ap-desc", "aria-live": "polite", text: "Cada nivel te da " + P.def.ptsNivel + " puntos: repártelos como quieras (la armadura suma 2 por grado a su atributo). Toca un atributo para ver qué hace." });
     const ver = (n, efecto, li) => { desc.replaceChildren(h("b", { text: n + ": " }), efecto + "."); for (const x of lista.children) x.classList.toggle("sel", x === li); };
     for (const [k, n, efecto] of defs) {
-      const val = h("b", { class: "ap-val", text: String(av.ef[k]) }), mas = h("span", { class: "ap-plan" }), li = h("li", { style: "--ac:" + ATR_COL[k] });
+      const val = h("b", { class: "ap-val", text: String(av.ef[k]) }), mas = h("span", { class: "ap-plan" }), li = h("li", { "data-at": k, style: "--ac:" + ATR_COL[k] });
       // (BiEx, 14-nov-2026) se leía «1+1» como una suma: ahora el valor de hoy y, si se reparte, a cuánto llega («0 → 2»)
       const pint = () => { mas.textContent = plan[k] ? "→ " + (av.ef[k] + plan[k]) : ""; val.textContent = String(av.ef[k]); li.classList.toggle("sube", !!plan[k]); };
       const btn = (dd, t, lbl) => h("button", { class: "ap-b", type: "button", "aria-label": lbl + " " + n, onclick: () => {
@@ -8556,10 +8618,12 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     const cita = A.nombreLibro("EPH") + " 6:13-17";
     // «Ser interior» (BiEx, 12-nov-2026, U3): la figura que se arma es el ser interior de quien lee (Ἐfέsιοι 3:16; 2 Κοrίndsιοι 4:16)
     const citaSI = A.nombreLibro("EPH") + " 3:16";
-    return tarjeta("Tu ser interior", ico("liga"), h("div", { class: "ap-arm" }, fig, piezas), det, efe,
+    const secSI = tarjeta("Tu ser interior", ico("liga"), h("div", { class: "ap-arm" }, fig, piezas), det, efe,
       h("p", { class: "ap-nota" }, "Su armadura: ", h("button", { class: "ap-cita", type: "button", title: "Ver lo que dice", "aria-label": "Ver " + cita, onclick: () => verCita("EPH", 6, 13, 17) },
         h("i", { class: "ap-lumbre", "aria-hidden": "true" }), cita), " · el ser interior: ", h("button", { class: "ap-cita", type: "button", title: "Ver lo que dice", "aria-label": "Ver " + citaSI, onclick: () => verCita("EPH", 3, 16, 16) },
         h("i", { class: "ap-lumbre", "aria-hidden": "true" }), citaSI), " · " + d.grados.slice(1).join(" › ") + " · desde la plata la forja pide cantos"));
+    secSI.id = "jg-ser-interior";
+    return secSI;
   }
   // C1 (comentario de un lector, 28-nov-2026): cada pieza de la armadura muestra su verso de Ἐfέsιοι 6, copiado tal cual de los
   // datos de la Lectura (nunca una paráfrasis). Se conserva el alto mientras llega, para que la tarjeta no salte.
@@ -8828,6 +8892,9 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
         h("li", {}, h("b", { text: String(av.pts) }), h("small", { text: av.pts === 1 ? "punto libre" : "puntos libres" })),
         h("li", { title: "Solo cuentan los versos que marcas: «Leído», el capítulo marcado o la prueba bien respondida" }, h("b", { text: fmt(yy.vc || 0) }), h("small", { text: "versos leídos" })),
         h("li", {}, h("b", { text: fmt((yy.invi && yy.invi.unidos) || 0) }), h("small", { text: "frutos de tu siembra" }))),
+      h("div", { class: "ap-atajos-bar" },
+        h("button", { class: "btn chico oro", type: "button", onclick: () => { const t = document.getElementById("jg-ser-interior"); if (t) t.scrollIntoView({ behavior: sinAnim() ? "auto" : "smooth", block: "start" }); } }, ico("liga"), h("span", { text: "Ir a tu ser interior" })),
+        h("button", { class: "btn chico", type: "button", onclick: () => { const t = document.getElementById("jg-atributos"); if (t) t.scrollIntoView({ behavior: sinAnim() ? "auto" : "smooth", block: "start" }); } }, ico("arbol"), h("span", { text: "Atributos" }))),
       h("div", { class: "jg-acciones ap-foto" }, h("button", { class: "btn", type: "button", onclick: () => elegirFoto(rehacer) }, ico("persona"), h("span", { text: yy.foto ? "Cambiar mi imagen personalizada" : "Subir mi imagen personalizada" })),
         yy.foto ? h("button", { class: "btn", type: "button", onclick: async () => { const r = await accionPoder("/foto/quitar", {}, "Quitaste tu imagen personalizada"); if (r) rehacer(); } }, h("span", { text: "Quitar mi imagen personalizada" })) : null,
         yy.fotoOculta ? h("p", { class: "jg-mini", text: "Tu imagen personalizada está oculta mientras el equipo la revisa." }) : null));
@@ -12058,7 +12125,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     const cuerpoW = h("div", { class: "cf-cuerpo-w", "aria-hidden": "true" }, A.svg(cofreCuerpoSVG(k), "0 0 180 156"));
     const luzW = h("div", { class: "cf-luz-w", "aria-hidden": "true" });
     const tapaW = h("div", { class: "cf-tapa-w", "aria-hidden": "true" }, A.svg(cofreTapaSVG(k), "0 0 180 156"));
-    const esc = h("div", { class: "cf-esc" }, cuerpoW, luzW, tapaW);
+    const esc = h("div", { class: "cf-esc" }, cuerpoW, luzW, tapaW, h("span", { class: "cf-holo", "aria-hidden": "true" }));
     const col = h("i", { class: "cf-col", "aria-hidden": "true" }), halo = h("i", { class: "cf-halo", "aria-hidden": "true" });
     const aura2 = h("i", { class: "cf-aura2", "aria-hidden": "true" }), brillo = h("i", { class: "cf-brillo", "aria-hidden": "true" });
     const onda = h("i", { class: "cf-onda", "aria-hidden": "true" }), onda2 = k >= 4 ? h("i", { class: "cf-onda2", "aria-hidden": "true" }) : null;
@@ -12066,7 +12133,10 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     const ref = D.c[0] ? A.nombreLibro(D.c[0]) + " " + D.c[1] + ":" + D.c[2] + (D.c[3] ? "-" + D.c[3] : "") : "";
     const info = h("div", { class: "cf-info", hidden: true }, h("p", { class: "cf-n", text: D.n }), h("p", {}, cifra, " dracmas"),
       ref ? h("button", { class: "ap-cita", type: "button", onclick: () => verCita(D.c[0], D.c[1], D.c[2], D.c[3] || D.c[2]) }, h("i", { class: "ap-lumbre", "aria-hidden": "true" }), ref) : null);
-    const caja = h("div", { class: "cf cf-n" + k, style: "--cf:" + D.col }, aura2, halo, col, esc, brillo, onda, onda2);
+    const tilt = h("div", { class: "cf-tilt" }, esc);
+    const caja = h("div", { class: "cf cf-n" + k, style: "--cf:" + D.col }, aura2, halo, col, tilt, brillo, onda, onda2);
+    caja.addEventListener("pointerdown", () => { if (window.BiEx25D && window.BiEx25D.pedirPermiso) window.BiEx25D.pedirPermiso(); }, { passive: true });
+    if (window.BiEx25D && window.BiEx25D.refrescar) window.BiEx25D.refrescar();
     const btn = h("button", { class: "btn oro chico cf-abrir", type: "button", onclick: () => abrir() }, h("span", { text: "Abrir el cofre" }));
     const raiz = h("div", { class: "cf-raiz", style: "--cf-c:" + D.col }, h("p", { class: "jg-mini cf-tit", text: "¡Ganaste un cofre!" }), caja, btn, info);
     if (!sinAnim() && esc.animate) esc.animate([{ transform: "translate3d(0,0,0)" }, { transform: "translate3d(0,-" + (3 + k * 0.6) + "px,0)" }, { transform: "translate3d(0,0,0)" }], { duration: 2800 - k * 140, iterations: Infinity, easing: "ease-in-out" });
