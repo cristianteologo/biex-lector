@@ -101,15 +101,15 @@ html[data-tit="tinta"] { --f-display: "BiEx Tinta", "BiEx Titular", Georgia, ser
    agrandada ×1,40 hasta la altura de esas mayúsculas (sin esto se veía en la letra de respaldo y a dos tercios de su tamaño). Con ×1,40 su «ο»
    mide 0,91 de la «o» de Monumental, y no baja de 0,80 a ningún tamaño de 10 a 30 px ni con la letra ajustada a los píxeles (con ×1,28 bajaba
    a 0,75 en algunos tamaños) */
-@font-face { font-family: "BiEx Monumental"; src: url("fuentes/biex-texto.woff2") format("woff2"); unicode-range: U+0370-03FF, U+1F00-1FFF; size-adjust: 140%; ascent-override: 69.71%; descent-override: 26.57%; line-gap-override: 0%; font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "BiEx Monumental"; src: url("fuentes/biex-texto.woff2") format("woff2"); unicode-range: U+0370-03FF, U+1F00-1FFF; size-adjust: 116%; ascent-override: 84.13%; descent-override: 32.07%; line-gap-override: 0%; font-weight: 400; font-style: normal; font-display: swap; }
 /* Las palabras con transliteración o con griego y latín mezclados (.np) se escriben enteras en la letra del griego, agrandada igual:
    Monumental no tiene ā, ē, ū, ḥ, ʿ ni ᵉ y las mezclaba con otra letra, con lo demás en mayúsculas («nunca en mayúsculas»). Esas
    caras se eligen por la anchura (font-stretch: 125%, que .np pide solo con Monumental y que ninguna otra letra del lector declara).
    Todas las caras que reemplazan a Monumental declaran su alto y su fondo (0,976 y 0,372 de su tamaño, ya agrandado ×1,40): así no
    ensanchan el renglón (la barra del capítulo crecía y sus botones dejaban de ser cuadrados) */
-@font-face { font-family: "BiEx Monumental"; src: url("fuentes/biex-texto.woff2") format("woff2"); size-adjust: 140%; ascent-override: 69.71%; descent-override: 26.57%; line-gap-override: 0%; font-weight: 400; font-style: normal; font-stretch: 125%; font-display: swap; }
-@font-face { font-family: "BiEx Monumental"; src: url("fuentes/biex-texto-it.woff2") format("woff2"); size-adjust: 140%; ascent-override: 69.71%; descent-override: 26.57%; line-gap-override: 0%; font-weight: 400; font-style: italic; font-stretch: 125%; font-display: swap; }
-@font-face { font-family: "BiEx Monumental"; src: url("fuentes/biex-texto-b.woff2") format("woff2"); size-adjust: 140%; ascent-override: 69.71%; descent-override: 26.57%; line-gap-override: 0%; font-weight: 700; font-style: normal; font-stretch: 125%; font-display: swap; }
+@font-face { font-family: "BiEx Monumental"; src: url("fuentes/biex-texto.woff2") format("woff2"); size-adjust: 116%; ascent-override: 84.13%; descent-override: 32.07%; line-gap-override: 0%; font-weight: 400; font-style: normal; font-stretch: 125%; font-display: swap; }
+@font-face { font-family: "BiEx Monumental"; src: url("fuentes/biex-texto-it.woff2") format("woff2"); size-adjust: 116%; ascent-override: 84.13%; descent-override: 32.07%; line-gap-override: 0%; font-weight: 400; font-style: italic; font-stretch: 125%; font-display: swap; }
+@font-face { font-family: "BiEx Monumental"; src: url("fuentes/biex-texto-b.woff2") format("woff2"); size-adjust: 116%; ascent-override: 84.13%; descent-override: 32.07%; line-gap-override: 0%; font-weight: 700; font-style: normal; font-stretch: 125%; font-display: swap; }
 /* …y en la letra de la interfaz (con las letras de lectura que no son Clara ni la de dislexia), la del griego a su tamaño, que apila
    bien los signos combinados, con el alto y el fondo de la letra de la interfaz */
 @font-face { font-family: "BiEx Interfaz"; src: url("fuentes/biex-texto.woff2") format("woff2"); ascent-override: 107%; descent-override: 37.5%; line-gap-override: 0%; font-weight: 400; font-style: normal; font-stretch: 125%; font-display: swap; }
@@ -255,7 +255,7 @@ html.bx-sostiene #app > .pagina { flex-grow: 0; }
 .tlibro:hover { border-color: var(--oro); transform: translateY(-2px); background: var(--hoja-2); }
 .tlibro .num { grid-row: span 2; font-family: var(--f-display); font-size: 1.6rem; font-weight: 300; color: var(--oro); line-height: 1; padding-top: 2px; font-variant-numeric: lining-nums; min-width: 1.6ch; }
 .tlibro .tit { font-size: 1.22rem; line-height: 1.2; overflow-wrap: anywhere; }
-.tlibro .es { font-family: var(--f-display); font-size: .82rem; letter-spacing: .22em; text-transform: uppercase; color: var(--tenue); }
+.tlibro .es { font-family: var(--f-display); font-size: .82rem; letter-spacing: .22em; text-transform: uppercase; color: var(--tenue); overflow-wrap: anywhere; } /* (11-dic-2026) «1 TESALONICENSES» a 280 px con letra grande se salía de la tarjeta */
 .tlibro .medidor { grid-column: 1 / -1; margin-top: 10px; }
 .medidor { height: 3px; border-radius: 3px; background: var(--hoja-3); position: relative; overflow: hidden; }
 .medidor i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, var(--oro-2), var(--oro)); }
@@ -3159,7 +3159,9 @@ html[data-mov="no"] .cc-pop { transition: none; }
 .libs-gt > span::after { background: linear-gradient(90deg, color-mix(in srgb, var(--oro) 45%, transparent), transparent); }
 .libs-gt small { font-size: .9em; letter-spacing: .06em; text-transform: none; color: var(--tenue); }
 .nav-libros.por-grupos .libs { display: flex; flex-wrap: wrap; gap: 6px; }
-.nav-libros.por-grupos .lib-chip { flex: 1 1 calc(50% - 3px); min-width: 0; }
+/* (11-dic-2026) cada tarjeta mide al menos lo que su nombre: si a la mitad del ancho no cabe (los dos Dsεssαlοnικεῖς a 280–400 px), va sola en
+   su renglón en lugar de salirse de su borde; el número y el nombre no se separan (espacio duro en navLibros) */
+.nav-libros.por-grupos .lib-chip { flex: 1 1 calc(50% - 3px); min-width: min-content; }
 @media (min-width: 700px) { .nav-libros.por-grupos .lib-chip { flex-basis: calc(33.333% - 4px); } }
 /* AL10 + Neon (23-nov-2026): una ventana que vuelve con «Atrás» (o se cierra al seguir un resultado de búsqueda) no ejecuta
    ni animación ni transición @supports(overlay:auto) — evita el doble parpadeo al volver desde resultados de Buscar */
