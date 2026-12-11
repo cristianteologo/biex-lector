@@ -1729,6 +1729,8 @@
     M.pila = []; M.nav = null; M.fwd = [];
     const f = M.alCerrar; M.alCerrar = null;
     if (f) f();
+    const pvB = PV_BRILLO; PV_BRILLO = null;
+    if (pvB && !M.porRuta && pvB.ctx.v === pvB.v && pvB.ctx.cap === pvB.cap) brillarPalabraVuelta(pvB.c, pvB.cap, pvB.v, pvB.q, pvB.ctx.toks);
     if (M.estados > 0 && !M.porHistoria && !M.porRuta) {
       // cerrada con ×, Esc o tocando fuera: sus pasos del historial quedan atrás y «Adelante» no los ofrece (M.cortar)
       const n = M.estados; M.estados = 0; M.destino = location.href; M.saltando = true; M.cortar = true;
@@ -2081,6 +2083,7 @@
     if (M.encima && modal.open) { M.encima = false; empujar(fn); return; }
     M.encima = false;
     if (modal.open && M.alCerrar && M.alCerrar !== alCerrar) { const f = M.alCerrar; M.alCerrar = null; f(); }
+    if (!modal.open) PV_BRILLO = null;
     M.pila = [fn]; M.fwd = []; M.alCerrar = alCerrar || null;
     const abrir = !modal.open;
     if (abrir) {
@@ -4032,9 +4035,65 @@
     marcarVerso(v);
     historial(b.c, cap, v, "l");
     const ctx = { b, cap, v, versos, toque: toque == null ? null : toque, enfocarNota: !!enfocarNota };
+    // L24 (2): al volver de la palabra tocada (Atrás, ×, Esc) a la vista del verso, esa palabra brilla un momento (al cerrarse la ventana;
+    // el toque se toma antes de abrirla: la ficha lo consume al pintarse)
+    const pvB = ctx.toque != null ? { c: b.c, cap, v, q: ctx.toque, ctx } : null;
     abrirModal(vistaVerso(ctx), () => { ponerHash("#/" + b.c + "/" + cap + "/l/" + (esc.vMarcado || v)); });
+    PV_BRILLO = pvB;
     ponerHash("#/" + b.c + "/" + cap + "/l/" + v);
     if (conManuscritos) empujar(vistaManuscritos(ctx));
+  }
+  // L24 (2) (BiEx, 11-dic-2026: «Cuando se toque una palabra para ir a su Análisis, al regresar a la vista del verso en donde estaba,
+  // esa palabra también debe tener un brillo para ayudar al lector a identificar en dónde iba su lectura»): una luz dorada encima de
+  // la palabra (la pieza que la traduce, como en la ficha), sin tocar el texto: capas sueltas sobre sus renglones, medidas una sola
+  // vez, que solo cambian opacity y transform; con «Sin animaciones», quieta un momento y se quita
+  let PV_BRILLO = null;
+  function brillarPalabraVuelta(c, cap, v, q, toks) {
+    setTimeout(() => requestAnimationFrame(() => {
+      if (document.hidden || modal.open || esc.libro !== c || esc.cap !== cap || esc.modo === "a") return;
+      const vEl = document.getElementById("v" + v), cont = vEl && vEl.querySelector(".vtx"), mapa = cont && cont.__mapa;
+      const L = (esc.versos || []).find((x) => x.v === v);
+      if (!Array.isArray(mapa) || !mapa.length || !L) return;
+      let a = q, z = q + 1;
+      const tr = toks && toks.length ? alinearTokens(L, toks).find((r) => r && r[1] > r[0] && q >= r[0] && q < r[1]) : null;
+      if (tr) { a = tr[0]; z = tr[1]; }
+      else {
+        const raw = crudoVerso(L);
+        if (!letraAl(raw[q])) return;
+        while (a > 0 && letraAl(raw[a - 1])) a--;
+        while (z < raw.length && letraAl(raw[z])) z++;
+      }
+      let d0 = -1, d1 = -1;
+      for (let k = 0; k < mapa.length; k++) if (mapa[k] >= a && mapa[k] < z) { if (d0 < 0) d0 = k; d1 = k + 1; }
+      if (d0 < 0) return;
+      const rango = document.createRange(), tw = document.createTreeWalker(cont, NodeFilter.SHOW_TEXT);
+      let nd, off = 0, ini = false;
+      while ((nd = tw.nextNode())) {
+        const n = nd.nodeValue.length;
+        if (!ini && d0 < off + n) { rango.setStart(nd, d0 - off); ini = true; }
+        if (ini && d1 <= off + n) { rango.setEnd(nd, d1 - off); break; }
+        off += n;
+      }
+      if (!ini) return;
+      for (const x of document.querySelectorAll(".pv-brillo")) x.remove();
+      const anchoDoc = document.documentElement.clientWidth, sx = window.scrollX, sy = window.scrollY, capas = [];
+      // un solo rectángulo por renglón (la palabra y su glosa [ ] dan dos cajas que se tocan)
+      const renglones = [];
+      for (const r of rango.getClientRects()) {
+        if (r.width < 2 || r.height < 2) continue;
+        const ren = renglones.find((x) => Math.abs(x.top - r.top) < r.height / 2);
+        if (ren) { ren.left = Math.min(ren.left, r.left); ren.right = Math.max(ren.right, r.right); ren.top = Math.min(ren.top, r.top); ren.height = Math.max(ren.height, r.height); }
+        else renglones.push({ left: r.left, right: r.right, top: r.top, height: r.height });
+      }
+      for (const r of renglones) {
+        const izq = Math.max(2, r.left - 3), der = Math.min(anchoDoc - 2, r.right + 3);
+        if (der <= izq) continue;
+        const capa = h("span", { class: "pv-brillo", "aria-hidden": "true" });
+        Object.assign(capa.style, { left: Math.round(izq + sx) + "px", top: Math.round(r.top + sy - 2) + "px", width: Math.round(der - izq) + "px", height: Math.round(r.height + 4) + "px" });
+        document.body.append(capa); capas.push(capa);
+      }
+      setTimeout(() => { for (const x of capas) x.remove(); }, 2400);
+    }), 90);
   }
   let limpiarVnFoco = null;
   function marcarVerso(v, focoCita) {
