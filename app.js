@@ -6849,7 +6849,7 @@
       for (let k = 0; k < mapa.length; k++) {
         if (mapa[k] >= r.a && mapa[k] < r.z) { if (d0 < 0) d0 = k; d1 = k + 1; }
       }
-      if (d0 >= 0 && d1 > d0) vis.push({ d0, d1, tipo: r.tipo, n: r.n, titulo: r.titulo });
+      if (d0 >= 0 && d1 > d0) vis.push({ d0, d1, tipo: r.tipo, n: r.n, titulo: r.titulo, vec: !!r.vec });
     }
     if (!vis.length) return 0;
     vis.sort((a, b) => a.d0 - b.d0);
@@ -6859,6 +6859,8 @@
       if (ult && x.d0 < ult.d1) {
         ult.d1 = Math.max(ult.d1, x.d1); ult.n = Math.min(2, ult.n + x.n);
         if ((VM_PRIO[x.tipo] || 0) > (VM_PRIO[ult.tipo] || 0)) ult.tipo = x.tipo;
+        if (x.titulo && x.titulo !== ult.titulo) ult.titulo = ult.titulo ? ult.titulo + " · " + x.titulo : x.titulo;
+        ult.vec = ult.vec || x.vec;
       } else limpios.push(Object.assign({}, x));
     }
     const nodos = [], tw = document.createTreeWalker(vtxEl, NodeFilter.SHOW_TEXT);
@@ -6874,7 +6876,7 @@
       const txt = info.nd.nodeValue, s0 = a - info.ini, s1 = b - info.ini;
       const frag = document.createDocumentFragment(), antes = s0 > 0 ? document.createTextNode(txt.slice(0, s0)) : null;
       if (antes) frag.append(antes);
-      frag.append(h("span", { class: "vm-w vm-" + r.tipo, "data-vm-n": r.n >= 2 ? "2" : "1", "data-vm-t": r.tipo, title: r.titulo }, txt.slice(s0, s1)));
+      frag.append(h("span", { class: "vm-w vm-" + r.tipo, "data-vm-n": r.n >= 2 ? "2" : "1", "data-vm-t": r.tipo, "data-vm-vec": r.vec ? "1" : null, title: r.titulo }, txt.slice(s0, s1)));
       if (s1 < txt.length) frag.append(txt.slice(s1));
       info.nd.parentNode.replaceChild(frag, info.nd);
       // los tramos van del último al primero: a uno anterior en el mismo texto solo le queda lo que había antes de este
@@ -6987,12 +6989,25 @@
       const toks = toksPorV.get(L.v) || [];
       const resV = resumenVariantesVerso(X, toks.length);
       const al = toks.length ? alinearTokens(L, toks) : [];
-      const rangos = [];
+      const rangos = [], vacios = [];
+      const detDe = (info) => (VM_NOM[info.tipo] || info.tipo) + " (" + info.n + (info.n === 1 ? " variante manuscrita)" : " variantes manuscritas)");
       for (const [idx, info] of resV.porIdx) {
         const tr = al[idx];
-        if (tr && tr[1] > tr[0]) {
-          const det = (VM_NOM[info.tipo] || info.tipo) + " (" + info.n + (info.n === 1 ? " variante manuscrita)" : " variantes manuscritas)");
-          rangos.push({ a: tr[0], z: tr[1], tipo: info.tipo, n: info.n >= 2 ? 2 : 1, titulo: det });
+        if (tr && tr[1] > tr[0]) rangos.push({ a: tr[0], z: tr[1], tipo: info.tipo, n: info.n >= 2 ? 2 : 1, titulo: detDe(info) });
+        else vacios.push([idx, info]);
+      }
+      // L24 (2) (BiEx, 11-dic-2026, Juan 3:24): si la palabra griega de la variante no tiene palabra en esta vista (el artículo «el [lo]»
+      // de Textual, que la Lectura no traduce), el punto se pega a la palabra vecina que sí la tiene, la más cercana (primero la que
+      // sigue: el artículo va con su nombre), y su título dice dónde está la palabra; antes quedaba suelto al final del verso
+      if (vacios.length) {
+        const ovV = opcDeVerso(claveOpcV(c, cap, L.v)), enLorg = (ovV ? !!ovV.lorg : !!prefs.lorg) && !!L.o;
+        for (const [idx, info] of vacios) {
+          let vec = -1;
+          for (let d = 1; d < toks.length && vec < 0; d++) for (const j of [idx + d, idx - d]) { const t2 = al[j]; if (t2 && t2[1] > t2[0]) { vec = j; break; } }
+          if (vec < 0) continue;
+          const glosa = toks[idx] ? String(T.TR[toks[idx][3] || 0] || "").replace(/[\u1D2C-\u1DBF\u2070-\u209F]/g, "").trim() : "";
+          const donde = glosa ? (enLorg ? " · en Textual: " + glosa : " · su palabra («" + glosa + "») no tiene tramo propio en Textual") : " · su palabra griega no tiene traducción propia";
+          rangos.push({ a: al[vec][0], z: al[vec][1], tipo: info.tipo, n: info.n >= 2 ? 2 : 1, titulo: detDe(info) + donde, vec: true });
         }
       }
       const nMarc = envolverTramosVariantes(vtxEl, rangos);
