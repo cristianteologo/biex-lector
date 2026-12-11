@@ -7006,7 +7006,7 @@
           for (let d = 1; d < toks.length && vec < 0; d++) for (const j of [idx + d, idx - d]) { const t2 = al[j]; if (t2 && t2[1] > t2[0]) { vec = j; break; } }
           if (vec < 0) continue;
           const glosa = toks[idx] ? String(T.TR[toks[idx][3] || 0] || "").replace(/[\u1D2C-\u1DBF\u2070-\u209F]/g, "").trim() : "";
-          const donde = glosa ? (enLorg ? " · en Textual: " + glosa : " · su palabra («" + glosa + "») no tiene tramo propio en Textual") : "";
+          const donde = glosa ? (enLorg ? " · en Textual: " + glosa : " · su palabra («" + glosa + "») no tiene tramo propio en Textual") : " · su palabra griega no tiene traducción propia";
           rangos.push({ a: al[vec][0], z: al[vec][1], tipo: info.tipo, n: info.n >= 2 ? 2 : 1, titulo: detDe(info) + donde, vec: true });
         }
       }

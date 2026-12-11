@@ -6,7 +6,8 @@
 //    las ampliaciones de la edición BiEx, sin corchetes, también son .tk y sí pueden llevarlo);
 //  · L24 (2) (BiEx, 11-dic-2026, Juan 3:24): cuenta los tramos vacíos (la palabra griega de la variante no tiene palabra en esa
 //    vista, como el artículo «el [lo]» que la Lectura no traduce): su punto va pegado a la palabra vecina (.vm-w[data-vm-vec]) y su
-//    título dice dónde está la palabra («en Textual: …» en la Lectura); ningún punto suelto al final del verso (.vm-res) si alguna
+//    título dice dónde está la palabra («en Textual: …» en la Lectura, en los versos que la tienen; si la palabra griega no tiene
+//    traducción propia, lo dice); ningún punto suelto al final del verso (.vm-res) si alguna
 //    palabra del verso tiene tramo;
 //  · en la ficha del verso (la primera que se abre al tocarlo), el primer verso con variantes de cada capítulo tiene el punto en
 //    sus contenedores (.pal .vm-pts), y ninguno con «sin variantes».
@@ -21,12 +22,15 @@ const RAIZ = path.resolve(__dirname, "..", "..");
 const DIR = path.join(RAIZ, "datos", "libros");
 const ANCHO = +process.env.ANCHO || 412;
 const solo = (process.env.LIBROS || "").split(/[\s,]+/).filter(Boolean);
-const caps = [];
+const caps = [], conLectura = {}; // conLectura["LIB.cap"]: los versos con Lectura organizada («o»); los demás se ven en Textual aunque se elija la Lectura
 for (const f of fs.readdirSync(DIR).filter((x) => x.endsWith(".json")).sort()) {
   const lib = f.slice(0, -5);
   if (solo.length && !solo.includes(lib)) continue;
   const d = JSON.parse(fs.readFileSync(path.join(DIR, f), "utf8"));
-  for (const c of Object.keys(d.caps || {}).map(Number).sort((a, b) => a - b)) caps.push([lib, c]);
+  for (const c of Object.keys(d.caps || {}).map(Number).sort((a, b) => a - b)) {
+    caps.push([lib, c]);
+    conLectura[lib + "." + c] = (d.caps[c] || []).filter((L) => L && L.o).map((L) => String(L.v));
+  }
 }
 const COMBOS = process.env.TODO ? [[false, "versos"], [false, "continuo"], [true, "versos"], [true, "continuo"]] : [[false, "versos"], [true, "continuo"]];
 const nombre = (lorg, disp) => (lorg ? "Lectura" : "Textual") + " en " + disp;
@@ -52,7 +56,7 @@ async function barrer(b, lorg, disp, fallos, cuenta, conFicha) {
     // las variantes se ponen después de pintar el capítulo (piden sus datos): se espera a que estén y a que dejen de cambiar
     await p.waitForFunction(() => document.querySelector("#vista [data-vm-ok]"), null, { timeout: 6000 }).catch(() => {});
     await p.waitForTimeout(250);
-    const r = await p.evaluate(() => {
+    const r = await p.evaluate((conO) => {
       const RX = /(?:(?![ᴬ-ᶿ⁰-₟])[\p{L}\p{M}])+/u;
       const mal = [];
       let n = 0, primerV = 0, vec = 0;
@@ -60,12 +64,14 @@ async function barrer(b, lorg, disp, fallos, cuenta, conFicha) {
       for (const w of document.querySelectorAll("#vista .vm-w[data-vm-vec]")) {
         vec++;
         const vl = w.closest("[id^=v]"), v = vl ? vl.id.slice(1) : "?";
-        if (lorg && !/ · en Textual: /.test(w.title || "")) mal.push("v" + v + ": el punto pegado a la vecina «" + w.textContent + "» no dice dónde está su palabra («en Textual: …»)");
+        // solo en la Lectura (un verso sin Lectura organizada, como todo Marcos hoy, se ve en Textual aunque se elija la Lectura)
+        // (o que su palabra griega no tiene traducción propia: entonces no está en ninguna de las dos)
+        if (lorg && conO.includes(v) && !/ · (?:en Textual: |su palabra griega no tiene traducción propia)/.test(w.title || "")) mal.push("v" + v + ": el punto pegado a la vecina «" + w.textContent + "» no dice dónde está su palabra («en Textual: …»)");
       }
       for (const w of document.querySelectorAll("#vista .vm-res")) {
         const vl = w.closest("[id^=v]"), v = vl ? vl.id.slice(1) : "?";
+        // queda solo donde ninguna palabra del verso tiene tramo (en Marcos 3:18 y 13:13 no se halla ninguna): ahí no hay vecina posible
         if (vl && vl.querySelector(".vtx .vm-w:not(.vm-res)")) mal.push("v" + v + ": un punto suelto al final del verso, aunque otra palabra tiene el suyo");
-        else if (vl && vl.dataset.vmOk === "1") mal.push("v" + v + ": un punto suelto al final del verso (ninguna palabra de la variante tiene tramo, ni sus vecinas)");
       }
       for (const w of document.querySelectorAll("#vista .vm-w:not(.vm-res)")) {
         if (w.classList.contains("vm-cap")) { n++; if (!w.closest(".cod-ini")) mal.push("un punto de capitular fuera de la capitular"); continue; }
@@ -80,7 +86,7 @@ async function barrer(b, lorg, disp, fallos, cuenta, conFicha) {
         if (tk && /^\s*\[/.test(tk.textContent)) mal.push("v" + v + ": el punto va bajo una glosa entre [ ] («" + t + "»)");
       }
       return { n, mal, primerV, vec };
-    });
+    }, conLectura[lib + "." + cap] || []);
     cuenta.vistas++; cuenta.puntos += r.n; cuenta.vacios[nombre(lorg, disp)] = (cuenta.vacios[nombre(lorg, disp)] || 0) + r.vec;
     for (const m of r.mal) fallos.push(ref + " " + m);
     if (conFicha && r.primerV) {
