@@ -5951,7 +5951,7 @@
     // AL13 (BiEx, 22-nov-2026, 18:53): la nota dice que el título también cambia en las palabras que se forman con él, y las dos citas
     // van en su propia línea, centradas y enteras (en el teléfono, una debajo de la otra): simétricas
     const pie = h("div", { class: "jnm-pie" },
-      h("p", { text: "Traducción íntegra de la edición de Wilhelm [Guillermo] Jünemann Beckschäfer (dominio público), con la única modificación de BiEx de usar el Nombre que es sobre todo nombre y el título originario, también en las palabras que se forman con él:" }),
+      h("p", { text: "Traducción íntegra de la edición de Wilhelm [Guillermo] Jünemann Beckschäfer (dominio público), con la única modificación de BiEx de usar el Nombre que es sobre todo nombre, su título original y las palabras que se forman con él:" }),
       h("p", { class: "jnm-citas" }, h("a", { href: "#/ACT/4/l/12", text: lib("ACT") + " 4:12" }), h("span", { class: "jnm-sep", "aria-hidden": "true", text: "·" }), h("a", { href: "#/PHP/2/l/9", text: lib("PHP") + " 2:9-10" })),
       h("small", { text: "Texto digital: corpus paralelo GIL-UNAM (CC0)." }));
     abrirModal(() => cajaModal(cabModal("La perícopa en Jünemann", nombreLibro(b) + " " + cap + ":" + (a === z ? a : a + "–" + z)), cuerpo));
