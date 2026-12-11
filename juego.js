@@ -3114,7 +3114,11 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
 .ao7-todos{display:grid;gap:12px}
 @media (min-width:640px){.ao7-pest button{grid-column:auto}}
 .ao7-ficha{display:grid;gap:12px;justify-items:center;text-align:center}
-.ao7-escenario{display:grid;place-items:center;width:min(232px,100%);padding:16px 0;touch-action:pan-y;-webkit-tap-highlight-color:transparent}
+/* L32 (BiEx, 11-dic-2026: «a esa tarjeta hay que adaptarla para que quede centrada en la pantalla y no deje espacio vacío»): el
+   cuerpo de la ventana es una columna y la ficha se centra en ella con márgenes automáticos (si no cabe, se desplaza como siempre) */
+.ao7-caja-ficha>.m-cuerpo{display:flex;flex-direction:column}
+.ao7-caja-ficha .ao7-ficha{margin-block:auto;width:100%}
+.ao7-escenario{display:grid;place-items:center;width:min(calc(var(--ao7-t,200px) + 32px),100%);padding:16px 0;touch-action:pan-y;-webkit-tap-highlight-color:transparent}
 .ao7-ficha .ao7-chips{justify-content:center}
 .ao7-ens{margin:0;max-width:34em;font:400 .98rem/1.55 var(--f-texto);color:var(--tinta)}
 .ao7-cita{display:grid;justify-items:center;gap:4px;width:100%}
@@ -3123,7 +3127,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
 .ao7-ficha .jg-acciones{justify-content:center}
 .ao7-nota{margin:0}
 .ao7-pieza.ao7-sinarte{border-radius:50%;background:radial-gradient(circle at 36% 30%,var(--ao7-c2),var(--ao7-c1) 72%)}
-.ao7-pieza.ao7-dormida::before,.ao7-pieza.ao7-dormida>.ao7-luz::after{animation-play-state:paused}
+.ao7-pieza.ao7-dormida,.ao7-pieza.ao7-dormida::before,.ao7-pieza.ao7-dormida>.ao7-luz::after{animation-play-state:paused}
 `;
 
   // ------------------------------------------------------------------ vistas
@@ -8837,7 +8841,8 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   function montar7(el) {
     const m = G7.meta.get(el); if (!m || m.montado || !ART7) return;
     m.montado = true;
-    const luz = m.p.rareza === "comun" ? "" : '<span class="ao7-luz" aria-hidden="true"><span class="ao7-brillo"></span></span>';
+    // la Común lleva luz solo en la ficha (L32: su reflejo lento); en la vitrina y la colección sigue sin ella
+    const luz = m.p.rareza === "comun" && !el.classList.contains("ao7-abierta") ? "" : '<span class="ao7-luz" aria-hidden="true"><span class="ao7-brillo"></span></span>';
     try {
       if (m.tam >= 64 && CAPAS7.has(m.p.rareza)) {
         const c = ART7.arteOla7Capas(m.p, { tam: m.tam });
@@ -9095,7 +9100,9 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   function ficha7(p) {
     const fn = () => {
       const av = av7() || { inv: [], acc: {} }, yy = S.yo || {}, nivel = yy.nivel | 0, dr = yy.dr | 0, tiene = av.inv.includes(p.id), puesta = av.acc[p.ranura] === p.id, hoy = enVitrina7(p.id);
-      const fig = pieza7(p, 200, "ao7-abierta" + (puesta ? " ao7-equipada" : "")), escenario = h("div", { class: "ao7-escenario" }, fig);
+      // L32: la pieza crece cuando sobra alto (de 200 a 280 px, vectorial: el arte se dibuja a ese tamaño); una sola medida, al abrir
+      const tam = Math.round(Math.max(200, Math.min(280, 200 + (window.innerHeight - 660) * 0.4, window.innerWidth - 112)));
+      const fig = pieza7(p, tam, "ao7-abierta" + (puesta ? " ao7-equipada" : "")), escenario = h("div", { class: "ao7-escenario", style: "--ao7-t:" + tam + "px" }, fig);
       G7.abierta = fig; G7.b0 = G7.g0 = null; // recalibración: la postura de quien lee al abrir la ficha es el punto neutro
       puntero7(escenario, fig, true);
       const ct = citaDe7(p.cita), panel = h("div", { class: "ap-versos", hidden: true });
@@ -9113,15 +9120,18 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
         : nivel < p.nivel ? "Se abre en el nivel " + p.nivel + " (tu nivel: " + nivel + ")."
           : hoy ? "Este accesorio está hoy en la vitrina por " + fmt(p.precio) + " dracmas y da 25 de poder."
             : "Hoy no está en la vitrina" + (O7.vit && O7.vit.ciclo ? ": cada pieza vuelve una vez cada " + O7.vit.ciclo + " días" : "") + ".";
-      return A.cajaModal(A.cabModal(p.nombre, RAR7[p.rareza][0] + " · " + RAN7[p.ranura][0]),
+      const accion = boton7(p, av, nivel, dr, true);
+      const caja = A.cajaModal(A.cabModal(p.nombre, RAR7[p.rareza][0] + " · " + RAN7[p.ranura][0]),
         h("div", { class: "ao7-ficha", style: "--ao7-rc:" + RAR7[p.rareza][1] },
           escenario,
           estados7(p, av, nivel, false),
           p.ensenanza ? h("p", { class: "ao7-ens", text: p.ensenanza }) : null,
           bt ? h("div", { class: "ao7-cita" }, bt, panel) : null,
           h("p", { class: "jg-mini", text: nota }),
-          h("div", { class: "jg-acciones" }, boton7(p, av, nivel, dr, true)),
+          accion ? h("div", { class: "jg-acciones" }, accion) : null,
           !tiene && O7.vit && O7.vit.prox > Date.now() ? h("p", { class: "jg-mini ao7-nota", text: "Nueva vitrina en " + enCuanto7(O7.vit.prox - Date.now()) + "." }) : null));
+      caja.classList.add("ao7-caja-ficha");
+      return caja;
     };
     const vista = () => { if (!G7.abierta || !G7.abierta.isConnected || G7.meta.get(G7.abierta).p !== p) { O7_VISTAS.delete(vista); return; } A.reemplazarModal(fn); };
     O7_VISTAS.add(vista);
