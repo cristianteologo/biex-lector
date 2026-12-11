@@ -7581,25 +7581,44 @@
   });
   // L33 (BiEx, 11-dic-2026): los nombres espurios no quedan en ningún diccionario. tools/lexicos/depurar_nombres.py del Taller los cambia
   // y deja en «bx» cada par [lo que decía, lo que dice ahora]; aquí se arma la nota crítica que lo explica
+  // BiEx (11-dic-2026), al leer la primera versión: «Además no hay reverencia» y «Nada de tibiezas»; el texto de «Jesus», «Jehovah» y «Jah»
+  // es el suyo. «Christianity» es «la Senda» (ἡ ὁδός; «camino no existe en el griego, existe senda o ruta»). «%» es la palabra como la
+  // escribió la obra: cada par de «bx» la guarda así («Christians», «Messias», «Chr.»…), y su explicación es la de su palabra base
   const NOTA_BX = {
-    Jesus: "«Jesus» es la forma latina del griego Ἰησοῦς, que transcribe el nombre hebreo YēshŪ́aʿ: BiEx escribe el nombre original.",
-    Jesús: "«Jesús» es la forma latina del griego Ἰησοῦς, que transcribe el nombre hebreo YēshŪ́aʿ: BiEx escribe el nombre original.",
-    Christ: "«Christ» deja sin traducir el griego Χριστός, que significa «Ungido».",
-    Cristo: "«Cristo» deja sin traducir el griego Χριστός, que significa «Ungido».",
-    Christian: "«Christian» viene del griego Χριστιανός, que significa «del Ungido».",
-    Christianity: "Los textos de la Nueva Voluntad no tienen una palabra para «Christianity»: al movimiento lo llaman «el Camino» (ἡ ὁδός).",
-    Antichrist: "«Antichrist» deja sin traducir el griego ἀντίχριστος, que significa «Ungido sustituto» (ἀντί, «en lugar de»).",
-    Messiah: "«Messiah» adapta el arameo מְשִׁיחָא (Mᵉshī́ḥāʾ), que significa «Ungido».",
-    Mesías: "«Mesías» adapta el arameo מְשִׁיחָא (Mᵉshī́ḥāʾ), que significa «Ungido».",
-    Jehovah: "«Jehovah» une las consonantes del Nombre, יהוה, con las vocales de otra palabra: BiEx escribe el Nombre como está, יהוה [YHVH].",
-    Jehová: "«Jehová» une las consonantes del Nombre, יהוה, con las vocales de otra palabra: BiEx escribe el Nombre como está, יהוה [YHVH].",
-    Jah: "«Jah» es la forma breve del Nombre, יה, escrita con una letra de otras lenguas: BiEx la escribe como está, יה [YH].",
+    Jesus: "«%» es la falsa grafía latina del griego Ἰησοῦς, intentando transcribir el nombre hebreo YēshŪ́aʿ; BiEx escribe el nombre original.",
+    Jesús: "«%» es la falsa grafía latina del griego Ἰησοῦς, intentando transcribir el nombre hebreo YēshŪ́aʿ; BiEx escribe el nombre original.",
+    Christ: "«%» no traduce nada: calca en letras latinas el griego Χριστός y lo hace pasar por nombre propio, ocultando lo que dice, «Ungido»; BiEx lo traduce.",
+    Cristo: "«%» no traduce nada: calca en letras latinas el griego Χριστός y lo hace pasar por nombre propio, ocultando lo que dice, «Ungido»; BiEx lo traduce.",
+    Christian: "«%» arrastra la calca latina de Χριστός: el griego Χριστιανός designa al que pertenece al Ungido, y eso escribe BiEx, en singular y en plural.",
+    Christianity: "«%» no existe en los textos de la Nueva Voluntad: es un nombre posterior, hecho sobre la calca latina de Χριστός; esos textos llaman al movimiento «la Senda» (ἡ ὁδός: Prάc̅ṣεις 9:2; 19:9, 23; 22:4; 24:14, 22), y así lo escribe BiEx.",
+    Antichrist: "«%» calca el griego ἀντίχριστος sin traducirlo: ἀντί, «en lugar de», y χριστός, «Ungido», dicen «Ungido sustituto»; BiEx lo traduce.",
+    Messiah: "«%» es una adaptación deformada del arameo מְשִׁיחָא (Mᵉshī́ḥāʾ), que significa «Ungido»; BiEx escribe la forma original con su significado.",
+    Mesías: "«%» es una adaptación deformada del arameo מְשִׁיחָא (Mᵉshī́ḥāʾ), que significa «Ungido»; BiEx escribe la forma original con su significado.",
+    Jehovah: "«%» intenta unir parte de las consonantes del Nombre, יהוה, con las vocales de otra palabra; BiEx plasma el Nombre consonántico divino como aparece auténticamente, יהוה [YHVH].",
+    Jehová: "«%» intenta unir parte de las consonantes del Nombre, יהוה, con las vocales de otra palabra; BiEx plasma el Nombre consonántico divino como aparece auténticamente, יהוה [YHVH].",
+    Jah: "«%» es la falsa forma breve del Nombre, יה, escrita con una letra de otras lenguas; BiEx la escribe como está, יה [YH].",
   };
+  // las variantes usan la explicación de su palabra base («Chr.» es la abreviatura de Strong para «Christian»)
+  const BASE_BX = { christians: "Christian", "chr.": "Christian", christs: "Christ", antichrists: "Antichrist", antichristian: "Antichrist", messias: "Messiah",
+    mesias: "Mesías", jesus: "Jesus", jehova: "Jehová", "jehováh": "Jehová" };
+  const claveBx = (a) => { const l = String(a).toLowerCase(); return BASE_BX[l] || Object.keys(NOTA_BX).find((k) => k.toLowerCase() === l) || a; };
+  const citaBx = (a) => "«" + a + "»" + (a === "Chr." ? " (su abreviatura de «Christian»)" : "");
+  const yBx = (xs) => (xs.length > 1 ? xs.slice(0, -1).join(", ") + " y " + xs[xs.length - 1] : xs[0]);
   function notaBx(bx, fuente) {
     if (!Array.isArray(bx) || !bx.length) return null;
-    const pares = bx.map(([a, b]) => "«" + b + "» donde " + fuente + " dice «" + a + "»");
-    const lista = pares.length > 1 ? pares.slice(0, -1).join(", ") + " y " + pares[pares.length - 1] : pares[0];
-    const por = [...new Set(bx.map(([a]) => NOTA_BX[a]).filter(Boolean))].join(" ");
+    const porNuevo = new Map(), porBase = new Map();
+    for (const [a, b] of bx) {
+      if (!porNuevo.has(b)) porNuevo.set(b, []);
+      porNuevo.get(b).push(a);
+      const k = claveBx(a);
+      if (NOTA_BX[k]) { if (!porBase.has(k)) porBase.set(k, new Set()); porBase.get(k).add(a); }
+    }
+    // varias palabras por una misma forma van con «o»; si algún grupo las tiene, los grupos se separan con «;»
+    const oBx = (xs) => (xs.length > 1 ? xs.slice(0, -1).join(", ") + " o " + xs[xs.length - 1] : xs[0]);
+    const grupos = [...porNuevo].map(([b, as]) => "«" + b + "» donde " + fuente + " dice " + oBx(as.map(citaBx)));
+    const lista = [...porNuevo.values()].some((as) => as.length > 1) && grupos.length > 1
+      ? grupos.slice(0, -1).join("; ") + "; y " + grupos[grupos.length - 1] : yBx(grupos);
+    const por = [...porBase].map(([k, as]) => NOTA_BX[k].replace("%", as.size === 1 && !as.has("Chr.") ? [...as][0] : k)).join(" ");
     return h("p", { class: "lx-st-b lx-st-bx" }, h("span", { class: "lx-st-et", text: "Nota crítica de BiEx: " }),
       "en esta entrada, BiEx escribe " + lista + ". " + por + " Lo demás va como lo dejó su autor.");
   }
