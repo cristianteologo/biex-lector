@@ -4849,21 +4849,42 @@ html[data-mov="no"]::view-transition-old(root), html[data-mov="no"]::view-transi
 @media (min-width: 320px) {
   html:not([data-letra="dislexia"]) .continuo p.cod-p1 .cod-v1 > sup { float: left; top: 0; line-height: 1; margin: 6px 6px 0 0; }
 }
-.cod-ini { float: left; font-family: var(--f-display); font-weight: 500; font-size: 2.85em; line-height: .84;
-  padding: 5px 10px 4px 8px; margin: 3px 10px 2px 0; color: var(--oro-vivo); border-radius: 9px;
-  border: 1px solid color-mix(in srgb, var(--oro) 64%, transparent);
+/* L23 (BiEx, 11-dic-2026, «Trazos más largos»): la caja (1,08 em de la letra) se conserva con su panel en ::before; unos trazos
+   caligráficos salen de ella por detrás (svg.capx-tr-at, con una copia de la letra) y por delante del marco (svg.capx-tr-de), y
+   la letra real (.cod-ini-l) va recortada al interior de la caja y la franja de abajo. Estático y solo vectorial. */
+.cod-ini { float: left; position: relative; isolation: isolate; box-sizing: border-box; width: 1.08em; height: 1.08em; padding: 0;
+  font-family: "BiEx Monumental", var(--f-display); font-weight: 400; font-size: 2.85em; line-height: 1;
+  margin: 11px var(--capx-der, 28px) var(--capx-ab, 24px) var(--capx-izq, 8px); color: var(--oro-vivo); }
+.cod-ini::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 9px;
+  border: 1px solid color-mix(in srgb, var(--oro) 70%, transparent);
   background: linear-gradient(148deg, color-mix(in srgb, var(--oro) 15%, var(--hoja-2)), var(--hoja));
-  box-shadow: inset 0 0 0 2px var(--hoja), inset 0 0 0 3px color-mix(in srgb, var(--oro) 32%, transparent); }
-:root[data-theme="light"] .cod-ini { background: linear-gradient(148deg, color-mix(in srgb, var(--oro) 10%, var(--hoja-2)), var(--hoja)); }
+  box-shadow: inset 0 0 0 2px var(--hoja), inset 0 0 0 3px color-mix(in srgb, var(--oro) 34%, transparent), 0 2px 6px rgb(0 0 0 / .38); }
+:root[data-theme="light"] .cod-ini::before { background: linear-gradient(148deg, color-mix(in srgb, var(--oro) 10%, var(--hoja-2)), var(--hoja)); box-shadow: inset 0 0 0 2px var(--hoja), inset 0 0 0 3px color-mix(in srgb, var(--oro) 34%, transparent), 0 2px 6px rgb(60 40 0 / .18); }
+.cod-ini .cod-ini-l, .cod-ini .capx-at { position: absolute; inset: 0; text-align: center; white-space: nowrap; font-size: 1em; padding-top: .062em; }
+.cod-ini .cod-ini-l::first-line { font-size: .935em; }
+.cod-ini .cod-ini-l { z-index: 1; clip-path: polygon(4px 4px, calc(100% - 4px) 4px, calc(100% - 4px) calc(100% - 4px), 220% calc(100% - 4px), 220% 300%, -120% 300%, -120% calc(100% - 4px), 4px calc(100% - 4px)); }
+.cod-ini .capx-at { z-index: -2; }
+.cod-ini .capx-at::before { content: attr(data-l); }
+.cod-ini .capx-tr { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; fill: currentColor; }
+.cod-ini .capx-tr-at { z-index: -2; }
+.cod-ini .capx-tr-de { z-index: 1; }
+.cod-ini .capx-tr-in { z-index: 1; clip-path: inset(4px round 6px); }
+.cod-ini .capx-halo { fill: none; stroke: var(--hoja); stroke-width: 2.6; stroke-linejoin: round; }
 /* signos de apertura del verso (¿ ¡ « “ ( —) dentro de la capitular, en pequeño y arriba, delante de su letra (5-dic-2026) */
-.cod-ini-sig { font-size: .42em; line-height: 1; vertical-align: top; margin-right: .06em; }
+.cod-ini-sig { position: absolute; z-index: 1; left: .36em; top: .3em; font-size: .36em; line-height: 1; }
 html[data-letra="dislexia"] .continuo p.cod-p1 > .par { display: inline; }
 html[data-letra="dislexia"] .cod-ini { float: none; font: inherit; padding: 0; margin: 0; color: inherit; border: 0; background: none; box-shadow: none; }
+html[data-letra="dislexia"] .cod-ini { position: static; width: auto; height: auto; isolation: auto; }
+html[data-letra="dislexia"] .cod-ini::before, html[data-letra="dislexia"] .cod-ini .capx-at, html[data-letra="dislexia"] .cod-ini .capx-tr { display: none; }
+html[data-letra="dislexia"] .cod-ini .cod-ini-l { position: static; padding: 0; clip-path: none; font-size: inherit; }
+html[data-letra="dislexia"] .cod-ini-sig { position: static; }
 html[data-letra="dislexia"] .cod-ini-sig { font-size: inherit; line-height: inherit; vertical-align: baseline; margin: 0; }
 @media (max-width: 319px) {
   .continuo p.cod-p1 > .par { display: inline; }
-  .cod-ini { float: none; font: inherit; padding: 0; margin: 0; color: inherit; border: 0; background: none; box-shadow: none; }
-  .cod-ini-sig { font-size: inherit; line-height: inherit; vertical-align: baseline; margin: 0; }
+  .cod-ini { float: none; font: inherit; padding: 0; margin: 0; color: inherit; border: 0; background: none; box-shadow: none; position: static; width: auto; height: auto; isolation: auto; }
+  .cod-ini-sig { font-size: inherit; line-height: inherit; vertical-align: baseline; margin: 0; position: static; }
+  .cod-ini::before, .cod-ini .capx-at, .cod-ini .capx-tr { display: none; }
+  .cod-ini .cod-ini-l { position: static; padding: 0; clip-path: none; font-size: inherit; }
 }
 
 /* Contemplar 2.0 · profundidad de campo tipográfica (0 % JS, 0 % CPU en reposo) y cierre caligráfico */

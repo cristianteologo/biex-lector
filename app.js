@@ -3835,6 +3835,54 @@
   // letra griega, ʾ o ʿ, una cifra), el capítulo va sin capitular. Nunca se busca una letra más adelante: antes se tomaba el primer
   // nodo de texto que empezara con letra y en 22 capítulos la capitular caía en medio del verso 1, p. ej. «…[prestando atención] Para»
   // en 1 YÔḥānā́n 1 (BiEx, 5-dic-2026). Lo vigila .github/pruebas/capitular.js en todos los capítulos.
+  // Trazos de la capitular (L23, maqueta aprobada «Trazos más largos», equipo/capitular): contornos caligráficos rellenos, hechos de
+  // una línea central de curvas cúbicas; ancho = fino + (máximo − fino) · presión(u) · dirección(θ), con los extremos afinados.
+  // La caja mide 100 × 100 (y hacia abajo). Cada trazo dice qué tramos (de 0 a 1) van POR DELANTE del marco (de), dónde lleva un
+  // halo del color de la hoja al cruzar a otro (halo) y cuáles se ven solo dentro de la caja (in). Se calculan una vez.
+  let capxCache = null;
+  function capxTrazos() {
+    if (capxCache) return capxCache;
+    const bez = (p, t) => { const u = 1 - t; return [u * u * u * p[0][0] + 3 * u * u * t * p[1][0] + 3 * u * t * t * p[2][0] + t * t * t * p[3][0], u * u * u * p[0][1] + 3 * u * u * t * p[1][1] + 3 * u * t * t * p[2][1] + t * t * t * p[3][1]]; };
+    const der = (p, t) => { const u = 1 - t; return [3 * u * u * (p[1][0] - p[0][0]) + 6 * u * t * (p[2][0] - p[1][0]) + 3 * t * t * (p[3][0] - p[2][0]), 3 * u * u * (p[1][1] - p[0][1]) + 6 * u * t * (p[2][1] - p[1][1]) + 3 * t * t * (p[3][1] - p[2][1])]; };
+    const muestras = (segs, n) => {
+      const pts = [];
+      segs.forEach((sg, i) => { for (let k = i ? 1 : 0; k <= n; k++) { const t = k / n, q = bez(sg, t), d = der(sg, t); pts.push({ x: q[0], y: q[1], a: Math.atan2(d[1], d[0]) }); } });
+      let L = 0; pts.forEach((p, i) => { if (i) L += Math.hypot(p.x - pts[i - 1].x, p.y - pts[i - 1].y); p.l = L; }); pts.forEach((p) => { p.u = p.l / L; });
+      return pts;
+    };
+    const contorno = (pts, o, ua, ub) => {
+      const nib = o.nib * Math.PI / 180, iz = [], de = [];
+      for (const p of pts) {
+        if (p.u < ua - 1e-9 || p.u > ub + 1e-9) continue;
+        const E = p.u < o.pk ? o.ini + (1 - o.ini) * Math.pow(p.u / o.pk, o.a) : o.fin + (1 - o.fin) * Math.pow((1 - p.u) / (1 - o.pk), o.b);
+        const D = o.dmin + (1 - o.dmin) * Math.abs(Math.sin(p.a - nib)), w = (o.h + (o.w - o.h) * E * D) / 2;
+        const nx = -Math.sin(p.a), ny = Math.cos(p.a);
+        iz.push([p.x + nx * w, p.y + ny * w]); de.push([p.x - nx * w, p.y - ny * w]);
+      }
+      const f = (q) => q[0].toFixed(2) + " " + q[1].toFixed(2);
+      return "M" + iz.map(f).join("L") + "L" + de.reverse().map(f).join("L") + "Z";
+    };
+    const pl = { a: 1, b: 1.05, dmin: .55, nib: 15 };
+    const TR = [
+      // hilo: la línea larga de abajo que remata a la derecha en espiral
+      Object.assign({ s: [[[-8, 117], [18, 131], [70, 132], [112, 123]], [[112, 123], [132, 118.5], [142, 110], [138, 100]], [[138, 100], [135, 92], [126, 94], [128, 101]]], w: 3.8, h: .95, pk: .3, ini: .3, fin: .12 }, pl),
+      // abajo: la cinta que sale por delante del marco abajo y da la vuelta por detrás a la izquierda
+      Object.assign({ s: [[[80, 86], [64, 89.5], [44, 91.5], [28, 93]], [[28, 93], [14, 94.5], [5, 99], [-1, 108]], [[-1, 108], [-10, 123], [-32, 129], [-39, 111]],
+        [[-39, 111], [-45, 93], [-35, 70], [-18, 62]], [[-18, 62], [-5, 56], [5, 62], [1, 71]], [[1, 71], [-1.5, 77], [-10, 78], [-10.5, 72]]], w: 8.2, h: 1.15, pk: .22, ini: .04, fin: .1, de: [[0, .45]], halo: [[.22, .34]] }, pl),
+      // arriba: el lazo que sale por detrás arriba a la derecha
+      Object.assign({ s: [[[64, 8], [70, -5], [85, -17], [103, -16]], [[103, -16], [122, -15], [129, 4], [124, 26]], [[124, 26], [120, 42], [106, 50], [101, 41]], [[101, 41], [98.5, 35], [104, 31], [107, 35]]], w: 5.4, h: 1.05, pk: .14, ini: .7, fin: .1 }, pl),
+    ];
+    const at = [], dl = [], dn = [];
+    for (const t of TR) {
+      const pts = muestras(t.s, 60);
+      at.push('<path d="' + contorno(pts, t, 0, 1) + '"/>');
+      for (const [a, b] of t.halo || []) dl.push('<path class="capx-halo" d="' + contorno(pts, Object.assign({}, t, { ini: 1, fin: 1 }), a, b) + '"/>');
+      for (const [a, b] of t.de || []) dl.push('<path d="' + contorno(pts, t, a, b) + '"/>');
+      for (const [a, b] of t.in || []) dn.push('<path d="' + contorno(pts, t, a, b) + '"/>');
+    }
+    capxCache = { at: at.join(""), de: dl.join(""), in: dn.join("") };
+    return capxCache;
+  }
   function aplicarCapitular(frag) {
     if (!frag) return false;
     const it = document.createTreeWalker(frag, NodeFilter.SHOW_TEXT);
@@ -3850,7 +3898,13 @@
       sig = solo[2]; n.nodeValue = solo[1]; n = n2; s = n2.nodeValue;
     }
     const [todo, pre, , ch] = m;
-    const sp = h("span", { class: "cod-ini" }, sig ? h("span", { class: "cod-ini-sig", text: sig }) : null, ch);
+    // L23 (BiEx, 11-dic-2026, «Trazos más largos»): la caja se conserva y unos trazos caligráficos salen de ella por delante y
+    // por detrás del marco. El texto de la capitular sigue siendo solo la letra (con sus signos de apertura): la copia de atrás
+    // es pseudocontenido y los trazos, SVG con aria-hidden.
+    const tr = capxTrazos(), svgT = (cl, d) => { const e = svg(d, "0 0 100 100"); e.setAttribute("class", "capx-tr " + cl); e.setAttribute("focusable", "false"); return e; };
+    const sp = h("span", { class: "cod-ini capx", "data-l": ch }, sig ? h("span", { class: "cod-ini-sig", text: sig }) : null,
+      h("span", { class: "capx-at", "data-l": ch, "aria-hidden": "true" }), svgT("capx-tr-at", tr.at),
+      h("span", { class: "cod-ini-l", text: ch }), svgT("capx-tr-in", tr.in), svgT("capx-tr-de", tr.de));
     if (pre) n.parentNode.insertBefore(document.createTextNode(pre), n);
     n.parentNode.insertBefore(sp, n);
     n.nodeValue = s.slice(todo.length);
