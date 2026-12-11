@@ -128,21 +128,55 @@ aviso.querySelector("small").textContent = errores.length ? "Detalle: " + errore
 }
 var AB = "biex:lectorAbierto", EN_APP = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 function recordar(si) { try { if (si) { sessionStorage[AB] = 1; localStorage[AB] = Date.now(); } else { delete sessionStorage[AB]; delete localStorage[AB]; } } catch (e) { } }
-function abrir(ruta) {
-recordar(true);
-var pg = pagina(); if (typeof ruta === "string") pg = [ruta, pg[1], pg[2]];
-var enlace = (RESPALDO || COMPLETO) + pg[0];
-atajo.querySelector("a").href = enlace; aviso.querySelector("a").href = enlace;
-if (!marco || !listo) { errores = []; intentar(0, pg[0]); }
-else if (pg[0] !== actual) { try { marco.contentWindow.postMessage({ biex: "ir", hash: pg[0] }, "*"); } catch (e) { } }
-actual = pg[0];
-desborde = document.documentElement.style.overflow;
-document.documentElement.style.overflow = "hidden";
+function responde(si, no) {
+if (!COMPLETO || !window.fetch) return no();
+var fin = false, ctl = window.AbortController ? new AbortController() : null;
+var t = setTimeout(function () { if (fin) return; fin = true; try { ctl && ctl.abort(); } catch (e) { } no(); }, 2500);
+fetch(COMPLETO + "robots.txt", { method: "HEAD", cache: "no-store", credentials: "omit", signal: ctl ? ctl.signal : undefined }).then(function (r) {
+if (fin) return; fin = true; clearTimeout(t); if (r.ok) si(); else no();
+}, function () { if (fin) return; fin = true; clearTimeout(t); no(); });
+}
+var PASADA = "biex:sesionPasada", VUELTA = "biex:aPages";
+function traspaso() {
+try {
+var g = JSON.parse(localStorage.getItem(SES) || "null"), t = g && g.t;
+if (typeof t === "string" && /^[\w.-]{9,1999}$/.test(t) && localStorage.getItem(PASADA) !== t.slice(-16)) { localStorage.setItem(PASADA, t.slice(-16)); return "&biex-sesion=" + t; }
+} catch (e) { }
+return "";
+}
+function aPages(ruta) {
+try { sessionStorage[VUELTA] = location.pathname + "|" + (PEDIDO || ""); } catch (e) { }
+var a = document.createElement("a"); a.href = COMPLETO + ruta + traspaso(); a.target = "_self"; a.referrerPolicy = "origin"; a.hidden = true;
+raiz.appendChild(a); a.click(); a.remove();
+}
+var turno = 0;
+function mostrar() {
+if (!velo.classList.contains("a")) { desborde = document.documentElement.style.overflow; document.documentElement.style.overflow = "hidden"; }
 velo.classList.add("a");
 escalar();
 requestAnimationFrame(function () { velo.classList.add("b"); try { marco && marco.focus(); } catch (e) { } });
 }
+function abrir(ruta) {
+var pg = pagina(); if (typeof ruta === "string") pg = [ruta, pg[1], pg[2]];
+var enlace = (RESPALDO || COMPLETO) + pg[0];
+atajo.querySelector("a").href = enlace; aviso.querySelector("a").href = enlace;
+if (marco && listo) {
+recordar(true);
+if (pg[0] !== actual) { try { marco.contentWindow.postMessage({ biex: "ir", hash: pg[0] }, "*"); } catch (e) { } }
+actual = pg[0]; mostrar(); return;
+}
+var mio = ++turno;
+clearTimeout(reloj); clearTimeout(reloj2);
+if (marco) { marco.remove(); marco = null; }
+velo.classList.remove("listo"); mostrarEstado("Abriendo el códice…"); atajo.hidden = true;
+mostrar();
+responde(function () { if (mio !== turno) return; recordar(false); aPages(pg[0]); }, function () {
+if (mio !== turno) return;
+recordar(true); errores = []; actual = pg[0]; intentar(0, pg[0]);
+});
+}
 function cerrar() {
+turno++;
 recordar(false);
 try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {}); } catch (e) { }
 velo.classList.remove("b");
@@ -188,5 +222,8 @@ revisar();
 setInterval(revisar, 700);
 var SEGUIR = false;
 try { SEGUIR = sessionStorage[AB] == 1 || EN_APP && localStorage[AB] > Date.now() - 2592e6; } catch (e) { }
-if (PEDIDO || SEGUIR) setTimeout(function () { abrir(PEDIDO || "#/seguir"); }, 300);
+var volvio = false;
+try { volvio = sessionStorage[VUELTA] === location.pathname + "|" + (PEDIDO || ""); delete sessionStorage[VUELTA]; } catch (e) { }
+window.addEventListener("pageshow", function (e) { if (e.persisted && velo.classList.contains("a") && !marco) cerrar(); });
+if ((PEDIDO || SEGUIR) && !volvio) setTimeout(function () { abrir(PEDIDO || "#/seguir"); }, 300);
 })();
