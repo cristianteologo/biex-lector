@@ -3098,7 +3098,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
 .ao7-fila.ao7-hoy{border-color:color-mix(in srgb,var(--ao7-rc) 58%,var(--linea-2))}
 .ao7-fig{grid-area:fig;width:64px;height:64px;display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .ao7-txt{grid-area:txt;display:grid;gap:3px;min-width:0;align-self:end}
-.ao7-nom{appearance:none;border:0;background:none;padding:0;margin:0;text-align:left;font:600 .88rem/1.3 var(--f-ui);color:var(--tinta);cursor:pointer;overflow-wrap:break-word}
+.ao7-nom{appearance:none;border:0;background:none;padding:0;margin:0;min-height:24px;text-align:left;font:600 .88rem/1.3 var(--f-ui);color:var(--tinta);cursor:pointer;overflow-wrap:break-word}
 .ao7-nom:focus-visible{outline:2px solid var(--oro-vivo);outline-offset:2px;border-radius:4px}
 .ao7-meta{font:400 .74rem/1.35 var(--f-ui);color:var(--tenue)}
 .ao7-meta b{font-weight:600;color:color-mix(in srgb,var(--ao7-rc) 55%,var(--tinta))}
@@ -3118,7 +3118,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
 .ao7-ficha .ao7-chips{justify-content:center}
 .ao7-ens{margin:0;max-width:34em;font:400 .98rem/1.55 var(--f-texto);color:var(--tinta)}
 .ao7-cita{display:grid;justify-items:center;gap:4px;width:100%}
-.ao7-cita .ap-cita{font:600 .86rem/1.3 var(--f-ui);color:var(--oro-vivo);display:inline-flex;align-items:center;gap:.3em;padding:0;background:none;border:0;cursor:pointer}
+.ao7-cita .ap-cita{font:600 .86rem/1.3 var(--f-ui);color:var(--oro-vivo);display:inline-flex;align-items:center;gap:.3em;min-height:28px;padding:2px 12px;border-radius:999px;border:1px solid color-mix(in srgb,var(--oro) 30%,transparent);background:color-mix(in srgb,var(--oro) 8%,transparent);cursor:pointer}
 .ao7-cita .ap-versos{width:100%;box-sizing:border-box;text-align:left}
 .ao7-ficha .jg-acciones{justify-content:center}
 .ao7-nota{margin:0}
