@@ -4665,6 +4665,56 @@ html.oculto .jnm-fl::before, html.contemplar .jnm-fl::before, html.con-modal .jn
 .lx-st-b { margin: 0; font: .86rem/1.5 var(--f-ui); color: var(--tinta-2); overflow-wrap: anywhere; }
 .lx-st-et { color: var(--tenue); }
 .lx-st-cred { margin: 0; font: .72rem/1.45 var(--f-ui); color: var(--tenue); }
+/* L14 · Diccionarios de cada lema (Abbott-Smith y el LSJ): arriba el mapa de acepciones, con su número, su definición en negrita y
+   cuántas citas tiene; cada acepción se abre aparte (lo de dentro se dibuja al abrirla) y las subacepciones van dentro, con sangría */
+.dic { display: grid; gap: 12px; min-height: 68px; }
+.dic-gl { margin: 0; font: .86rem/1.5 var(--f-ui); color: var(--tinta-2); overflow-wrap: anywhere; }
+.dic-gl-et { color: var(--tenue); }
+.dic-e { display: grid; gap: 8px; min-width: 0; padding: 12px 14px 8px; border: 1px solid var(--linea-2); border-radius: 12px; background: color-mix(in srgb, var(--hoja-2) 62%, transparent); }
+.dic-t { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.dic-t b { font: 600 .95rem/1.3 var(--f-ui); color: var(--oro-vivo); letter-spacing: .02em; }
+.dic-t small { font: .76rem/1.35 var(--f-ui); color: var(--tenue); }
+.dic-et { margin: -4px 0 0; font: 500 .66rem/1.4 var(--f-ui); letter-spacing: .12em; text-transform: uppercase; color: var(--tenue); }
+.dic-tx { font: .9rem/1.6 var(--f-texto); color: var(--tinta-2); overflow-wrap: anywhere; }
+.dic-tx b { color: var(--tinta); font-weight: 600; }
+.dic-cab.dic-plegado, .dic-ac-cu.dic-plegado { max-height: 4.8em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 52%, transparent); mask-image: linear-gradient(#000 52%, transparent); }
+.dic-mas { appearance: none; justify-self: start; min-height: 30px; padding: 4px 12px; border: 1px solid var(--linea); border-radius: 999px; background: transparent; font: 500 .76rem/1.2 var(--f-ui); color: var(--oro-vivo); cursor: pointer; }
+.dic-mas:hover, .dic-mas:focus-visible { border-color: var(--oro-vivo); outline: none; }
+.dic-mas-ac { margin: -2px 0 10px calc(3.1em + 12px); }
+.dic-mapa-t { margin: 4px 0 0; font: 600 .7rem/1.3 var(--f-ui); letter-spacing: .14em; text-transform: uppercase; color: var(--oro); }
+.dic-mapa { display: grid; }
+.dic-ac { border-top: 1px solid var(--linea-2); min-width: 0; }
+.dic-ac > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 3.1em minmax(0, 1fr) auto; align-items: baseline; gap: 2px 10px; min-height: 36px; padding: 8px 2px; font: .86rem/1.4 var(--f-ui); color: var(--tinta-2); }
+.dic-ac > summary::-webkit-details-marker { display: none; }
+.dic-ac > summary:focus-visible { outline: 2px solid var(--oro-vivo); outline-offset: 2px; border-radius: 6px; }
+.dic-ac-n { position: relative; padding-left: 15px; font: 600 .8rem/1.4 var(--f-ui); color: var(--oro); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dic-ac-n::before { content: ""; position: absolute; left: 1px; top: .42em; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); }
+.dic-ac[open] > summary .dic-ac-n::before { transform: translateY(-1px) rotate(45deg); }
+.dic-ac-g { min-width: 0; font-weight: 600; color: var(--tinta); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.dic-ac[open] > summary .dic-ac-g { display: block; -webkit-line-clamp: none; }
+.dic-ac-c { font: .72rem/1.4 var(--f-ui); color: var(--tenue); text-align: right; white-space: nowrap; }
+.dic-ac-cu { padding: 0 2px 10px calc(3.1em + 10px); }
+.dic-ac-hijas { margin: 0 0 6px 1.1em; }
+.dic-ac-hijas .dic-ac:first-child { border-top-style: dashed; }
+.dic-todo > summary .dic-ac-g { font-weight: 500; color: var(--oro-vivo); }
+.dic-todo .dic-ac-cu { padding-left: 2px; }
+@media (max-width: 520px) {
+  .dic-ac > summary { grid-template-columns: 2.6em minmax(0, 1fr); }
+  .dic-ac-c { grid-column: 2; text-align: left; white-space: normal; }
+  .dic-ac-cu { padding-left: 2px; }
+  .dic-mas-ac { margin-left: 2px; }
+  .dic-ac-hijas { margin-left: .6em; }
+}
+.dic-nn { display: block; margin-top: 8px; color: var(--oro); }
+.dic-k, .dic-ref { appearance: none; padding: 0; border: 0; background: none; font: inherit; color: var(--oro-vivo); cursor: pointer; overflow-wrap: normal; }
+.dic-k { text-decoration: underline dotted; text-underline-offset: 3px; }
+span.dic-k { color: inherit; text-decoration: none; cursor: auto; }
+.dic-ref { padding: 0 7px; border: 1px solid color-mix(in srgb, var(--oro) 40%, transparent); border-radius: 999px; font: 500 .76em/1.5 var(--f-ui); }
+.dic-k:hover, .dic-k:focus-visible, .dic-ref:hover, .dic-ref:focus-visible { color: var(--oro); outline: none; border-color: var(--oro-vivo); }
+.dic-k-ex { color: var(--tenue); font-size: .94em; }
+.dic-fu { display: block; margin: 4px 0 6px; padding: 4px 0 4px 10px; border-left: 2px solid color-mix(in srgb, var(--oro) 40%, transparent); color: var(--tenue); font-size: .94em; }
+.dic-cita a { color: var(--oro-vivo); text-decoration: none; border-bottom: 1px solid color-mix(in srgb, var(--oro) 35%, transparent); }
+.dic-fuente { margin: 0; font: .72rem/1.45 var(--f-ui); color: var(--tenue); }
 
 /* Micro-animaciones ligeras (transform y opacity sobre el SVG raíz) para Planes de lectura, Línea del tiempo y Por qué estas fechas */
 @keyframes herrPlanes { 0%, 100% { transform: translate3d(0, 0, 0); opacity: .92; } 50% { transform: translate3d(0, -1.8px, 0) scale(1.03); opacity: 1; } }
