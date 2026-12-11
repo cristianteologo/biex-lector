@@ -4,6 +4,10 @@
 //  · cada .vm-w (salvo el resumen del verso, .vm-res, y el de la capitular, .vm-cap, dentro de su caja) es una sola caja (no se parte), lleva una palabra (no solo signos o índices
 //    voladitos ⁿ ᵐ) y no está dentro de una glosa entre [ ] (una .tk que empieza con «[»;
 //    las ampliaciones de la edición BiEx, sin corchetes, también son .tk y sí pueden llevarlo);
+//  · L24 (2) (BiEx, 11-dic-2026, Juan 3:24): cuenta los tramos vacíos (la palabra griega de la variante no tiene palabra en esa
+//    vista, como el artículo «el [lo]» que la Lectura no traduce): su punto va pegado a la palabra vecina (.vm-w[data-vm-vec]) y su
+//    título dice dónde está la palabra («en Textual: …» en la Lectura); ningún punto suelto al final del verso (.vm-res) si alguna
+//    palabra del verso tiene tramo;
 //  · en la ficha del verso (la primera que se abre al tocarlo), el primer verso con variantes de cada capítulo tiene el punto en
 //    sus contenedores (.pal .vm-pts), y ninguno con «sin variantes».
 // Por defecto: Textual en versos y Lectura en continuo, a 412 px. TODO=1 repasa las 4 combinaciones; LIBROS='JHN 1JN' repasa solo
@@ -51,7 +55,18 @@ async function barrer(b, lorg, disp, fallos, cuenta, conFicha) {
     const r = await p.evaluate(() => {
       const RX = /(?:(?![ᴬ-ᶿ⁰-₟])[\p{L}\p{M}])+/u;
       const mal = [];
-      let n = 0, primerV = 0;
+      let n = 0, primerV = 0, vec = 0;
+      const lorg = !!(JSON.parse(localStorage.getItem("biex:prefs") || "{}").lorg);
+      for (const w of document.querySelectorAll("#vista .vm-w[data-vm-vec]")) {
+        vec++;
+        const vl = w.closest("[id^=v]"), v = vl ? vl.id.slice(1) : "?";
+        if (lorg && !/ · en Textual: /.test(w.title || "")) mal.push("v" + v + ": el punto pegado a la vecina «" + w.textContent + "» no dice dónde está su palabra («en Textual: …»)");
+      }
+      for (const w of document.querySelectorAll("#vista .vm-res")) {
+        const vl = w.closest("[id^=v]"), v = vl ? vl.id.slice(1) : "?";
+        if (vl && vl.querySelector(".vtx .vm-w:not(.vm-res)")) mal.push("v" + v + ": un punto suelto al final del verso, aunque otra palabra tiene el suyo");
+        else if (vl && vl.dataset.vmOk === "1") mal.push("v" + v + ": un punto suelto al final del verso (ninguna palabra de la variante tiene tramo, ni sus vecinas)");
+      }
       for (const w of document.querySelectorAll("#vista .vm-w:not(.vm-res)")) {
         if (w.classList.contains("vm-cap")) { n++; if (!w.closest(".cod-ini")) mal.push("un punto de capitular fuera de la capitular"); continue; }
         n++;
@@ -64,9 +79,9 @@ async function barrer(b, lorg, disp, fallos, cuenta, conFicha) {
         const tk = w.closest(".tk");
         if (tk && /^\s*\[/.test(tk.textContent)) mal.push("v" + v + ": el punto va bajo una glosa entre [ ] («" + t + "»)");
       }
-      return { n, mal, primerV };
+      return { n, mal, primerV, vec };
     });
-    cuenta.vistas++; cuenta.puntos += r.n;
+    cuenta.vistas++; cuenta.puntos += r.n; cuenta.vacios[nombre(lorg, disp)] = (cuenta.vacios[nombre(lorg, disp)] || 0) + r.vec;
     for (const m of r.mal) fallos.push(ref + " " + m);
     if (conFicha && r.primerV) {
       // la ficha se abre como la abre quien lee: tocando el verso
@@ -99,7 +114,7 @@ async function sinVariantes(b, fallos) {
 (async () => {
   if (!caps.length) { console.log("✗ no hay capítulos que repasar"); process.exit(1); }
   const b = await chromium.launch();
-  const fallos = [], cuenta = { vistas: 0, puntos: 0, fichas: 0 };
+  const fallos = [], cuenta = { vistas: 0, puntos: 0, fichas: 0, vacios: {} };
   await Promise.all([...COMBOS.map(([lorg, disp], i) => barrer(b, lorg, disp, fallos, cuenta, i === 0)), sinVariantes(b, fallos)]);
   await b.close();
   if (cuenta.puntos === 0) fallos.push("ninguna vista tiene puntos de variantes (¿se perdieron del todo?)");
@@ -108,5 +123,5 @@ async function sinVariantes(b, fallos) {
     if (fallos.length > 40) console.log("… y " + (fallos.length - 40) + " más");
     process.exit(1);
   }
-  console.log("✓ variantes: " + cuenta.vistas + " vistas a " + ANCHO + " px (" + COMBOS.map((c) => nombre(...c)).join(", ") + "), " + cuenta.puntos + " puntos, todos bajo su palabra; " + cuenta.fichas + " fichas con su punto");
+  console.log("✓ variantes: " + cuenta.vistas + " vistas a " + ANCHO + " px (" + COMBOS.map((c) => nombre(...c)).join(", ") + "), " + cuenta.puntos + " puntos, todos bajo su palabra; tramos vacíos con su punto en la vecina: " + Object.entries(cuenta.vacios).map(([k, x]) => k + " " + x).join(", ") + "; " + cuenta.fichas + " fichas con su punto");
 })().catch((e) => { console.log("✗ " + e.message); process.exit(1); });
