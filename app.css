@@ -5203,3 +5203,9 @@ html.sin-var-ms .vm-ley { opacity: .48; }
   .bh-tit, .bh-tit .bh-lib { flex-wrap: wrap; white-space: normal; row-gap: 2px; }
   .bh-tit .tr, .bh-tit .es { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; }
 }
+/* L24 (2) · al volver de la palabra tocada a la vista del verso, una luz dorada sobre ella (capas sueltas en el cuerpo de la página,
+   sin tocar el texto; solo opacity y transform; con «Sin animaciones», quieta y se quita) */
+.pv-brillo { position: absolute; z-index: 3; pointer-events: none; border-radius: .35em; background: color-mix(in srgb, var(--oro) 18%, transparent); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--oro) 70%, transparent), 0 0 16px 3px color-mix(in srgb, var(--oro) 34%, transparent); opacity: 0; animation: pv-brillo 2.2s ease-out both; }
+@keyframes pv-brillo { 0% { opacity: 0; transform: scale(.94); } 16% { opacity: 1; transform: scale(1.03); } 34% { opacity: 1; transform: scale(1); } 70% { opacity: .8; } 100% { opacity: 0; transform: scale(1); } }
+html[data-mov="no"] .pv-brillo { animation: none; opacity: .85; }
+@media (prefers-reduced-motion: reduce) { .pv-brillo { animation: none; opacity: .85; } }
