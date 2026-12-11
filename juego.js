@@ -5,6 +5,8 @@
   "use strict";
   if (window.BiExJuego) return;
   let A = null; // lo que el lector presta: h, svg, ICO, avisar, store, ventanas, nombres de libros…
+  // carpeta de donde vino este archivo (el sitio o su copia): el arte de la vitrina del día se pide al mismo lugar
+  const BASE_JG = (() => { try { const s = document.currentScript && document.currentScript.src; return s ? s.replace(/[?#].*$/, "").replace(/[^/]*$/, "") : ""; } catch (e) { return ""; } })();
   const MIN = 60e3;
   // AL15 (BiEx, 22-nov-2026): solo el sitio publicado usa su propia puerta (/api/juego); las vistas previas de las ramas
   // (<rama>.bibliaexacta.pages.dev) y las copias usan la puerta publicada, así el código de una rama nunca habla por su cuenta
@@ -3076,6 +3078,51 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
 .lk-lib-c,.lk-lib-ir,.lk-proy-tit,.lk-proy-corte,.lk-proy-hero-izq small,.lk-proy-cel small,
 .av-tit,.av-badge,.av-meta-r,.jg-vl-rot,.jg-qz-dif,.jg-ben-cab b{font-size:.72rem}
 .jg-piedra b{font-size:.72rem}
+/* La vitrina del día y la colección de accesorios: aquí solo su disposición (el arte y su luz, en arte_ola7.css). Lo ambiental de
+   cada pieza se pausa fuera de la pantalla, con la pestaña oculta o detrás de una ventana (.ao7-dormida, la pone juego.js) */
+.ao7-tienda{display:grid;gap:12px}
+.ao7-cab{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
+.ao7-reloj{margin:0;display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px 6px;font:500 .78rem/1.3 var(--f-ui);color:var(--tinta-2);font-variant-numeric:tabular-nums}
+.ao7-reloj svg{width:15px;height:15px;flex:none;color:var(--oro)}
+.ao7-enlace{appearance:none;border:0;background:none;padding:0;margin:0;font:600 .78rem/1.3 var(--f-ui);color:var(--oro-vivo);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.ao7-puestas{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.ao7-puestas>small{font:500 .74rem/1.2 var(--f-ui);color:var(--tenue);letter-spacing:.03em;margin-right:2px}
+.ao7-puesta-b{appearance:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:12px;border:1px solid color-mix(in srgb,var(--oro) 30%,var(--linea-2));background:color-mix(in srgb,var(--tinta) 4%,transparent);cursor:pointer;line-height:0}
+.ao7-puesta-b:focus-visible{outline:2px solid var(--oro-vivo);outline-offset:2px}
+.ao7-lista{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+@media (min-width:700px){.ao7-lista{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ao7-fila{position:relative;display:grid;grid-template-columns:64px minmax(0,1fr);grid-template-areas:"fig txt" "fig acc";column-gap:12px;row-gap:7px;align-items:center;padding:11px 12px;border-radius:14px;
+  border:1px solid color-mix(in srgb,var(--ao7-rc) 30%,var(--linea-2));background:radial-gradient(70% 120% at 0% 50%,color-mix(in srgb,var(--ao7-rc) 13%,transparent),transparent 70%),linear-gradient(180deg,color-mix(in srgb,var(--tinta) 4%,transparent),transparent)}
+.ao7-fila.ao7-puesta{border-color:color-mix(in srgb,var(--oro-vivo) 62%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--oro) 13%,transparent)}
+.ao7-fila.ao7-hoy{border-color:color-mix(in srgb,var(--ao7-rc) 58%,var(--linea-2))}
+.ao7-fig{grid-area:fig;width:64px;height:64px;display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ao7-txt{grid-area:txt;display:grid;gap:3px;min-width:0;align-self:end}
+.ao7-nom{appearance:none;border:0;background:none;padding:0;margin:0;text-align:left;font:600 .88rem/1.3 var(--f-ui);color:var(--tinta);cursor:pointer;overflow-wrap:break-word}
+.ao7-nom:focus-visible{outline:2px solid var(--oro-vivo);outline-offset:2px;border-radius:4px}
+.ao7-meta{font:400 .74rem/1.35 var(--f-ui);color:var(--tenue)}
+.ao7-meta b{font-weight:600;color:color-mix(in srgb,var(--ao7-rc) 55%,var(--tinta))}
+.ao7-acc{grid-area:acc;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 8px;min-width:0;align-self:start}
+.ao7-chips{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+.ao7-chip{display:inline-flex;align-items:center;padding:3px 8px;border-radius:999px;border:1px solid color-mix(in srgb,var(--tinta) 18%,transparent);font:500 .7rem/1.2 var(--f-ui);color:var(--tinta-2)}
+.ao7-chip-tiene{border-color:color-mix(in srgb,var(--oro) 60%,transparent);background:color-mix(in srgb,var(--oro) 10%,transparent)}
+.ao7-chip-hoy{border-color:color-mix(in srgb,var(--ao7-rc,var(--oro)) 60%,transparent);background:color-mix(in srgb,var(--ao7-rc,var(--oro)) 10%,transparent)}
+.ao7-chip-nivel{border-style:dashed}
+.ao7-acc .btn.chico{min-height:30px;padding:4px 12px;font-size:.76rem;margin-left:auto}
+.ao7-pie{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
+.ao7-cuenta{font:500 .74rem/1.2 var(--f-ui);color:var(--tenue)}
+.ao7-todos{display:grid;gap:12px}
+@media (min-width:640px){.ao7-pest button{grid-column:auto}}
+.ao7-ficha{display:grid;gap:12px;justify-items:center;text-align:center}
+.ao7-escenario{display:grid;place-items:center;width:min(232px,100%);padding:16px 0;touch-action:pan-y;-webkit-tap-highlight-color:transparent}
+.ao7-ficha .ao7-chips{justify-content:center}
+.ao7-ens{margin:0;max-width:34em;font:400 .98rem/1.55 var(--f-texto);color:var(--tinta)}
+.ao7-cita{display:grid;justify-items:center;gap:4px;width:100%}
+.ao7-cita .ap-cita{font:600 .86rem/1.3 var(--f-ui);color:var(--oro-vivo);display:inline-flex;align-items:center;gap:.3em;padding:0;background:none;border:0;cursor:pointer}
+.ao7-cita .ap-versos{width:100%;box-sizing:border-box;text-align:left}
+.ao7-ficha .jg-acciones{justify-content:center}
+.ao7-nota{margin:0}
+.ao7-pieza.ao7-sinarte{border-radius:50%;background:radial-gradient(circle at 36% 30%,var(--ao7-c2),var(--ao7-c1) 72%)}
+.ao7-pieza.ao7-dormida::before,.ao7-pieza.ao7-dormida>.ao7-luz::after{animation-play-state:paused}
 `;
 
   // ------------------------------------------------------------------ vistas
@@ -4087,7 +4134,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   function firmaYoSec(y, sec) {
     if (!y) return "";
     if (sec === "mundo") return JSON.stringify([y.liga, y.mision, y.lugar, y.col]);
-    if (sec === "tesoro") return JSON.stringify([y.dr, y.pers, y.persMejor, y.desc, y.renMed, y.dob, y.imp, y.ren, y.rup, y.piedras, y.lauros, y.frag, y.lk]);
+    if (sec === "tesoro") return JSON.stringify([y.dr, y.nivel, y.pers, y.persMejor, y.desc, y.renMed, y.dob, y.imp, y.ren, y.rup, y.piedras, y.lauros, y.frag, y.lk]);
     if (sec === "juntos") return JSON.stringify([y.comp, y.invi, y.miSala]);
     if (sec === "mas") return JSON.stringify([y.asegurado, y.apodo, y.emb]);
     const h0 = y.hoy ? [y.hoy.f, y.hoy.v, y.hoy.c, y.hoy.xp] : null;
@@ -4332,7 +4379,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     const pend = null; // P20 (12-nov-2026): ya no se piden confirmaciones manuales
     const salaInv = (() => { const ps = A.store.get("jg:salaInv", null); return ps && ps.c && !SL.cod ? h("div", { class: "jg-aviso" }, "Te invitaron a la sala de lectura ", h("b", { text: ps.c }), ". ", h("a", { href: "#/escudrina/sala/" + ps.c, text: "Entrar" })) : null; })();
     let partes;
-    if (sec === "tesoro") partes = [tarjetaPapiros(y), tarjetaHallazgos(y), tarjetaLecturas(y), tarjetaPotencias(y)].filter(Boolean);
+    if (sec === "tesoro") partes = [tarjetaPapiros(y), tarjetaVitrina7(y), tarjetaHallazgos(y), tarjetaLecturas(y), tarjetaPotencias(y)].filter(Boolean);
     else if (sec === "mundo") partes = [tarjetaColoso(false), h("div", { class: "jg-dos" }, tarjetaLiga(y), tarjetaMision(y)), tarjetaQuienLee(), tarjetaClasificacion(y), tarjetaAjedrez(false)];
     else if (sec === "juntos") partes = [A.guiaSeccion ? A.guiaSeccion("juntos") : null, salaInv, tarjetaSalasAbiertas(), h("div", { class: "jg-dos" }, tarjetaSala(y), tarjetaCompania(y)), tarjetaCampana(y)];
     else if (sec === "mas") partes = [y.asegurado ? null : tarjetaAsegurar(false),
@@ -8712,8 +8759,364 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     pintarV();
     return tarjeta("Tienda de dracmas", ico("dracma"), h("div", { class: "ap-tienda-cab" }, h("p", { class: "jg-mini", text: "Se ganan leyendo: misiones, hallazgos y versos marcados «Leído». Nada se compra con dinero." }),
       h("span", { class: "ap-saldo", "aria-label": "Tienes " + fmt(P.dr) + " dracmas" }, ico("dracma"), h("b", { text: fmt(P.dr) }), " dr.")), pestanas, vitrina,
+      h("p", { class: "jg-mini" }, "Los accesorios de la colección, con su vitrina del día, están en ", h("a", { href: "#/escudrina/tesoro", text: "Tesoro" }), "."),
       // los objetos de uso (pergamino, descanso, cambio de apodo) van debajo de la vitrina: Auras, Mantos, Lauros y Sellos primero (BiEx, 13-nov-2026)
       h("h4", { class: "ap-uso-t", text: "Para usar" }), uso);
+  }
+  // ================================================================== La vitrina del día y la colección de accesorios
+  // (BiEx, 2-dic-2026: «Tienda de dracmas viva y rotatoria»; 7-dic-2026: «no de golpe, tienen que ir rotando».) El servidor manda
+  // la vitrina del día, cuándo cambia y, una sola vez por versión, el catálogo completo: se guarda con su versión y después solo llega
+  // la vitrina. Se compra con dracmas si la pieza está hoy en la vitrina y se tiene su nivel (la misma condición que usa el servidor);
+  // lo comprado queda para siempre y suma 25 de poder. El arte (arte_ola7.js y arte_ola7.css) se carga solo al abrir Tesoro.
+  const O7 = { cat: null, c: null, vit: null, t: 0, carga: null, av: null, alto: 0 };
+  const RAN7 = { reliquia: ["Reliquia", "Reliquias"], sello: ["Sello", "Sellos"], aura: ["Aura", "Auras"], manto: ["Manto", "Mantos"], corona: ["Lauro", "Lauros"], codice: ["Códice", "Códices"] };
+  const RAR7 = { comun: ["Común", "#a69c89"], fino: ["Fino", "#6f9fd4"], selecto: ["Selecto", "#a57ce0"], excepcional: ["Excepcional", "#e0b044"], incorruptible: ["Incorruptible", "#49ccb2"] };
+  const ORD7 = { comun: 1, fino: 2, selecto: 3, excepcional: 4, incorruptible: 5 };
+  const hex7 = (c, d) => (/^#[0-9a-f]{3,8}$/i.test(String(c || "")) ? String(c) : d);
+  function catalogo7(g) {
+    const ix = {}; g.campos.forEach((k, i) => { ix[k] = i; });
+    const lista = g.piezas.map((f) => ({ id: String(f[ix.id]), ranura: String(f[ix.ranura]), rareza: RAR7[f[ix.rareza]] ? String(f[ix.rareza]) : "comun", nivel: f[ix.nivel] | 0, precio: f[ix.precio] | 0,
+      familia: String(f[ix.familia] || ""), nombre: String(f[ix.nombre] || ""), cita: String(f[ix.cita] || ""), ensenanza: String(f[ix.ensenanza] || ""), poder_base: 25,
+      svg_params: { motivo: String(f[ix.motivo] || ""), color: hex7(f[ix.color], "#c9a865"), color2: hex7(f[ix.color2], "#ffe8a6") } })).filter((p) => p.id && RAN7[p.ranura]);
+    const ranuras = (Array.isArray(g.ranuras) ? g.ranuras : []).filter((r) => RAN7[r]);
+    return { lista, por: new Map(lista.map((p) => [p.id, p])), ranuras: ranuras.length ? ranuras : Object.keys(RAN7).filter((r) => lista.some((p) => p.ranura === r)), rarezas: Array.isArray(g.rarezas) ? g.rarezas : Object.keys(RAR7) };
+  }
+  async function cargarOla7(forzar) {
+    const ahora = Date.now();
+    if (!forzar && O7.c && O7.vit && ahora < O7.vit.prox && ahora - O7.t < 5 * MIN) return O7;
+    if (O7.carga) return O7.carga;
+    O7.carga = (async () => {
+      if (!O7.c) { const g = A.store.get("jg:ola7", null); if (g && g.ver && Array.isArray(g.campos) && Array.isArray(g.piezas)) { O7.cat = g; O7.c = catalogo7(g); } }
+      const pide = (ver) => pedir("/tienda/ola7" + (ver ? "?ver=" + encodeURIComponent(ver) : ""), { sin: true });
+      let r = await pide(O7.cat && O7.cat.ver);
+      // otra versión del catálogo sin el catálogo (no debería pasar): se pide entero
+      if (r && !r.error && !Array.isArray(r.piezas) && (!O7.cat || r.ver !== O7.cat.ver)) r = await pide("");
+      if (!r || r.error) return { error: (r && r.error) || "red" };
+      if (Array.isArray(r.piezas) && Array.isArray(r.campos)) {
+        O7.cat = { ver: String(r.ver || ""), campos: r.campos, piezas: r.piezas, ranuras: r.ranuras || [], rarezas: r.rarezas || [] }; O7.c = catalogo7(O7.cat); A.store.set("jg:ola7", O7.cat);
+      }
+      if (!O7.c || !O7.c.lista.length || !Array.isArray(r.vitrina)) return { error: "datos" };
+      O7.vit = { vitrina: r.vitrina.map(String).filter((id) => O7.c.por.has(id)), dia: String(r.dia || ""), prox: Number(r.prox) || 0, n: r.n | 0, ciclo: r.ciclo | 0 };
+      O7.t = Date.now();
+      return O7;
+    })().finally(() => { O7.carga = null; });
+    return O7.carga;
+  }
+  // lo que la cuenta tiene y lleva puesto: lo último que dijo el servidor (/poder, o la respuesta de comprar o equipar)
+  const av7 = () => { const p = PODER && !PODER.error && PODER.av; if (O7.av && (!p || O7.av.t >= PODER.t)) return O7.av; return p ? { inv: p.inv || [], acc: p.acc || {}, t: PODER.t } : null; };
+  const enCuanto7 = (ms) => { const m = Math.max(1, Math.ceil(ms / MIN)); if (m < 60) return m + " min"; const hh = Math.floor(m / 60), mm = m % 60; return hh + " h" + (hh < 3 && mm ? " " + mm + " min" : ""); };
+  const enVitrina7 = (id) => !!(O7.vit && O7.vit.vitrina.includes(id));
+  const citaDe7 = (s) => { const m = /^([1-3]?[A-Z]{2,3}) (\d+):(\d+)(?:-(\d+))?$/.exec(String(s || "").trim()); return m ? { c: m[1], cap: +m[2], v1: +m[3], v2: +(m[4] || m[3]) } : null; };
+
+  // --- el arte: se carga una vez, al abrir Tesoro, desde la misma carpeta que juego.js
+  let ART7 = null, ART7P = null;
+  function cargarArte7() {
+    if (ART7) return Promise.resolve(ART7);
+    if (ART7P) return ART7P;
+    const uno = (el) => new Promise((ok, mal) => { el.onload = () => ok(); el.onerror = () => { el.remove(); mal(new Error("arte")); }; document.head.append(el); });
+    const css = document.getElementById("ao7-css") ? Promise.resolve() : uno(Object.assign(document.createElement("link"), { rel: "stylesheet", href: BASE_JG + "arte_ola7.css", id: "ao7-css" }));
+    const js = window.BiExArteOla7 ? Promise.resolve() : uno(Object.assign(document.createElement("script"), { src: BASE_JG + "arte_ola7.js", async: true }));
+    ART7P = Promise.all([css, js]).then(() => { const a = window.BiExArteOla7; if (!a || typeof a.arteOla7 !== "function") throw new Error("arte"); const { arteOla7, arteOla7Capas } = a; ART7 = { arteOla7, arteOla7Capas }; return ART7; })
+      .catch((e) => { ART7P = null; throw e; });
+    return ART7P;
+  }
+  // --- la pieza: una caja de tamaño fijo (nada se corre cuando llega el arte); su arte se monta al acercarse a la vista y no se rehace
+  const DEG7 = { comun: 3, fino: 5, selecto: 9, excepcional: 13, incorruptible: 17 }, PAR7 = { comun: 0, fino: 1.2, selecto: 2.8, excepcional: 4.4, incorruptible: 6 };
+  const CAPAS7 = new Set(["selecto", "excepcional", "incorruptible"]);
+  const G7 = { meta: new WeakMap(), todas: new Set(), vis: new Set(), io: null, mo: null, abierta: null, giro: false, pidiendo: false, oye: false, b0: null, g0: null,
+    tx: 0, ty: 0, cx: 0, cy: 0, raf: 0, ptr: null, rz: null, rect: null, px: 0, py: 0, pcx: 0, pcy: 0, praf: 0, atento: false };
+  function pieza7(p, tam, clase) {
+    const el = h("div", { class: "ao7-pieza ao7-dormida" + (clase ? " " + clase : ""), "data-rareza": p.rareza, "data-ranura": p.ranura, "data-tam": String(tam), "aria-hidden": "true",
+      style: "width:" + tam + "px;height:" + tam + "px;--ao7-c1:" + p.svg_params.color + ";--ao7-c2:" + p.svg_params.color2 });
+    G7.meta.set(el, { p, tam, deg: DEG7[p.rareza] || 3, parPx: (tam * (PAR7[p.rareza] || 0)) / 100, escena: null, relieve: null, brillo: null, montado: false, on: false, unido: false, enModal: false });
+    observar7(el);
+    return el;
+  }
+  function montar7(el) {
+    const m = G7.meta.get(el); if (!m || m.montado || !ART7) return;
+    m.montado = true;
+    const luz = m.p.rareza === "comun" ? "" : '<span class="ao7-luz" aria-hidden="true"><span class="ao7-brillo"></span></span>';
+    try {
+      if (m.tam >= 64 && CAPAS7.has(m.p.rareza)) {
+        const c = ART7.arteOla7Capas(m.p, { tam: m.tam });
+        el.innerHTML = '<div class="ao7-escena"><div class="ao7-capa ao7-capa-base">' + c.base + '</div><div class="ao7-capa ao7-capa-relieve">' + c.relieve + "</div></div>" + luz;
+        m.relieve = el.firstElementChild.lastElementChild;
+      } else el.innerHTML = '<div class="ao7-escena">' + ART7.arteOla7(m.p, { tam: m.tam }) + "</div>" + luz;
+      m.escena = el.firstElementChild; const l = m.escena.nextElementSibling; m.brillo = l ? l.firstElementChild : null;
+    } catch (e) { el.classList.add("ao7-sinarte"); }
+  }
+  function observar7(el) {
+    if (!G7.io) {
+      if (!window.IntersectionObserver) { cargarArte7().then(() => { for (const x of G7.todas) montar7(x); }).catch(() => {}); G7.todas.add(el); return; }
+      G7.io = new IntersectionObserver((ents) => {
+        let pedirArte = false;
+        for (const en of ents) {
+          const el = en.target, m = G7.meta.get(el);
+          if (m && !m.unido && el.isConnected) { m.unido = true; m.enModal = !!el.closest("dialog"); }
+          if (en.isIntersecting) { G7.vis.add(el); if (ART7) montar7(el); else pedirArte = true; }
+          else { G7.vis.delete(el); quieta7(el); }
+        }
+        if (pedirArte) cargarArte7().then(() => { for (const x of G7.vis) montar7(x); }).catch(() => { for (const x of G7.todas) if (!G7.meta.get(x).montado) x.classList.add("ao7-sinarte"); });
+        revisarGiro7();
+      }, { rootMargin: "120px 0px" });
+      // «Sin animaciones» y las ventanas pueden cambiar con la vitrina a la vista: lo que se pausa vuelve solo
+      if (window.MutationObserver) G7.mo = new MutationObserver(revisarGiro7);
+    }
+    if (!G7.atento) { G7.atento = true; document.addEventListener("visibilitychange", revisarGiro7); if (G7.mo) G7.mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-mov", "class"] }); }
+    G7.todas.add(el); G7.io.observe(el);
+  }
+  // lo que ya no está en la página deja de observarse (solo lo que llegó a estar en ella)
+  function limpiar7() {
+    for (const el of G7.todas) {
+      if (el.isConnected) continue;
+      const m = G7.meta.get(el); if (m && !m.unido) continue;
+      G7.todas.delete(el); G7.vis.delete(el); if (G7.io) G7.io.unobserve(el);
+      if (G7.abierta === el) G7.abierta = null; if (G7.ptr === el) G7.ptr = null;
+    }
+  }
+  // Pausa y vuelta: lo ambiental (aura y destello de lo equipado y de la pieza abierta) y el sensor se detienen fuera de la pantalla,
+  // con la pestaña oculta, detrás de una ventana o con «Sin animaciones»; al volver, siguen solos (el sensor, con su punto neutro nuevo)
+  function revisarGiro7() {
+    limpiar7();
+    // sin ninguna pieza en la página, nada queda escuchando
+    if (!G7.todas.size && G7.atento) { G7.atento = false; document.removeEventListener("visibilitychange", revisarGiro7); if (G7.mo) G7.mo.disconnect(); }
+    const oculta = document.hidden, quieto = sinAnim(), conModal = document.documentElement.classList.contains("con-modal");
+    for (const el of G7.todas) { const m = G7.meta.get(el); el.classList.toggle("ao7-dormida", oculta || !G7.vis.has(el) || (conModal && m && m.unido && !m.enModal)); }
+    const quiere = G7.giro && !oculta && !quieto && (G7.vis.size > 0 || !!G7.abierta);
+    if (quiere && !G7.oye) { G7.oye = true; G7.b0 = G7.g0 = null; window.addEventListener("deviceorientation", orient7, { passive: true }); }
+    else if (!quiere && G7.oye) {
+      G7.oye = false; window.removeEventListener("deviceorientation", orient7);
+      G7.tx = G7.ty = G7.cx = G7.cy = 0; if (G7.raf) { cancelAnimationFrame(G7.raf); G7.raf = 0; }
+      for (const el of G7.todas) quieta7(el);
+    }
+  }
+  // en Android y en los navegadores que no piden permiso, el sensor se usa si da lecturas; en iOS, tras el permiso del primer toque
+  G7.giro = typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission !== "function";
+  function pedirGiro7() {
+    if (G7.giro || G7.pidiendo || sinAnim() || typeof DeviceOrientationEvent === "undefined" || typeof DeviceOrientationEvent.requestPermission !== "function") return;
+    let antes = null; try { antes = sessionStorage.getItem("biex:ao7giro"); } catch (e) { /* sin almacenamiento */ }
+    if (antes === "no") return; // una vez por sesión: si se dijo que no, no se vuelve a preguntar
+    G7.pidiendo = true;
+    try {
+      DeviceOrientationEvent.requestPermission().then((r) => {
+        try { sessionStorage.setItem("biex:ao7giro", r === "granted" ? "si" : "no"); } catch (e) { /* sin almacenamiento */ }
+        if (r === "granted") { G7.giro = true; revisarGiro7(); }
+      }).catch(() => {}).finally(() => { G7.pidiendo = false; });
+    } catch (e) { G7.pidiendo = false; }
+  }
+  function inclinar7(el, x, y, conBrillo) {
+    const m = G7.meta.get(el); if (!m || !m.escena) return;
+    if (Math.abs(x) < 0.003 && Math.abs(y) < 0.003) {
+      if (m.on) { m.on = false; el.classList.remove("ao7-activa"); m.escena.style.transform = ""; if (m.relieve) m.relieve.style.transform = ""; if (m.brillo) m.brillo.style.transform = ""; }
+      return;
+    }
+    if (!m.on) { m.on = true; el.classList.add("ao7-activa"); }
+    m.escena.style.transform = "perspective(520px) rotateX(" + (-y * m.deg).toFixed(2) + "deg) rotateY(" + (x * m.deg).toFixed(2) + "deg)";
+    if (m.relieve && m.parPx > 0) m.relieve.style.transform = "translate3d(" + (x * m.parPx).toFixed(2) + "px," + (y * m.parPx).toFixed(2) + "px,0)";
+    if (conBrillo && m.brillo) m.brillo.style.transform = "translate3d(" + (x * 30).toFixed(1) + "%," + (y * 22).toFixed(1) + "%,0)";
+  }
+  const quieta7 = (el) => inclinar7(el, 0, 0, false);
+  // a qué piezas mueve el sensor: la abierta, si la hay; si no, las que están a la vista (con una ventana abierta, solo las de la ventana)
+  function destinos7() {
+    if (G7.abierta && G7.abierta.isConnected) return [G7.abierta];
+    const conModal = document.documentElement.classList.contains("con-modal"), out = [];
+    for (const el of G7.vis) { const m = G7.meta.get(el); if (m && m.montado && (!conModal || m.enModal)) out.push(el); }
+    return out;
+  }
+  function orient7(e) {
+    if (document.hidden || sinAnim() || e.gamma == null || e.beta == null) return;
+    if (G7.b0 === null) { G7.b0 = e.beta; G7.g0 = e.gamma; }
+    const nx = Math.max(-1, Math.min(1, (e.gamma - G7.g0) / 26)), ny = Math.max(-1, Math.min(1, (e.beta - G7.b0) / 26));
+    if (Math.abs(nx - G7.tx) < 0.005 && Math.abs(ny - G7.ty) < 0.005) return;
+    G7.tx = nx; G7.ty = ny;
+    if (!G7.raf) G7.raf = requestAnimationFrame(tick7);
+  }
+  // sin bucle en reposo: el cuadro siguiente se pide solo mientras la inclinación no ha llegado a su sitio
+  function tick7() {
+    G7.raf = 0;
+    if (document.hidden || sinAnim()) return;
+    G7.cx += (G7.tx - G7.cx) * 0.24; G7.cy += (G7.ty - G7.cy) * 0.24;
+    for (const el of destinos7()) inclinar7(el, G7.cx, G7.cy, el === G7.abierta);
+    if (Math.abs(G7.tx - G7.cx) > 0.004 || Math.abs(G7.ty - G7.cy) > 0.004) G7.raf = requestAnimationFrame(tick7);
+  }
+  // con el puntero (o arrastrando el dedo en la ficha): la caja se mide al entrar, nunca en cada cuadro
+  function puntero7(zona, el, ficha) {
+    zona.addEventListener("pointerenter", () => { if (!sinAnim()) { G7.rz = zona; G7.rect = zona.getBoundingClientRect(); } }, { passive: true });
+    zona.addEventListener("pointermove", (e) => {
+      if (sinAnim() || (e.pointerType === "touch" && !ficha)) return;
+      if (G7.rz !== zona || !G7.rect || !G7.rect.width) { G7.rz = zona; G7.rect = zona.getBoundingClientRect(); }
+      const r = G7.rect, nx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1)), ny = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
+      if (G7.ptr !== el) { if (G7.ptr) quieta7(G7.ptr); G7.ptr = el; G7.pcx = G7.pcy = 0; }
+      G7.px = nx; G7.py = ny;
+      if (!G7.praf) G7.praf = requestAnimationFrame(tickPtr7);
+    }, { passive: true });
+    const soltar = () => { if (G7.rz === zona) { G7.rz = null; G7.rect = null; } if (G7.ptr === el) { G7.px = G7.py = 0; if (!G7.praf) G7.praf = requestAnimationFrame(tickPtr7); } };
+    zona.addEventListener("pointerleave", soltar, { passive: true });
+    zona.addEventListener("pointercancel", soltar, { passive: true });
+  }
+  function tickPtr7() {
+    G7.praf = 0;
+    const el = G7.ptr; if (!el || !el.isConnected || sinAnim()) { if (el) quieta7(el); return; }
+    G7.pcx += (G7.px - G7.pcx) * 0.28; G7.pcy += (G7.py - G7.pcy) * 0.28;
+    inclinar7(el, G7.pcx, G7.pcy, true);
+    if (Math.abs(G7.px - G7.pcx) > 0.004 || Math.abs(G7.py - G7.pcy) > 0.004) G7.praf = requestAnimationFrame(tickPtr7);
+    else if (!G7.px && !G7.py) quieta7(el);
+  }
+
+  // --- comprar y equipar (las mismas rutas de la tienda de siempre); al terminar, la vitrina, la colección y la ficha se ponen al día
+  const O7_VISTAS = new Set();
+  function alCambiar7(r) {
+    if (r && r.av) O7.av = { inv: r.av.inv || [], acc: r.av.acc || {}, t: Date.now() };
+    for (const f of [...O7_VISTAS]) { try { f(); } catch (e) { O7_VISTAS.delete(f); } }
+  }
+  async function comprar7(e, p) {
+    const b = e.currentTarget; b.disabled = true;
+    const r = await accionPoder("/tienda/comprar", { item: "acc:" + p.id }, "Accesorio comprado y equipado: " + p.nombre);
+    if (r) { chispas(14); alCambiar7(r); return; }
+    b.disabled = false;
+    // si la vitrina cambió mientras estaba abierta, se trae la de hoy
+    if (!O7.vit || Date.now() >= O7.vit.prox) cargarOla7(true).then(() => alCambiar7(null)).catch(() => {});
+  }
+  async function equipar7(e, p, puesta) {
+    const b = e.currentTarget; b.disabled = true;
+    const r = await accionPoder("/poder/equipar", { ranura: p.ranura, id: puesta ? null : p.id }, puesta ? "Te quitaste el accesorio" : "Accesorio equipado");
+    if (r) alCambiar7(r); else b.disabled = false;
+  }
+  // estados (los del servidor): En posesión, En vitrina hoy, Requiere nivel N y Fuera de vitrina hoy
+  function estados7(p, av, nivel, enLaVitrina) {
+    const tiene = av.inv.includes(p.id), puesta = av.acc[p.ranura] === p.id, hoy = enVitrina7(p.id), out = [];
+    if (tiene) out.push(h("span", { class: "ao7-chip ao7-chip-tiene", text: puesta ? "En posesión · equipado" : "En posesión" }));
+    if (hoy && !enLaVitrina) out.push(h("span", { class: "ao7-chip ao7-chip-hoy", text: "En vitrina hoy" }));
+    if (!tiene && nivel < p.nivel) out.push(h("span", { class: "ao7-chip ao7-chip-nivel", text: "Requiere nivel " + p.nivel }));
+    if (!tiene && !hoy) out.push(h("span", { class: "ao7-chip", text: "Fuera de vitrina hoy" }));
+    return out.length ? h("span", { class: "ao7-chips" }, out) : null;
+  }
+  function boton7(p, av, nivel, dr, grande) {
+    const tiene = av.inv.includes(p.id), puesta = av.acc[p.ranura] === p.id, cl = grande ? "btn " : "btn chico ";
+    if (tiene) return h("button", { class: cl + (puesta ? "" : "oro"), type: "button", onclick: (e) => equipar7(e, p, puesta) }, h("span", { text: puesta ? "Quitar" : "Equipar" }));
+    if (!enVitrina7(p.id) || nivel < p.nivel || !S.token) return null;
+    return h("button", { class: cl + (dr >= p.precio ? "dr-ok" : "dr-falta"), type: "button", "aria-label": "Comprar " + p.nombre + " por " + p.precio + " dracmas", onclick: (e) => comprar7(e, p) },
+      h("span", { text: grande ? "Comprar · " + fmt(p.precio) + " dr." : fmt(p.precio) + " dr." }));
+  }
+  function fila7(p, av, nivel, dr, enLaVitrina) {
+    const puesta = av.acc[p.ranura] === p.id, abrir = () => { pedirGiro7(); ficha7(p); };
+    const fig = h("div", { class: "ao7-fig", onclick: abrir }, pieza7(p, 64, puesta ? "ao7-equipada" : ""));
+    puntero7(fig, fig.firstChild, false);
+    return h("li", { class: "ao7-fila" + (puesta ? " ao7-puesta" : "") + (!enLaVitrina && enVitrina7(p.id) ? " ao7-hoy" : ""), style: "--ao7-rc:" + RAR7[p.rareza][1] }, fig,
+      h("div", { class: "ao7-txt" },
+        h("button", { class: "ao7-nom", type: "button", onclick: abrir, text: p.nombre }),
+        h("small", { class: "ao7-meta" }, h("b", { text: RAR7[p.rareza][0] }), " · " + RAN7[p.ranura][0] + " · nivel " + p.nivel + (enLaVitrina ? "" : " · " + fmt(p.precio) + " dr."))),
+      h("div", { class: "ao7-acc" }, estados7(p, av, nivel, enLaVitrina), boton7(p, av, nivel, dr, false)));
+  }
+  // «Nueva vitrina en X h» (dato del servidor: prox); el texto cambia en su sitio, solo cuando cambia lo que dice
+  function reloj7(alAbrir) {
+    const t = h("span", { text: "" }), el = h("p", { class: "ao7-reloj" }, A.svg('<circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 7.6V12l3 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>'), t);
+    const paso = (deReloj) => {
+      if (deReloj && !el.isConnected) return; // la tarjeta ya no está: el reloj se detiene
+      const falta = (O7.vit ? O7.vit.prox : 0) - Date.now();
+      if (falta <= 0) { t.replaceChildren("Ya hay vitrina nueva · ", h("button", { class: "ao7-enlace", type: "button", onclick: alAbrir, text: "Ver la de hoy" })); return; }
+      t.textContent = "Nueva vitrina en " + enCuanto7(falta);
+      const m = Math.ceil(falta / MIN), espera = m >= 180 ? (falta % 3600e3 || 3600e3) : (falta % MIN || MIN);
+      setTimeout(() => paso(true), Math.min(espera + 400, 2147483000));
+    };
+    paso();
+    return el;
+  }
+  function tarjetaVitrina7(y) {
+    const zona = h("div", { class: "ao7-tienda" }), tarj = tarjeta("Vitrina del día", ico("dracma"), zona);
+    if (O7.alto) zona.style.minHeight = O7.alto + "px";
+    const pintar = () => {
+      if (!O7.c || !O7.vit) return;
+      const av = av7() || { inv: [], acc: {} }, yy = S.yo || y, nivel = yy.nivel | 0, dr = yy.dr | 0, c = O7.c, v = O7.vit;
+      const vit = v.vitrina.map((id) => c.por.get(id)).filter(Boolean), puestas = c.ranuras.map((r) => c.por.get(av.acc[r])).filter(Boolean);
+      const mias = c.lista.filter((p) => av.inv.includes(p.id)).length;
+      zona.replaceChildren(
+        h("p", { class: "jg-mini", text: "Cada día se abren " + (v.n || vit.length) + " de los " + c.lista.length + " accesorios de la colección" + (v.ciclo ? " y cada uno vuelve una vez cada " + v.ciclo + " días" : "") + ". Se compran con las dracmas que ganas leyendo; lo que compras queda para siempre y suma 25 a tu poder." }),
+        h("div", { class: "ao7-cab" }, h("span", { class: "ap-saldo", "aria-label": "Tienes " + fmt(dr) + " dracmas" }, ico("dracma"), h("b", { text: fmt(dr) }), " dr."), reloj7(() => cargarOla7(true).then(pintar).catch(() => {}))),
+        puestas.length ? h("div", { class: "ao7-puestas" }, h("small", { text: "Llevas puesto" }), puestas.map((p) => {
+          const b = h("button", { class: "ao7-puesta-b", type: "button", "aria-label": p.nombre + " (equipado)", title: p.nombre, onclick: () => { pedirGiro7(); ficha7(p); } }, pieza7(p, 34, "ao7-equipada"));
+          return b;
+        })) : null,
+        vit.length ? h("ul", { class: "ao7-lista", "aria-label": "Vitrina de hoy" }, vit.map((p) => fila7(p, av, nivel, dr, true))) : h("p", { class: "jg-mini", text: "La vitrina de hoy se está preparando. Vuelve en un momento." }),
+        h("div", { class: "jg-acciones ao7-pie" },
+          h("button", { class: "btn chico", type: "button", onclick: () => abrirTodos7() }, h("span", { text: "Ver todos los accesorios" })),
+          h("small", { class: "ao7-cuenta", text: "Tienes " + mias + " de " + c.lista.length })));
+      zona.style.minHeight = "";
+      requestAnimationFrame(() => { if (zona.isConnected) O7.alto = Math.round(zona.getBoundingClientRect().height); });
+    };
+    const vista = () => { if (!tarj.isConnected) { O7_VISTAS.delete(vista); return; } pintar(); };
+    O7_VISTAS.add(vista);
+    if (O7.c && O7.vit && av7() && Date.now() < O7.vit.prox) pintar();
+    else zona.append(h("p", { class: "cargando", text: "Abriendo la vitrina…" }));
+    Promise.all([cargarOla7(false), S.token ? cargarPoder(false).catch(() => null) : null]).then(([o]) => {
+      if (o && o.error) { if (!O7.c || !O7.vit) zona.replaceChildren(h("p", { class: "jg-mini", text: o.error === "red" ? "La vitrina se abre con conexión. Revisa tu conexión y vuelve a Tesoro." : "La vitrina no se pudo abrir ahora. Vuelve en un momento." })); zona.style.minHeight = ""; return; }
+      pintar();
+    }).catch(() => {});
+    cargarArte7().catch(() => {});
+    return tarj;
+  }
+  // «Ver todos los accesorios»: una pestaña por ranura y, si son muchas, de 24 en 24 (solo lo de la pestaña activa está montado)
+  const LOTE7 = 24;
+  function abrirTodos7() {
+    if (!O7.c) return;
+    let ran = A.store.get("jg:ao7Ran", O7.c.ranuras[0]), lote = 0;
+    if (!O7.c.ranuras.includes(ran)) ran = O7.c.ranuras[0];
+    const fn = () => {
+      const c = O7.c, av = av7() || { inv: [], acc: {} }, yy = S.yo || {}, nivel = yy.nivel | 0, dr = yy.dr | 0;
+      const lista = c.lista.filter((p) => p.ranura === ran).sort((a, b) => ORD7[a.rareza] - ORD7[b.rareza] || a.nivel - b.nivel || a.nombre.localeCompare(b.nombre, "es"));
+      const nl = Math.max(1, Math.ceil(lista.length / LOTE7)); if (lote >= nl) lote = 0;
+      const pest = h("div", { class: "jg-seg ao7-pest", role: "group", "aria-label": "Ranuras" }, c.ranuras.map((r) => h("button", { type: "button", "aria-pressed": String(r === ran), onclick: () => {
+        if (r === ran) return; ran = r; lote = 0; A.store.set("jg:ao7Ran", r); vibrar(6); A.reemplazarModal(fn); } }, RAN7[r][1])));
+      const lotes = nl > 1 ? h("div", { class: "jg-seg fila ao7-lotes", role: "group", "aria-label": "Grupo" }, Array.from({ length: nl }, (_, i) => {
+        const a = i * LOTE7 + 1, b = Math.min(lista.length, (i + 1) * LOTE7);
+        return h("button", { type: "button", "aria-pressed": String(i === lote), "aria-label": "Piezas " + a + " a " + b, onclick: () => { if (i === lote) return; lote = i; vibrar(6); A.reemplazarModal(fn); } }, a + "–" + b);
+      })) : null;
+      const tiene = c.lista.filter((p) => av.inv.includes(p.id)).length;
+      return A.cajaModal(A.cabModal("Todos los accesorios", "La colección · " + c.lista.length + " piezas"),
+        h("div", { class: "ao7-todos" },
+          h("p", { class: "jg-mini", text: "Tienes " + tiene + " de " + c.lista.length + ". Hoy hay " + O7.vit.vitrina.length + " en la vitrina" + (O7.vit.ciclo ? "; cada pieza vuelve una vez cada " + O7.vit.ciclo + " días" : "") + "." }),
+          pest, lotes,
+          h("ul", { class: "ao7-lista ao7-lista-todos", "aria-label": RAN7[ran][1] }, lista.slice(lote * LOTE7, (lote + 1) * LOTE7).map((p) => fila7(p, av, nivel, dr, false)))));
+    };
+    const vista = () => { const m = document.querySelector("dialog .ao7-todos"); if (!m) { O7_VISTAS.delete(vista); return; } if (!document.querySelector("dialog .ao7-ficha")) A.reemplazarModal(fn); };
+    O7_VISTAS.add(vista);
+    A.abrirModal(fn);
+  }
+  // la ficha de una pieza: a 200 px, con su luz plena, su enseñanza y su verso (que se despliega ahí mismo)
+  function ficha7(p) {
+    const fn = () => {
+      const av = av7() || { inv: [], acc: {} }, yy = S.yo || {}, nivel = yy.nivel | 0, dr = yy.dr | 0, tiene = av.inv.includes(p.id), puesta = av.acc[p.ranura] === p.id, hoy = enVitrina7(p.id);
+      const fig = pieza7(p, 200, "ao7-abierta" + (puesta ? " ao7-equipada" : "")), escenario = h("div", { class: "ao7-escenario" }, fig);
+      G7.abierta = fig; G7.b0 = G7.g0 = null; // recalibración: la postura de quien lee al abrir la ficha es el punto neutro
+      puntero7(escenario, fig, true);
+      const ct = citaDe7(p.cita), panel = h("div", { class: "ap-versos", hidden: true });
+      const ref = ct ? nombreLibro(ct.c) + " " + ct.cap + ":" + ct.v1 + (ct.v2 !== ct.v1 ? "-" + ct.v2 : "") : "";
+      const bt = ct ? h("button", { class: "ap-cita", type: "button", "aria-expanded": "false", title: "Ver lo que dice", onclick: async () => {
+        const ab = panel.hidden; panel.hidden = !ab; bt.setAttribute("aria-expanded", String(ab)); if (!ab || panel.dataset.listo) return;
+        panel.replaceChildren(h("p", { class: "jg-mini", text: "Cargando…" }));
+        try {
+          const l = await A.versos(ct.c, ct.cap, ct.v1, ct.v2);
+          panel.replaceChildren(...l.map(([vv, nodo]) => h("p", {}, l.length > 1 ? h("sup", { text: String(vv) }) : null, l.length > 1 ? " " : null, nodo))); panel.dataset.listo = "1";
+          if (panel.animate && !sinAnim()) panel.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: "ease-out" });
+        } catch (e) { panel.replaceChildren(h("p", { class: "jg-mini", text: "No se pudo cargar el texto. Revisa tu conexión." })); }
+      } }, h("i", { class: "ap-lumbre", "aria-hidden": "true" }), ref, h("span", { class: "ap-cita-fl", "aria-hidden": "true", text: "▾" })) : null;
+      const nota = tiene ? "Es tuyo para siempre: suma 25 a tu poder aunque no lo lleves puesto."
+        : nivel < p.nivel ? "Se abre en el nivel " + p.nivel + " (tu nivel: " + nivel + ")."
+          : hoy ? "Está hoy en la vitrina por " + fmt(p.precio) + " dracmas. Al tenerlo, tu poder sube 25."
+            : "Hoy no está en la vitrina" + (O7.vit && O7.vit.ciclo ? ": cada pieza vuelve una vez cada " + O7.vit.ciclo + " días" : "") + ".";
+      return A.cajaModal(A.cabModal(p.nombre, RAR7[p.rareza][0] + " · " + RAN7[p.ranura][0]),
+        h("div", { class: "ao7-ficha", style: "--ao7-rc:" + RAR7[p.rareza][1] },
+          escenario,
+          estados7(p, av, nivel, false),
+          p.ensenanza ? h("p", { class: "ao7-ens", text: p.ensenanza }) : null,
+          bt ? h("div", { class: "ao7-cita" }, bt, panel) : null,
+          h("p", { class: "jg-mini", text: nota }),
+          h("div", { class: "jg-acciones" }, boton7(p, av, nivel, dr, true)),
+          !tiene && O7.vit && O7.vit.prox > Date.now() ? h("p", { class: "jg-mini ao7-nota", text: "Nueva vitrina en " + enCuanto7(O7.vit.prox - Date.now()) + "." }) : null));
+    };
+    const vista = () => { if (!G7.abierta || !G7.abierta.isConnected || G7.meta.get(G7.abierta).p !== p) { O7_VISTAS.delete(vista); return; } A.reemplazarModal(fn); };
+    O7_VISTAS.add(vista);
+    if (document.documentElement.classList.contains("con-modal") && A.encima) A.encima(() => A.abrirModal(fn)); else A.abrirModal(fn);
   }
   // Foto de perfil: se recorta al centro, 256 × 256 a la densidad exacta, WebP (o JPEG) de menos de 90 KB
   async function elegirFoto(rehacer) {

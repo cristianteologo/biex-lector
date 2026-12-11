@@ -6420,6 +6420,7 @@
     if (!JGX) JGX = cargarScript("juego").then(() => {
       const J = window.BiExJuego; if (!J) throw new Error("juego");
       J.iniciar({ h, svg, ICO, avisar, store, abrirModal, cajaModal, cabModal, cerrarModal, irDesdeModal, reemplazarModal: (fn) => reemplazar(fn), nube: NUBE_DAT,
+        encima, // una ventana como un paso más de la que está abierta (Atrás vuelve a la anterior): la ficha de un accesorio sobre la colección
         enlaceCompartir, // N1: enlaces con miniatura e invitación
         fechaHoraJerusalen,
         notificar: (tag, tit, cue, ruta, cat) => BIEX_NOTIF.enviar(tag, tit, cue, ruta, cat),
