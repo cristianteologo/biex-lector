@@ -6357,7 +6357,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "9294e7e88b", juego: "72cc30ea0d", paralelos: "f457cc105c", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "9294e7e88b", juego: "f9c55110a3", paralelos: "f457cc105c", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -6420,6 +6420,7 @@
     if (!JGX) JGX = cargarScript("juego").then(() => {
       const J = window.BiExJuego; if (!J) throw new Error("juego");
       J.iniciar({ h, svg, ICO, avisar, store, abrirModal, cajaModal, cabModal, cerrarModal, irDesdeModal, reemplazarModal: (fn) => reemplazar(fn), nube: NUBE_DAT,
+        encima, // una ventana como un paso más de la que está abierta (Atrás vuelve a la anterior): la ficha de un accesorio sobre la colección
         enlaceCompartir, // N1: enlaces con miniatura e invitación
         fechaHoraJerusalen,
         notificar: (tag, tit, cue, ruta, cat) => BIEX_NOTIF.enviar(tag, tit, cue, ruta, cat),
