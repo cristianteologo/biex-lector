@@ -603,7 +603,13 @@
       ajMov: [[260, 0, 0.065], [178, 0.014, 0.075]],
       ajCap: [[310, 0, 0.07], [150, 0.015, 0.11], [440, 0.03, 0.09]],
       ajJaque: [[587.3, 0, 0.15], [880, 0.06, 0.24]],
-      ajGana: [[523.25, 0, 0.28], [659.25, 0.09, 0.32], [783.99, 0.18, 0.38], [1046.5, 0.28, 0.65]] }[tipo] || [];
+      ajGana: [[523.25, 0, 0.28], [659.25, 0.09, 0.32], [783.99, 0.18, 0.38], [1046.5, 0.28, 0.65]],
+    colGolpe: [[196, 0, 0.14], [293.7, 0.02, 0.16], [587.3, 0.04, 0.18]],
+    colPalabra: [[523.25, 0, 0.12], [784, 0.035, 0.16], [1318.5, 0.07, 0.22]],
+    colFuerza: [[146.8, 0, 0.32], [220, 0.03, 0.34], [440, 0.07, 0.38], [880, 0.12, 0.45]],
+    colCrit: [[392, 0, 0.28], [587.3, 0.04, 0.32], [784, 0.09, 0.38], [1174.7, 0.15, 0.44], [1568, 0.21, 0.52]],
+    colPulso: [[880, 0, 0.07], [1318.5, 0.025, 0.09]],
+    colPulsoCrit: [[1046.5, 0, 0.09], [1568, 0.03, 0.12], [2093, 0.06, 0.16]] }[tipo] || [];
     const t0 = AC.currentTime + 0.02;
     for (const [f, d, dur] of N) {
       const o = AC.createOscillator(), g = AC.createGain();
@@ -3003,6 +3009,20 @@ html[data-mov="no"] .ap-gr-b{transform:translate(-50%,-50%)!important}
 .jg-col-25d{transform:perspective(920px) translate3d(calc(var(--px25,0)*-5.5px),calc(var(--py25,0)*-4px),0) rotateY(calc(var(--px25,0)*4deg)) rotateX(calc(var(--py25,0)*-3deg))}
 .jg-col-art{object-position:50% 24%}
 .jg-col-holo{position:absolute;inset:-6%;pointer-events:none;z-index:3;mix-blend-mode:color-dodge;opacity:.54;background:linear-gradient(calc(118deg + var(--px25,0)*34deg),transparent 28%,rgba(255,224,132,.32) calc(43% + var(--px25,0)*14%),rgba(138,214,255,.26) calc(50% + var(--px25,0)*14%),rgba(255,196,122,.28) calc(57% + var(--px25,0)*14%),transparent 72%);transform:translate3d(calc(var(--px25,0)*16px),calc(var(--py25,0)*10px),0);transition:transform .16s ease-out}
+.jg-col-escena{border-color:color-mix(in srgb,var(--col-c1,var(--oro)) 58%,rgba(255,232,168,.2))}
+.jg-col-prev{border-color:color-mix(in srgb,var(--col-c1,var(--oro)) 48%,transparent)}
+.jg-col-aura{position:absolute;inset:-10%;pointer-events:none;z-index:1;mix-blend-mode:screen;opacity:.62;background:radial-gradient(56% 52% at 50% 42%,color-mix(in srgb,var(--col-c1,#f4cf73) 34%,transparent) 0%,color-mix(in srgb,var(--col-c2,#e08e2e) 14%,transparent) 48%,transparent 76%);transform:translate3d(calc(var(--px25,0)*8px),calc(var(--py25,0)*6px),0);transition:transform .16s ease-out}
+.jg-col-destello{position:absolute;inset:0;pointer-events:none;z-index:5;opacity:0;mix-blend-mode:screen;background:radial-gradient(64% 62% at 50% 46%,color-mix(in srgb,var(--dc,var(--col-c1,#f4cf73)) 66%,#fff),transparent 72%);will-change:opacity}
+.jg-col-destello.on{animation:col-flash .44s ease-out 1}
+@keyframes col-flash{0%{opacity:0}18%{opacity:.78}100%{opacity:0}}
+.jg-col-arq{justify-self:center;padding:3px 10px;border-radius:999px;font:600 .72rem/1.2 var(--f-ui);letter-spacing:.1em;text-transform:uppercase;color:#fff6dc;background:color-mix(in srgb,var(--col-c1,#f4cf73) 20%,rgba(10,9,8,.84));border:1px solid color-mix(in srgb,var(--col-c1,#f4cf73) 56%,transparent)}
+.jg-col-escena.jg-col-entra .jg-col-art{animation:col-entra-art .88s cubic-bezier(.16,.84,.24,1) 1,col-respira 9.5s ease-in-out .88s infinite}
+.jg-col-escena.jg-col-entra .jg-col-tit-wrap{animation:col-entra-tit .75s .1s cubic-bezier(.16,.84,.24,1) both}
+@keyframes col-entra-art{0%{opacity:.18;transform:scale(1.09) translate3d(0,8px,0)}100%{opacity:1;transform:scale(1.01) translate3d(0,0,0)}}
+@keyframes col-entra-tit{0%{opacity:0;transform:translate3d(0,12px,0)}100%{opacity:1;transform:translate3d(0,0,0)}}
+html[data-mov="no"] .jg-col-25d,html[data-mov="no"] .jg-col-aura,html[data-mov="no"] .jg-col-holo{transform:none!important}
+html[data-mov="no"] .jg-col-destello.on,html[data-mov="no"] .jg-col-escena.jg-col-entra .jg-col-art,html[data-mov="no"] .jg-col-escena.jg-col-entra .jg-col-tit-wrap{animation:none!important}
+@media (prefers-reduced-motion:reduce){.jg-col-25d,.jg-col-aura,.jg-col-holo{transform:none!important}.jg-col-destello.on,.jg-col-escena.jg-col-entra .jg-col-art,.jg-col-escena.jg-col-entra .jg-col-tit-wrap{animation:none!important}}
 @keyframes col-brecha-lat{0%,100%{opacity:.54;transform:scale(1)}50%{opacity:.88;transform:scale(1.045)}}
 .jg-col-brecha-wrap{position:absolute;inset:0;pointer-events:none;z-index:2;mix-blend-mode:screen;animation:col-brecha-lat 4.4s ease-in-out infinite;will-change:transform,opacity}
 .jg-col-brecha-fx{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 1.15s cubic-bezier(.4,0,.2,1);will-change:opacity}
@@ -4517,6 +4537,25 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   const COLOSO_MS = Date.UTC(2026, 10, 28, 18, 0, 0);
   const COLOSO_CACHE = { d: null, t: 0 };
   const COLOSO_IMG = (window.BIEX_BASE || "") + "img/coloso-velo.webp";
+  const COLOSO_ARTES = {};
+  const colosoImgDe = (id) => (id && COLOSO_ARTES[id] ? (window.BIEX_BASE || "") + COLOSO_ARTES[id] : COLOSO_IMG);
+  const mkPost = (a, b, c) => [
+    { id: "muro", nom: a, debil: "golpe", et: "Brecha: Golpe certero", col: "#d79b5b" },
+    { id: "velo", nom: b, debil: "palabra", et: "Brecha: Palabra afilada", col: "#7eb8f0" },
+    { id: "grieta", nom: c, debil: "fuerza", et: "Brecha: Fuerza plena", col: "#f4cf73" },
+  ];
+  const COLOSO_TEMAS = {
+    prisa: { id: "prisa", arq: "Torbellino sin raíz", c1: "#e69a4c", c2: "#f5c878", rgb1: "245,200,120", rgb2: "230,138,58", post: mkPost("Vórtice apurado", "Paso fugaz", "Pausa abierta") },
+    dinero: { id: "dinero", arq: "Balanza dividida", c1: "#e0b44c", c2: "#5bc49a", rgb1: "238,202,102", rgb2: "91,196,154", post: mkPost("Escudo de metal", "Balanza tensa", "Arca fracturada") },
+    mentira: { id: "mentira", arq: "Espejo de sombras", c1: "#b07ce8", c2: "#8fc4f8", rgb1: "194,148,248", rgb2: "126,184,240", post: mkPost("Muro de bruma", "Espejismo tenso", "Velo rasgado") },
+    molde: { id: "molde", arq: "Forja de este ciclo", c1: "#7ea8e8", c2: "#c8d6ec", rgb1: "152,194,250", rgb2: "110,148,214", post: mkPost("Coraza rígida", "Surco cerrado", "Junta cedida") },
+    ruido: { id: "ruido", arq: "Estruendo sin reposo", c1: "#e86a5a", c2: "#f4b868", rgb1: "248,142,118", rgb2: "236,162,78", post: mkPost("Eco atronador", "Clamor tenso", "Silencio abierto") },
+    credulidad: { id: "credulidad", arq: "Bruma sin examen", c1: "#5ec2c8", c2: "#ebd08a", rgb1: "122,224,230", rgb2: "224,186,104", post: mkPost("Velo espeso", "Eco repetido", "Sello expuesto") },
+    arena: { id: "arena", arq: "Cimiento movedizo", c1: "#d9a25f", c2: "#f5dca0", rgb1: "245,214,142", rgb2: "204,136,68", post: mkPost("Talud de arena", "Tormenta seca", "Base socavada") },
+    cansancio: { id: "cansancio", arq: "Peso de la vigilia", c1: "#7f8ce0", c2: "#f0c46e", rgb1: "154,168,244", rgb2: "232,178,86", post: mkPost("Yugo de plomo", "Sombra larga", "Alba hendida") },
+    tradicion: { id: "tradicion", arq: "Presencia entre la bruma", c1: "#f4cf73", c2: "#e08e2e", rgb1: "255,214,122", rgb2: "224,142,46", post: mkPost("Muro de humo", "Velo tenso", "Grieta abierta") },
+  };
+  const temaColoso = (j) => (j && j.id && COLOSO_TEMAS[j.id]) || COLOSO_TEMAS.tradicion;
   const COLOSO_HABS = [
     ["golpe", "Golpe certero", 1, 100, "Impacto constante que mantiene la presión cada pocas horas."],
     ["palabra", "Palabra afilada", 2, 260, "+30 % por carga · precisión táctica sobre las grietas."],
@@ -4577,6 +4616,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     const pct = Math.max(0, Math.min(100, Number(opts.pct) || 0));
     const derrotado = !!opts.derrotado;
     const danoFrac = derrotado ? 1 : (100 - pct) / 100;
+    const rgb1 = opts.rgb1 || "255,214,122", rgb2 = opts.rgb2 || "224,142,46";
     let w = 0, hC = 0, dpr = 1, raf = 0, visible = true, tSim = 0;
     const nBrasas = derrotado ? 14 : Math.round(28 + danoFrac * 18);
     const brasas = Array.from({ length: nBrasas }, (_, i) => ({
@@ -4643,8 +4683,8 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       const intGrieta = Math.min(0.95, (derrotado ? 0.14 : (0.14 + danoFrac * 0.34) * (0.72 + 0.28 * pulso)) + flashAmt * 0.45);
       const rg = ctx.createRadialGradient(cx, cy, 2, cx, cy, Math.max(w, hC) * (0.22 + danoFrac * 0.14 + flashAmt * 0.16));
       rg.addColorStop(0, colorFx === "azul" && flashAmt > 0.1 ? "rgba(182,224,255," + (intGrieta * 0.95).toFixed(3) + ")" : "rgba(255,232,162," + (intGrieta * 0.95).toFixed(3) + ")");
-      rg.addColorStop(0.42, "rgba(224,142,46," + (intGrieta * 0.48).toFixed(3) + ")");
-      rg.addColorStop(1, "rgba(224,142,46,0)");
+      rg.addColorStop(0.42, "rgba(" + rgb2 + "," + (intGrieta * 0.48).toFixed(3) + ")");
+      rg.addColorStop(1, "rgba(" + rgb2 + ",0)");
       ctx.globalCompositeOperation = "screen";
       ctx.fillStyle = rg;
       ctx.fillRect(0, 0, w, hC);
@@ -4752,8 +4792,8 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       g.fillStyle = gr; g.fillRect(0, 0, 24, 24);
       return c;
     };
-    const spOro = mkBrasa("rgba(255,248,214,1)", "rgba(255,214,122,.52)");
-    const spAmbar = mkBrasa("rgba(255,222,150,1)", "rgba(232,148,66,.46)");
+    const spOro = mkBrasa("rgba(255,248,214,1)", "rgba(" + rgb1 + ",.54)");
+    const spAmbar = mkBrasa("rgba(255,232,176,1)", "rgba(" + rgb2 + ",.48)");
     let ult = performance.now();
     const limpiar = () => {
       if (raf) { cancelAnimationFrame(raf); raf = 0; }
@@ -4847,7 +4887,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     if (!r || r.error || !A || !A.store) return;
     const j = r.jefe || {};
     A.store.set("jg:coloso_snap", { estado: r.estado, vida: r.vida | 0, vidaMax: r.vidaMax | 0, cargas: r.cargas | 0, cargasMax: r.cargasMax || 6, t: Date.now(),
-      jefe: j.nombre || j.ensenanza ? { nombre: j.nombre || "", ensenanza: j.ensenanza || "" } : null, participantes: r.participantes | 0, miAporte: r.miAporte | 0, fin: r.fin || 0, semana: r.semana || "" });
+      jefe: j.id || j.nombre || j.ensenanza ? { id: j.id || "", nombre: j.nombre || "", ensenanza: j.ensenanza || "", cita: j.cita || "" } : null, participantes: r.participantes | 0, miAporte: r.miAporte | 0, fin: r.fin || 0, semana: r.semana || "" });
     try { insigniaMundo(); document.dispatchEvent(new Event("biex:faro")); } catch (e) {}
   }
   async function cargarColoso(forzar) {
@@ -4869,11 +4909,14 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
         h("span", { class: "jg-coloso-chip", text: falta > 0 ? "Sábado 28 nov · 18:00 UTC" : "Desafío semanal" })),
       h("h2", { class: "jg-coloso-h", text: "El Coloso de la Tradición" }),
       zona);
-    const prevArte = (subt, etiq) => h("div", { class: "jg-col-prev" },
-      h("img", { src: COLOSO_IMG, alt: "Presencia velada de El Coloso de la Tradición entre bruma oscura", loading: "lazy", decoding: "async" }),
-      h("div", { class: "jg-col-prev-cap" },
-        h("strong", { text: subt || "El Coloso de la Tradición" }),
-        etiq ? h("span", { text: etiq }) : null));
+    const prevArte = (subt, etiq, jObj) => {
+      const tm = temaColoso(jObj);
+      return h("div", { class: "jg-col-prev", style: "--col-c1:" + tm.c1 + ";--col-c2:" + tm.c2 },
+        h("img", { src: colosoImgDe(tm.id), alt: "Presencia monumental de " + (subt || "El Coloso de la Tradición"), loading: "lazy", decoding: "async" }),
+        h("div", { class: "jg-col-prev-cap" },
+          h("strong", { text: subt || "El Coloso de la Tradición" }),
+          etiq ? h("span", { text: etiq }) : null));
+    };
     const pintarCuenta = () => {
       zona.replaceChildren(
         prevArte("Presencia entre la bruma", "Incursión cooperativa"),
@@ -4900,7 +4943,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       if (nov) nov.textContent = derrotado ? "Coloso derribado · Victoria común" : "Incursión activa · en vivo";
       if (ch) ch.textContent = c.cargas != null ? (c.cargas | 0) + " / " + (c.cargasMax || 6) + " cargas" : (c.semana || "Semana actual");
       zona.replaceChildren(
-        prevArte(jefe.nombre || "El Coloso de la Tradición", derrotado ? "Derribado" : pct.toFixed(0) + " %"),
+        prevArte(jefe.nombre || "El Coloso de la Tradición", derrotado ? "Derribado" : pct.toFixed(0) + " %", jefe),
         h("div", { class: "jg-col-info" },
           jefe.ensenanza && !compacta ? h("p", { class: "jg-coloso-p", text: jefe.ensenanza }) : null,
           h("div", { class: "jg-col-hp" },
@@ -4984,18 +5027,22 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       const perf = perfilResonanciaNivel(nivelYo);
       const mult = 1 + poderYo / 2000;
       const cargas = Math.max(0, c.cargas | 0), cmax = Math.max(1, c.cargasMax || 6);
-      let postAct = COLOSO_POSTURAS[idxPost % COLOSO_POSTURAS.length];
+      const tema = temaColoso(jefe);
+      const posturas = tema.post;
+      let postAct = posturas[idxPost % posturas.length];
       const lienzoFx = h("canvas", { class: "jg-col-fx", "aria-hidden": "true" });
       const sacudeCl = infoGolpe ? (infoGolpe.hab === "fuerza" || infoGolpe.crit ? " sacude-3" : infoGolpe.hab === "palabra" || infoGolpe.brecha ? " sacude-2" : " sacude-1") : "";
-      const brechaCapas = COLOSO_POSTURAS.map((p) => ({
+      const brechaCapas = posturas.map((p) => ({
         id: p.id,
         el: h("div", { class: "jg-col-brecha-fx b-" + p.id + (p.id === postAct.id ? " act" : ""), "aria-hidden": "true" }),
       }));
       const brechaWrap = h("div", { class: "jg-col-brecha-wrap", hidden: derrotado, "aria-hidden": "true" }, ...brechaCapas.map((x) => x.el));
       const syncBrechaFx = (p) => { if (!p) return; for (const x of brechaCapas) x.el.classList.toggle("act", x.id === p.id); };
+      const destelloEl = h("div", { class: "jg-col-destello", "aria-hidden": "true" });
       const artWrap = h("div", { class: "jg-col-art-w" + (derrotado ? " caido" : "") + sacudeCl },
         h("div", { class: "jg-col-25d" },
-          h("img", { class: "jg-col-art", src: COLOSO_IMG, alt: "Presencia velada y monumental de El Coloso de la Tradición entre bruma oscura y grietas doradas", decoding: "async" }),
+          h("div", { class: "jg-col-aura", "aria-hidden": "true" }),
+          h("img", { class: "jg-col-art", src: colosoImgDe(tema.id), alt: "Presencia monumental de " + (jefe.nombre || "El Coloso de la Tradición"), decoding: "async" }),
           h("div", { class: "jg-col-velo a", "aria-hidden": "true" }),
           h("div", { class: "jg-col-velo b", "aria-hidden": "true" }),
           brechaWrap,
@@ -5011,7 +5058,9 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
         h("div", { class: "jg-col-top" },
           h("span", { class: "jg-col-badge" }, h("i", { class: "jg-coloso-dot", "aria-hidden": "true" }), h("span", { text: derrotado ? "Coloso derribado" : "En vivo" })),
           !derrotado ? btnInm : (c.semana ? h("span", { class: "jg-col-badge tenue", text: "Semana " + c.semana }) : null)),
+        destelloEl,
         h("div", { class: "jg-col-tit-wrap" },
+          tema.arq ? h("span", { class: "jg-col-arq", text: tema.arq }) : null,
           faseEl,
           h("h2", { text: jefe.nombre || "El Coloso de la Tradición" })));
 
@@ -5101,8 +5150,15 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
         if (crit || habEs === "fuerza") vibrar([42, 20, 92, 24, 64]);
         else if (habEs === "palabra" || brecha) vibrar([24, 18, 48, 18, 28]);
         else vibrar([18, 22, 34]);
-        sonar("chispa");
-        const r = await pedir("/coloso/accion", { metodo: "POST", cuerpo: { hab, precision, brecha: !!brecha, postura: postAct.id } });
+        if (!sinAnim() && destelloEl) {
+          destelloEl.style.setProperty("--dc", habEs === "palabra" ? "#8cc4fa" : tema.c1);
+          destelloEl.classList.remove("on");
+          void destelloEl.offsetWidth;
+          destelloEl.classList.add("on");
+        }
+        sonar(crit || brecha ? "colCrit" : habEs === "fuerza" ? "colFuerza" : habEs === "palabra" ? "colPalabra" : "colGolpe");
+        const precSrv = precision === "critico" || precision === "resonancia";
+        const r = await pedir("/coloso/accion", { metodo: "POST", cuerpo: { hab, precision: precSrv, brecha: !!brecha, postura: postAct.id } });
         enviandoAcc = false;
         if (r.error) return A.avisar(mensaje(r));
         const dano = Number(r.dano || r.impacto || 0);
@@ -5118,7 +5174,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
         guardarSnapColoso(nuevo);
         if (crit || precision === "resonancia" || brecha) rachaTac++;
         else rachaTac = 0;
-        idxPost = (idxPost + 1) % COLOSO_POSTURAS.length;
+        idxPost = (idxPost + 1) % posturas.length;
         const bonoMult = r.bono && Number(r.bono.mult) > 1 ? " · ×" + String(Number(r.bono.mult).toFixed(2)).replace(".", ",").replace(/,00$/, "") : "";
         const etiq = crit && brecha ? "¡Brecha perfecta!" : crit ? "¡Resonancia exacta!" : brecha ? "¡Brecha aprovechada!" : precision === "resonancia" ? "¡En resonancia!" : "Impacto firme";
         ultGolpe = { dano: dano || 1, hab: habEs, nom: nomHab || habEs, crit, brecha, etiq: etiq + bonoMult };
@@ -5132,7 +5188,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
         }
         // Actualización en sitio sin saltos de DOM: conserva lienzo, partículas e imagen intactos y proyecta el impacto dentro de la arena
         c = nuevo;
-        postAct = COLOSO_POSTURAS[idxPost];
+        postAct = posturas[idxPost];
         const nvida = Math.max(0, c.vida | 0), nvmax = Math.max(1, c.vidaMax | 0);
         const npct = Math.max(0, Math.min(100, (100 * nvida) / nvmax));
         hpCabSpan.textContent = "Resistencia restante · " + npct.toFixed(1).replace(".", ",") + " %";
@@ -5244,8 +5300,8 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
             g.classList.remove("act");
             g.classList.add(enCrit ? "crit" : enZona ? "ok" : "firme");
           }
-          if (enCrit) { puntos += 2; crits++; fbEl.textContent = "¡Resonancia exacta!"; vibrar(22); }
-          else if (enZona) { puntos += 1; fbEl.textContent = "¡En la marca!"; vibrar(14); }
+          if (enCrit) { puntos += 2; crits++; fbEl.textContent = "¡Resonancia exacta!"; vibrar(22); sonar("colPulsoCrit"); }
+          else if (enZona) { puntos += 1; fbEl.textContent = "¡En la marca!"; vibrar(14); sonar("colPulso"); }
           else { firmes++; fbEl.textContent = "Pulso firme"; vibrar(8); }
           pasoAct++;
           if (pasoAct >= meta) {
@@ -5352,8 +5408,6 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
               if (!document.documentElement.classList.contains("jg-col-inm")) {
                 inmManualOff = false;
                 aplicarInm(escenaRef, btnInm, true);
-                A.avisar("Modo inmersivo activado · toca tu ataque");
-                return;
               }
               iniciarResonancia(id, nom, bt.classList.contains("brecha"));
             },
@@ -5368,7 +5422,12 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
           habBtns.push({ id, cost, bt, goTxt, tagBr });
           return bt;
         })))) : null;
-      const escena = h("section", { class: "jg-col-escena" }, stage, hud, comb);
+      const esEnt = !infoGolpe && !sinAnim() && !(A.esVuelta && A.esVuelta());
+      const escena = h("section", {
+        class: "jg-col-escena" + (esEnt ? " jg-col-entra" : ""),
+        style: "--col-c1:" + tema.c1 + ";--col-c2:" + tema.c2,
+      }, stage, hud, comb);
+      if (esEnt) setTimeout(() => { if (escena.isConnected) escena.classList.remove("jg-col-entra"); }, 950);
       escenaRef = escena;
       aplicarInm(escena, btnInm, !derrotado && cargas > 0 && !inmManualOff);
       escena.addEventListener("pointerdown", () => { if (window.BiEx25D && window.BiEx25D.pedirPermiso) window.BiEx25D.pedirPermiso(); }, { passive: true });
@@ -5384,7 +5443,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       const avisoPre = avisoPrelanzamientoColoso(false);
       // Prelanzamiento siempre debajo de Mayores aportes para mantener el Coloso y los poderes arriba en pantalla
       zona.replaceChildren(...[escena, ens, topCard, avisoPre].filter(Boolean));
-      fxCtrl = montarAtmosferaColoso(lienzoFx, { pct, derrotado, impacto: !!(infoGolpe && infoGolpe.dano), hab: infoGolpe && infoGolpe.hab, crit: infoGolpe && infoGolpe.crit, brecha: infoGolpe && infoGolpe.brecha });
+      fxCtrl = montarAtmosferaColoso(lienzoFx, { pct, derrotado, rgb1: tema.rgb1, rgb2: tema.rgb2, impacto: !!(infoGolpe && infoGolpe.dano), hab: infoGolpe && infoGolpe.hab, crit: infoGolpe && infoGolpe.crit, brecha: infoGolpe && infoGolpe.brecha });
       refSync = (nuevoC) => {
         if (!escena.isConnected) return;
         c = Object.assign({}, c, nuevoC);
@@ -5419,8 +5478,8 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
         tPost = setInterval(() => {
           if (!zona.isConnected) { clearInterval(tPost); tPost = 0; return; }
           if (document.hidden || !resCaja.hidden) return;
-          idxPost = (idxPost + 1) % COLOSO_POSTURAS.length;
-          postAct = COLOSO_POSTURAS[idxPost];
+          idxPost = (idxPost + 1) % posturas.length;
+          postAct = posturas[idxPost];
           postBar.style.setProperty("--pc", postAct.col);
           postNomEl.textContent = postAct.nom;
           postBrEl.textContent = postAct.et;
