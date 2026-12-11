@@ -7569,17 +7569,82 @@
   // traducción es el Strong de BiEx, en preparación. Misma redacción que la ficha de la Antigua Voluntad (paralelos.js).
   let STNV = null;
   const strongNV = () => STNV || (STNV = cargar("datos/strong_nv.json").catch((e) => { STNV = null; throw e; }));
+  // L11 (2) (BiEx, 11-dic-2026: «publicamos ya el Strong tal como está y los códigos los enlazamos para que abran la palabra de Strong
+  // correspondiente con sus notas correspondientes críticas completas de las diferencias que hallamos»): arriba, el texto de Strong (1890)
+  // tal cual (t, con *…* en cursiva); cada número que cita abre debajo su propia entrada (la griega, de este mismo archivo; la hebrea,
+  // del Strong de la Antigua Voluntad), y así hasta 3 niveles; luego sus notas (c: en qué difiere de la edición digital; e: la errata
+  // del propio Strong; n: «Jehovah» y «Jah»), y al final, como ayuda, el desarrollado de Open Scriptures. Nada se navega: Atrás no cambia.
+  const ST_GR_MAX = 5624;
+  const stHe = (n) => cargar("datos/paralelos/strong_av/" + Math.floor(n / 1000) + ".json").then((x) => {
+    const l = (x && x.lemas) || {}, k = l[n] ? String(n) : Object.keys(l).find((q) => q.replace(/\D+$/, "") === String(n));
+    return k ? l[k] : null;
+  });
+  function textoStrongT(D0, t, heb, nivel) {
+    const H = new Set(heb || []), out = [];
+    String(t || "").split("*").forEach((seg, k) => {
+      const partes = [];
+      seg.split(/(\b\d{1,4}\b)/).forEach((x, j) => {
+        if (!(j % 2)) { if (x) partes.push(x); return; }
+        const n = +x, he = H.has(n), gr = !he && n <= ST_GR_MAX && D0 && D0.d && D0.d[n];
+        partes.push(nivel < 3 && (he || gr) ? h("button", { type: "button", class: "lx-st-n", "aria-expanded": "false", "data-n": x, "data-he": he ? "1" : null,
+          "aria-label": (he ? "Strong hebreo " : "Strong griego ") + x, onclick: (ev) => abrirStrongN(D0, ev.currentTarget, n, he, nivel), text: x }) : x);
+      });
+      out.push(k % 2 ? h("i", {}, partes) : partes);
+    });
+    return out;
+  }
+  // abre (o cierra) debajo del párrafo la entrada del número tocado; otro número del mismo párrafo la reemplaza
+  function abrirStrongN(D0, b, n, he, nivel) {
+    const p = b.closest(".lx-st-b"), caja = p && p.nextElementSibling && p.nextElementSibling.classList.contains("lx-st-sub") ? p.nextElementSibling : null;
+    const ya = b.getAttribute("aria-expanded") === "true";
+    if (p) for (const x of p.querySelectorAll(".lx-st-n[aria-expanded=\"true\"]")) x.setAttribute("aria-expanded", "false");
+    if (caja) caja.remove();
+    if (ya || !p) return;
+    b.setAttribute("aria-expanded", "true");
+    const sub = h("div", { class: "lx-st-sub", role: "group", "aria-label": (he ? "Strong hebreo " : "Strong griego ") + n }, h("p", { class: "nota-ui", text: "Cargando…" }));
+    p.after(sub);
+    const fila = (et, x, en) => h("p", { class: "lx-st-b" }, h("span", { class: "lx-st-et", text: et }), en ? h("span", { lang: "en", text: x }) : x);
+    if (he) {
+      stHe(n).then((x) => {
+        const st = x && x.s;
+        sub.replaceChildren(...(st ? [h("p", { class: "lx-st-sub-t" }, h("b", { text: "H" + n + " · " }), h("bdi", { lang: "he", dir: "rtl", class: "he", text: st.l || x.l || "" })),
+          st.d ? fila("Definición (inglés): ", textoDic(st.d)) : null, st.de ? fila("Formación (inglés): ", textoDic(st.de)) : null, st.u ? fila("Opciones de la King James: ", textoDic(st.u)) : null,
+          h("p", { class: "lx-st-cred", text: "Strong hebreo (1890), en la edición de Open Scriptures, que desarrolla sus abreviaturas." })].filter(Boolean)
+          : [h("p", { class: "nota-ui", text: "Este número hebreo no está en el Strong de la Antigua Voluntad de BiEx." })]));
+      }).catch(() => sub.replaceChildren(h("p", { class: "nota-ui", text: "No se pudo cargar el Strong hebreo." })));
+      return;
+    }
+    const e = D0.d[n], li = LX && LX.S ? LX.S.findIndex((s) => strongNum(s) === n) : -1;
+    sub.replaceChildren(h("p", { class: "lx-st-sub-t" }, h("b", { text: "G" + n + " · " }), h("span", { lang: "grc", text: e.l || "" }),
+      li >= 0 ? h("a", { class: "lx-st-ir", href: "#/lema/" + li, text: "Concordancia ›" }) : null),
+      ...cuerpoStrong(D0, e, nivel + 1));
+  }
+  // el texto tal cual y sus notas (lo mismo arriba y en cada número abierto)
+  function cuerpoStrong(D0, e, nivel) {
+    const R = (D0 && D0.rotulos) || {};
+    const fila = (et, x, en) => h("p", { class: "lx-st-b" }, h("span", { class: "lx-st-et", text: et }), en ? h("span", { lang: "en" }, x) : x);
+    return [
+      e.t ? fila((R.t || "Strong (1890), tal cual") + ": ", textoStrongT(D0, e.t, e.h, nivel), true) : null,
+      e.c ? fila((R.c || "Diferencia con la edición digital") + ": ", e.c) : null,
+      e.e ? fila((R.e || "Errata de Strong") + ": ", e.e) : null,
+      e.n ? fila((R.n || "Nota") + ": ", e.n) : null,
+    ].filter(Boolean);
+  }
   function fichaStrong(D0, cod) {
     const n = String(parseInt(String(cod || "").replace(/^G0*/, ""), 10) || ""), e = n && D0 && D0.d ? D0.d[n] : null;
+    const R = (D0 && D0.rotulos) || {};
     const fila = (et, x, en) => h("p", { class: "lx-st-b" }, h("span", { class: "lx-st-et", text: et }), en ? h("span", { lang: "en", text: x }) : x);
+    const ayuda = e && (e.d || e.de || e.u) ? h("details", { class: "lx-st-ayuda" }, h("summary", { text: R.d || "Desarrollado de ayuda (Open Scriptures)" }),
+      e.d ? fila("Definición (inglés): ", e.d, true) : null,
+      e.de ? fila("Formación (inglés): ", e.de, true) : null,
+      e.u ? fila("Opciones de la King James (inglés): ", e.u, true) : null) : null;
     return [
       fila("Traducción de BiEx: ", h("i", { text: "Por traducir. Esta entrada es parte del Strong de BiEx en preparación, corregido por morfología y raíces; la traducción, la raíz y los morfemas, las opciones evaluadas y las precisiones se publican aquí al aprobarse." })),
       e ? null : h("p", { class: "nota-ui", text: "Este número (" + strongN(cod) + ") no está en el diccionario de Strong de 1890: se añadió después para palabras de otras ediciones." }),
       e && e.l ? fila("Lema según Strong: ", h("span", { lang: "grc", text: e.l })) : null,
-      e && e.d ? fila("Definición de Strong (inglés, sin revisar): ", e.d, true) : null,
-      e && e.de ? fila("Formación según Strong (inglés): ", e.de, true) : null,
-      e && e.u ? fila("Opciones de Strong (King James, inglés): ", e.u, true) : null,
-      h("p", { class: "lx-st-cred", text: "Strong (1890), dominio público; edición de Open Scriptures (CC BY-SA), que desarrolla las abreviaturas y añade el lema (sin transliteración ni pronunciación). La base no explica el sentido: lo decide la revisión de BiEx." }),
+      ...(e ? cuerpoStrong(D0, e, 1) : []),
+      ayuda,
+      e ? h("p", { class: "lx-st-cred", text: "Strong (1890), dominio público. El texto va como lo imprimió Strong, con sus abreviaturas y sus cursivas, reconstruido desde la edición de Open Scriptures (CC BY-SA) y cotejado con el escaneo de 1890; el cotejo sigue. Cada número abre su entrada. La base no explica el sentido: lo decide la revisión de BiEx." }) : null,
     ].filter(Boolean);
   }
   // ------------------------------------------------------------------ Diccionarios de cada lema (L14, 10-dic-2026)
