@@ -444,15 +444,22 @@
   const guardarPrefs = () => store.set("prefs", prefs);
   const aplicarEd = () => document.documentElement.classList.toggle("ed", !!prefs.ed);
   aplicarEd();
-  const AP0 = { tam: 4, letra: "clara", tit: "auto", inter: "normal", mov: "si", dal: "", guia: "no", v: 9 };
+  const AP0 = { tam: 4, letra: "clara", tit: "cinzel-dec", inter: "normal", mov: "si", dal: "", guia: "no", v: 9 };
   // nueve tamaños (antes cinco: 1–5 pasan a 1, 3, 5, 7, 9)
   const K_TAM = [.9, .95, 1, 1.06, 1.12, 1.19, 1.26, 1.34, 1.42];
-  let ap = Object.assign({}, AP0, store.get("ap", {}));
+  const apGuardado = store.get("ap", {});
+  let ap = Object.assign({}, AP0, apGuardado);
   if (ap.v !== 9) { ap.tam = [1, 3, 5, 7, 9][Math.min(5, Math.max(1, ap.tam | 0 || 2)) - 1]; ap.v = 9; store.set("ap", ap); }
   ap.tam = Math.min(9, Math.max(1, ap.tam | 0 || 4));
   // Restablecimiento único (BiEx, 27-nov-2026): «Lectura clara» y «Entre normal y grande» para todos. Desde aquí se respeta lo que
   // cada lector elija a mano: la marca «rst» queda guardada en este dispositivo y el restablecimiento no se repite
   if (ap.rst !== 1) { ap.letra = "clara"; ap.tam = 4; ap.rst = 1; store.set("ap", ap); }
+  // Monumental para los títulos, una sola vez para todos (BiEx, 10-dic-2026: «dejar Monumental para la letra de los títulos como letra por
+  // defecto en la web, cambiando a todos los usuarios que hayan elegido otras, pero en adelante respetando los cambios que cada usuario haga
+  // en las personalizaciones»). La marca «rtit» queda en este dispositivo (la letra de los títulos no viaja con la cuenta). Quien lee con
+  // la letra Dislexia conserva la de sus títulos (BiEx, 10-dic-2026: «Dislexia conserva su letra»): si nunca eligió una, sigue la de su
+  // texto, como antes («auto»); en Personalización puede elegir Monumental cuando quiera
+  if (ap.rtit !== 1) { ap.tit = ap.letra === "dislexia" ? (apGuardado.tit || "auto") : "cinzel-dec"; ap.rtit = 1; store.set("ap", ap); }
   function aplicarAp() {
     const r = document.documentElement;
     r.setAttribute("data-tam", String(ap.tam));
@@ -2427,7 +2434,7 @@
             ["calamo", op("Cálamo", "Títulos y rótulos con trazo de cálamo"), null, { class: "f-calamo" }],
             ["calamo-suave", op("Cálamo suave", "El cálamo con el borde sereno"), null, { class: "f-calamo-suave" }],
             ["tinta", op("Tinta", "Títulos escritos a mano"), null, { class: "f-tinta" }],
-            ["cinzel-dec", op("Monumental", "Trazos grabados con florituras amplias (Cinzel Decorative)"), null, { class: "f-cinzel-dec" }],
+            ["cinzel-dec", op("Monumental", "Trazos grabados con florituras amplias (a partir de Cinzel Decorative)"), null, { class: "f-cinzel-dec" }],
             ["tangerine", op("Cancilleresca", "Caligrafía estilizada de trazos amplios (Tangerine)"), null, { class: "f-tangerine" }],
             ["uncial", op("Uncial antigua", "Caligrafía histórica de códice antiguo (Uncial Antiqua)"), null, { class: "f-uncial" }]], "ap-ops ap-letras")),
           fila("Interlineado", grupo("inter", [["normal", op("Normal")], ["amplio", op("Amplio", "Más aire entre las líneas")]])),
@@ -2463,7 +2470,7 @@
             ["si", op("Suave", "Resalta suavemente el verso activo al tocar o pasar sobre él")]])),
           h("div", { class: "ap-pie" },
             h("button", { class: "btn chico oro", type: "button", onclick: () => empujar(vistaOpciones()) }, svg(ICO.opciones), "Opciones del texto: colores, corchetes, paréntesis"),
-            h("button", { class: "btn chico", type: "button", onclick: () => { ap = Object.assign({}, AP0); store.set("ap", ap); store.set("vib", "normal"); AMBIENTE_B40.activar(false); aplicarAp(); pintarModal(); } }, "Restablecer lectura")),
+            h("button", { class: "btn chico", type: "button", onclick: () => { ap = Object.assign({}, AP0, { rst: 1, rtit: 1 }); store.set("ap", ap); store.set("vib", "normal"); AMBIENTE_B40.activar(false); aplicarAp(); pintarModal(); } }, "Restablecer lectura")),
           NUBE.tok() ? h("p", { class: "nota-ui ap-cuenta", text: "La letra, el interlineado, la visión del color, el tema y las opciones del texto siguen a tu cuenta de Escudriña en todos tus aparatos; el tamaño, «Sin animaciones», la vibración y los paisajes sonoros quedan en este." }) : null,
           h("p", { class: "nota-ui ap-acc", text: "Biblia Exacta está pensada para todas las personas: letra para dislexia, letra clara, nueve tamaños, interlineado amplio, modos para daltonismo, guía con voz y la opción sin animaciones. Y seguimos avanzando, paso a paso, hacia la máxima accesibilidad para las personas neurodivergentes (TDAH, dislexia, autismo…), ciegas o con baja visión, para que el Lόgος llegue sin barreras a todos los que hablan español." })));
     });
