@@ -1508,6 +1508,12 @@ html.contemplar:not(.con-modal) .cont-prog { opacity: .9; transform: translate3d
 }
 @media (max-width: 440px) { .btn-cont-salir .btn-cont-x { display: none; } .btn-cont-salir { padding: 0 11px 0 9px; } }
 @media (max-width: 320px) { .cont-prog .cp-bar { display: none; } }
+/* L30: debajo del avance y el tiempo, los versos que faltan, al centro de la misma píldora */
+.cont-prog { flex-direction: column; gap: 2px; padding-top: 5px; padding-bottom: 5px; border-radius: 15px; }
+.cont-prog .cp-fila { display: inline-flex; align-items: center; gap: 7px; }
+.cont-prog .cp-versos { color: var(--tenue); font-size: .94em; letter-spacing: .02em; font-variant-numeric: tabular-nums; text-align: center; }
+.cont-prog .cp-versos:empty { display: none; }
+@media (max-width: 560px) { .cont-prog .cp-fila { gap: 6px; } }
 /* al volver a una posición guardada las barras quedan en su sitio en el mismo cuadro (sin deslizarse): atrás es exacto */
 html.restaurando .barra, html.restaurando .barra-hoja { transition: none !important; }
 
@@ -2666,6 +2672,11 @@ html[data-mov="no"] .cargando.inicio { animation-duration: .01s; }
 /* (12-nov-2026) minutos de lectura que faltan, encima de los saltos rápidos en el borde derecho sin invadir el centro inferior */
 .sr-min { position: absolute; right: 0; bottom: calc(100% + 6px); top: auto; transform: none; white-space: nowrap; padding: 4px 8px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--oro) 38%, transparent); background: color-mix(in srgb, var(--hoja-2) 94%, transparent); color: var(--tinta-2); font: 500 .62rem/1 var(--f-ui); letter-spacing: .02em; font-variant-numeric: tabular-nums; pointer-events: none; }
 .saltos-rap:not(.con-min) .sr-min { display: none; }
+/* L30: el tiempo y, debajo y al centro, los versos que faltan */
+.sr-min { display: grid; justify-items: center; gap: 3px; }
+.saltos-rap.con-min-v .sr-min { border-radius: 11px; padding: 5px 9px; }
+.sr-min-t:empty, .sr-min-v:empty { display: none; }
+.sr-min-v { color: var(--tenue); }
 /* (12-nov-2026; idea de la app de junio) la línea del buscador, con colores que se desplazan despacio (solo transformación) */
 .bq-campo:has(.bq-linea) { border-bottom-color: transparent; }
 /* (BiEx, 14-nov-2026: «no se muestra animada») más visible y igual de liviana: los colores corren en 9 s y un destello

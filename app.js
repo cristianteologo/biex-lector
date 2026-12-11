@@ -11259,6 +11259,41 @@
   };
   document.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") onIntencionEnlace(e); }, { passive: true, capture: true });
   document.addEventListener("touchstart", onIntencionEnlace, { passive: true, capture: true });
+  // L30 (BiEx, 11-dic-2026): «El marcador de tiempo aproximado de finalización de lectura del capítulo, debe tener también la
+  // cantidad de versos que faltan para concluir la lectura, puede ser debajo del conteo al centro de ese contenedor.» Dónde empieza
+  // cada verso se mide al dibujar el capítulo, al cambiar de ruta y cuando cambia el tamaño de la ventana o del texto
+  // (ResizeObserver); al desplazar solo se compara window.scrollY con lo medido. La línea de lectura va del borde superior de la
+  // pantalla (al empezar) al inferior (al terminar), de modo que al final no queda ningún verso por contar.
+  const VF = {
+    ruta: "", tops: null, max: 1, vh: 1, ro: null, raf: 0, oyentes: [],
+    medir() {
+      VF.raf = 0;
+      const hoja = document.querySelector("#vista .hoja"), y0 = window.scrollY, porId = new Map();
+      if (hoja && esc.libro && esc.cap && esc.modo !== "a") for (const el of hoja.querySelectorAll("[id^='v']")) {
+        if (!/^v\d+$/.test(el.id) || porId.has(el.id)) continue;
+        const r = el.getBoundingClientRect(); if (r.height || r.width) porId.set(el.id, r.top + y0);
+      }
+      VF.tops = porId.size ? [...porId.values()].sort((a, b) => a - b) : null;
+      VF.vh = window.innerHeight; VF.max = Math.max(1, document.documentElement.scrollHeight - VF.vh); VF.ruta = location.hash;
+      for (const f of VF.oyentes) f();
+    },
+    pedir() {
+      if (!VF.ro && typeof ResizeObserver === "function") { const v = document.getElementById("vista"); if (v) { VF.ro = new ResizeObserver(() => VF.pedir()); VF.ro.observe(v); } }
+      if (!VF.raf) VF.raf = requestAnimationFrame(VF.medir);
+    },
+    // cuántos versos empiezan todavía por debajo de la línea de lectura (null fuera de un capítulo)
+    faltan() {
+      if (!VF.tops || VF.ruta !== location.hash) return null;
+      const y = window.scrollY, p = Math.min(1, Math.max(0, y / VF.max)), linea = y + VF.vh * p;
+      let lo = 0, hi = VF.tops.length;
+      while (lo < hi) { const m = (lo + hi) >> 1; if (VF.tops[m] < linea) lo = m + 1; else hi = m; }
+      return VF.tops.length - lo;
+    },
+    texto: (n) => n === 1 ? "Falta 1 verso" : "Faltan " + n + " versos",
+  };
+  window.addEventListener("hashchange", () => { VF.tops = null; setTimeout(() => VF.pedir(), 260); setTimeout(() => VF.pedir(), 1200); });
+  window.addEventListener("resize", () => VF.pedir(), { passive: true });
+  setTimeout(() => VF.pedir(), 400);
   // ------------------------------------------------------------------ saltos rápidos: inicio, mitad y final de la página
   // En las páginas largas aparecen al desplazarse y se retiran solos al quedarse quietos; el aro del botón central
   // muestra cuánto se ha avanzado.
@@ -11277,7 +11312,8 @@
     const aro = h("span", { class: "sr-aro", "aria-hidden": "true" }, h("span", { class: "sr-m sr-m1" }, m1), h("span", { class: "sr-m sr-m2" }, m2));
     const btn = (cls, et, ico, f, extra) => h("button", { type: "button", class: "sr-btn " + cls, "aria-label": et, title: et, onclick: () => { ir(f); mostrar(); } }, extra || null, svg(ico));
     // (BiEx, 12-nov-2026; idea de la app de junio) junto al aro, los minutos de lectura que faltan desde donde se va
-    const mins = h("span", { class: "sr-min", "aria-hidden": "true" });
+    const minsT = h("span", { class: "sr-min-t" }), minsV = h("span", { class: "sr-min-v" });
+    const mins = h("span", { class: "sr-min", "aria-hidden": "true" }, minsT, minsV);
     // X12 (BiEx, 13-nov-2026): en las páginas con secciones (concordancia del lema, raíces, estudios…), «Secciones» sobre las
     // flechas: sus nombres llevan directo a cada parte sin buscarla desplazándose. Las vistas las declaran con data-sec.
     const secLista = h("div", { class: "sr-secs", hidden: true, role: "menu", "aria-label": "Secciones de la página" });
@@ -11470,9 +11506,18 @@
       actualizarBtnMk();
       if (p > 0.94 && caja.classList.contains("vis") && secLista.hidden && mkPan.hidden && !caja.classList.contains("sr-solo-comp")) { clearTimeout(reloj); reloj = setTimeout(ocultarQuieto, 700); }
       const n = p > 0.88 ? 0 : Math.round((contar() * (1 - p)) / 180), txt = n >= 1 ? "≈ " + n + " min" : "";
-      if (mins.textContent !== txt) mins.textContent = txt;
-      caja.classList.toggle("con-min", !!txt);
+      ponerFaltan(txt);
     }
+    // el tiempo y, debajo, los versos que faltan (cada texto cambia en su sitio)
+    function ponerFaltan(txt) {
+      if (txt == null) txt = minsT.textContent;
+      const nv = leyendoCap() ? VF.faltan() : null, tv = nv ? VF.texto(nv) : "";
+      if (minsT.textContent !== txt) minsT.textContent = txt;
+      if (minsV.textContent !== tv) minsV.textContent = tv;
+      caja.classList.toggle("con-min", !!(txt || tv));
+      caja.classList.toggle("con-min-v", !!tv);
+    }
+    VF.oyentes.push(() => ponerFaltan());
     let tMed = 0;
     window.addEventListener("scroll", () => {
       clearTimeout(tMed); tMed = setTimeout(medir, 180);
@@ -11553,7 +11598,7 @@
   // (con la lupa puesta las barras no se retiran: la del capítulo va en el flujo y su cambio de altura movería la página)
   const inmersivo = (si) => { if (si && document.documentElement.classList.contains("lupa")) si = false; if (si) { medirBarraHoja(); marcarPegada(); } document.documentElement.classList.toggle("inmersivo", !!si); };
   // A9 + O104 / V4 · Modo «Contemplar»: solo el texto sagrado, monograma Alef–Omega y avance con tiempo aproximado restante abajo
-  let btnContSalir = null, contProg = null, contProgFill = null, contProgPct = null, contProgMin = null, contProgRaf = 0, contPalRuta = "", contPalN = 0;
+  let btnContSalir = null, contProg = null, contProgFill = null, contProgPct = null, contProgMin = null, contProgVer = null, contProgRaf = 0, contPalRuta = "", contPalN = 0;
   function medirContProg() {
     contProgRaf = 0;
     if (!contProg || !document.documentElement.classList.contains("contemplar")) return;
@@ -11570,6 +11615,8 @@
     if (contProgFill) contProgFill.style.transform = "scaleX(" + p.toFixed(3) + ")";
     if (contProgPct && contProgPct.textContent !== pctNum + " %") contProgPct.textContent = pctNum + " %";
     if (contProgMin && contProgMin.textContent !== txtMin) contProgMin.textContent = txtMin;
+    const nv = VF.faltan(), txtVer = nv == null ? "" : nv ? VF.texto(nv) : "Ningún verso pendiente";
+    if (contProgVer && contProgVer.textContent !== txtVer) contProgVer.textContent = txtVer;
   }
   const pedirMedirCont = () => {
     if (!contProgRaf && document.documentElement.classList.contains("contemplar")) contProgRaf = requestAnimationFrame(medirContProg);
@@ -11585,8 +11632,10 @@
       contProgFill = h("i");
       contProgPct = h("b", { class: "cp-pct", text: "0 %" });
       contProgMin = h("span", { class: "cp-min", text: "" });
-      contProg = h("div", { class: "cont-prog", role: "status", "aria-live": "off", "aria-label": "Avance de lectura y tiempo aproximado restante" },
-        svg(ICO.contemplar), h("span", { class: "cp-bar", "aria-hidden": "true" }, contProgFill), contProgPct, contProgMin);
+      contProgVer = h("span", { class: "cp-versos", text: "" });
+      contProg = h("div", { class: "cont-prog", role: "status", "aria-live": "off", "aria-label": "Avance de lectura, tiempo aproximado restante y versos que faltan" },
+        h("span", { class: "cp-fila" }, svg(ICO.contemplar), h("span", { class: "cp-bar", "aria-hidden": "true" }, contProgFill), contProgPct, contProgMin), contProgVer);
+      VF.oyentes.push(pedirMedirCont);
       document.body.append(contProg);
       window.addEventListener("scroll", pedirMedirCont, { passive: true });
       window.addEventListener("resize", pedirMedirCont, { passive: true });
