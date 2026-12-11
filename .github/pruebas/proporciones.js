@@ -21,6 +21,9 @@ const LIM = {
   // altura de la «o» griega entre la de la «o» latina de la letra base de su renglón: la fuente del griego (var(--f-griego)) debe
   // verse del mismo tamaño que el texto que la rodea, ni encogida ni inflada
   griego: [0.8, 1.3],
+  // lo apilado (decisión 18, BiEx: «al menos 0,7 de su letra»): la traducción bajo cada palabra griega mide al menos 0,7 del tamaño
+  // de la letra de esa palabra
+  apilado: 0.7,
   // botón: lado menor mínimo (objetivo táctil de WCAG 2.2 AA, 24 px), y alto máximo respecto de su letra cuando es de un renglón
   botonMin: 24, botonAltoMax: 4.4,
   // botón de solo ícono: debe ser casi cuadrado (ancho/alto)
@@ -85,6 +88,18 @@ function medir([raizSel, LIM]) {
     datos.push({ tipo: "griego", v: +razon.toFixed(2), en: cadena(el), fsG: +fs(el).toFixed(1), fsB: +fs(base).toFixed(1) });
     if (razon < LIM.griego[0] || razon > LIM.griego[1])
       mal("griego " + (razon < 1 ? "chico" : "grande") + " · " + cadena(el), "griego " + (razon < 1 ? "más chico" : "más grande") + " que la letra base (x" + razon.toFixed(2) + ") · " + cadena(el));
+  }
+
+  // 1b) Lo apilado: la traducción bajo cada palabra griega (Manuscritos, Sinopsis, las palabras raras del Pulso) frente a su letra
+  const APILADOS = [[".ms-u", ".ms-g", ".ms-tr"], [".sn-w", 'span[lang="grc"]', "small"], [".ps-rara", "strong", "span"]];
+  for (const [cajaSel, gSel, trSel] of APILADOS) {
+    for (const caja of raiz.querySelectorAll(cajaSel)) {
+      const g = caja.querySelector(gSel), tr = caja.querySelector(":scope > " + trSel);
+      if (!g || !tr || !visible(g) || !visible(tr) || !(tr.textContent || "").trim()) continue;
+      const razon = fs(tr) / fs(g);
+      datos.push({ tipo: "apilado", v: +razon.toFixed(2), en: cadena(tr) });
+      if (razon < LIM.apilado - 0.005) mal("apilado chico · " + cadena(tr), "traducción apilada más chica que 0,7 de su palabra (x" + razon.toFixed(2) + ") · " + cadena(tr));
+    }
   }
 
   // 2) Botones
@@ -421,6 +436,7 @@ async function autoprueba() {
   await p.evaluate(() => {
     const c = document.createElement("div"); c.id = "ap-prueba";
     c.innerHTML = `<p style="font:16px/1.4 Georgia,serif;margin:0">Esta es una frase latina larga para la letra base <span style="font:500 30px Georgia,serif">ἀγάπη λόγος</span></p>
+      <div><span class="ms-u" style="display:inline-grid;font-size:20px"><span class="ms-g" lang="grc">λόγος</span><span class="ms-tr" style="font-size:10px">palabra</span></span></div>
       <button type="button" style="display:block;height:90px;font:14px sans-serif;padding:0 20px">Aceptar</button>
       <button type="button" style="display:block;width:12px;height:12px"></button>
       <button type="button" style="display:block;width:90px;height:34px"></button>
@@ -442,7 +458,7 @@ async function autoprueba() {
   });
   await p.evaluate(() => document.fonts && document.fonts.ready);
   const r = await p.evaluate(medir, ["#ap-prueba", LIM]); await b.close();
-  const esperadas = ["griego más grande", "botón desmedido", "botón diminuto", "botón de solo ícono no cuadrado", "botones o etiquetas de una fila con alturas distintas",
+  const esperadas = ["griego más grande", "traducción apilada más chica", "botón desmedido", "botón diminuto", "botón de solo ícono no cuadrado", "botones o etiquetas de una fila con alturas distintas",
     "etiqueta con alto fuera de medida", "título de nivel 3 más grande", "título de solo",
     "asimetría lateral", "alineación vertical desfasada", "solape en barra", "celdas solapadas en rejilla", "solape vertical", "hueco vertical excesivo",
     "elemento huérfano solo en una fila", "controles de una barra con alturas desiguales", "palabra o apodo partido", "texto recortado dentro de control",
