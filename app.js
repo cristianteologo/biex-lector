@@ -7599,8 +7599,7 @@
     Jah: "«%» es la falsa forma breve del Nombre, יה, escrita con una letra de otras lenguas; BiEx la escribe como está, יה [YH].",
   };
   // las variantes usan la explicación de su palabra base («Chr.» es la abreviatura de Strong para «Christian»)
-  const BASE_BX = { christians: "Christian", "chr.": "Christian", christs: "Christ", antichrists: "Antichrist", antichristian: "Antichrist", messias: "Messiah",
-    mesias: "Mesías", jesus: "Jesus", jehova: "Jehová", "jehováh": "Jehová" };
+  const BASE_BX = { christians: "Christian", "chr.": "Christian", christs: "Christ", antichrists: "Antichrist", antichristian: "Antichrist", messias: "Messiah" };
   const claveBx = (a) => { const l = String(a).toLowerCase(); return BASE_BX[l] || Object.keys(NOTA_BX).find((k) => k.toLowerCase() === l) || a; };
   const citaBx = (a) => "«" + a + "»" + (a === "Chr." ? " (su abreviatura de «Christian»)" : "");
   const yBx = (xs) => (xs.length > 1 ? xs.slice(0, -1).join(", ") + " y " + xs[xs.length - 1] : xs[0]);
