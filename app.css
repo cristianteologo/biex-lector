@@ -102,6 +102,10 @@ html[data-tit="tinta"] { --f-display: "BiEx Tinta", "BiEx Titular", Georgia, ser
    mide 0,91 de la «o» de Monumental, y no baja de 0,80 a ningún tamaño de 10 a 30 px ni con la letra ajustada a los píxeles (con ×1,28 bajaba
    a 0,75 en algunos tamaños) */
 @font-face { font-family: "BiEx Monumental"; src: url("fuentes/biex-texto.woff2") format("woff2"); unicode-range: U+0370-03FF, U+1F00-1FFF; size-adjust: 116%; ascent-override: 84.13%; descent-override: 32.07%; line-gap-override: 0%; font-weight: 400; font-style: normal; font-display: swap; }
+/* L34 (11-dic-2026): el «1» de Monumental parece una «I» («I Κοrίndsιοι», «4:I»); las cifras de los títulos van en la letra del griego, la
+   misma de los nombres de los libros (.np), con su mismo tamaño, alto y fondo. Va después de la cara de Monumental: con rangos que se
+   cruzan, gana la cara declarada después */
+@font-face { font-family: "BiEx Monumental"; src: url("fuentes/biex-texto.woff2") format("woff2"); unicode-range: U+0030-0039; size-adjust: 116%; ascent-override: 84.13%; descent-override: 32.07%; line-gap-override: 0%; font-weight: 400; font-style: normal; font-display: swap; }
 /* Las palabras con transliteración o con griego y latín mezclados (.np) se escriben enteras en la letra del griego, agrandada igual:
    Monumental no tiene ā, ē, ū, ḥ, ʿ ni ᵉ y las mezclaba con otra letra, con lo demás en mayúsculas («nunca en mayúsculas»). Esas
    caras se eligen por la anchura (font-stretch: 125%, que .np pide solo con Monumental y que ninguna otra letra del lector declara).
