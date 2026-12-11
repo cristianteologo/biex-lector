@@ -1,0 +1,333 @@
+/* BiEx · Ola 7 · Profundidad 3D, inclinación, parallax, iridiscencia y destellos
+ * Reglas de blindaje:
+ * - Solo se animan transform y opacity (y solo en elementos HTML, nunca <g>/<path> internos).
+ * - Sin filtros animados, sin mix-blend-mode, sin preserve-3d (evita pixelado 1x y RenderSurfaces).
+ * - Clases y animaciones con prefijo propio .ao7- / ao7*.
+ * - En vitrina: profundidad y respuesta al giroscopio/puntero sin animaciones infinitas.
+ * - Movimiento continuo (aura viva y destello periódico) solo en .ao7-abierta y .ao7-equipada.
+ * - Quietas con html[data-mov="no"] o prefers-reduced-motion: reduce.
+ */
+
+.ao7-pieza {
+  --ao7-x: 0;
+  --ao7-y: 0;
+  --ao7-c1: #c9a865;
+  --ao7-c2: #ffe8a6;
+  --ao7-deg: 0deg;
+  --ao7-par: 0%;
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  line-height: 0;
+  contain: layout style;
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Escalado de inclinación 3D y parallax de capas según rareza */
+.ao7-pieza[data-rareza="comun"] {
+  --ao7-deg: 3deg;
+  --ao7-par: 0%;
+}
+.ao7-pieza[data-rareza="fino"] {
+  --ao7-deg: 5deg;
+  --ao7-par: 1.2%;
+}
+.ao7-pieza[data-rareza="selecto"] {
+  --ao7-deg: 9deg;
+  --ao7-par: 2.8%;
+}
+.ao7-pieza[data-rareza="excepcional"] {
+  --ao7-deg: 13deg;
+  --ao7-par: 4.4%;
+}
+.ao7-pieza[data-rareza="incorruptible"] {
+  --ao7-deg: 17deg;
+  --ao7-par: 6%;
+}
+
+/* Escena 3D plana (sin preserve-3d): nitidez vectorial nativa (2.75x+ DPR) y 0 repintados SVG */
+.ao7-pieza > .ao7-escena {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 50%;
+}
+.ao7-pieza.ao7-activa > .ao7-escena {
+  will-change: transform;
+  transform: perspective(520px)
+    rotateX(calc(var(--ao7-y, 0) * var(--ao7-deg) * -1))
+    rotateY(calc(var(--ao7-x, 0) * var(--ao7-deg)));
+}
+
+.ao7-capa {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.ao7-capa > .ao7-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.ao7-pieza.ao7-activa .ao7-capa-relieve {
+  will-change: transform;
+  transform: translate3d(
+    calc(var(--ao7-x, 0) * var(--ao7-par)),
+    calc(var(--ao7-y, 0) * var(--ao7-par)),
+    0
+  );
+}
+
+/* Respaldo directo si se inserta un único <svg> de arteOla7() sin .ao7-escena */
+.ao7-pieza > .ao7-svg {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform-origin: 50% 50%;
+}
+.ao7-pieza.ao7-activa > .ao7-svg {
+  will-change: transform;
+  transform: perspective(520px)
+    rotateX(calc(var(--ao7-y, 0) * var(--ao7-deg) * -1))
+    rotateY(calc(var(--ao7-x, 0) * var(--ao7-deg)));
+}
+
+/* Capa trasera ::before — Aura viva (Incorruptible) y halo sutil (Excepcional) */
+.ao7-pieza[data-rareza="excepcional"]::before,
+.ao7-pieza[data-rareza="incorruptible"]::before {
+  content: "";
+  position: absolute;
+  inset: -14%;
+  z-index: 0;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.ao7-pieza[data-rareza="excepcional"]::before {
+  opacity: .34;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--ao7-c2) 48%, transparent), color-mix(in srgb, var(--ao7-c1) 18%, transparent) 55%, transparent 78%);
+}
+.ao7-pieza[data-rareza="incorruptible"]::before {
+  opacity: .62;
+  background:
+    radial-gradient(closest-side at 36% 32%, rgba(255, 249, 224, .54), transparent 52%),
+    radial-gradient(closest-side at 68% 66%, rgba(122, 245, 224, .32), transparent 58%),
+    radial-gradient(closest-side at 50% 50%, color-mix(in srgb, var(--ao7-c2) 50%, transparent), color-mix(in srgb, var(--ao7-c1) 24%, transparent) 52%, transparent 78%);
+}
+
+/* ==========================================================================
+ * VENTANA DE LUZ (.ao7-luz): recorta destello e iridiscencia a la silueta
+ * de la ranura. Niveles de intensidad diferenciados:
+ *  - Nivel 1 (:hover escritorio / :active toque breve en móvil): sutil (.55)
+ *  - Nivel 2 (.ao7-equipada): medio y sereno (.76)
+ *  - Nivel 3 (.ao7-abierta, detalle 200 px): pleno (1)
+ * Nunca abre 24 superficies de recorte simultáneas en vitrina.
+ * ========================================================================== */
+.ao7-pieza > .ao7-luz {
+  display: none;
+  position: absolute;
+  inset: 4%;
+  z-index: 2;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: 50%;
+}
+.ao7-pieza:is(.ao7-abierta, .ao7-equipada, :hover, :active):not([data-rareza="comun"]) > .ao7-luz {
+  display: block;
+}
+.ao7-pieza:is(:hover, :active):not(.ao7-abierta):not(.ao7-equipada) > .ao7-luz {
+  opacity: .55;
+}
+.ao7-pieza.ao7-equipada:not(.ao7-abierta) > .ao7-luz {
+  opacity: .76;
+}
+.ao7-pieza.ao7-abierta > .ao7-luz {
+  opacity: 1;
+}
+.ao7-pieza[data-ranura="reliquia"] > .ao7-luz {
+  border-radius: 0;
+  clip-path: polygon(28% 5%, 72% 5%, 95% 28%, 95% 72%, 72% 95%, 28% 95%, 5% 72%, 5% 28%);
+}
+.ao7-pieza[data-ranura="codice"] > .ao7-luz {
+  border-radius: 10%;
+  clip-path: inset(10% 13% 10% 13% round 6%);
+}
+.ao7-pieza[data-ranura="manto"] > .ao7-luz {
+  border-radius: 0;
+  clip-path: polygon(26% 10%, 74% 10%, 90% 87%, 50% 96%, 10% 87%);
+}
+
+/* Brillo especular e iridiscencia reactivos a la inclinación o toque (.ao7-brillo) */
+.ao7-brillo {
+  display: none;
+  position: absolute;
+  inset: -45%;
+  pointer-events: none;
+}
+.ao7-pieza:is(.ao7-abierta, :hover).ao7-activa:not([data-rareza="comun"]) .ao7-brillo,
+.ao7-pieza:active:not([data-rareza="comun"]) .ao7-brillo,
+.ao7-pieza.ao7-abierta[data-rareza="incorruptible"] .ao7-brillo {
+  display: block;
+  will-change: transform;
+  transform: translate3d(calc(var(--ao7-x, 0) * 30%), calc(var(--ao7-y, 0) * 22%), 0);
+}
+.ao7-pieza[data-rareza="fino"] .ao7-brillo {
+  opacity: .36;
+  background: linear-gradient(122deg, transparent 36%, rgba(255, 252, 238, .44) 50%, transparent 64%);
+}
+.ao7-pieza[data-rareza="selecto"] .ao7-brillo {
+  opacity: .48;
+  background: linear-gradient(122deg, transparent 34%, rgba(255, 252, 240, .52) 50%, transparent 66%);
+}
+.ao7-pieza[data-rareza="excepcional"] .ao7-brillo {
+  opacity: .64;
+  background: linear-gradient(118deg,
+    transparent 30%,
+    color-mix(in srgb, var(--ao7-c2) 32%, transparent) 44%,
+    rgba(255, 254, 244, .68) 50%,
+    color-mix(in srgb, var(--ao7-c2) 26%, transparent) 56%,
+    transparent 70%);
+}
+.ao7-pieza[data-rareza="incorruptible"] .ao7-brillo {
+  opacity: .68;
+  background: linear-gradient(124deg,
+    transparent 22%,
+    rgba(255, 244, 184, .34) 36%,
+    rgba(122, 248, 224, .34) 45%,
+    rgba(255, 255, 252, .64) 51%,
+    rgba(210, 170, 255, .34) 58%,
+    rgba(255, 224, 148, .28) 67%,
+    transparent 78%);
+}
+
+/* Destello periódico que recorre el material (continuo solo en .ao7-abierta y .ao7-equipada) */
+.ao7-pieza:is([data-rareza="excepcional"], [data-rareza="incorruptible"]):is(.ao7-abierta, .ao7-equipada) > .ao7-luz::after {
+  content: "";
+  position: absolute;
+  inset: -45%;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+.ao7-pieza[data-rareza="excepcional"]:is(.ao7-abierta, .ao7-equipada) > .ao7-luz::after {
+  background: linear-gradient(118deg, transparent 38%, color-mix(in srgb, var(--ao7-c2) 28%, transparent) 46%, rgba(255, 254, 244, .66) 50%, color-mix(in srgb, var(--ao7-c2) 24%, transparent) 54%, transparent 62%);
+  animation: ao7Destello 5.4s cubic-bezier(.35, .05, .25, 1) infinite;
+}
+.ao7-pieza[data-rareza="incorruptible"]:is(.ao7-abierta, .ao7-equipada) > .ao7-luz::after {
+  background: linear-gradient(122deg, transparent 30%, rgba(255, 244, 190, .32) 41%, rgba(130, 248, 226, .36) 47%, rgba(255, 255, 252, .68) 51%, rgba(216, 178, 255, .34) 56%, transparent 68%);
+  animation: ao7Iris 4.8s ease-in-out infinite;
+}
+
+/* ==========================================================================
+ * ANIMACIONES DE COMPOSITOR (solo transform y opacity en elementos HTML)
+ * ========================================================================== */
+@keyframes ao7Destello {
+  0%, 56% { transform: translate3d(-62%, -18%, 0); opacity: 0; }
+  74% { opacity: .86; }
+  100% { transform: translate3d(62%, 18%, 0); opacity: 0; }
+}
+
+@keyframes ao7Iris {
+  0%, 42% { transform: translate3d(-58%, -18%, 0); opacity: 0; }
+  66% { opacity: .84; }
+  100% { transform: translate3d(58%, 18%, 0); opacity: 0; }
+}
+
+@keyframes ao7Aura {
+  0%, 100% { transform: scale3d(.94, .94, 1) rotate(0deg); opacity: .56; }
+  50% { transform: scale3d(1.08, 1.08, 1) rotate(18deg); opacity: .9; }
+}
+
+@keyframes ao7AuraSuave {
+  0%, 100% { transform: scale3d(.96, .96, 1) rotate(0deg); opacity: .42; }
+  50% { transform: scale3d(1.04, 1.04, 1) rotate(12deg); opacity: .66; }
+}
+
+.ao7-pieza[data-rareza="incorruptible"].ao7-abierta::before {
+  will-change: transform, opacity;
+  animation: ao7Aura 6s ease-in-out infinite;
+}
+.ao7-pieza[data-rareza="incorruptible"].ao7-equipada:not(.ao7-abierta)::before {
+  will-change: transform, opacity;
+  animation: ao7AuraSuave 7.2s ease-in-out infinite;
+}
+
+/* Mientras el lector inclina activamente una pieza abierta, el brillo sigue al sensor sin competir */
+.ao7-pieza.ao7-activa.ao7-abierta > .ao7-luz::after {
+  animation: none;
+  opacity: 0;
+}
+
+/* ==========================================================================
+ * ADAPTACIÓN A LOS 4 TEMAS DE BIEX (Oscuro, Pergamino/light, Sepia, Índigo)
+ * ========================================================================== */
+[data-theme="light"] .ao7-pieza[data-rareza="excepcional"]::before {
+  opacity: .26;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--ao7-c1) 34%, transparent), transparent 76%);
+}
+[data-theme="light"] .ao7-pieza[data-rareza="incorruptible"]::before {
+  opacity: .44;
+  background:
+    radial-gradient(closest-side at 38% 34%, color-mix(in srgb, var(--ao7-c1) 36%, transparent), transparent 60%),
+    radial-gradient(closest-side at 65% 65%, rgba(42, 168, 146, .26), transparent 62%),
+    radial-gradient(closest-side at 50% 50%, rgba(186, 138, 42, .24), transparent 78%);
+}
+[data-theme="light"] .ao7-pieza[data-rareza="excepcional"] .ao7-brillo,
+[data-theme="light"] .ao7-pieza[data-rareza="excepcional"] > .ao7-luz::after {
+  background: linear-gradient(118deg, transparent 34%, rgba(255, 255, 255, .64) 50%, transparent 66%);
+}
+[data-theme="light"] .ao7-pieza[data-rareza="incorruptible"] .ao7-brillo,
+[data-theme="light"] .ao7-pieza[data-rareza="incorruptible"] > .ao7-luz::after {
+  background: linear-gradient(124deg,
+    transparent 28%,
+    rgba(218, 174, 72, .22) 39%,
+    rgba(64, 198, 178, .24) 48%,
+    rgba(255, 255, 255, .56) 52%,
+    rgba(164, 112, 224, .22) 60%,
+    transparent 72%);
+}
+
+/* En miniatura (34 px): solo brillo en abiertas o equipadas para máxima nitidez */
+.ao7-pieza[data-tam="34"]::before { inset: -8%; }
+.ao7-pieza[data-tam="34"]:not(.ao7-abierta):not(.ao7-equipada) > .ao7-luz { display: none; }
+
+/* ==========================================================================
+ * BLINDAJE DE MOVIMIENTO REDUCIDO (data-mov="no" y prefers-reduced-motion)
+ * ========================================================================== */
+html[data-mov="no"] .ao7-pieza > .ao7-escena,
+html[data-mov="no"] .ao7-pieza > .ao7-svg,
+html[data-mov="no"] .ao7-capa,
+html[data-mov="no"] .ao7-pieza::before,
+html[data-mov="no"] .ao7-pieza > .ao7-luz,
+html[data-mov="no"] .ao7-brillo,
+html[data-mov="no"] .ao7-pieza > .ao7-luz::after {
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
+}
+html[data-mov="no"] .ao7-pieza > .ao7-luz {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ao7-pieza > .ao7-escena,
+  .ao7-pieza > .ao7-svg,
+  .ao7-capa,
+  .ao7-pieza::before,
+  .ao7-pieza > .ao7-luz,
+  .ao7-brillo,
+  .ao7-pieza > .ao7-luz::after {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+  .ao7-pieza > .ao7-luz {
+    display: none !important;
+  }
+}
