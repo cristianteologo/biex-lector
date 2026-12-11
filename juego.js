@@ -8832,8 +8832,11 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   const G7 = { meta: new WeakMap(), todas: new Set(), vis: new Set(), io: null, mo: null, abierta: null, giro: false, pidiendo: false, oye: false, b0: null, g0: null,
     tx: 0, ty: 0, cx: 0, cy: 0, raf: 0, ptr: null, rz: null, rect: null, px: 0, py: 0, pcx: 0, pcy: 0, praf: 0, atento: false };
   function pieza7(p, tam, clase) {
+    // L32 (3): en la vitrina y la colección, cada pieza empieza su vaivén y su luz en un punto propio del ciclo (fijo por id)
+    let hh = 0; for (const c of String(p.id || p.nombre || "")) hh = (hh * 31 + c.charCodeAt(0)) >>> 0;
+    const fase = tam === 64 ? ";--ao7-vv-d:-" + (hh % 97 / 10).toFixed(1) + "s;--ao7-lz-d:-" + ((hh >>> 7) % 113 / 10).toFixed(1) + "s" : "";
     const el = h("div", { class: "ao7-pieza ao7-dormida" + (clase ? " " + clase : ""), "data-rareza": p.rareza, "data-ranura": p.ranura, "data-tam": String(tam), "aria-hidden": "true",
-      style: "width:" + tam + "px;height:" + tam + "px;--ao7-c1:" + p.svg_params.color + ";--ao7-c2:" + p.svg_params.color2 });
+      style: "width:" + tam + "px;height:" + tam + "px;--ao7-c1:" + p.svg_params.color + ";--ao7-c2:" + p.svg_params.color2 + fase });
     G7.meta.set(el, { p, tam, deg: DEG7[p.rareza] || 3, parPx: (tam * (PAR7[p.rareza] || 0)) / 100, escena: null, relieve: null, brillo: null, montado: false, on: false, unido: false, enModal: false });
     observar7(el);
     return el;
@@ -8841,8 +8844,8 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   function montar7(el) {
     const m = G7.meta.get(el); if (!m || m.montado || !ART7) return;
     m.montado = true;
-    // la Común lleva luz solo en la ficha (L32: su reflejo lento); en la vitrina y la colección sigue sin ella
-    const luz = m.p.rareza === "comun" && !el.classList.contains("ao7-abierta") ? "" : '<span class="ao7-luz" aria-hidden="true"><span class="ao7-brillo"></span></span>';
+    // la Común lleva luz en la ficha (L32) y en la vitrina y la colección (L32 (3)); en la miniatura de 34 px sigue sin ella
+    const luz = m.p.rareza === "comun" && m.tam < 64 ? "" : '<span class="ao7-luz" aria-hidden="true"><span class="ao7-brillo"></span></span>';
     try {
       if (m.tam >= 64 && CAPAS7.has(m.p.rareza)) {
         const c = ART7.arteOla7Capas(m.p, { tam: m.tam });
