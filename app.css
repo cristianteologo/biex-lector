@@ -4704,6 +4704,18 @@ html.oculto .jnm-fl::before, html.contemplar .jnm-fl::before, html.con-modal .jn
 .lx-st-b { margin: 0; font: .86rem/1.5 var(--f-ui); color: var(--tinta-2); overflow-wrap: anywhere; }
 .lx-st-et { color: var(--tenue); }
 .lx-st-cred { margin: 0; font: .72rem/1.45 var(--f-ui); color: var(--tenue); }
+.lx-st-bx { padding: 8px 12px; border-left: 2px solid var(--oro-2); background: var(--oro-suave); border-radius: 0 8px 8px 0; } /* L33: la nota crítica de los nombres depurados */
+.lx-st-n { appearance: none; border: 0; background: none; padding: 0 .05em; margin: 0; font: inherit; font-variant-numeric: tabular-nums; color: var(--oro-vivo);
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; cursor: pointer; border-radius: 3px; }
+.lx-st-n[aria-expanded="true"] { text-decoration-style: double; }
+.lx-st-n:focus-visible { outline: 2px solid var(--oro-vivo); outline-offset: 1px; }
+.lx-st-sub { display: grid; gap: 4px; margin: 0 0 2px; padding: 8px 10px; border-left: 2px solid color-mix(in srgb, var(--oro) 45%, transparent); border-radius: 0 8px 8px 0;
+  background: color-mix(in srgb, var(--tinta) 4%, transparent); }
+.lx-st-sub-t { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font: .86rem/1.4 var(--f-ui); color: var(--tinta); }
+.lx-st-sub-t b { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--oro); }
+.lx-st-ir { margin-left: auto; font: .78rem/1.3 var(--f-ui); color: var(--oro-vivo); }
+.lx-st-ayuda > summary { cursor: pointer; font: .8rem/1.4 var(--f-ui); color: var(--tenue); }
+.lx-st-ayuda[open] { display: grid; gap: 4px; }
 /* L14 · Diccionarios de cada lema (Abbott-Smith y el LSJ): arriba el mapa de acepciones, con su número, su definición en negrita y
    cuántas citas tiene; cada acepción se abre aparte (lo de dentro se dibuja al abrirla) y las subacepciones van dentro, con sangría */
 .dic { display: grid; gap: 12px; min-height: 68px; }

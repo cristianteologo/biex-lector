@@ -7569,17 +7569,127 @@
   // traducción es el Strong de BiEx, en preparación. Misma redacción que la ficha de la Antigua Voluntad (paralelos.js).
   let STNV = null;
   const strongNV = () => STNV || (STNV = cargar("datos/strong_nv.json").catch((e) => { STNV = null; throw e; }));
+  // L11 (2) (BiEx, 11-dic-2026: «publicamos ya el Strong tal como está y los códigos los enlazamos para que abran la palabra de Strong
+  // correspondiente con sus notas correspondientes críticas completas de las diferencias que hallamos»): arriba, el texto de Strong (1890)
+  // tal cual (t, con *…* en cursiva); cada número que cita abre debajo su propia entrada (la griega, de este mismo archivo; la hebrea,
+  // del Strong de la Antigua Voluntad), y así hasta 3 niveles; luego sus notas (c: en qué difiere de la edición digital; e: la errata
+  // del propio Strong; n: «Jehovah» y «Jah»), y al final, como ayuda, el desarrollado de Open Scriptures. Nada se navega: Atrás no cambia.
+  const ST_GR_MAX = 5624;
+  const stHe = (n) => cargar("datos/paralelos/strong_av/" + Math.floor(n / 1000) + ".json").then((x) => {
+    const l = (x && x.lemas) || {}, k = l[n] ? String(n) : Object.keys(l).find((q) => q.replace(/\D+$/, "") === String(n));
+    return k ? l[k] : null;
+  });
+  // L33 (BiEx, 11-dic-2026): los nombres espurios no quedan en ningún diccionario. tools/lexicos/depurar_nombres.py del Taller los cambia
+  // y deja en «bx» cada par [lo que decía, lo que dice ahora]; aquí se arma la nota crítica que lo explica
+  // BiEx (11-dic-2026), al leer la primera versión: «Además no hay reverencia» y «Nada de tibiezas»; el texto de «Jesus», «Jehovah», «Jah»
+  // y «Christ» es el suyo. Χριστιανός y «Christianity», por ahora sin traducir (BiEx: «vamos a tener que dejar xristianous sin traducir
+  // hasta que lo dejemos bien blindado»). «%» es la palabra como la escribió la obra: cada par de «bx» la guarda así («Christians»,
+  // «Messias», «Chr.»…), y su explicación es la de su palabra base
+  const NOTA_BX = {
+    Jesus: "«%» es la falsa grafía latina del griego Ἰησοῦς, intentando transcribir el nombre hebreo YēshŪ́aʿ; BiEx escribe el nombre original.",
+    Jesús: "«%» es la falsa grafía latina del griego Ἰησοῦς, intentando transcribir el nombre hebreo YēshŪ́aʿ; BiEx escribe el nombre original.",
+    Christ: "«%» no traduce nada: calca en letras latinas el título griego Χριστός y lo hace pasar por nombre propio, ocultando lo que dice, «Ungido»; BiEx lo traduce.",
+    Cristo: "«%» no traduce nada: calca en letras latinas el título griego Χριστός y lo hace pasar por nombre propio, ocultando lo que dice, «Ungido»; BiEx lo traduce.",
+    Christian: "«%» arrastra la calca latina de Χριστός; BiEx deja sin traducir la palabra griega, Χριστιανός (en plural, Χριστιανοί).",
+    Christianity: "«%» no existe en los textos de la Nueva Voluntad: es un nombre posterior, hecho sobre la calca latina de Χριστός; BiEx deja sin traducir la palabra griega que le corresponde, Χριστιανισμός.",
+    Antichrist: "«%» calca el griego ἀντίχριστος sin traducirlo: ἀντί, «en lugar de», y χριστός, «Ungido», dicen «Ungido sustituto»; BiEx lo traduce.",
+    Messiah: "«%» es una adaptación deformada del arameo מְשִׁיחָא (Mᵉshī́ḥāʾ), que significa «Ungido»; BiEx escribe la forma original con su significado.",
+    Mesías: "«%» es una adaptación deformada del arameo מְשִׁיחָא (Mᵉshī́ḥāʾ), que significa «Ungido»; BiEx escribe la forma original con su significado.",
+    Jehovah: "«%» intenta unir parte de las consonantes del Nombre, יהוה, con las vocales de otra palabra; BiEx plasma el Nombre consonántico divino como aparece auténticamente, יהוה [YHVH].",
+    Jehová: "«%» intenta unir parte de las consonantes del Nombre, יהוה, con las vocales de otra palabra; BiEx plasma el Nombre consonántico divino como aparece auténticamente, יהוה [YHVH].",
+    Jah: "«%» es la falsa forma breve del Nombre, יה, escrita con una letra de otras lenguas; BiEx la escribe como está, יה [YH].",
+  };
+  // las variantes usan la explicación de su palabra base («Chr.» es la abreviatura de Strong para «Christian»)
+  const BASE_BX = { christians: "Christian", "chr.": "Christian", christs: "Christ", antichrists: "Antichrist", antichristian: "Antichrist", messias: "Messiah" };
+  const claveBx = (a) => { const l = String(a).toLowerCase(); return BASE_BX[l] || Object.keys(NOTA_BX).find((k) => k.toLowerCase() === l) || a; };
+  const citaBx = (a) => "«" + a + "»" + (a === "Chr." ? " (su abreviatura de «Christian»)" : "");
+  const yBx = (xs) => (xs.length > 1 ? xs.slice(0, -1).join(", ") + " y " + xs[xs.length - 1] : xs[0]);
+  function notaBx(bx, fuente) {
+    if (!Array.isArray(bx) || !bx.length) return null;
+    const porNuevo = new Map(), porBase = new Map();
+    for (const [a, b] of bx) {
+      if (!porNuevo.has(b)) porNuevo.set(b, []);
+      porNuevo.get(b).push(a);
+      const k = claveBx(a);
+      if (NOTA_BX[k]) { if (!porBase.has(k)) porBase.set(k, new Set()); porBase.get(k).add(a); }
+    }
+    // varias palabras por una misma forma van con «o»; si algún grupo las tiene, los grupos se separan con «;»
+    const oBx = (xs) => (xs.length > 1 ? xs.slice(0, -1).join(", ") + " o " + xs[xs.length - 1] : xs[0]);
+    const grupos = [...porNuevo].map(([b, as]) => "«" + b + "» donde " + fuente + " dice " + oBx(as.map(citaBx)));
+    const lista = [...porNuevo.values()].some((as) => as.length > 1) && grupos.length > 1
+      ? grupos.slice(0, -1).join("; ") + "; y " + grupos[grupos.length - 1] : yBx(grupos);
+    const por = [...porBase].map(([k, as]) => NOTA_BX[k].replace("%", as.size === 1 && !as.has("Chr.") ? [...as][0] : k)).join(" ");
+    return h("p", { class: "lx-st-b lx-st-bx" }, h("span", { class: "lx-st-et", text: "Nota crítica de BiEx: " }),
+      "en esta entrada, BiEx escribe " + lista + ". " + por + " Lo demás va como lo dejó su autor.");
+  }
+  function textoStrongT(D0, t, heb, nivel) {
+    const H = new Set(heb || []), out = [];
+    String(t || "").split("*").forEach((seg, k) => {
+      const partes = [];
+      seg.split(/(\b\d{1,4}\b)/).forEach((x, j) => {
+        if (!(j % 2)) { if (x) partes.push(x); return; }
+        const n = +x, he = H.has(n), gr = !he && n <= ST_GR_MAX && D0 && D0.d && D0.d[n];
+        partes.push(nivel < 3 && (he || gr) ? h("button", { type: "button", class: "lx-st-n", "aria-expanded": "false", "data-n": x, "data-he": he ? "1" : null,
+          "aria-label": (he ? "Strong hebreo " : "Strong griego ") + x, onclick: (ev) => abrirStrongN(D0, ev.currentTarget, n, he, nivel), text: x }) : x);
+      });
+      out.push(k % 2 ? h("i", {}, partes) : partes);
+    });
+    return out;
+  }
+  // abre (o cierra) debajo del párrafo la entrada del número tocado; otro número del mismo párrafo la reemplaza
+  function abrirStrongN(D0, b, n, he, nivel) {
+    const p = b.closest(".lx-st-b"), caja = p && p.nextElementSibling && p.nextElementSibling.classList.contains("lx-st-sub") ? p.nextElementSibling : null;
+    const ya = b.getAttribute("aria-expanded") === "true";
+    if (p) for (const x of p.querySelectorAll(".lx-st-n[aria-expanded=\"true\"]")) x.setAttribute("aria-expanded", "false");
+    if (caja) caja.remove();
+    if (ya || !p) return;
+    b.setAttribute("aria-expanded", "true");
+    const sub = h("div", { class: "lx-st-sub", role: "group", "aria-label": (he ? "Strong hebreo " : "Strong griego ") + n }, h("p", { class: "nota-ui", text: "Cargando…" }));
+    p.after(sub);
+    const fila = (et, x, en) => h("p", { class: "lx-st-b" }, h("span", { class: "lx-st-et", text: et }), en ? h("span", { lang: "en", text: x }) : x);
+    if (he) {
+      stHe(n).then((x) => {
+        const st = x && x.s;
+        sub.replaceChildren(...(st ? [h("p", { class: "lx-st-sub-t" }, h("b", { text: "H" + n + " · " }), h("bdi", { lang: "he", dir: "rtl", class: "he", text: st.l || x.l || "" })),
+          st.d ? fila("Definición (inglés): ", textoDic(st.d)) : null, st.de ? fila("Formación (inglés): ", textoDic(st.de)) : null, st.u ? fila("Opciones de la King James: ", textoDic(st.u)) : null,
+          notaBx(x.bx, "el Strong hebreo"),
+          h("p", { class: "lx-st-cred", text: "Strong hebreo (1890), en la edición de Open Scriptures, que desarrolla sus abreviaturas." })].filter(Boolean)
+          : [h("p", { class: "nota-ui", text: "Este número hebreo no está en el Strong de la Antigua Voluntad de BiEx." })]));
+      }).catch(() => sub.replaceChildren(h("p", { class: "nota-ui", text: "No se pudo cargar el Strong hebreo." })));
+      return;
+    }
+    const e = D0.d[n], li = LX && LX.S ? LX.S.findIndex((s) => strongNum(s) === n) : -1;
+    sub.replaceChildren(h("p", { class: "lx-st-sub-t" }, h("b", { text: "G" + n + " · " }), h("span", { lang: "grc", text: e.l || "" }),
+      li >= 0 ? h("a", { class: "lx-st-ir", href: "#/lema/" + li, text: "Concordancia ›" }) : null),
+      ...cuerpoStrong(D0, e, nivel + 1));
+  }
+  // el texto tal cual y sus notas (lo mismo arriba y en cada número abierto)
+  function cuerpoStrong(D0, e, nivel) {
+    const R = (D0 && D0.rotulos) || {};
+    const fila = (et, x, en) => h("p", { class: "lx-st-b" }, h("span", { class: "lx-st-et", text: et }), en ? h("span", { lang: "en" }, x) : x);
+    return [
+      e.t ? fila((e.bx && e.bx.length ? "Strong (1890), tal cual salvo los nombres (nota crítica abajo)" : R.t || "Strong (1890), tal cual") + ": ", textoStrongT(D0, e.t, e.h, nivel), true) : null,
+      e.c ? fila((R.c || "Diferencia con la edición digital") + ": ", e.c) : null,
+      e.e ? fila((R.e || "Errata de Strong") + ": ", e.e) : null,
+      e.n ? fila((R.n || "Nota") + ": ", e.n) : null,
+      notaBx(e.bx, "Strong"),
+    ].filter(Boolean);
+  }
   function fichaStrong(D0, cod) {
     const n = String(parseInt(String(cod || "").replace(/^G0*/, ""), 10) || ""), e = n && D0 && D0.d ? D0.d[n] : null;
+    const R = (D0 && D0.rotulos) || {};
     const fila = (et, x, en) => h("p", { class: "lx-st-b" }, h("span", { class: "lx-st-et", text: et }), en ? h("span", { lang: "en", text: x }) : x);
+    const ayuda = e && (e.d || e.de || e.u) ? h("details", { class: "lx-st-ayuda" }, h("summary", { text: R.d || "Desarrollado de ayuda (Open Scriptures)" }),
+      e.d ? fila("Definición (inglés): ", e.d, true) : null,
+      e.de ? fila("Formación (inglés): ", e.de, true) : null,
+      e.u ? fila("Opciones de la King James (inglés): ", e.u, true) : null) : null;
     return [
       fila("Traducción de BiEx: ", h("i", { text: "Por traducir. Esta entrada es parte del Strong de BiEx en preparación, corregido por morfología y raíces; la traducción, la raíz y los morfemas, las opciones evaluadas y las precisiones se publican aquí al aprobarse." })),
       e ? null : h("p", { class: "nota-ui", text: "Este número (" + strongN(cod) + ") no está en el diccionario de Strong de 1890: se añadió después para palabras de otras ediciones." }),
       e && e.l ? fila("Lema según Strong: ", h("span", { lang: "grc", text: e.l })) : null,
-      e && e.d ? fila("Definición de Strong (inglés, sin revisar): ", e.d, true) : null,
-      e && e.de ? fila("Formación según Strong (inglés): ", e.de, true) : null,
-      e && e.u ? fila("Opciones de Strong (King James, inglés): ", e.u, true) : null,
-      h("p", { class: "lx-st-cred", text: "Strong (1890), dominio público; edición de Open Scriptures (CC BY-SA), que desarrolla las abreviaturas y añade el lema (sin transliteración ni pronunciación). La base no explica el sentido: lo decide la revisión de BiEx." }),
+      ...(e ? cuerpoStrong(D0, e, 1) : []),
+      ayuda,
+      e ? h("p", { class: "lx-st-cred", text: "Strong (1890), dominio público. El texto va como lo imprimió Strong, con sus abreviaturas y sus cursivas, salvo los nombres que BiEx depura (cada cambio lleva su nota crítica); reconstruido desde la edición de Open Scriptures (CC BY-SA) y cotejado con el escaneo de 1890; el cotejo sigue. Cada número abre su entrada. La base no explica el sentido: lo decide la revisión de BiEx." }) : null,
     ].filter(Boolean);
   }
   // ------------------------------------------------------------------ Diccionarios de cada lema (L14, 10-dic-2026)
@@ -7760,6 +7870,7 @@
       e.g ? h("p", { class: "dic-gl" }, h("span", { class: "dic-gl-et", text: "Glosa breve: " }), h("span", { lang: "en", text: e.g })) : null,
       entradaDic("Abbott-Smith", "el griego de la Nueva Voluntad · 1922", e.a, { av, k, lsj: false }),
       entradaDic("Liddell-Scott-Jones", "todo el griego antiguo · 1940", e.l, { av, k, lsj: true }),
+      notaBx(e.bx, "el diccionario"),
       h("p", { class: "dic-fuente", text: "En inglés, como sus originales, en la edición de Tyndale House (STEPBible.org, CC BY 4.0). BiEx pone en español las siglas, las etiquetas gramaticales y las fechas, enlaza las citas de la Nueva y la Antigua Voluntad y cambia «Jehovah» por יהוה [YHVH]. Su traducción al español llega con el Strong de BiEx." }),
     ].filter(Boolean);
   }
