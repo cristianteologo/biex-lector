@@ -27,7 +27,8 @@ bibliaexacta.pages.dev en alrededor de un minuto y el sitio oficial lo muestra. 
 1. Antes de la última respuesta se verifica lo pendiente: las propuestas abiertas de cada repositorio del proyecto al que tengas
    acceso, el tablero de lo que sigue y las últimas entradas de las bitácoras (estas dos, en `biex-equipo`).
 2. La última respuesta da el orden sugerido de lo que sigue y dice que se puede hacer en el orden que BiEx determine.
-3. Cada cosa lleva su mensaje para seguir en su propio bloque de código, listo para copiar, con el modelo y el nivel con que se abre.
+3. Cada cosa va con su línea, el modelo y el nivel con que se abre; su mensaje para seguir vive en `equipo/CONTINUIDAD.md` de
+   `biex-equipo` (desde el 11-dic-2026), que cada sesión deja al día antes de cerrar: en el chat basta escribir «Sigue con <línea>».
 4. Lo que espera una decisión de BiEx va aparte, como preguntas breves.
 
 ## Reglas de publicación (desde el 27-nov-2026)
