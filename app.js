@@ -6106,6 +6106,7 @@
       const llenar = (toks, sinc) => {
         const poner = () => {
           zona.replaceChildren(...toks.map((t, i) => tarjetaPalabra(t, () => empujar(vistaPalabra({ b, cap, v: ctx.v, toks, i, L, desde: "verso" })))));
+          marcarVariantesFicha(b.c, cap, ctx.v, zona);
         };
         if (sinc) poner(); else conAnclaEnModal(poner);
         const el = alinearToque(toks);
@@ -6587,6 +6588,8 @@
 
   // Bug A · Variantes textuales 100 % (Opción B aprobada 7-dic-2026)
   const VM_PRIO = { ausente: 5, om: 4, sust: 3, add: 2, orden: 1 };
+  // una palabra: letras y sus diacríticos, sin los índices voladitos (ⁿ ᵐ ᶠ) que van pegados a ella
+  const VM_RX_PAL = /(?:(?![\u1D2C-\u1DBF\u2070-\u209F])[\p{L}\p{M}])+/gu;
   const VM_NOM = { sust: "Sustitución", om: "Omisión", add: "Adición", orden: "Orden", ausente: "Ausente en declarantes antiguos" };
   const aplicarVarMs = () => document.documentElement.classList.toggle("sin-var-ms", prefs.varMs === false);
   aplicarVarMs();
@@ -6640,32 +6643,96 @@
     while ((nd = tw.nextNode())) {
       const len = nd.nodeValue ? nd.nodeValue.length : 0;
       if (!len) continue;
-      nodos.push({ nd, ini: off, fin: off + len, enCap: !!(nd.parentElement && nd.parentElement.closest(".cod-ini")) });
+      nodos.push({ nd, ini: off, fin: off + len, enCap: !!(nd.parentElement && nd.parentElement.closest(".cod-ini")), enTk: !!(nd.parentElement && nd.parentElement.closest(".tk")) });
       off += len;
     }
     let aplicados = 0;
+    const envolver = (info, a, b, r) => {
+      const txt = info.nd.nodeValue, s0 = a - info.ini, s1 = b - info.ini;
+      const frag = document.createDocumentFragment(), antes = s0 > 0 ? document.createTextNode(txt.slice(0, s0)) : null;
+      if (antes) frag.append(antes);
+      frag.append(h("span", { class: "vm-w vm-" + r.tipo, "data-vm-n": r.n >= 2 ? "2" : "1", "data-vm-t": r.tipo, title: r.titulo }, txt.slice(s0, s1)));
+      if (s1 < txt.length) frag.append(txt.slice(s1));
+      info.nd.parentNode.replaceChild(frag, info.nd);
+      // los tramos van del último al primero: a uno anterior en el mismo texto solo le queda lo que había antes de este
+      if (antes) { info.nd = antes; info.fin = a; } else info.fin = info.ini;
+      aplicados++;
+    };
     for (let ri = limpios.length - 1; ri >= 0; ri--) {
       const r = limpios[ri];
+      // L24 (BiEx, 11-dic-2026): el punto va pegado a la palabra principal del tramo, que no se parte entre dos renglones (la más
+      // larga fuera de las glosas entre [ ] y de los índices voladitos ⁿ ᵐ); antes se envolvía el último trozo del tramo y, si la
+      // palabra y sus glosas se partían, el punto caía lejos de ella (Juan 3:8, bajo «[corriente]»; Juan 3:5, suelto a la derecha)
+      // (si todo el tramo es una ampliación de la edición BiEx, sin corchetes, la palabra se busca dentro de ella)
+      let mejor = null;
+      for (const enTk of [false, true]) {
+        for (let ni = 0; ni < nodos.length; ni++) {
+          const info = nodos[ni];
+          if (info.enCap || info.enTk !== enTk) continue;
+          const a = Math.max(r.d0, info.ini), b = Math.min(r.d1, info.fin);
+          if (b <= a) continue;
+          const txt = info.nd.nodeValue;
+          if (enTk && /^\s*\[/.test(txt)) continue;
+          for (const m of txt.slice(a - info.ini, b - info.ini).matchAll(VM_RX_PAL)) {
+            if (!mejor || m[0].length > mejor.len) mejor = { info, a: a + m.index, len: m[0].length };
+          }
+        }
+        if (mejor) break;
+      }
+      if (mejor) { envolver(mejor.info, mejor.a, mejor.a + mejor.len, r); continue; }
+      // si el tramo cae solo en una glosa entre [ ] (Μᾶrκος 2:15, «[acompañaban]»), el punto va bajo la última palabra principal
+      // que la precede, la que esa glosa amplía
+      const iTk = nodos.findIndex((x) => x.enTk && Math.min(r.d1, x.fin) > Math.max(r.d0, x.ini));
+      if (iTk > 0) {
+        let previa = null;
+        for (let ni = iTk - 1; ni >= 0 && !previa; ni--) {
+          const info = nodos[ni];
+          if (info.enCap) break;
+          if (info.enTk || info.fin <= info.ini) continue;
+          const ms = [...info.nd.nodeValue.slice(0, info.fin - info.ini).matchAll(VM_RX_PAL)];
+          if (ms.length) { const m = ms[ms.length - 1]; previa = { info, a: info.ini + m.index, len: m[0].length }; }
+        }
+        if (previa) { envolver(previa.info, previa.a, previa.a + previa.len, r); continue; }
+      }
+      // si la palabra del tramo es la letra capitular (Juan 7:1, «Y [E]»), el punto va bajo la capitular, dentro de su caja
+      const enCap = nodos.find((x) => x.enCap && Math.min(r.d1, x.fin) > Math.max(r.d0, x.ini));
+      const cajaCap = enCap && enCap.nd.parentElement && enCap.nd.parentElement.closest(".cod-ini");
+      if (cajaCap && !cajaCap.querySelector(".vm-cap")) {
+        cajaCap.append(h("span", { class: "vm-w vm-cap vm-" + r.tipo, "data-vm-n": r.n >= 2 ? "2" : "1", "data-vm-t": r.tipo, "aria-hidden": "true", title: r.titulo }));
+        aplicados++;
+        continue;
+      }
       for (let ni = nodos.length - 1; ni >= 0; ni--) {
         const info = nodos[ni];
         if (info.enCap) continue;
         const a = Math.max(r.d0, info.ini), b = Math.min(r.d1, info.fin);
         if (b <= a) continue;
-        const txt = info.nd.nodeValue, s0 = a - info.ini, s1 = b - info.ini;
-        const frag = document.createDocumentFragment(), antes = s0 > 0 ? document.createTextNode(txt.slice(0, s0)) : null;
-        if (antes) frag.append(antes);
-        frag.append(h("span", { class: "vm-w vm-" + r.tipo, "data-vm-n": r.n >= 2 ? "2" : "1", "data-vm-t": r.tipo, title: r.titulo }, txt.slice(s0, s1)));
-        if (s1 < txt.length) frag.append(txt.slice(s1));
-        info.nd.parentNode.replaceChild(frag, info.nd);
-        // los tramos van del último al primero: a uno anterior en el mismo texto solo le queda lo que había antes de este
-        if (antes) { info.nd = antes; info.fin = a; } else info.fin = info.ini;
-        aplicados++;
+        envolver(info, a, b, r);
         break;
       }
     }
     return aplicados;
   }
 
+  // el punto de cada palabra griega con variante, en su contenedor (.pal): en el modo Análisis del capítulo y en la ficha del verso
+  function marcarPalsVariantes(X, btns) {
+    if (!X || !X.v || !X.v.length) return;
+    const resV = resumenVariantesVerso(X, btns.length);
+    for (const [idx, info] of resV.porIdx) {
+      const btn = btns[idx]; if (!btn || btn.querySelector(".vm-pts")) continue;
+      btn.classList.add("vm-pal", "vm-" + info.tipo);
+      btn.dataset.vmN = info.n >= 2 ? "2" : "1"; btn.dataset.vmT = info.tipo;
+      const det = (VM_NOM[info.tipo] || info.tipo) + " (" + info.n + (info.n === 1 ? " variante manuscrita)" : " variantes manuscritas)");
+      btn.title = btn.title ? btn.title + " · " + det : det;
+      btn.append(h("span", { class: "vm-pts", "aria-hidden": "true", text: info.n >= 2 ? "••" : "•" }));
+    }
+  }
+  // L24 (BiEx, 11-dic-2026): «los contenedores del Análisis de cada una también deben tener el punto de color» (la primera ficha
+  // que se abre al tocar el verso o una palabra); con «sin variantes», ninguno (html.sin-var-ms)
+  function marcarVariantesFicha(c, cap, v, zona) {
+    if (prefs.varMs === false) return;
+    msCap(c, cap).then((MC) => { if (MC && zona.isConnected !== false) marcarPalsVariantes(MC[String(v)], [...zona.children].filter((x) => x.classList.contains("pal"))); }).catch(() => {});
+  }
   async function aplicarVariantesCapitulo(c, cap, modo, versos) {
     if (prefs.varMs === false) return;
     let MC = null, A = null;
@@ -6684,18 +6751,7 @@
         const v = +btn.dataset.v;
         let arr = porV.get(v); if (!arr) porV.set(v, (arr = [])); arr.push(btn);
       }
-      for (const [v, btns] of porV) {
-        const X = MC[String(v)]; if (!X || !X.v || !X.v.length) continue;
-        const resV = resumenVariantesVerso(X, btns.length);
-        for (const [idx, info] of resV.porIdx) {
-          const btn = btns[idx]; if (!btn || btn.querySelector(".vm-pts")) continue;
-          btn.classList.add("vm-pal", "vm-" + info.tipo);
-          btn.dataset.vmN = info.n >= 2 ? "2" : "1"; btn.dataset.vmT = info.tipo;
-          const det = (VM_NOM[info.tipo] || info.tipo) + " (" + info.n + (info.n === 1 ? " variante manuscrita)" : " variantes manuscritas)");
-          btn.title = btn.title ? btn.title + " · " + det : det;
-          btn.append(h("span", { class: "vm-pts", "aria-hidden": "true", text: info.n >= 2 ? "••" : "•" }));
-        }
-      }
+      for (const [v, btns] of porV) marcarPalsVariantes(MC[String(v)], btns);
       return;
     }
 

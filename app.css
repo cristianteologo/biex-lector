@@ -5147,7 +5147,7 @@ html[data-dal="rv"][data-theme="light"] { --vt-sust: #5f4c00; --vt-om: #8a4b00; 
 html[data-dal="az"]:not([data-theme="light"]) { --vt-sust: #f2c2c2; --vt-om: #ff9d9d; --vt-add: #44bb99; --vt-orden: #7fdbe2; --vt-aus: #ebe4d6; }
 html[data-dal="az"][data-theme="light"] { --vt-sust: #7a2e2e; --vt-om: #a32018; --vt-add: #116644; --vt-orden: #006670; --vt-aus: #3a352c; }
 html[data-dal="mono"] { --vt-sust: var(--tinta); --vt-om: var(--tinta); --vt-add: var(--tinta-2); --vt-orden: var(--tinta-2); --vt-aus: var(--tenue); }
-.vm-w { position: relative; display: inline; padding-bottom: .16em; --vm-c: var(--vt-sust); }
+.vm-w { position: relative; display: inline; padding-bottom: .16em; white-space: nowrap; hyphens: manual; -webkit-hyphens: manual; --vm-c: var(--vt-sust); }
 .vm-w.vm-sust { --vm-c: var(--vt-sust); }
 .vm-w.vm-om { --vm-c: var(--vt-om); }
 .vm-w.vm-add { --vm-c: var(--vt-add); }
@@ -5163,6 +5163,10 @@ html[data-dal="mono"] { --vt-sust: var(--tinta); --vt-om: var(--tinta); --vt-add
 .pal.vm-pal.vm-orden { --vm-c: var(--vt-orden); }
 .pal.vm-pal.vm-ausente { --vm-c: var(--vt-aus); }
 .pal .vm-pts { display: block; margin-top: 2px; color: var(--vm-c); font: 700 .78rem/1 var(--f-ui); letter-spacing: .04em; text-align: center; }
+/* el punto de la capitular, cuando la palabra con variante es ella misma: abajo y al centro de su caja, a la medida del texto */
+.cod-ini { position: relative; }
+.cod-ini > .vm-cap { position: absolute; left: 0; right: 0; bottom: 0; height: 0; padding: 0; font-size: .351em; }
+.cod-ini > .vm-cap::after { bottom: -.9em; }
 html.sin-var-ms .vm-w { padding-bottom: 0; }
 html.sin-var-ms .vm-w::after, html.sin-var-ms .vm-res, html.sin-var-ms .pal .vm-pts { display: none; }
 .vm-ley { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 8px; font: 400 .78rem/1.35 var(--f-ui); color: var(--tinta-2); }
