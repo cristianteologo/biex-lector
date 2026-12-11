@@ -1885,13 +1885,19 @@ html.restaurando .barra, html.restaurando .barra-hoja { transition: none !import
 .mk-vacio { display: grid; justify-items: center; gap: 6px; text-align: center; padding: 34px 16px; border: 1px dashed var(--linea); border-radius: 18px; }
 .mk-vacio svg { width: 34px; height: 34px; color: var(--oro); opacity: .8; }
 .mk-vacio p { margin: 0; max-width: 46ch; }
-.mk-temas-ed { display: grid; gap: 10px; }
+.mk-temas-ed { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .mk-temas-sep { margin: 6px 0 -2px; font: 600 .66rem/1.2 var(--f-ui); letter-spacing: .16em; text-transform: uppercase; color: var(--oro); }
 .mk-tema-ed { display: flex; align-items: center; gap: 12px; }
 .mk-tema-ed input[type="text"] { flex: 1; min-width: 0; border: 1px solid var(--linea); border-radius: 10px; background: var(--bg); color: var(--tinta); padding: 9px 12px; font: 1rem/1.3 var(--f-ui); }
 .mk-color-btn { appearance: none; position: relative; width: 32px; height: 32px; padding: 3px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--oro) 65%, var(--linea)); background: var(--hoja-2); cursor: pointer; flex: none; display: grid; place-items: center; box-shadow: inset 0 1px 0 rgba(255, 246, 214, .2), 0 3px 10px -3px rgba(0, 0, 0, .55); transition: transform .15s, border-color .18s, box-shadow .18s; }
 .mk-color-btn i { width: 100%; height: 100%; border-radius: 50%; background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, .48), transparent 48%), var(--mkc); box-shadow: inset 0 -2px 4px rgba(0, 0, 0, .28); }
 .mk-color-btn:hover, .mk-color-btn:focus-visible { transform: scale(1.08); border-color: var(--oro-vivo); box-shadow: 0 0 0 3px color-mix(in srgb, var(--mkc) 32%, transparent); outline: none; }
+/* L30: quitar un color añadido (los cuatro de siempre llevan un hueco del mismo ancho, para que los nombres queden alineados) y añadir otro */
+.mk-tema-quitar { width: 32px; height: 32px; color: var(--tenue); }
+.mk-tema-quitar svg { width: 15px; height: 15px; }
+.mk-tema-quitar:hover, .mk-tema-quitar:focus-visible { color: var(--tinta); border-color: color-mix(in srgb, var(--oro) 60%, var(--linea)); }
+.mk-tema-hueco { flex: none; width: 32px; height: 32px; }
+.mk-tema-anadir { justify-self: center; margin-top: 2px; }
 .mk-cp { display: grid; gap: 14px; }
 .mk-cp-prev { display: flex; align-items: baseline; gap: 10px; padding: 11px 14px; border-radius: 13px; border: 1px solid color-mix(in srgb, var(--mkc) 45%, var(--linea-2)); border-left: 3.5px solid var(--mkc); background: linear-gradient(90deg, color-mix(in srgb, var(--mkc) 22%, var(--hoja-2)), color-mix(in srgb, var(--mkc) 6%, var(--hoja))); color: var(--tinta); }
 .mk-cp-pv-n { font: 600 .78rem/1 var(--f-ui); color: var(--mkc); flex: none; }

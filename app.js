@@ -2920,13 +2920,13 @@
           item(ICO.buscar, "Buscador inteligente", "Escribe como lo recuerdes: una escena, un nombre, una cita, una palabra griega o una pregunta. Entiende también las palabras de otras traducciones.", "bq", 2),
           animIco(hr(ICO.planes, "Planes de lectura", "La Nueva Voluntad en orden χrοnοlόgικο en 30, 90 días o un año, los relatos de la vida de YēshŪ́aʿ y las cartas: marca cada lectura y sigue donde quedaste.", "Elegir un plan", "#/planes"), "herr-ico-planes"),
           (() => { const el = hr(ICO.historial, "Historial", "Las últimas 24 citas que consultaste, capítulos y versos, para volver a ellas con un toque.", "Abrir", "#/"); el.addEventListener("click", (e) => { e.preventDefault(); encima(() => abrirHistorial()); }); return el; })(),
-          hr(ICO.marcador, "Mis marcadores y diario", "Los versos que marcaste en 12 colores, tus notas y tu diario cronológico de estudio sincronizado con la nube.", "Abrir", "#/marcadores"),
+          hr(ICO.marcador, "Mis marcadores y diario", "Los versos que marcaste con tus colores, tus notas y tu diario cronológico de estudio sincronizado con la nube.", "Abrir", "#/marcadores"),
           hr(ICO.sinopsis, "Mesa sinóptica libre", "Compara cualquier par de versos lado a lado con sus lemas y raíces griegas compartidas iluminadas en vivo.", "Comparar versos", "#/sinopsis"),
           hr(ICO.nube, "Instalar y leer sin conexión", "BiEx como aplicación con su propio ícono y todo su contenido guardado en tu dispositivo para usarlo sin internet.", "Abrir", "#/app"),
           hr(ICO.balanza, "Falacias lógicas", "Para conversar sobre la Escritura con altura: los errores de razonamiento más comunes y cómo responder sin contiendas innecesarias.", "Aprender", "#/falacias")),
         cat("El griego a fondo",
           item(ICO.lupa, "Análisis morfológico", "Forma, transliteración, lema, tiempo, voz, modo, caso, función en la oración y ediciones de cada palabra.", "an", 1),
-          hr(ICO.constelacion, "Constelación del léxico", "Red visual interactiva de raíces griegas, lemas, referencias cruzadas y tus notas en 12 colores.", "Explorar el mapa", "#/constelacion"),
+          hr(ICO.constelacion, "Constelación del léxico", "Red visual interactiva de raíces griegas, lemas, referencias cruzadas y tus notas en tus colores.", "Explorar el mapa", "#/constelacion"),
           hr(ICO.lista, "Concordancia", "Todas las apariciones de un lema en la Nueva Voluntad, con su forma, su traducción y su verso. También por su código Strong.", "Buscar una palabra", "#/lema"),
           hr(ICO.raiz, "Diccionario de raíces", "Las palabras de la Nueva Voluntad reunidas por su raíz: prefijos visibles, formación, origen hebreo o arameo, tabla de formas y cómo se traduce cada una.", "Explorar las raíces", "#/raices"),
           hr(ICO.tarjetas, "Repaso de raíces · 1 min", "Tarjetas breves de repaso espaciado con las familias griegas más importantes de la Nueva Voluntad, sincronizadas con tu cuenta.", "Repasar hoy", "#/raices/repaso"),
@@ -4132,7 +4132,21 @@
 
   // ------------------------------------------------------------------ estudio: marcadores con temas de color y notas
   // Se guardan en este navegador y, con una cuenta de Escudriña, también en el servidor (AA19); se exportan e importan.
+  // Selector de color de estudio BiEx: armonizado con los temas Oscuro y Pergamino (sin diálogos grises del sistema)
+  const PALETA_BIEX = [
+    ["#d86ca4", "Rosa antiguo"], ["#52b8d8", "Zafiro celeste"], ["#a8c957", "Oliva claro"], ["#e38f73", "Terracota"],
+    ["#f06f6c", "Coral"], ["#a97ef5", "Amatista"], ["#49b882", "Esmeralda"], ["#e5ad42", "Miel dorada"],
+    ["#6484e8", "Índigo"], ["#d64f6e", "Carmesí"], ["#38b8a8", "Jade"], ["#cc7a44", "Cobre"]
+  ];
   const TEMAS_LIBRES = { libre1: "#d86ca4", libre2: "#52b8d8", libre3: "#a8c957", libre4: "#e38f73" };
+  // L30 (BiEx, 11-dic-2026): «Quiero que los colores personalizados puedan ser en número indefinidos, no solo 4.» Los cuatro de
+  // siempre (libre1…libre4) no se quitan; los que se añaden son libre5, libre6… y viven con su color en «marcasColores».
+  const LIBRE_RE = /^libre([1-9]\d{0,3})$/;
+  const numLibre = (k) => { const m = LIBRE_RE.exec(k); return m ? +m[1] : 0; };
+  const esTemaMk = (k) => typeof k === "string" && (numLibre(k) > 0 || TEMAS_BASE.some(([b]) => b === k));
+  const colorLibre = (k) => TEMAS_LIBRES[k] || PALETA_BIEX[(numLibre(k) + 11) % PALETA_BIEX.length][0];
+  // el servidor guarda marcas y temas juntos hasta 1,5 MB (lo mismo que mide: el JSON de los dos); se avisa desde el 80 %
+  const NOTAS_TOPE = 1500000, NOTAS_AVISO = 1200000;
   const TEMAS_BASE = [["oro", "Clave"], ["azul", "Para estudiar"], ["verde", "Enseñanza"], ["rojo", "Advertencia"], ["violeta", "Cumplimiento"], ["turquesa", "Conexión"], ["ambar", "Promesa"], ["gris", "Pendiente"],
     ["libre1", "Personal 1"], ["libre2", "Personal 2"], ["libre3", "Personal 3"], ["libre4", "Personal 4"]];
   const HEX_OK = (s) => typeof s === "string" && /^#[0-9a-f]{6}$/i.test(s.trim());
@@ -4162,15 +4176,65 @@
       try { MK._raw = localStorage.getItem("biex:marcas") || ""; } catch (e) { MK._raw = null; }
       MK.pintar(c, cap, v); NUBE.cambio();
     },
-    temas() { const t = store.get("marcasTemas", null) || {}; return TEMAS_BASE.map(([k, n]) => [k, typeof t[k] === "string" && t[k].trim() ? t[k].trim().slice(0, 40) : n]); },
+    // cuántos versos lleva cada color (se recuenta solo cuando cambian los marcadores)
+    _usosRaw: null, _usos: null,
+    usos() {
+      const m = MK.todo();
+      if (MK._usosRaw !== MK._raw || !MK._usos) {
+        const u = {}; for (const x of Object.values(m)) if (x && x.col) u[x.col] = (u[x.col] || 0) + 1;
+        MK._usosRaw = MK._raw; MK._usos = u;
+      }
+      return MK._usos;
+    },
+    // los colores añadidos (libre5 en adelante): los guardados y los que algún marcador usa aunque su color no haya llegado
+    extras() {
+      const g = store.get("marcasColores", null) || {}, ks = new Set();
+      for (const k of Object.keys(g)) if (numLibre(k) > 4) ks.add(k);
+      for (const k of Object.keys(MK.usos())) if (numLibre(k) > 4) ks.add(k);
+      return [...ks].sort((a, b) => numLibre(a) - numLibre(b));
+    },
+    temas() {
+      const t = store.get("marcasTemas", null) || {}, nom = (k, n) => typeof t[k] === "string" && t[k].trim() ? t[k].trim().slice(0, 40) : n;
+      return TEMAS_BASE.map(([k, n]) => [k, nom(k, n)]).concat(MK.extras().map((k) => [k, nom(k, "Personal " + numLibre(k))]));
+    },
     colores() {
       const g = store.get("marcasColores", null) || {}, out = {};
-      for (const [k, def] of Object.entries(TEMAS_LIBRES)) out[k] = HEX_OK(g[k]) ? g[k].trim() : def;
+      for (const k of Object.keys(TEMAS_LIBRES).concat(MK.extras())) out[k] = HEX_OK(g[k]) ? g[k].trim() : colorLibre(k);
       return out;
     },
+    _css: "",
     aplicarColores() {
       const cols = MK.colores(), st = document.documentElement.style;
       for (const [k, hex] of Object.entries(cols)) st.setProperty("--mk-" + k, hex);
+      // la clase de cada color añadido (los cuatro de siempre están en app.css)
+      const css = Object.keys(cols).filter((k) => !TEMAS_LIBRES[k]).map((k) => ".mk-" + k + " { --mkc: var(--mk-" + k + "); }").join("\n");
+      if (css === MK._css) return;
+      MK._css = css;
+      let el = document.getElementById("mk-libres");
+      if (!el) { el = document.createElement("style"); el.id = "mk-libres"; document.head.append(el); }
+      el.textContent = css;
+    },
+    // nombres y colores tal como viajan con la cuenta, dentro de «temas» de /notas (con la hora del último cambio a mano)
+    temasNube() {
+      const t = store.get("marcasTemas", null), g = store.get("marcasColores", null);
+      if (!t && !g) return null;
+      const nom = {}; for (const [k, v] of Object.entries(t || {})) if (esTemaMk(k) && typeof v === "string") nom[k] = v;
+      return Object.assign(nom, { colores: g || {}, f: Number(store.get("marcasTemasF", 0)) || 0 });
+    },
+    // lo que llega de la cuenta: se toma si es más nuevo que el último cambio de este aparato, o si aquí no hay nada
+    recibirTemas(t) {
+      if (!t || typeof t !== "object" || Array.isArray(t)) return false;
+      const fs = Number(t.f) || 0, fl = Number(store.get("marcasTemasF", 0)) || 0;
+      if ((store.get("marcasTemas", null) || store.get("marcasColores", null)) && fs <= fl) return false;
+      const nom = {}; for (const [k, v] of Object.entries(t)) if (esTemaMk(k) && typeof v === "string" && v.trim()) nom[k] = v.slice(0, 40);
+      store.set("marcasTemas", nom);
+      if (t.colores && typeof t.colores === "object") {
+        const g = {}; for (const [k, v] of Object.entries(t.colores)) if (numLibre(k) > 0 && HEX_OK(v)) g[k] = v.trim();
+        store.set("marcasColores", g);
+      }
+      store.set("marcasTemasF", fs);
+      MK.aplicarColores();
+      return true;
     },
     nombre: (k) => (MK.temas().find((x) => x[0] === k) || [k, k])[1],
     // refleja el cambio en el capítulo abierto: el verso y su tesela
@@ -4197,12 +4261,27 @@
       for (const [k, x] of Object.entries(loc)) { const y = out[k]; if (!y || (x.f || 0) >= (y.f || 0)) out[k] = x; }
       return out;
     },
+    // el mismo tope que el servidor (JSON de marcas y temas): desde el 80 % se avisa una vez; pasado el tope no se manda y todo
+    // sigue en este aparato
+    avisado: 0,
+    cabe(marcas, temas) {
+      const tam = JSON.stringify({ marcas, temas }).length, nivel = tam > NOTAS_TOPE ? 2 : tam > NOTAS_AVISO ? 1 : 0;
+      if (nivel > NUBE.avisado) {
+        NUBE.avisado = nivel;
+        avisar(nivel === 2
+          ? "Espacio de tu cuenta completo · Todo sigue guardado en este dispositivo; para que lo nuevo llegue también a tu cuenta, exporta un respaldo y acorta algunas notas largas"
+          : "Espacio de tu cuenta al " + Math.round(tam / NOTAS_TOPE * 100) + " % · Todo está guardado; cuando quieras, exporta un respaldo y acorta algunas notas largas");
+      }
+      return nivel < 2;
+    },
     cambio() { if (!NUBE.tok()) return; store.set("marcasSucio", 1); clearTimeout(NUBE.reloj); NUBE.reloj = setTimeout(() => NUBE.subir(), 3000); },
     async subir(intento) {
       if (!NUBE.tok() || NUBE.enCurso) return; NUBE.enCurso = true;
       try {
-        const r = await NUBE.pedir("/notas", { marcas: MK.todo(), temas: store.get("marcasTemas", null), n: store.get("marcasN", 0) | 0 });
-        if (r && r.conflicto && !intento) { store.set("marcas", NUBE.unir(r.marcas)); if (r.temas && !store.get("marcasTemas", null)) store.set("marcasTemas", r.temas); store.set("marcasN", r.n | 0); NUBE.enCurso = false; return NUBE.subir(true); }
+        const marcas = MK.todo(), temas = MK.temasNube();
+        if (!NUBE.cabe(marcas, temas)) return;
+        const r = await NUBE.pedir("/notas", { marcas, temas, n: store.get("marcasN", 0) | 0 });
+        if (r && r.conflicto && !intento) { store.set("marcas", NUBE.unir(r.marcas)); if (!MK.recibirTemas(r.temas)) MK.aplicarColores(); store.set("marcasN", r.n | 0); NUBE.enCurso = false; return NUBE.subir(true); }
         if (r && r.ok) { store.set("marcasN", r.n | 0); store.set("marcasSucio", 0); store.set("marcasNube", { t: r.t, copia: r.copia || 0 }); }
       } finally { NUBE.enCurso = false; }
     },
@@ -4210,10 +4289,11 @@
       if (NUBE.bajado || !NUBE.tok()) return; NUBE.bajado = true;
       const r = await NUBE.pedir("/notas"); if (!r || r.error) { NUBE.bajado = false; return; }
       if ((r.n | 0) > (store.get("marcasN", 0) | 0)) {
-        store.set("marcas", NUBE.unir(r.marcas)); if (r.temas && !store.get("marcasTemas", null)) store.set("marcasTemas", r.temas);
+        store.set("marcas", NUBE.unir(r.marcas)); MK.aplicarColores();
         store.set("marcasN", r.n | 0); store.set("marcasNube", { t: r.t, copia: r.copia || 0 });
         if (esc.libro) for (const el of $$(".hoja [id^='v']")) { const v = +el.id.slice(1); if (v) aplicarMarca(el, MK.get(esc.libro, esc.cap, v)); }
       }
+      MK.recibirTemas(r.temas);
       if (store.get("marcasSucio", 0) || ((r.n | 0) === 0 && Object.keys(MK.todo()).length)) NUBE.cambio();
     },
   };
@@ -4361,19 +4441,13 @@
     ? ["Se guarda en este dispositivo y en nuestro servidor con tu cuenta de Escudriña, donde además hacemos una copia de seguridad cada 12 horas; solo tú lo ves. Aun así, por prudencia, haz tu propio respaldo tan seguido como lo necesites: ", h("a", { href: "#/marcadores", text: "«Exportar» en Mis marcadores" }), "."]
     : ["Se guarda en este navegador. Borrar solo la caché no lo toca; si se borran los datos del sitio o se desinstala la app, se pierde. Con tu cuenta de ", h("a", { href: "#/escudrina", text: "Escudriña" }), " se guarda también en nuestro servidor, con una copia de seguridad cada 12 horas. Por prudencia, haz tu propio respaldo tan seguido como lo necesites: ", h("a", { href: "#/marcadores", text: "«Exportar» en Mis marcadores" }), "."];
   function aplicarMarca(el, x) {
-    for (const [k] of TEMAS_BASE) el.classList.remove("mk-" + k);
+    for (const c of [...el.classList]) if (c.startsWith("mk-") && esTemaMk(c.slice(3))) el.classList.remove(c);
     el.classList.toggle("mk", !!(x && x.col));
     el.classList.toggle("mk-con-nota", !!(x && x.nota));
     if (x && x.col) el.classList.add("mk-" + x.col);
     return el;
   }
   const marcaDe = (b, cap, v) => MK.get(b.c, cap, v);
-  // Selector de color de estudio BiEx: armonizado con los temas Oscuro y Pergamino (sin diálogos grises del sistema)
-  const PALETA_BIEX = [
-    ["#d86ca4", "Rosa antiguo"], ["#52b8d8", "Zafiro celeste"], ["#a8c957", "Oliva claro"], ["#e38f73", "Terracota"],
-    ["#f06f6c", "Coral"], ["#a97ef5", "Amatista"], ["#49b882", "Esmeralda"], ["#e5ad42", "Miel dorada"],
-    ["#6484e8", "Índigo"], ["#d64f6e", "Carmesí"], ["#38b8a8", "Jade"], ["#cc7a44", "Cobre"]
-  ];
   function hexAHsv(hex) {
     const s = HEX_OK(hex) ? hex.trim().slice(1) : "d86ca4";
     const r = parseInt(s.slice(0, 2), 16) / 255, g = parseInt(s.slice(2, 4), 16) / 255, b = parseInt(s.slice(4, 6), 16) / 255;
@@ -4483,38 +4557,67 @@
           h("button", { class: "btn chico oro", type: "button", onclick: () => { alAplicar(hsvAHex(H, S, V)); volver(); }, text: "Aplicar color" })));
     };
   }
-  // Nombres de los 12 temas y elección libre del color para los 4 marcadores personalizables (libre1..libre4)
+  // Nombres de los temas y elección libre del color de los marcadores personales: los cuatro de siempre (libre1…libre4) y los que
+  // se añadan, sin límite (L30). Un color que marca algún verso no se quita (ningún marcador se pierde).
   function abrirEditarTemas(alGuardar) {
     const draftNom = Object.fromEntries(MK.temas());
     const draftCol = Object.assign({}, MK.colores());
+    const usos = MK.usos();
+    let enfocar = null;
     const fn = () => {
       const filasFijas = [], filasLibres = [];
-      for (const [k] of TEMAS_BASE) {
+      const libres = Object.keys(draftCol).sort((a, b) => numLibre(a) - numLibre(b));
+      for (const k of TEMAS_BASE.map(([b]) => b).filter((b) => !TEMAS_LIBRES[b]).concat(libres)) {
         const n = draftNom[k] || k;
-        const i = h("input", { type: "text", maxlength: "40", value: n, "aria-label": "Nombre del tema " + n });
+        const i = h("input", { type: "text", maxlength: "40", value: n, "aria-label": "Nombre del tema " + n, "data-mk-k": k });
         i.addEventListener("input", () => { draftNom[k] = i.value; });
-        if (TEMAS_LIBRES[k]) {
-          const hex = draftCol[k] || TEMAS_LIBRES[k];
+        if (numLibre(k)) {
+          const hex = draftCol[k] || colorLibre(k);
           const btnCol = h("button", { type: "button", class: "mk-color-btn", style: "--mkc:" + hex, "aria-label": "Seleccionar color para " + n, title: "Seleccionar color",
-            onclick: () => empujar(vistaSelectorColor(draftNom[k] || n, draftCol[k] || TEMAS_LIBRES[k], (nuevo) => { draftCol[k] = nuevo; })) },
+            onclick: () => empujar(vistaSelectorColor(draftNom[k] || n, draftCol[k] || colorLibre(k), (nuevo) => { draftCol[k] = nuevo; })) },
             h("i", { "aria-hidden": "true" }));
-          filasLibres.push(h("div", { class: "mk-tema-ed mk-" + k }, btnCol, i));
+          const quitar = TEMAS_LIBRES[k] ? h("span", { class: "mk-tema-hueco", "aria-hidden": "true" })
+            : h("button", { type: "button", class: "btn-icono mk-tema-quitar", "aria-label": "Quitar el color " + n, title: "Quitar este color",
+              onclick: () => {
+                const nv = usos[k] || 0;
+                if (nv) { avisar("Este color marca " + nv + (nv === 1 ? " verso" : " versos") + " · Cámbialos a otro color y luego podrás quitarlo"); return; }
+                delete draftCol[k]; delete draftNom[k]; reemplazar(fn);
+              } }, svg(ICO.papelera));
+          filasLibres.push(h("div", { class: "mk-tema-ed mk-" + k }, btnCol, i, quitar));
         } else {
           filasFijas.push(h("label", { class: "mk-tema-ed mk-" + k }, h("i", { "aria-hidden": "true" }), i));
         }
       }
+      const anadir = () => {
+        const n = Math.max(4, ...Object.keys(draftCol).map(numLibre), ...MK.extras().map(numLibre)) + 1, k = "libre" + n;
+        const usados = new Set(Object.values(draftCol).map((x) => String(x).toLowerCase()));
+        draftCol[k] = (PALETA_BIEX.find(([hx]) => !usados.has(hx.toLowerCase())) || [colorLibre(k)])[0];
+        draftNom[k] = "Personal " + n; enfocar = k; reemplazar(fn);
+      };
+      if (enfocar) { const k = enfocar; enfocar = null; requestAnimationFrame(() => { const el = document.querySelector('dialog.modal[open] input[data-mk-k="' + k + '"]'); if (el) { el.focus(); el.select(); } }); }
       const terminar = () => { if (M.pila.length > 1) volver(); else cerrarModal(); if (alGuardar) alGuardar(); };
       const guardarT = () => {
-        store.set("marcasTemas", Object.fromEntries(Object.entries(draftNom).map(([k, v]) => [k, String(v || "").trim().slice(0, 40)]).filter(([, t]) => t)));
-        store.set("marcasColores", Object.fromEntries(Object.keys(TEMAS_LIBRES).map((k) => [k, HEX_OK(draftCol[k]) ? draftCol[k] : TEMAS_LIBRES[k]])));
+        const claves = new Set(TEMAS_BASE.map(([b]) => b).concat(Object.keys(draftCol)));
+        store.set("marcasTemas", Object.fromEntries(Object.entries(draftNom).filter(([k]) => claves.has(k)).map(([k, v]) => [k, String(v || "").trim().slice(0, 40)]).filter(([, t]) => t)));
+        store.set("marcasColores", Object.fromEntries(Object.keys(draftCol).map((k) => [k, HEX_OK(draftCol[k]) ? draftCol[k] : colorLibre(k)])));
+        store.set("marcasTemasF", Date.now());
         MK.aplicarColores(); NUBE.cambio(); terminar(); avisar("Colores y temas guardados");
       };
-      return cajaModal(cabModal("Colores y temas", "Personaliza los nombres y elige 4 colores libres a tu gusto"),
+      // Restablecer: los nombres y colores de la casa; los colores añadidos que marcan algún verso se quedan como están
+      const restablecer = () => {
+        const g = store.get("marcasColores", null) || {}, t = store.get("marcasTemas", null) || {}, col = {}, nom = {};
+        for (const k of MK.extras()) if (usos[k]) { if (HEX_OK(g[k])) col[k] = g[k]; if (t[k]) nom[k] = t[k]; }
+        store.set("marcasTemas", nom); store.set("marcasColores", col); store.set("marcasTemasF", Date.now());
+        MK.aplicarColores(); NUBE.cambio(); terminar(); avisar("Colores restablecidos");
+      };
+      const nl = libres.length;
+      return cajaModal(cabModal("Colores y temas", "Personaliza los nombres y añade los colores que quieras"),
         h("div", { class: "mk-temas-ed" },
-          h("p", { class: "mk-temas-sep", text: "4 colores de libre elección · toca el círculo para elegir" }), ...filasLibres,
+          h("p", { class: "mk-temas-sep", text: (nl === 1 ? "1 color" : nl + " colores") + " de libre elección · toca el círculo para elegir" }), ...filasLibres,
+          h("button", { class: "btn chico mk-tema-anadir", type: "button", onclick: anadir, text: "Añadir un color" }),
           h("p", { class: "mk-temas-sep", text: "8 temas de la casa" }), ...filasFijas),
         h("div", { class: "m-pie" },
-          h("button", { class: "btn chico", type: "button", onclick: () => { store.set("marcasTemas", {}); store.set("marcasColores", {}); MK.aplicarColores(); NUBE.cambio(); terminar(); avisar("Colores restablecidos"); }, text: "Restablecer" }),
+          h("button", { class: "btn chico", type: "button", onclick: restablecer, text: "Restablecer" }),
           h("button", { class: "btn chico oro", type: "button", onclick: guardarT, text: "Guardar" })));
     };
     if (modal.open) empujar(fn); else abrirModal(fn);
@@ -4650,18 +4753,24 @@
         const m = MK.todo(); let n = 0;
         for (const x of Object.values(d.marcas)) {
           if (!x || !libroDe(String(x.c)) || !(x.cap > 0) || !(x.v > 0)) continue;
-          const col = TEMAS_BASE.some(([k]) => k === x.col) ? x.col : null, nota = typeof x.nota === "string" ? x.nota.slice(0, 4000) : "";
+          const col = esTemaMk(x.col) ? x.col : null, nota = typeof x.nota === "string" ? x.nota.slice(0, 4000) : "";
           if (!col && !nota.trim()) continue;
           const k = MK.clave(String(x.c), x.cap | 0, x.v | 0), prev = m[k] || {};
           m[k] = Object.assign({ c: String(x.c), cap: x.cap | 0, v: x.v | 0 }, prev, col ? { col } : {}, nota.trim() ? { nota: prev.nota && prev.nota !== nota ? prev.nota + "\n\n" + nota : nota } : {}, { f: +x.f || Date.now() });
           n++;
         }
-        if (d.temas && typeof d.temas === "object" && !store.get("marcasTemas", null)) store.set("marcasTemas", Object.fromEntries(TEMAS_BASE.map(([k]) => [k, typeof d.temas[k] === "string" ? d.temas[k].slice(0, 40) : ""]).filter(([, t]) => t)));
+        // los nombres del archivo solo si aquí no hay nombres propios; los de un color que aquí no existía, siempre
+        if (d.temas && typeof d.temas === "object") {
+          const prev = store.get("marcasTemas", null), nom = Object.assign({}, prev || {}), g0 = store.get("marcasColores", null) || {};
+          for (const [k, t] of Object.entries(d.temas)) if (esTemaMk(k) && typeof t === "string" && t.trim() && (!prev || (numLibre(k) > 4 && !g0[k] && !nom[k]))) nom[k] = t.slice(0, 40);
+          store.set("marcasTemas", nom);
+        }
         if (d.colores && typeof d.colores === "object") {
           const cols = Object.assign({}, store.get("marcasColores", null) || {});
-          for (const k of Object.keys(TEMAS_LIBRES)) if (HEX_OK(d.colores[k])) cols[k] = d.colores[k].trim();
-          store.set("marcasColores", cols); MK.aplicarColores();
+          for (const [k, v] of Object.entries(d.colores)) if (numLibre(k) > 0 && HEX_OK(v)) cols[k] = v.trim();
+          store.set("marcasColores", cols);
         }
+        if (d.temas || d.colores) { store.set("marcasTemasF", Date.now()); MK.aplicarColores(); }
         let np = 0;
         if (d.planes && typeof d.planes === "object" && d.planes.hechos && typeof d.planes.hechos === "object") {
           const e = Object.assign({ act: null, hechos: {}, ini: {} }, store.get("planes", null) || {});
@@ -4670,7 +4779,7 @@
           if (!e.act && typeof d.planes.act === "string") e.act = d.planes.act;
           store.set("planes", e);
         }
-        store.set("marcas", m); NUBE.cambio(); pintar(); avisar((n ? "Importados " + n + " marcadores" : "El archivo no tenía marcadores") + (np ? " y el avance de los planes" : ""));
+        store.set("marcas", m); MK.aplicarColores(); NUBE.cambio(); pintar(); avisar((n ? "Importados " + n + " marcadores" : "El archivo no tenía marcadores") + (np ? " y el avance de los planes" : ""));
       } catch (e) { avisar("Ese archivo no es una copia de marcadores de BiEx"); }
     });
     const copiarTexto = async () => {
@@ -4769,7 +4878,7 @@
     vista().replaceChildren(h("div", { class: "in" }, h("section", { class: "panel mk-pag" },
       barraVolver(),
       h("div", { class: "panel-cab" }, h("span", { class: "eyebrow", text: "Tu estudio · marcadores, notas y diario" }), h("h1", { class: "texto", text: "Mis marcadores y diario" }),
-        h("p", { class: "q-lead", text: "Los versos que marcaste en 12 colores, tus notas y tu diario cronológico de estudio. Todo se sincroniza automáticamente con tu cuenta." })),
+        h("p", { class: "q-lead", text: "Los versos que marcaste con tus colores, tus notas y tu diario cronológico de estudio. Todo se sincroniza automáticamente con tu cuenta." })),
       zonaGrafo,
       tabsModo,
       ctlLibros,
@@ -14031,7 +14140,7 @@
           ctrl = null;
           zonaMapa.replaceChildren(h("div", { class: "tarjeta" },
             h("h2", { text: "Tu mapa personal aún está en blanco" }),
-            h("p", { class: "nota-ui", text: "Marca cualquier verso con uno de los 12 temas de color o escribe una nota mientras lees, y aquí cobrará vida tu propia constelación personal de estudio." }),
+            h("p", { class: "nota-ui", text: "Marca cualquier verso con uno de tus temas de color o escribe una nota mientras lees, y aquí cobrará vida tu propia constelación personal de estudio." }),
             h("div", { class: "sn-acc" },
               h("a", { class: "btn chico oro", href: "#/JHN/1" }, svg(ICO.libro), h("span", { text: "Ir a leer ahora" })),
               h("button", { class: "btn chico", type: "button", onclick: () => { capa = "lexico"; renderMapa(); } }, svg(ICO.constelacion), h("span", { text: "Explorar el léxico" })))));
@@ -14469,7 +14578,7 @@
     { sec: "lectura", t: "Griego al toque", d: "No necesitas saber griego: toca cualquier verso mientras lees para ver cada palabra traducida, cómo se pronuncia y su significado exacto." },
     { sec: "lectura", t: "Tres formas de leer", d: "Arriba del capítulo puedes alternar entre Lectura (párrafos limpios), Textual (verso a verso) y Análisis (cada palabra griega desglosada)." },
     { sec: "lectura", t: "Modo Contemplar", d: "Toca el ícono perlado de Contemplar en la barra del capítulo para ocultar botones y leer con calma, como en una hoja impresa sin distracciones.", ir: { t: "Ajustes de lectura", acc: "apariencia" } },
-    { sec: "lectura", t: "Marcadores en 12 colores", d: "Resalta versos por tema (promesas, fe, historia, preguntas…) y guarda notas propias: todo se reúne en tu Diario sincronizado.", ir: { t: "Mis marcadores", href: "#/marcadores" } },
+    { sec: "lectura", t: "Marcadores en los colores que quieras", d: "Resalta versos por tema (promesas, fe, historia, preguntas…) y guarda notas propias: todo se reúne en tu Diario sincronizado.", ir: { t: "Mis marcadores", href: "#/marcadores" } },
     { sec: "lectura", t: "Tarjetas HD para compartir", d: "Dentro de cualquier verso pulsa «Tarjeta HD» para generar una imagen nítida con el texto de BiEx y su griego originario." },
     { sec: "lectura", t: "Compara con Jünemann", d: "El ícono del rollo, encima del Faro mientras lees, abre la perícopa en la traducción clásica de Jünemann para contrastarla al instante." },
     // Análisis palabra por palabra
