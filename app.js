@@ -467,6 +467,9 @@
     r.setAttribute("data-letra", ap.letra);
     // J (29-nov-2026): la letra de los títulos se elige aparte («auto»: la que pide la letra del texto, como hasta ahora)
     if (ap.tit && ap.tit !== "auto") r.setAttribute("data-tit", ap.tit); else r.removeAttribute("data-tit");
+    // Con Monumental, su cara del griego (la letra del griego agrandada ×1,28) se carga desde el principio: si no, el primer griego de un
+    // título se dibuja un instante en la letra de respaldo, a tres cuartos de su tamaño (y así lo medía a veces la prueba de proporciones)
+    if (ap.tit === "cinzel-dec" && document.fonts && document.fonts.load) document.fonts.load('1em "BiEx Monumental"', "αο").catch(() => {});
     r.setAttribute("data-inter", ap.inter);
     r.setAttribute("data-mov", ap.mov);
     // visión del color (BiEx, 13-nov-2026): rv = protanopía y deuteranopía, az = tritanopía, mono = acromatopsia
