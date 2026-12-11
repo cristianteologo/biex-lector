@@ -4,6 +4,15 @@
 /CLAUDE.md / 301
 /README.md / 301
 /.github/* / 301
+# Los guiones y plantillas de wix/ son herramientas de trabajo, no del sitio (de wix/ solo se carga acceso.js)
+/wix/generar_insercion.py / 301
+/wix/sellar.py / 301
+/wix/biblia_seo.py / 301
+/wix/biblia.css / 301
+/wix/cargador.plantilla.html / 301
+/wix/insercion.plantilla.html / 301
+/wix/intro.plantilla.html / 301
+/wix/acceso.plantilla.js / 301
 
 # La mesa sinóptica cambió de dirección (BiEx, 4-dic-2026): /sinopsis-evangelios/ → /mesa-sinoptica/
 /sinopsis-evangelios /mesa-sinoptica/ 301
