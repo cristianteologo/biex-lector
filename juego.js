@@ -3081,6 +3081,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
 /* La vitrina del día y la colección de accesorios: aquí solo su disposición (el arte y su luz, en arte_ola7.css). Lo ambiental de
    cada pieza se pausa fuera de la pantalla, con la pestaña oculta o detrás de una ventana (.ao7-dormida, la pone juego.js) */
 .ao7-tienda{display:grid;gap:12px}
+.ao7-sinvit{align-content:center;text-align:center}
 .ao7-cab{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
 .ao7-reloj{margin:0;display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px 6px;font:500 .78rem/1.3 var(--f-ui);color:var(--tinta-2);font-variant-numeric:tabular-nums}
 .ao7-reloj svg{width:15px;height:15px;flex:none;color:var(--oro)}
@@ -8790,7 +8791,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       const pide = (ver) => pedir("/tienda/ola7" + (ver ? "?ver=" + encodeURIComponent(ver) : ""), { sin: true });
       let r = await pide(O7.cat && O7.cat.ver);
       // otra versión del catálogo sin el catálogo (no debería pasar): se pide entero
-      if (r && !r.error && !Array.isArray(r.piezas) && (!O7.cat || r.ver !== O7.cat.ver)) r = await pide("");
+      if (r && !r.error && !Array.isArray(r.piezas) && O7.cat && r.ver !== O7.cat.ver) r = await pide("");
       if (!r || r.error) return { error: (r && r.error) || "red" };
       if (Array.isArray(r.piezas) && Array.isArray(r.campos)) {
         O7.cat = { ver: String(r.ver || ""), campos: r.campos, piezas: r.piezas, ranuras: r.ranuras || [], rarezas: r.rarezas || [] }; O7.c = catalogo7(O7.cat); A.store.set("jg:ola7", O7.cat);
@@ -9042,7 +9043,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
         h("div", { class: "jg-acciones ao7-pie" },
           h("button", { class: "btn chico", type: "button", onclick: () => abrirTodos7() }, h("span", { text: "Ver todos los accesorios" })),
           h("small", { class: "ao7-cuenta", text: "Tienes " + mias + " de " + c.lista.length })));
-      zona.style.minHeight = "";
+      zona.style.minHeight = ""; zona.classList.remove("ao7-sinvit");
       requestAnimationFrame(() => { if (zona.isConnected) O7.alto = Math.round(zona.getBoundingClientRect().height); });
     };
     const vista = () => { if (!tarj.isConnected) { O7_VISTAS.delete(vista); return; } pintar(); };
@@ -9050,7 +9051,14 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     if (O7.c && O7.vit && av7() && Date.now() < O7.vit.prox) pintar();
     else zona.append(h("p", { class: "cargando", text: "Abriendo la vitrina…" }));
     Promise.all([cargarOla7(false), S.token ? cargarPoder(false).catch(() => null) : null]).then(([o]) => {
-      if (o && o.error) { if (!O7.c || !O7.vit) zona.replaceChildren(h("p", { class: "jg-mini", text: o.error === "red" ? "La vitrina se abre con conexión. Revisa tu conexión y vuelve a Tesoro." : "La vitrina no se pudo abrir ahora. Vuelve en un momento." })); zona.style.minHeight = ""; return; }
+      if (o && o.error) {
+        if (O7.c && O7.vit) return;
+        // el aviso ocupa el mismo alto que «Abriendo la vitrina…»: lo que sigue en Tesoro no se mueve
+        const alto = zona.isConnected ? Math.round(zona.getBoundingClientRect().height) : 0;
+        zona.replaceChildren(h("p", { class: "jg-mini", text: o.error === "red" ? "La vitrina se abre con conexión. Revisa tu conexión y vuelve a Tesoro." : "La vitrina no se pudo abrir ahora. Vuelve en un momento." }));
+        zona.classList.add("ao7-sinvit"); zona.style.minHeight = alto > 0 ? alto + "px" : "";
+        return;
+      }
       pintar();
     }).catch(() => {});
     cargarArte7().catch(() => {});
