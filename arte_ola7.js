@@ -1710,10 +1710,6 @@
   }
 
   const API = { arteOla7, arteOla7Capas, MOTIVOS, RAREZAS, RANURAS, paleta: construirPaleta };
-  if (typeof module !== "undefined" && module.exports) {
-    module.exports = API;
-  } else {
-    raiz.BiExArteOla7 = API;
-    raiz.arteOla7 = arteOla7;
-  }
+  // en el lector, solo en el navegador: window.BiExArteOla7 (en Node, la misma API queda en globalThis.BiExArteOla7)
+  raiz.BiExArteOla7 = API;
 })(typeof globalThis !== "undefined" ? globalThis : window);

@@ -8810,13 +8810,14 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
 
   // --- el arte: se carga una vez, al abrir Tesoro, desde la misma carpeta que juego.js
   let ART7 = null, ART7P = null;
+  const ARTE7_NOMBRE = "BiExArteOla7"; // el nombre con que se presenta arte_ola7.js (window.BiExArteOla7)
   function cargarArte7() {
     if (ART7) return Promise.resolve(ART7);
     if (ART7P) return ART7P;
     const uno = (el) => new Promise((ok, mal) => { el.onload = () => ok(); el.onerror = () => { el.remove(); mal(new Error("arte")); }; document.head.append(el); });
     const css = document.getElementById("ao7-css") ? Promise.resolve() : uno(Object.assign(document.createElement("link"), { rel: "stylesheet", href: BASE_JG + "arte_ola7.css", id: "ao7-css" }));
-    const js = window.BiExArteOla7 ? Promise.resolve() : uno(Object.assign(document.createElement("script"), { src: BASE_JG + "arte_ola7.js", async: true }));
-    ART7P = Promise.all([css, js]).then(() => { const a = window.BiExArteOla7; if (!a || typeof a.arteOla7 !== "function") throw new Error("arte"); const { arteOla7, arteOla7Capas } = a; ART7 = { arteOla7, arteOla7Capas }; return ART7; })
+    const js = window[ARTE7_NOMBRE] ? Promise.resolve() : uno(Object.assign(document.createElement("script"), { src: BASE_JG + "arte_ola7.js", async: true }));
+    ART7P = Promise.all([css, js]).then(() => { const a = window[ARTE7_NOMBRE]; if (!a || typeof a.arteOla7 !== "function") throw new Error("arte"); const { arteOla7, arteOla7Capas } = a; ART7 = { arteOla7, arteOla7Capas }; return ART7; })
       .catch((e) => { ART7P = null; throw e; });
     return ART7P;
   }
@@ -9031,7 +9032,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       const vit = v.vitrina.map((id) => c.por.get(id)).filter(Boolean), puestas = c.ranuras.map((r) => c.por.get(av.acc[r])).filter(Boolean);
       const mias = c.lista.filter((p) => av.inv.includes(p.id)).length;
       zona.replaceChildren(
-        h("p", { class: "jg-mini", text: "Cada día se abren " + (v.n || vit.length) + " de los " + c.lista.length + " accesorios de la colección" + (v.ciclo ? " y cada uno vuelve una vez cada " + v.ciclo + " días" : "") + ". Se compran con las dracmas que ganas leyendo; lo que compras queda para siempre y suma 25 a tu poder." }),
+        h("p", { class: "jg-mini", text: "Cada día se abren " + (v.n || vit.length) + " de los " + c.lista.length + " accesorios de la colección" + (v.ciclo ? " y cada uno vuelve una vez cada " + v.ciclo + " días" : "") + ". Se compran con las dracmas que ganas leyendo; lo que compras queda para siempre y da 25 de poder." }),
         h("div", { class: "ao7-cab" }, h("span", { class: "ap-saldo", "aria-label": "Tienes " + fmt(dr) + " dracmas" }, ico("dracma"), h("b", { text: fmt(dr) }), " dr."), reloj7(() => cargarOla7(true).then(pintar).catch(() => {}))),
         puestas.length ? h("div", { class: "ao7-puestas" }, h("small", { text: "Llevas puesto" }), puestas.map((p) => {
           const b = h("button", { class: "ao7-puesta-b", type: "button", "aria-label": p.nombre + " (equipado)", title: p.nombre, onclick: () => { pedirGiro7(); ficha7(p); } }, pieza7(p, 34, "ao7-equipada"));
@@ -9100,9 +9101,9 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
           if (panel.animate && !sinAnim()) panel.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: "ease-out" });
         } catch (e) { panel.replaceChildren(h("p", { class: "jg-mini", text: "No se pudo cargar el texto. Revisa tu conexión." })); }
       } }, h("i", { class: "ap-lumbre", "aria-hidden": "true" }), ref, h("span", { class: "ap-cita-fl", "aria-hidden": "true", text: "▾" })) : null;
-      const nota = tiene ? "Es tuyo para siempre: suma 25 a tu poder aunque no lo lleves puesto."
+      const nota = tiene ? "Este accesorio queda en tu tesoro para siempre y da 25 de poder, aunque no lo lleves puesto."
         : nivel < p.nivel ? "Se abre en el nivel " + p.nivel + " (tu nivel: " + nivel + ")."
-          : hoy ? "Está hoy en la vitrina por " + fmt(p.precio) + " dracmas. Al tenerlo, tu poder sube 25."
+          : hoy ? "Este accesorio está hoy en la vitrina por " + fmt(p.precio) + " dracmas y da 25 de poder."
             : "Hoy no está en la vitrina" + (O7.vit && O7.vit.ciclo ? ": cada pieza vuelve una vez cada " + O7.vit.ciclo + " días" : "") + ".";
       return A.cajaModal(A.cabModal(p.nombre, RAR7[p.rareza][0] + " · " + RAN7[p.ranura][0]),
         h("div", { class: "ao7-ficha", style: "--ao7-rc:" + RAR7[p.rareza][1] },
