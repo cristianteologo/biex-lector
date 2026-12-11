@@ -7583,16 +7583,16 @@
   // y deja en «bx» cada par [lo que decía, lo que dice ahora]; aquí se arma la nota crítica que lo explica
   const NOTA_BX = {
     Jesus: "«Jesus» es la forma latina del griego Ἰησοῦς, que transcribe el nombre hebreo YēshŪ́aʿ: BiEx escribe el nombre original.",
-    "Jesús": "«Jesús» es la forma latina del griego Ἰησοῦς, que transcribe el nombre hebreo YēshŪ́aʿ: BiEx escribe el nombre original.",
+    Jesús: "«Jesús» es la forma latina del griego Ἰησοῦς, que transcribe el nombre hebreo YēshŪ́aʿ: BiEx escribe el nombre original.",
     Christ: "«Christ» deja sin traducir el griego Χριστός, que significa «Ungido».",
     Cristo: "«Cristo» deja sin traducir el griego Χριστός, que significa «Ungido».",
     Christian: "«Christian» viene del griego Χριστιανός, que significa «del Ungido».",
     Christianity: "Los textos de la Nueva Voluntad no tienen una palabra para «Christianity»: al movimiento lo llaman «el Camino» (ἡ ὁδός).",
     Antichrist: "«Antichrist» deja sin traducir el griego ἀντίχριστος: «contra el Ungido» o «en lugar del Ungido».",
     Messiah: "«Messiah» adapta el arameo מְשִׁיחָא (Mᵉshī́ḥāʾ), que significa «Ungido».",
-    "Mesías": "«Mesías» adapta el arameo מְשִׁיחָא (Mᵉshī́ḥāʾ), que significa «Ungido».",
+    Mesías: "«Mesías» adapta el arameo מְשִׁיחָא (Mᵉshī́ḥāʾ), que significa «Ungido».",
     Jehovah: "«Jehovah» une las consonantes del Nombre, יהוה, con las vocales de otra palabra: BiEx escribe el Nombre como está, יהוה [YHVH].",
-    "Jehová": "«Jehová» une las consonantes del Nombre, יהוה, con las vocales de otra palabra: BiEx escribe el Nombre como está, יהוה [YHVH].",
+    Jehová: "«Jehová» une las consonantes del Nombre, יהוה, con las vocales de otra palabra: BiEx escribe el Nombre como está, יהוה [YHVH].",
     Jah: "«Jah» es la forma breve del Nombre, יה, escrita con una letra de otras lenguas: BiEx la escribe como está, יה [YH].",
   };
   function notaBx(bx, fuente) {
