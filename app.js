@@ -5583,12 +5583,21 @@
     const limpiarLey = () => { tipoFiltro = ""; for (const b2 of leyBtns) b2.setAttribute("aria-pressed", "false"); };
     // P19 · al tocar una palabra/signo arriba, ilumina su color sinestésico y desplaza a sus diferencias;
     // al tocar una diferencia abajo, ilumina y desplaza a las palabras correspondientes del texto base
-    const marcar = (ks, el) => {
+    const marcar = (ks, el, sinDesplazar) => {
       limpiarLey();
       for (const t of tarjetas) { const si = ks.includes(+t.dataset.k); t.classList.toggle("sel", si); t.classList.remove("pulso"); if (si) { void t.offsetWidth; t.classList.add("pulso"); } }
       for (const x of $$(".ms-texto .toca", cuerpo)) x.classList.remove("toca", "activa");
       if (el) { void el.offsetWidth; el.classList.add("toca", "activa"); }
-      const t = tarjetas.find((x) => ks.includes(+x.dataset.k)); if (t) t.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      const t = tarjetas.find((x) => ks.includes(+x.dataset.k)); if (t && !sinDesplazar) t.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    };
+    const irADiferencia = (ks, el) => {
+      marcar(ks, el, true);
+      palLupa = -1; lupa.hidden = true;
+      const t = tarjetas.find((x) => ks.includes(+x.dataset.k));
+      if (!t) return;
+      M.centrada = performance.now();
+      centrarEnSuCaja(t);
+      destello(t);
     };
     const marcarDesdeVar = (k) => {
       limpiarLey();
@@ -5683,24 +5692,24 @@
           h("span", { class: "ms-lupa-sub", text: "Sin texto legible aquí / laguna (" + lagunas.length + ")" }),
           h("div", { class: "ms-lupa-chips" }, lagunas.map((x) => chipDec(x.t.id, x.t, "ms-lupa-sin")))) : null);
     };
-    const adds = (p) => { const ks = porPos.get("a" + p); if (ks) { const b2 = h("button", { type: "button", class: "ms-add", title: "Aquí algún manuscrito añade algo", "aria-label": "Aquí algún manuscrito añade algo", onclick: () => marcar(ks, b2) }, signo("add", false)); regEl(ks, b2); texto.append(b2); } };
+    const adds = (p) => { const ks = porPos.get("a" + p); if (ks) { const b2 = h("button", { type: "button", class: "ms-add", title: "Aquí algún manuscrito añade algo", "aria-label": "Aquí algún manuscrito añade algo", onclick: () => irADiferencia(ks, b2) }, signo("add", false)); regEl(ks, b2); texto.append(b2); } };
     adds(-1);
-    // cada palabra con su traducción debajo (la del texto base); tocar cualquier palabra abre la Lupa Interlineal
+    // cada palabra con su traducción debajo (la del texto base); la que tiene diferencia baja a ella y las demás abren la Lupa Interlineal
     toks.forEach((t, k) => {
       const ks = porPos.get(k);
       const tipos = ks ? [...new Set(ks.map((j) => vars[j][0]))] : [];
       const trd = T.TR[t[3] || 0];
       const partes = [h("span", { class: "ms-g", lang: "grc" }, spanGk(T.F[t[0]]), punt(t[4]) ? punt(t[4]) : ""), h("span", { class: "ms-tr" + (trd ? "" : " sin"), text: trd || "·" })];
       const el = h("button", { type: "button", class: "ms-w ms-u" + (ks ? " " + tipos.map((x) => "v-" + x).join(" ") : (t[6] & 1 ? " fuera-na" : "")),
-        "aria-label": T.F[t[0]] + (trd ? " (" + trd + ")" : "") + (ks ? ": ver lupa interlineal y diferencias" : ": ver qué declarantes apoyan esta palabra"),
+        "aria-label": T.F[t[0]] + (trd ? " (" + trd + ")" : "") + (ks ? ": ir a sus diferencias en el aparato crítico" : ": ver qué declarantes apoyan esta palabra"),
         onclick: () => {
-          if (ks) marcar(ks, el);
-          else {
-            limpiarLey();
-            for (const t2 of tarjetas) t2.classList.remove("sel", "pulso");
-            for (const x2 of $$(".ms-texto .toca", cuerpo)) x2.classList.remove("toca", "activa");
-            void el.offsetWidth; el.classList.add("toca", "activa");
-          }
+          // L24 (BiEx, 11-dic-2026): una palabra con diferencia baja a su diferencia en «Diferencias · Aparato crítico», centrada
+          // entre las barras y con brillo («Ver en el texto ↑» regresa a la palabra); las demás abren la lupa interlineal
+          if (ks) { irADiferencia(ks, el); return; }
+          limpiarLey();
+          for (const t2 of tarjetas) t2.classList.remove("sel", "pulso");
+          for (const x2 of $$(".ms-texto .toca", cuerpo)) x2.classList.remove("toca", "activa");
+          void el.offsetWidth; el.classList.add("toca", "activa");
           pintarLupa(k);
         } }, partes);
       if (ks) regEl(ks, el);
@@ -5843,7 +5852,7 @@
       h("p", { class: "ms-intro" }, "Así se lee este verso en los manuscritos griegos más antiguos que se conservan, frente al texto base (edición crítica): cada diferencia va con su notación de aparato crítico y, debajo, explicada. ",
         resumen.length + (resumen.length === 1 ? " manuscrito lo conserva" : " manuscritos lo conservan") + (vars.length ? "; " + vars.length + (vars.length === 1 ? " diferencia." : " diferencias.") : "; coinciden con el texto base.")),
       h("div", { class: "bloque" }, h("h4", { text: "En el tiempo · desliza por siglo o toca una sigla" }), crono, eje),
-      h("div", { class: "bloque" }, h("h4", { text: "El texto base · toca cualquier palabra para abrir la lupa interlineal" }), texto, lupa,
+      h("div", { class: "bloque" }, h("h4", { text: "El texto base · toca una palabra para ver su diferencia o su lupa interlineal" }), texto, lupa,
         vars.length ? h("div", { class: "nota-ui ms-ley", role: "group", "aria-label": "Colores por tipo de diferencia" },
           btnLey("om", "v-om", h("span", { class: "ms-w v-om", text: "omitida" }), "omitida"),
           btnLey("sust", "v-sust", h("span", { class: "ms-w v-sust", text: "cambiada" }), "cambiada"),
