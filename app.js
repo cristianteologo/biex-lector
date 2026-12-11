@@ -25,22 +25,43 @@
   // Las transliteraciones (ā, ḥ, ʿ, letras griegas mezcladas…) no deben pasar a mayúsculas en los rótulos: se envuelven en .np
   const RE_NP = /[\u0100-\u024f\u02b0-\u02ff\u0300-\u036f\u1e00-\u1eff]|[A-Za-z][\u0370-\u03ff\u1f00-\u1fff]|[\u0370-\u03ff\u1f00-\u1fff][A-Za-z]/;
   const SIN_NP = /^(option|title|textarea|script|style|select|input)$/i;
-  const textoNp = (t) => String(t).split(/(\S*(?:[\u0100-\u024f\u02b0-\u02ff\u0300-\u036f\u1e00-\u1eff]|[A-Za-z][\u0370-\u03ff\u1f00-\u1fff]|[\u0370-\u03ff\u1f00-\u1fff][A-Za-z])\S*)/).filter(Boolean)
-    // «cm» (10-nov-2026): las palabras con signos combinados (YēshŪ́aʿ, Hiṯgallū́ṯ) van con la letra del texto, la única que
-    // apila bien los signos (la de la interfaz no los posiciona y se veían corridos)
-    .map((x) => { if (!RE_NP.test(x)) return document.createTextNode(x); const sp = document.createElement("span"); sp.className = /[\u0300-\u036f]/.test(x) ? "np cm" : "np"; sp.textContent = x; return sp; });
+  // L34 (11-dic-2026): los nombres de los libros que no llevan ningún signo que los marque («Mattáy», «Τίτος») también van en .np, para que
+  // ningún rótulo los pase a mayúsculas; sus palabras se suman al cargar datos/avance.json (las de b.t que RE_NP no ve)
+  const NP_PAL = new Set();
+  let RE_PAL = null;
+  const sumarNp = (t) => {
+    for (const w of String(t || "").split(/\s+/)) { const p = w.replace(/[^\p{L}\p{M}]/gu, ""); if (p && /\p{L}/u.test(p) && !RE_NP.test(p)) NP_PAL.add(p); }
+    RE_PAL = NP_PAL.size ? new RegExp("(?:^|[^\\p{L}\\p{M}])(?:" + [...NP_PAL].map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")(?![\\p{L}\\p{M}])", "u") : null;
+  };
+  const esNp = (t) => RE_NP.test(t) || (RE_PAL !== null && RE_PAL.test(t));
+  const palNp = (x) => RE_NP.test(x) || NP_PAL.has(x.replace(/[^\p{L}\p{M}]/gu, ""));
+  // cada palabra (lo que va entre espacios, con sus signos de puntuación) que sea transliteración va entera en su .np
+  const textoNp = (t) => {
+    const r = []; let txt = "";
+    for (const x of String(t).split(/(\s+)/)) {
+      if (!x) continue;
+      if (/\S/.test(x) && palNp(x)) {
+        if (txt) { r.push(document.createTextNode(txt)); txt = ""; }
+        // «cm» (10-nov-2026): las palabras con signos combinados (YēshŪ́aʿ, Hiṯgallū́ṯ) van con la letra del texto, la única que
+        // apila bien los signos (la de la interfaz no los posiciona y se veían corridos)
+        const sp = document.createElement("span"); sp.className = /[\u0300-\u036f]/.test(x) ? "np cm" : "np"; sp.textContent = x; r.push(sp);
+      } else txt += x;
+    }
+    if (txt) r.push(document.createTextNode(txt));
+    return r;
+  };
   const h = (tag, attrs, ...kids) => {
     const el = document.createElement(tag);
     const np = !SIN_NP.test(tag);
     for (const [k, v] of Object.entries(attrs || {})) {
       if (v == null || v === false) continue;
       if (k === "class") el.className = v;
-      else if (k === "text") { if (np && RE_NP.test(v)) el.append(...textoNp(v)); else el.textContent = v; }
+      else if (k === "text") { if (np && esNp(v)) el.append(...textoNp(v)); else el.textContent = v; }
       else if (k === "style") el.setAttribute("style", v);
       else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
       else el.setAttribute(k, v === true ? "" : v);
     }
-    for (const x of kids.flat(Infinity)) if (x != null && x !== false) { if (x.nodeType) el.append(x); else if (np && RE_NP.test(x)) el.append(...textoNp(x)); else el.append(document.createTextNode(String(x))); }
+    for (const x of kids.flat(Infinity)) if (x != null && x !== false) { if (x.nodeType) el.append(x); else if (np && esNp(x)) el.append(...textoNp(x)); else el.append(document.createTextNode(String(x))); }
     return el;
   };
   const svg = (inner, vb) => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", vb || "0 0 24 24"); s.setAttribute("aria-hidden", "true"); s.innerHTML = inner; return s; };
@@ -16676,6 +16697,7 @@
   alPadre({ biex: "listo" });
   Promise.all([cargar("datos/avance.json"), cargar("datos/destacados.json").catch(() => []), cargar("datos/cronologia.json").catch(() => null)]).then(([d, dest, cr]) => {
     D = d; DEST = Array.isArray(dest) ? dest : [];
+    for (const b of D.libros || []) sumarNp(b.t);
     CRONO = cr && cr.ordenes && cr.libros ? cr : null;
     const act = $("#actualizado"), jer = $("#fecha-jerusalen");
     const FECHA_ACT = "2026-11-23T12:00:00Z";
