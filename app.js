@@ -3500,7 +3500,7 @@
       type: "button", class: "lib-chip con-emb", "aria-current": x === b ? "true" : "false", title: nombreLibro(x),
       onclick: () => { if (x !== b) empujar(vistaNavegador(x, 0, null)); } },
       emblemaLibro(x.c),
-      h("span", { class: "lib-tx" }, h("span", { class: "lt", text: x.t || x.n }), x.t ? h("span", { class: "ln", text: tradQ(x) }) : null)));
+      h("span", { class: "lib-tx" }, h("span", { class: "lt", text: (x.t || x.n).replace(/^(\d) /, "$1\u00a0") }), x.t ? h("span", { class: "ln", text: tradQ(x) }) : null)));
     return h("div", { class: "nav-libros por-grupos" }, h("p", { class: "rotulo", text: "Otros libros" }), gruposLibros(chips));
   }
   // Los 27 libros en una ventana (botón de la barra superior): al tocar uno se ven sus capítulos sin salir de ella
@@ -3525,7 +3525,7 @@
         onclick: () => empujar(vistaNavegador(x, x === b ? esc.cap : 0, null)) },
         emblemaLibro(x.c),
         comp ? h("span", { class: "bib-oct-sello", "aria-hidden": "true" }, selloOct()) : null,
-        h("span", { class: "lib-tx" }, h("span", { class: "lt", text: x.t || x.n }), x.t ? h("span", { class: "ln", text: tradQ(x) }) : null));
+        h("span", { class: "lib-tx" }, h("span", { class: "lt", text: (x.t || x.n).replace(/^(\d) /, "$1\u00a0") }), x.t ? h("span", { class: "ln", text: tradQ(x) }) : null));
       c._k = llano([x.t, x.n, tradQ(x), nombreLibro(x), x.c].join(" ")); return c; });
     const nada = h("p", { class: "nota-ui libs-nada", hidden: true, text: "Ningún libro con esas letras." });
     const grupos = gruposLibros(chips);
@@ -6525,7 +6525,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "9294e7e88b", juego: "7f8c3f22c3", paralelos: "f457cc105c", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "9294e7e88b", juego: "82fcc2805c", paralelos: "f457cc105c", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
