@@ -2117,7 +2117,7 @@ html[data-mov="no"] .pal.destello { outline: 2px solid var(--oro); outline-offse
 .ms-texto { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .55rem .45rem; font-size: 1.25rem; line-height: 1.3; }
 .ms-u { display: inline-grid; justify-items: center; gap: .15rem; padding: .25rem .35rem .3rem; border-radius: 8px; text-align: center; transition: background-color .25s, box-shadow .25s; }
 .ms-u .ms-g { font-family: var(--f-griego); line-height: 1.25; }
-.ms-u .ms-tr { font-family: var(--f-ui); font-size: .74rem; line-height: 1.25; letter-spacing: .01em; color: var(--tinta-2); opacity: .86; max-width: 10rem; }
+.ms-u .ms-tr { font-family: var(--f-ui); font-size: max(.74rem, .66em); line-height: 1.25; letter-spacing: .01em; color: var(--tinta-2); opacity: .86; max-width: 12em; }
 .ms-u .ms-tr.sin { opacity: .5; }
 .ms-w.ms-u.v-om { text-decoration: none; --ms-c: var(--ms-om); } .ms-w.ms-u.v-om .ms-g { text-decoration: line-through; text-decoration-color: var(--ms-om); text-decoration-thickness: 2px; }
 .ms-w.ms-u.v-sust, .ms-w.ms-u.v-orden { border-bottom: 0; } .ms-w.ms-u.v-sust { --ms-c: var(--ms-sust); } .ms-w.ms-u.v-sust .ms-g { border-bottom: 2px solid var(--ms-sust); } .ms-w.ms-u.v-orden { --ms-c: var(--ms-orden); } .ms-w.ms-u.v-orden .ms-g { border-bottom: 2px dotted var(--ms-orden); }
@@ -2130,6 +2130,9 @@ button.ms-u:hover { box-shadow: 0 0 0 1px color-mix(in srgb, var(--ms-c, var(--o
 .ms-var { position: relative; overflow: hidden; }
 .ms-var.pulso::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 20%, color-mix(in srgb, var(--ms-c, var(--oro)) 26%, transparent) 50%, transparent 80%); transform: translateX(-100%); animation: msBarrido .9s ease-out forwards; pointer-events: none; }
 @keyframes msBarrido { to { transform: translateX(100%); } }
+/* L24: la diferencia a la que se llega tocando su palabra brilla (sus estrellitas, dentro de la tarjeta, que recorta lo que sale) */
+.ms-var > .chispas { inset: 3px; }
+.ms-var.destello { border-color: var(--ms-c, var(--oro)); box-shadow: 0 0 0 1px var(--ms-c, var(--oro)) inset, 0 0 22px color-mix(in srgb, var(--ms-c, var(--oro)) 32%, transparent); }
 .ms-trf { font-family: var(--f-ui); color: var(--tenue); font-size: .92em; }
 .ms-ctl { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin: 2px 0 12px; }
 .seg-ms button { font-size: .72rem; }
@@ -2137,7 +2140,9 @@ button.ms-u:hover { box-shadow: 0 0 0 1px color-mix(in srgb, var(--ms-c, var(--o
 @keyframes diplEntra { from { opacity: .25; } to { opacity: 1; } }
 html[data-mov="no"] .ms-u.toca, html[data-mov="no"] .ms-var.pulso::after, html[data-mov="no"] .dipl.entra { animation: none; }
 @media (prefers-reduced-motion: reduce) { .ms-u.toca, .ms-var.pulso::after, .dipl.entra { animation: none; } }
-@media (max-width: 560px) { .ms-texto { font-size: 1.1rem; gap: .45rem .3rem; } .ms-u .ms-tr { font-size: .6rem; max-width: 7rem; } }
+/* L24 (BiEx, 11-dic-2026): la traducción bajo cada palabra griega guarda su medida con el griego (antes bajaba a .6rem en el
+   teléfono mientras el griego quedaba en 1.1rem); su ancho, en em, crece con ella */
+@media (max-width: 560px) { .ms-texto { font-size: 1.1rem; gap: .45rem .3rem; } .ms-u .ms-tr { max-width: 10.5em; } }
 /* concordancia: apariciones plegadas por libro */
 .apl-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; }
 .apl-cab h2 { margin: 0; }
