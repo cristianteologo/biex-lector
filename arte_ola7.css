@@ -4,7 +4,8 @@
  * - Sin filtros animados, sin mix-blend-mode, sin preserve-3d (evita pixelado 1x y RenderSurfaces).
  * - Clases y animaciones con prefijo propio .ao7- / ao7*.
  * - En vitrina: profundidad y respuesta al giroscopio/puntero sin animaciones infinitas.
- * - Movimiento continuo (aura viva y destello periódico) solo en .ao7-abierta y .ao7-equipada.
+ * - Movimiento continuo (aura viva y destello periódico) solo en .ao7-abierta y .ao7-equipada; en la ficha (.ao7-abierta), todas
+ *   las rarezas con luz y un leve vaivén (L32, decisión 25).
  * - Quietas con html[data-mov="no"] o prefers-reduced-motion: reduce.
  */
 
@@ -258,6 +259,57 @@
   animation: ao7AuraSuave 7.2s ease-in-out infinite;
 }
 
+/* ==========================================================================
+ * L32 · Decisión 25 (BiEx, 11-dic-2026): «a) Todas con un movimiento continuo suave (luz y un leve vaivén), más vivo cuanto más
+ * rara la pieza.» Solo en la ficha (.ao7-abierta). El vaivén mueve la pieza entera (su caja HTML; la inclinación del sensor y del
+ * dedo sigue en .ao7-escena, por dentro, y se suma) y la luz es un reflejo que recorre la silueta (.ao7-luz::after). Escalera de
+ * Común (el más sereno) a Incorruptible (el más vivo): giro, altura y ritmo del vaivén; intensidad y frecuencia de la luz. Excepcional
+ * e Incorruptible conservan su destello, su iridiscencia y su aura de siempre.
+ * ========================================================================== */
+.ao7-pieza.ao7-abierta {
+  --ao7-vv-g: .7deg;
+  --ao7-vv-y: 2px;
+  --ao7-vv-t: 8.4s;
+  will-change: transform;
+  animation: ao7Vaiven var(--ao7-vv-t) ease-in-out infinite;
+}
+.ao7-pieza.ao7-abierta[data-rareza="fino"] { --ao7-vv-g: 1.1deg; --ao7-vv-y: 3px; --ao7-vv-t: 7.6s; }
+.ao7-pieza.ao7-abierta[data-rareza="selecto"] { --ao7-vv-g: 1.6deg; --ao7-vv-y: 4px; --ao7-vv-t: 6.8s; }
+.ao7-pieza.ao7-abierta[data-rareza="excepcional"] { --ao7-vv-g: 2.1deg; --ao7-vv-y: 5px; --ao7-vv-t: 6s; }
+.ao7-pieza.ao7-abierta[data-rareza="incorruptible"] { --ao7-vv-g: 2.6deg; --ao7-vv-y: 6px; --ao7-vv-t: 5.2s; }
+@keyframes ao7Vaiven {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  25% { transform: translate3d(0, calc(var(--ao7-vv-y) * -1), 0) rotate(var(--ao7-vv-g)); }
+  50% { transform: translate3d(0, calc(var(--ao7-vv-y) * -.35), 0) rotate(0deg); }
+  75% { transform: translate3d(0, calc(var(--ao7-vv-y) * -1), 0) rotate(calc(var(--ao7-vv-g) * -1)); }
+}
+/* la luz de Común, Fino y Selecto: un reflejo lento y suave (Excepcional e Incorruptible ya tienen el suyo) */
+.ao7-pieza.ao7-abierta > .ao7-luz { display: block; }
+.ao7-pieza.ao7-abierta:is([data-rareza="comun"], [data-rareza="fino"], [data-rareza="selecto"]) > .ao7-luz::after {
+  content: "";
+  position: absolute;
+  inset: -45%;
+  pointer-events: none;
+  will-change: transform, opacity;
+  background: linear-gradient(120deg, transparent 40%, rgba(255, 252, 238, .5) 50%, transparent 60%);
+  --ao7-lz: .3;
+  animation: ao7Reflejo 9.6s cubic-bezier(.4, .05, .3, 1) infinite;
+}
+.ao7-pieza.ao7-abierta[data-rareza="fino"] > .ao7-luz::after { --ao7-lz: .42; animation-duration: 8.4s; }
+.ao7-pieza.ao7-abierta[data-rareza="selecto"] > .ao7-luz::after {
+  --ao7-lz: .56;
+  animation-duration: 7.2s;
+  background: linear-gradient(120deg, transparent 36%, color-mix(in srgb, var(--ao7-c2) 26%, transparent) 45%, rgba(255, 253, 242, .6) 50%, color-mix(in srgb, var(--ao7-c2) 22%, transparent) 55%, transparent 64%);
+}
+[data-theme="light"] .ao7-pieza.ao7-abierta:is([data-rareza="comun"], [data-rareza="fino"], [data-rareza="selecto"]) > .ao7-luz::after {
+  background: linear-gradient(120deg, transparent 38%, rgba(255, 255, 255, .62) 50%, transparent 62%);
+}
+@keyframes ao7Reflejo {
+  0%, 50% { transform: translate3d(-62%, -18%, 0); opacity: 0; }
+  72% { opacity: var(--ao7-lz, .3); }
+  100% { transform: translate3d(62%, 18%, 0); opacity: 0; }
+}
+
 /* Mientras el lector inclina activamente una pieza abierta, el brillo sigue al sensor sin competir */
 .ao7-pieza.ao7-activa.ao7-abierta > .ao7-luz::after {
   animation: none;
@@ -300,6 +352,7 @@
 /* ==========================================================================
  * BLINDAJE DE MOVIMIENTO REDUCIDO (data-mov="no" y prefers-reduced-motion)
  * ========================================================================== */
+html[data-mov="no"] .ao7-pieza.ao7-abierta,
 html[data-mov="no"] .ao7-pieza > .ao7-escena,
 html[data-mov="no"] .ao7-pieza > .ao7-svg,
 html[data-mov="no"] .ao7-capa,
@@ -316,6 +369,7 @@ html[data-mov="no"] .ao7-pieza > .ao7-luz {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ao7-pieza.ao7-abierta,
   .ao7-pieza > .ao7-escena,
   .ao7-pieza > .ao7-svg,
   .ao7-capa,
