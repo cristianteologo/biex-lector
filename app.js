@@ -7579,6 +7579,30 @@
     const l = (x && x.lemas) || {}, k = l[n] ? String(n) : Object.keys(l).find((q) => q.replace(/\D+$/, "") === String(n));
     return k ? l[k] : null;
   });
+  // L33 (BiEx, 11-dic-2026): los nombres espurios no quedan en ningún diccionario. tools/lexicos/depurar_nombres.py del Taller los cambia
+  // y deja en «bx» cada par [lo que decía, lo que dice ahora]; aquí se arma la nota crítica que lo explica
+  const NOTA_BX = {
+    Jesus: "«Jesus» es la forma latina del griego Ἰησοῦς, que transcribe el nombre hebreo YēshŪ́aʿ: BiEx escribe el nombre original.",
+    "Jesús": "«Jesús» es la forma latina del griego Ἰησοῦς, que transcribe el nombre hebreo YēshŪ́aʿ: BiEx escribe el nombre original.",
+    Christ: "«Christ» deja sin traducir el griego Χριστός, que significa «Ungido».",
+    Cristo: "«Cristo» deja sin traducir el griego Χριστός, que significa «Ungido».",
+    Christian: "«Christian» viene del griego Χριστιανός, que significa «del Ungido».",
+    Christianity: "Los textos de la Nueva Voluntad no tienen una palabra para «Christianity»: al movimiento lo llaman «el Camino» (ἡ ὁδός).",
+    Antichrist: "«Antichrist» deja sin traducir el griego ἀντίχριστος: «contra el Ungido» o «en lugar del Ungido».",
+    Messiah: "«Messiah» adapta el arameo מְשִׁיחָא (Mᵉshī́ḥāʾ), que significa «Ungido».",
+    "Mesías": "«Mesías» adapta el arameo מְשִׁיחָא (Mᵉshī́ḥāʾ), que significa «Ungido».",
+    Jehovah: "«Jehovah» une las consonantes del Nombre, יהוה, con las vocales de otra palabra: BiEx escribe el Nombre como está, יהוה [YHVH].",
+    "Jehová": "«Jehová» une las consonantes del Nombre, יהוה, con las vocales de otra palabra: BiEx escribe el Nombre como está, יהוה [YHVH].",
+    Jah: "«Jah» escribe con una letra de otras lenguas la forma breve del Nombre, יָהּ (Yā́H).",
+  };
+  function notaBx(bx, fuente) {
+    if (!Array.isArray(bx) || !bx.length) return null;
+    const pares = bx.map(([a, b]) => "«" + b + "» donde " + fuente + " dice «" + a + "»");
+    const lista = pares.length > 1 ? pares.slice(0, -1).join(", ") + " y " + pares[pares.length - 1] : pares[0];
+    const por = [...new Set(bx.map(([a]) => NOTA_BX[a]).filter(Boolean))].join(" ");
+    return h("p", { class: "lx-st-b lx-st-bx" }, h("span", { class: "lx-st-et", text: "Nota crítica de BiEx: " }),
+      "en esta entrada, BiEx escribe " + lista + ". " + por + " Lo demás va como lo dejó su autor.");
+  }
   function textoStrongT(D0, t, heb, nivel) {
     const H = new Set(heb || []), out = [];
     String(t || "").split("*").forEach((seg, k) => {
@@ -7609,6 +7633,7 @@
         const st = x && x.s;
         sub.replaceChildren(...(st ? [h("p", { class: "lx-st-sub-t" }, h("b", { text: "H" + n + " · " }), h("bdi", { lang: "he", dir: "rtl", class: "he", text: st.l || x.l || "" })),
           st.d ? fila("Definición (inglés): ", textoDic(st.d)) : null, st.de ? fila("Formación (inglés): ", textoDic(st.de)) : null, st.u ? fila("Opciones de la King James: ", textoDic(st.u)) : null,
+          notaBx(x.bx, "el Strong hebreo"),
           h("p", { class: "lx-st-cred", text: "Strong hebreo (1890), en la edición de Open Scriptures, que desarrolla sus abreviaturas." })].filter(Boolean)
           : [h("p", { class: "nota-ui", text: "Este número hebreo no está en el Strong de la Antigua Voluntad de BiEx." })]));
       }).catch(() => sub.replaceChildren(h("p", { class: "nota-ui", text: "No se pudo cargar el Strong hebreo." })));
@@ -7624,10 +7649,11 @@
     const R = (D0 && D0.rotulos) || {};
     const fila = (et, x, en) => h("p", { class: "lx-st-b" }, h("span", { class: "lx-st-et", text: et }), en ? h("span", { lang: "en" }, x) : x);
     return [
-      e.t ? fila((R.t || "Strong (1890), tal cual") + ": ", textoStrongT(D0, e.t, e.h, nivel), true) : null,
+      e.t ? fila((e.bx && e.bx.length ? "Strong (1890), tal cual salvo los nombres (nota crítica abajo)" : R.t || "Strong (1890), tal cual") + ": ", textoStrongT(D0, e.t, e.h, nivel), true) : null,
       e.c ? fila((R.c || "Diferencia con la edición digital") + ": ", e.c) : null,
       e.e ? fila((R.e || "Errata de Strong") + ": ", e.e) : null,
       e.n ? fila((R.n || "Nota") + ": ", e.n) : null,
+      notaBx(e.bx, "Strong"),
     ].filter(Boolean);
   }
   function fichaStrong(D0, cod) {
@@ -7644,7 +7670,7 @@
       e && e.l ? fila("Lema según Strong: ", h("span", { lang: "grc", text: e.l })) : null,
       ...(e ? cuerpoStrong(D0, e, 1) : []),
       ayuda,
-      e ? h("p", { class: "lx-st-cred", text: "Strong (1890), dominio público. El texto va como lo imprimió Strong, con sus abreviaturas y sus cursivas, reconstruido desde la edición de Open Scriptures (CC BY-SA) y cotejado con el escaneo de 1890; el cotejo sigue. Cada número abre su entrada. La base no explica el sentido: lo decide la revisión de BiEx." }) : null,
+      e ? h("p", { class: "lx-st-cred", text: "Strong (1890), dominio público. El texto va como lo imprimió Strong, con sus abreviaturas y sus cursivas, salvo los nombres que BiEx depura (cada cambio lleva su nota crítica); reconstruido desde la edición de Open Scriptures (CC BY-SA) y cotejado con el escaneo de 1890; el cotejo sigue. Cada número abre su entrada. La base no explica el sentido: lo decide la revisión de BiEx." }) : null,
     ].filter(Boolean);
   }
   // ------------------------------------------------------------------ Diccionarios de cada lema (L14, 10-dic-2026)
@@ -7825,6 +7851,7 @@
       e.g ? h("p", { class: "dic-gl" }, h("span", { class: "dic-gl-et", text: "Glosa breve: " }), h("span", { lang: "en", text: e.g })) : null,
       entradaDic("Abbott-Smith", "el griego de la Nueva Voluntad · 1922", e.a, { av, k, lsj: false }),
       entradaDic("Liddell-Scott-Jones", "todo el griego antiguo · 1940", e.l, { av, k, lsj: true }),
+      notaBx(e.bx, "el diccionario"),
       h("p", { class: "dic-fuente", text: "En inglés, como sus originales, en la edición de Tyndale House (STEPBible.org, CC BY 4.0). BiEx pone en español las siglas, las etiquetas gramaticales y las fechas, enlaza las citas de la Nueva y la Antigua Voluntad y cambia «Jehovah» por יהוה [YHVH]. Su traducción al español llega con el Strong de BiEx." }),
     ].filter(Boolean);
   }
