@@ -73,12 +73,13 @@ function medir([raizSel, LIM]) {
     // el bloque que lo contiene
     let b = el; while (b && b !== raiz && getComputedStyle(b).display.startsWith("inline")) b = b.parentElement;
     if (!b || vistos.has(b)) continue; vistos.add(b);
-    // la letra base: el texto latino más largo del mismo bloque que no lleve griego (de 12 caracteres o más: un rótulo suelto no es base)
+    // la letra base: el texto latino más largo del mismo bloque que no lleve griego (de 12 caracteres o más: un rótulo suelto no es base;
+    // tampoco uno en mayúsculas, como «Con altura ·» de #/falacias, que va en letra de interfaz más chica)
     let base = null, largo = 11;
     const tw2 = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
     for (let m = tw2.nextNode(); m; m = tw2.nextNode()) {
       const tx = m.textContent.trim();
-      if (tx.length > largo && LAT.test(tx) && !HAY_GR.test(tx) && m.parentElement && visible(m.parentElement)) { base = m.parentElement; largo = tx.length; }
+      if (tx.length > largo && LAT.test(tx) && !HAY_GR.test(tx) && m.parentElement && visible(m.parentElement) && getComputedStyle(m.parentElement).textTransform !== "uppercase") { base = m.parentElement; largo = tx.length; }
     }
     if (!base || base === el) continue;
     const cg = getComputedStyle(el), cb = getComputedStyle(base);
