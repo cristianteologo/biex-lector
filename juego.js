@@ -2826,7 +2826,7 @@ html[data-mov="no"] .jg-jp-hero::before,html[data-mov="no"] .jg-jp-hero::after,h
 
 .aj-wrap{display:grid;gap:14px}
 .aj-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:4px;border-radius:14px;border:1px solid color-mix(in srgb,var(--oro) 34%,var(--linea-2));background:color-mix(in srgb,var(--hoja-2) 86%,transparent)}
-.aj-tab-b{appearance:none;border:1px solid transparent;border-radius:10px;padding:8px 6px;background:transparent;color:var(--tinta-2);font:600 .72rem/1.15 var(--f-ui);letter-spacing:.06em;text-transform:uppercase;cursor:pointer;transition:background-color .2s,color .2s,border-color .2s}
+.aj-tab-b{appearance:none;border:1px solid transparent;border-radius:10px;padding:8px 6px;background:transparent;color:var(--tinta-2);font:600 min(.72rem,4.2vw)/1.15 var(--f-ui);letter-spacing:.06em;text-transform:uppercase;cursor:pointer;transition:background-color .2s,color .2s,border-color .2s}
 .aj-tab-b[aria-selected="true"]{color:var(--oro-vivo);border-color:color-mix(in srgb,var(--oro) 54%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--oro) 18%,var(--hoja-2)),color-mix(in srgb,var(--oro) 8%,var(--hoja)))}
 .aj-tab-b:focus-visible{outline:2px solid var(--oro-vivo);outline-offset:2px}
 

@@ -3,7 +3,7 @@
 // La página recorta lo que se sale (overflow-x: clip en html y body), así que medir el ancho del documento no basta: se busca
 // cada texto, botón o imagen que quede fuera de la pantalla sin un contenedor propio que lo recorte, y cada barra horizontal.
 // Uso: python3 -m http.server 8766 (en la raíz del repositorio) y node .github/pruebas/pantallas.js [url]
-// También: ningún texto recortado con puntos suspensivos (5-dic-2026).
+// También: ningún texto recortado con puntos suspensivos (5-dic-2026) ni salido de su tarjeta (11-dic-2026).
 // Opcional: ANCHOS=280,390  RUTAS='#/planes'  (para repasar solo una parte)
 const { chromium } = require("playwright");
 const URL = process.argv[2] || "http://127.0.0.1:8766/index.html";
@@ -46,6 +46,28 @@ function medir(raizSel) {
     // 3) texto recortado con puntos suspensivos (BiEx, 5-dic-2026: «REVISI…», «REORDENAM…», «Todos los v…»): lo que se ve se lee entero
     if (e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 0 && getComputedStyle(e).textOverflow === "ellipsis" && getComputedStyle(e).overflowX !== "visible" &&
         e.textContent.trim() && !oculto(e)) malos.push("texto recortado · " + cadena(e) + " «" + e.textContent.trim().slice(0, 28) + "»");
+    // 4) texto que se sale de su tarjeta (11-dic-2026): un botón o una tarjeta con borde visible y sin recorte, y un renglón de su texto
+    // que pasa el borde. En el teléfono, «2 Dsεssαlοnικεῖς» salía de su tarjeta en la ventana del capítulo y nada lo veía: la página
+    // no se desbordaba
+    if (/^(BUTTON|A|LI)$/.test(e.tagName) || /chip|card|tarj/.test(e.className || "")) {
+      const c = getComputedStyle(e), tx = (e.textContent || "").trim();
+      if (tx && tx.length <= 160 && c.overflowX === "visible" && parseFloat(c.borderRightWidth) >= 1 && c.borderRightStyle !== "none" &&
+          !/, 0\)$|transparent/.test(c.borderRightColor) && !oculto(e)) {
+        const izq = r.left + parseFloat(c.borderLeftWidth), der = r.right - parseFloat(c.borderRightWidth);
+        let sale = 0;
+        const tw = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+        for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+          if (!n.textContent.trim() || !n.parentElement || oculto(n.parentElement)) continue;
+          // lo que va fuera a propósito (posición absoluta o fija, o dentro de algo que recorta) no cuenta
+          let q = n.parentElement, aparte = false;
+          for (; q && q !== e; q = q.parentElement) { const cq = getComputedStyle(q); if (cq.position === "absolute" || cq.position === "fixed" || cq.overflowX !== "visible") { aparte = true; break; } }
+          if (aparte) continue;
+          const rg = document.createRange(); rg.selectNodeContents(n);
+          for (const x of rg.getClientRects()) if (x.width > 1) sale = Math.max(sale, x.right - der, izq - x.left);
+        }
+        if (sale > 1) malos.push("texto fuera de su tarjeta · " + cadena(e) + " «" + tx.slice(0, 24) + "» (" + Math.round(sale) + " px)");
+      }
+    }
     // 2) contenido fuera de la pantalla
     if (r.right <= W + 1.5 && r.left >= -1.5) continue;
     const conTexto = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
@@ -96,6 +118,7 @@ function medir(raizSel) {
       };
       const clic = (sel) => `(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return false; e.click(); return true; })()`;
       await ventana("Libros", "#/MRK/2", clic(".btn-libros"));
+      await ventana("capítulo", "#/2TH/1", clic(".btn-cap"));
       await ventana("verso", "#/EPH/2", clic("#vista .vl, #vista .vs"));
       await ventana("palabra", "#/EPH/2/a", clic("#vista .av .pal"));
       await ventana("Aa", "#/MRK/3", clic(".btn-aa"));
