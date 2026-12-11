@@ -5,7 +5,7 @@
  * - Clases y animaciones con prefijo propio .ao7- / ao7*.
  * - En vitrina: profundidad y respuesta al giroscopio/puntero sin animaciones infinitas.
  * - Movimiento continuo (aura viva y destello periódico) solo en .ao7-abierta y .ao7-equipada; en la ficha (.ao7-abierta), todas
- *   las rarezas con luz y un leve vaivén (L32, decisión 25).
+ *   las rarezas con luz y un leve vaivén (L32, decisión 25), y en la vitrina y la colección, lo mismo más sereno (L32 (3)).
  * - Quietas con html[data-mov="no"] o prefers-reduced-motion: reduce.
  */
 
@@ -310,6 +310,43 @@
   100% { transform: translate3d(62%, 18%, 0); opacity: 0; }
 }
 
+/* L32 (3) · La vitrina y la colección (BiEx, 11-dic-2026: «sí» al movimiento también ahí). El mismo vaivén y la misma luz de la ficha,
+ * más serenos (menos giro y altura, más lentos), en la misma escalera de Común a Incorruptible. Cada pieza empieza en un punto distinto
+ * de su ciclo (--ao7-vv-d y --ao7-lz-d, los pone juego.js) para que la vitrina no se mueva al unísono. Solo las de 64 px: la miniatura
+ * de 34 px de lo puesto queda quieta. Se pausan fuera de la pantalla, con la pestaña oculta y detrás de una ventana (.ao7-dormida). */
+.ao7-pieza[data-tam="64"]:not(.ao7-abierta) {
+  --ao7-vv-g: .5deg;
+  --ao7-vv-y: 1px;
+  --ao7-vv-t: 10.4s;
+  animation: ao7Vaiven var(--ao7-vv-t) ease-in-out var(--ao7-vv-d, 0s) infinite;
+}
+.ao7-pieza[data-tam="64"][data-rareza="fino"]:not(.ao7-abierta) { --ao7-vv-g: .8deg; --ao7-vv-y: 1.5px; --ao7-vv-t: 9.6s; }
+.ao7-pieza[data-tam="64"][data-rareza="selecto"]:not(.ao7-abierta) { --ao7-vv-g: 1.1deg; --ao7-vv-y: 2px; --ao7-vv-t: 8.8s; }
+.ao7-pieza[data-tam="64"][data-rareza="excepcional"]:not(.ao7-abierta) { --ao7-vv-g: 1.4deg; --ao7-vv-y: 2.5px; --ao7-vv-t: 8s; }
+.ao7-pieza[data-tam="64"][data-rareza="incorruptible"]:not(.ao7-abierta) { --ao7-vv-g: 1.7deg; --ao7-vv-y: 3px; --ao7-vv-t: 7.2s; }
+.ao7-pieza[data-tam="64"]:not(.ao7-abierta) > .ao7-luz { display: block; }
+.ao7-pieza[data-tam="64"]:not(.ao7-abierta):not(.ao7-equipada) > .ao7-luz::after {
+  content: "";
+  position: absolute;
+  inset: -45%;
+  pointer-events: none;
+  background: linear-gradient(120deg, transparent 40%, rgba(255, 252, 238, .5) 50%, transparent 60%);
+  --ao7-lz: .18;
+  animation: ao7Reflejo 12s cubic-bezier(.4, .05, .3, 1) var(--ao7-lz-d, 0s) infinite;
+}
+.ao7-pieza[data-tam="64"][data-rareza="fino"]:not(.ao7-abierta):not(.ao7-equipada) > .ao7-luz::after { --ao7-lz: .24; animation-duration: 11s; }
+.ao7-pieza[data-tam="64"][data-rareza="selecto"]:not(.ao7-abierta):not(.ao7-equipada) > .ao7-luz::after { --ao7-lz: .32; animation-duration: 10s; }
+.ao7-pieza[data-tam="64"][data-rareza="excepcional"]:not(.ao7-abierta):not(.ao7-equipada) > .ao7-luz::after { --ao7-lz: .4; animation-duration: 9s; }
+.ao7-pieza[data-tam="64"][data-rareza="incorruptible"]:not(.ao7-abierta):not(.ao7-equipada) > .ao7-luz::after { --ao7-lz: .48; animation-duration: 8s; }
+[data-theme="light"] .ao7-pieza[data-tam="64"]:not(.ao7-abierta):not(.ao7-equipada) > .ao7-luz::after {
+  background: linear-gradient(120deg, transparent 38%, rgba(255, 255, 255, .62) 50%, transparent 62%);
+}
+/* la pausa de .ao7-dormida (juego.js) vale también aquí: el «animation» de arriba la reescribiría */
+.ao7-pieza.ao7-dormida[data-tam="64"]:not(.ao7-abierta),
+.ao7-pieza.ao7-dormida[data-tam="64"]:not(.ao7-abierta):not(.ao7-equipada) > .ao7-luz::after {
+  animation-play-state: paused;
+}
+
 /* Mientras el lector inclina activamente una pieza abierta, el brillo sigue al sensor sin competir */
 .ao7-pieza.ao7-activa.ao7-abierta > .ao7-luz::after {
   animation: none;
@@ -353,6 +390,7 @@
  * BLINDAJE DE MOVIMIENTO REDUCIDO (data-mov="no" y prefers-reduced-motion)
  * ========================================================================== */
 html[data-mov="no"] .ao7-pieza.ao7-abierta,
+html[data-mov="no"] .ao7-pieza[data-tam="64"],
 html[data-mov="no"] .ao7-pieza > .ao7-escena,
 html[data-mov="no"] .ao7-pieza > .ao7-svg,
 html[data-mov="no"] .ao7-capa,
@@ -370,6 +408,7 @@ html[data-mov="no"] .ao7-pieza > .ao7-luz {
 
 @media (prefers-reduced-motion: reduce) {
   .ao7-pieza.ao7-abierta,
+  .ao7-pieza[data-tam="64"],
   .ao7-pieza > .ao7-escena,
   .ao7-pieza > .ao7-svg,
   .ao7-capa,
