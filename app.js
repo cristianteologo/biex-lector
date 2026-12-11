@@ -2182,9 +2182,11 @@
       M.pila.length > 1 ? h("button", { class: "btn-icono m-atras", type: "button", "aria-label": "Volver", title: "Volver", onclick: volver }, svg(ICO.atras)) : h("span", { class: "btn-icono m-atras m-atras-res", "aria-hidden": "true" }),
       // (BiEx, 21-nov-2026, AF1) sin flecha «Adelante» en la cabecera: va abajo a la izquierda, como en las páginas (pintarModal)
       h("div", { class: "m-tit" }, typeof tit === "string" ? h("b", { text: tit }) : tit, sub ? h("small", { text: sub }) : null),
-      nav ? h("button", { class: "btn-icono", type: "button", "aria-label": nav.etiqueta[0], title: nav.etiqueta[0], disabled: !nav.prev, onclick: () => nav.prev && nav.prev() }, svg(ICO.izq)) : null,
-      nav ? h("button", { class: "btn-icono", type: "button", "aria-label": nav.etiqueta[1], title: nav.etiqueta[1], disabled: !nav.next, onclick: () => nav.next && nav.next() }, svg(ICO.der)) : null,
-      h("button", { class: "btn-icono", type: "button", "aria-label": "Cerrar", title: "Cerrar", onclick: cerrarModal }, svg(ICO.cerrar)));
+      // las flechas y el × van juntos: con poca anchura bajan al segundo renglón como un solo grupo, a la derecha (11-dic-2026)
+      h("span", { class: "m-acc" },
+        nav ? h("button", { class: "btn-icono", type: "button", "aria-label": nav.etiqueta[0], title: nav.etiqueta[0], disabled: !nav.prev, onclick: () => nav.prev && nav.prev() }, svg(ICO.izq)) : null,
+        nav ? h("button", { class: "btn-icono", type: "button", "aria-label": nav.etiqueta[1], title: nav.etiqueta[1], disabled: !nav.next, onclick: () => nav.next && nav.next() }, svg(ICO.der)) : null,
+        h("button", { class: "btn-icono", type: "button", "aria-label": "Cerrar", title: "Cerrar", onclick: cerrarModal }, svg(ICO.cerrar))));
   }
   const cajaModal = (cab, cuerpo, pie) => h("div", { class: "m-caja" }, cab, h("div", { class: "m-cuerpo" }, cuerpo), pie || null);
   function crearIndiceModal(caja, obtenerItems, etiqueta) {
@@ -3573,9 +3575,9 @@
           compartir(titC, DESC_SECCION, dest);
         },
       }, svg(ICO.compartir));
-      const bCerrar = cab.lastElementChild;
-      if (bCerrar) cab.insertBefore(bCompBib, bCerrar);
-      else cab.append(bCompBib);
+      const acc = cab.querySelector(".m-acc") || cab, bCerrar = acc.lastElementChild;
+      if (bCerrar) acc.insertBefore(bCompBib, bCerrar);
+      else acc.append(bCompBib);
       // (14-nov-2026) la lupa y la lista van juntas en el cuerpo de la ventana: la lista no es el pie (se montaba sobre la lupa)
       const caja = cajaModal(cab, [accLib, tabs, cont]);
       ind = crearIndiceModal(caja, () => {
