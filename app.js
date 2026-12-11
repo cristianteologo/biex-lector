@@ -9,6 +9,17 @@
   // Dentro del sitio oficial: el lector se abre en un marco a pantalla completa (srcdoc o ?incrustado=1)
   const POR_URL = /[?&]incrustado=1/.test(location.search);
   const EMBED = !!window.BIEX_EMBED || POR_URL;
+  // L35 (11-dic-2026): desde el sitio oficial o su copia de Wix el lector llega aquí en la misma pestaña, y la sesión de Escudriña
+  // guardada allá viene al final del fragmento (no sale del navegador). Se quita de la dirección antes de todo y se toma solo si aquí
+  // no hay sesión y se llega desde uno de esos dos sitios (wix/acceso.js y wix/cargador.plantilla.html).
+  { const m = /&biex-sesion=([\w.-]{9,1999})$/.exec(location.hash);
+    if (m) {
+      try { history.replaceState(history.state, "", location.href.slice(0, location.href.length - m[0].length)); } catch (e) { /* ignorar */ }
+      const DESDE = ["https://bibliaexacta.wixsite.com", "https://headless-acyvpvsbblb-bibliaexacta-140c.wix-site-host.com"].concat(/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? ["http://localhost:8768", "http://127.0.0.1:8768", "http://127.0.0.1:8769"] : []);
+      let de = ""; try { de = new URL(document.referrer).origin; } catch (e) { /* sin origen */ }
+      try { if (DESDE.includes(de) && !JSON.parse(localStorage.getItem("biex:jg:t") || "null")) localStorage.setItem("biex:jg:t", JSON.stringify(m[1])); } catch (e) { /* sin almacenamiento */ }
+    }
+  }
   const alPadre = (msg) => { if (!EMBED) return; try { window.parent.postMessage(msg, "*"); } catch (e) { /* ignorar */ } };
   if (EMBED) {
     window.addEventListener("error", (e) => alPadre({ biex: "error", m: String(e.message || "error") + " " + (e.filename || "") + ":" + (e.lineno || "") }));

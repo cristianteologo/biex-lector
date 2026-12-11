@@ -35,7 +35,7 @@ d = pathlib.Path(__file__).parent
 if a.cargador:
     base, base2 = barra(a.base or jsd), barra(a.base2 or gh)
     if not base or not base2: sys.exit("Falta --sha (o --base y --base2).")
-    out = (d / "cargador.plantilla.html").read_text(encoding="utf-8").replace("__BASE__", base).replace("__BASE2__", base2)
+    out = (d / "cargador.plantilla.html").read_text(encoding="utf-8").replace("__BASE__", base).replace("__BASE2__", base2).replace("__COMPLETO__", barra(a.completo))
     sys.stdout.write(out); sys.stderr.write("caracteres: %d\n" % len(out)); sys.exit()
 if a.cabecera:
     # Código para la cabecera (<head>) del sitio oficial: nombre e ícono de BiEx al instalar el sitio como aplicación

@@ -1,7 +1,9 @@
 /* BiEx · Lector y analizador dentro del sitio oficial (wix/acceso.js; lo carga el cargador corto de Wix, 15-nov-2026, A2): en todas
    las páginas aparece un acceso discreto (en cada libro, a ese libro) que abre, a pantalla completa, el griego y el análisis. La vista
-   móvil de Wix se dibuja a 320 px ampliados; el lector se contraescala para verse al tamaño real del teléfono. Vías: página propia del
-   lector → lector armado aquí → copia de respaldo → aviso con enlace. Este archivo se genera con generar_insercion.py --acceso. */
+   móvil de Wix se dibuja a 320 px ampliados; el lector se contraescala para verse al tamaño real del teléfono. Desde el 11-dic-2026
+   (L35) el acceso y los enlaces ?lector= llevan, en la misma pestaña, a la página propia del lector si responde; si no, el marco con
+   sus vías: página propia del lector → lector armado aquí → copia de respaldo → aviso con enlace. Este archivo se genera con
+   generar_insercion.py --acceso. */
 (function () {
   if (window.__biexLector) return; window.__biexLector = true;
   // Direcciones: las que trae el cargador de Wix (window.BIEX_ACCESO) o las de siempre
@@ -146,21 +148,60 @@
   }
   var AB = "biex:lectorAbierto", EN_APP = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
   function recordar(si) { try { if (si) { sessionStorage[AB] = 1; localStorage[AB] = Date.now(); } else { delete sessionStorage[AB]; delete localStorage[AB]; } } catch (e) { } }
-  function abrir(ruta) {
-    recordar(true);
-    var pg = pagina(); if (typeof ruta === "string") pg = [ruta, pg[1], pg[2]];
-    var enlace = (RESPALDO || COMPLETO) + pg[0];
-    atajo.querySelector("a").href = enlace; aviso.querySelector("a").href = enlace;
-    if (!marco || !listo) { errores = []; intentar(0, pg[0]); }
-    else if (pg[0] !== actual) { try { marco.contentWindow.postMessage({ biex: "ir", hash: pg[0] }, "*"); } catch (e) { /* ignorar */ } }
-    actual = pg[0];
-    desborde = document.documentElement.style.overflow;
-    document.documentElement.style.overflow = "hidden";
+  // L35 (11-dic-2026, BiEx: «Quiero que dirija a pages»): antes de armar el marco se pregunta a la página propia del lector (una
+  // petición pequeña, sin caché, de 2,5 s como mucho); si responde, se va allí en la misma pestaña y Atrás vuelve a esta página.
+  function responde(si, no) {
+    if (!COMPLETO || !window.fetch) return no();
+    var fin = false, ctl = window.AbortController ? new AbortController() : null;
+    var t = setTimeout(function () { if (fin) return; fin = true; try { ctl && ctl.abort(); } catch (e) { /* ignorar */ } no(); }, 2500);
+    fetch(COMPLETO + "robots.txt", { method: "HEAD", cache: "no-store", credentials: "omit", signal: ctl ? ctl.signal : undefined }).then(function (r) {
+      if (fin) return; fin = true; clearTimeout(t); if (r.ok) si(); else no();
+    }, function () { if (fin) return; fin = true; clearTimeout(t); no(); });
+  }
+  // La sesión de Escudriña guardada aquí (AC16: la de quien jugó dentro del marco, que el navegador guarda aparte) viaja una sola vez,
+  // al final del fragmento, que no sale del navegador; el lector la quita de la dirección al arrancar y la toma solo si allá no hay sesión.
+  var PASADA = "biex:sesionPasada", VUELTA = "biex:aPages";
+  function traspaso() {
+    try {
+      var g = JSON.parse(localStorage.getItem(SES) || "null"), t = g && g.t;
+      if (typeof t === "string" && /^[\w.-]{9,1999}$/.test(t) && localStorage.getItem(PASADA) !== t.slice(-16)) { localStorage.setItem(PASADA, t.slice(-16)); return "&biex-sesion=" + t; }
+    } catch (e) { /* sin almacenamiento */ }
+    return "";
+  }
+  function aPages(ruta) {
+    try { sessionStorage[VUELTA] = location.pathname + "|" + (PEDIDO || ""); } catch (e) { /* ignorar */ }
+    // Un enlace propio (dentro de la sombra, fuera del enrutador de Wix) que dice de dónde se viene: solo el origen de este sitio
+    var a = document.createElement("a"); a.href = COMPLETO + ruta + traspaso(); a.target = "_self"; a.referrerPolicy = "origin"; a.hidden = true;
+    raiz.appendChild(a); a.click(); a.remove();
+  }
+  var turno = 0;
+  function mostrar() {
+    if (!velo.classList.contains("a")) { desborde = document.documentElement.style.overflow; document.documentElement.style.overflow = "hidden"; }
     velo.classList.add("a");
     escalar();
     requestAnimationFrame(function () { velo.classList.add("b"); try { marco && marco.focus(); } catch (e) { /* ignorar */ } });
   }
+  function abrir(ruta) {
+    var pg = pagina(); if (typeof ruta === "string") pg = [ruta, pg[1], pg[2]];
+    var enlace = (RESPALDO || COMPLETO) + pg[0];
+    atajo.querySelector("a").href = enlace; aviso.querySelector("a").href = enlace;
+    if (marco && listo) {
+      recordar(true);
+      if (pg[0] !== actual) { try { marco.contentWindow.postMessage({ biex: "ir", hash: pg[0] }, "*"); } catch (e) { /* ignorar */ } }
+      actual = pg[0]; mostrar(); return;
+    }
+    var mio = ++turno;
+    clearTimeout(reloj); clearTimeout(reloj2);
+    if (marco) { marco.remove(); marco = null; }
+    velo.classList.remove("listo"); mostrarEstado("Abriendo el códice…"); atajo.hidden = true;
+    mostrar();
+    responde(function () { if (mio !== turno) return; recordar(false); aPages(pg[0]); }, function () {
+      if (mio !== turno) return;
+      recordar(true); errores = []; actual = pg[0]; intentar(0, pg[0]);
+    });
+  }
   function cerrar() {
+    turno++;
     recordar(false);
     try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {}); } catch (e) { /* ignorar */ }
     velo.classList.remove("b");
@@ -211,5 +252,10 @@
   // cerró en segundo plano), vuelve a abrirse en el verso donde se leía («#/seguir» lo resuelve el lector con su memoria)
   var SEGUIR = false;
   try { SEGUIR = sessionStorage[AB] == 1 || EN_APP && localStorage[AB] > Date.now() - 2592e6; } catch (e) { }
-  if (PEDIDO || SEGUIR) setTimeout(function () { abrir(PEDIDO || "#/seguir"); }, 300);
+  // L35: quien vuelve con Atrás desde la página propia del lector se queda en esta página (sin ir otra vez allá); si el navegador
+  // la devuelve congelada, se cierra el velo que quedó abierto
+  var volvio = false;
+  try { volvio = sessionStorage[VUELTA] === location.pathname + "|" + (PEDIDO || ""); delete sessionStorage[VUELTA]; } catch (e) { }
+  window.addEventListener("pageshow", function (e) { if (e.persisted && velo.classList.contains("a") && !marco) cerrar(); });
+  if ((PEDIDO || SEGUIR) && !volvio) setTimeout(function () { abrir(PEDIDO || "#/seguir"); }, 300);
 })();

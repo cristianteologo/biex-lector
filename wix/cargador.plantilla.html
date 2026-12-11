@@ -17,13 +17,34 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Gentium+Book+Plus:ital,wght@0,400;0,700;1,400&family=Jost:wght@400;500&display=swap" media="print" onload="this.media='all'">
-<script>window.BIEX_BASE = "__BASE__"; window.BIEX_BASES = ["__BASE__", "__BASE2__"];</script>
+<script>window.BIEX_BASE = "__BASE__"; window.BIEX_BASES = ["__BASE__", "__BASE2__"];
+// L35 (11-dic-2026, BiEx: «Quiero que dirija a pages»): esta copia es solo un respaldo. Si la página propia del lector responde (2,5 s
+// como mucho), se va allí sin dejar esta entrada en el historial, con la sesión de Escudriña guardada aquí al final del fragmento (una
+// sola vez; el lector la quita de la dirección y la toma solo si allá no hay sesión). Si no responde, el lector arranca aquí como siempre.
+(function () {
+  var P = "__COMPLETO__", hecho = false, t = 0, ctl = window.AbortController ? new AbortController() : null;
+  function arrancar() {
+    if (hecho) return; hecho = true; clearTimeout(t);
+    var poner = function () { var s = document.createElement("script"); s.src = "__BASE__app.js"; s.onerror = function () { var s2 = document.createElement("script"); s2.src = "__BASE2__app.js"; document.body.appendChild(s2); }; document.body.appendChild(s); };
+    if (document.body) poner(); else document.addEventListener("DOMContentLoaded", poner);
+  }
+  function traspaso() {
+    try {
+      var s = JSON.parse(localStorage.getItem("biex:jg:t") || "null");
+      if (typeof s === "string" && /^[\w.-]{9,1999}$/.test(s) && localStorage.getItem("biex:sesionPasada") !== s.slice(-16)) { localStorage.setItem("biex:sesionPasada", s.slice(-16)); return "&biex-sesion=" + s; }
+    } catch (e) {}
+    return "";
+  }
+  function ir() { if (hecho) return; hecho = true; clearTimeout(t); location.replace(P + (location.hash || "#/") + traspaso()); }
+  if (!P || !window.fetch || window.top !== window || /[?&]incrustado=1/.test(location.search)) return arrancar();
+  t = setTimeout(function () { try { ctl && ctl.abort(); } catch (e) {} arrancar(); }, 2500);
+  fetch(P + "robots.txt", { method: "HEAD", cache: "no-store", credentials: "omit", signal: ctl ? ctl.signal : undefined }).then(function (r) { if (r.ok) ir(); else arrancar(); }, arrancar);
+})();</script>
 <link rel="stylesheet" href="__BASE__app.css" onerror="this.onerror=null;this.href='__BASE2__app.css'">
 <script>try { var t = localStorage.getItem("biex:tema"); if (t) { t = JSON.parse(t); if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t); } } catch (e) {}</script>
 </head>
 <body style="background:#09090a">
 <div id="app"><p style="padding:60px 16px;text-align:center;font-family:Georgia,serif;color:#9d968a;letter-spacing:.2em;text-transform:uppercase;font-size:14px">Abriendo el códice…</p></div>
 <noscript><p style="padding:24px;font-family:sans-serif;color:#ece5d6">El lector de BiEx necesita JavaScript activado.</p></noscript>
-<script src="__BASE__app.js" onerror="var s=document.createElement('script');s.src='__BASE2__app.js';document.body.appendChild(s)"></script>
 </body>
 </html>
