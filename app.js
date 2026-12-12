@@ -2126,8 +2126,11 @@
     }
     // AH + PR #14: las ventanas breves del juego y Tu faro flotan centradas a la medida de su contenido
     const esFaro = !!modal.querySelector(":scope > .m-caja > .m-cuerpo > .faro-mod");
-    modal.classList.toggle("flot", esFaro || !!modal.querySelector(":scope > .m-caja > .m-cuerpo > :is(.jg-cel, .flot-cel)"));
+    // (11-dic-2026) los mensajes oficiales (mensajeOficial) flotan al centro con su propio marco
+    const esOficial = !!modal.querySelector(":scope > .m-caja > .m-cuerpo > .of-msg");
+    modal.classList.toggle("flot", esFaro || esOficial || !!modal.querySelector(":scope > .m-caja > .m-cuerpo > :is(.jg-cel, .flot-cel)"));
     modal.classList.toggle("faro-flot", esFaro);
+    modal.classList.toggle("of-flot", esOficial);
     // «Adelante» dentro de la ventana: el mismo botón de abajo a la izquierda de las páginas, encima del pie de la ventana si lo hay
     syncAdelanteModal();
     const c = $(".m-cuerpo", modal); if (c) c.scrollTop = 0;
@@ -11509,20 +11512,46 @@
   // aparato, una ventana al centro dice que el avance se une en la cuenta desde todos los navegadores y aparatos, y trae con un toque lo
   // que se leyó dentro del sitio oficial (abre el sitio oficial con ?biex-traspaso=1: el acceso lo reúne, lo manda de nuevo y vuelve aquí)
   const TRAER_OFICIAL = "https://bibliaexacta.wixsite.com/biex?biex-traspaso=1";
+  // Mensaje oficial (BiEx, 11-dic-2026: «haz una ventana épica y hermosa estándar para mensajes oficiales como de este tipo»): flota al
+  // centro con su sello dorado (vectorial: anillos y la α), un título monumental, su orla y las acciones. Es una ventana del lector: se
+  // cierra con ×, Esc y el gesto de atrás. Lo que se mueve es solo de la entrada (un brillo que cruza el sello una vez y la luz que respira
+  // dos veces), con transform y opacity, y nada con «Sin animaciones».
+  // Uso: mensajeOficial({ ante, titulo, sub, parrafos: [texto…], acciones: [{ texto, href | alTocar, oro }] })
+  const SELLO_OF = '<svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><defs><linearGradient id="of-sello-oro" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6e8c4"/><stop offset=".5" stop-color="#d9bb7a"/><stop offset="1" stop-color="#9a7735"/></linearGradient><radialGradient id="of-sello-fondo" cx=".5" cy=".38" r=".62"><stop offset="0" stop-color="#2a2316"/><stop offset="1" stop-color="#0d0b08"/></radialGradient></defs><circle cx="60" cy="60" r="57" fill="url(#of-sello-fondo)" stroke="url(#of-sello-oro)" stroke-width="1.6"/><circle cx="60" cy="60" r="50" fill="none" stroke="url(#of-sello-oro)" stroke-width="1.1" stroke-dasharray="0.1 4.6" stroke-linecap="round"/><circle cx="60" cy="60" r="43" fill="none" stroke="url(#of-sello-oro)" stroke-width="0.9"/><text x="60" y="76" text-anchor="middle" font-family="Gentium Book Plus, Gentium Plus, Georgia, serif" font-size="46" fill="url(#of-sello-oro)">α</text></svg>';
+  function mensajeOficial(o) {
+    const sello = h("span", { class: "of-sello", "aria-hidden": "true" }); sello.innerHTML = SELLO_OF;
+    const acciones = (o.acciones || []).filter(Boolean).map((a) => a.href
+      ? h("a", { class: "btn" + (a.oro ? " oro" : ""), href: a.href, onclick: a.alTocar || null }, h("span", { text: a.texto }))
+      : h("button", { class: "btn" + (a.oro ? " oro" : ""), type: "button", onclick: a.alTocar || (() => cerrarModal()) }, h("span", { text: a.texto })));
+    const cuerpo = h("div", { class: "of-msg" },
+      h("span", { class: "of-luz", "aria-hidden": "true" }), sello,
+      h("p", { class: "of-ante", text: o.ante || "Aviso oficial · BiEx" }),
+      h("h2", { class: "of-tit", text: o.titulo }),
+      o.sub ? h("p", { class: "of-sub", text: o.sub }) : null,
+      h("span", { class: "of-orla", "aria-hidden": "true" }),
+      h("div", { class: "of-txt" }, (o.parrafos || []).map((t) => h("p", { text: t }))),
+      acciones.length ? h("div", { class: "of-acc" }, acciones) : null);
+    abrirModal(() => cajaModal(cabModal(o.titulo, o.sub || ""), cuerpo));
+  }
   function avisoUnion(desde) {
     if (EMBED || window.top !== window || navigator.webdriver || store.get("avisoUnion1", 0)) return;
-    if (modal.open || document.hidden) { if ((desde || 0) < 6) setTimeout(() => avisoUnion((desde || 0) + 1), 20000); return; }
+    // espera a que no haya otra ventana abierta, ni la presentación de apertura, y a que la pestaña esté a la vista
+    if (modal.open || document.hidden || document.getElementById("biex-intro")) { if ((desde || 0) < 8) setTimeout(() => avisoUnion((desde || 0) + 1), 15000); return; }
     store.set("avisoUnion1", 1);
     const conCuenta = !!NUBE.tok();
-    const cuerpo = h("div", { class: "un-av" },
-      h("p", { text: "Desde hoy, los versos que marcas como leídos, tus notas y tus marcadores se guardan también en tu cuenta de Escudriña y se unen solos: nada se pierde y nada se cuenta dos veces." }),
-      h("p", { text: conCuenta ? "Si leíste en otro navegador o aparato, ábrelo allí una vez con tu cuenta: lo de cada uno se suma a tu total." : "Entra con tu cuenta en cada navegador o aparato donde leas: lo de cada uno se suma a tu total." }),
-      h("p", { text: "Si alguna vez leíste dentro del sitio oficial, trae ese avance aquí con un toque." }),
-      h("div", { class: "un-av-acc" },
-        h("a", { class: "btn oro", href: TRAER_OFICIAL }, h("span", { text: "Traer mi avance del sitio oficial" })),
-        conCuenta ? null : h("a", { class: "btn", href: "#/escudrina", onclick: () => cerrarModal() }, h("span", { text: "Entrar con mi cuenta" })),
-        h("button", { class: "btn", type: "button", onclick: () => cerrarModal() }, h("span", { text: "Entendido" }))));
-    abrirModal(() => cajaModal(cabModal("Tu avance, unido", "En todos tus navegadores y aparatos"), cuerpo));
+    mensajeOficial({
+      titulo: "Tu avance, unido", sub: "En todos tus navegadores y aparatos",
+      parrafos: [
+        "Desde hoy, los versos que marcas como leídos, tus notas y tus marcadores se guardan también en tu cuenta de Escudriña y se unen solos: nada se pierde y nada se cuenta dos veces.",
+        conCuenta ? "Si leíste en otro navegador o aparato, ábrelo allí una vez con tu cuenta: lo de cada uno se suma a tu total." : "Entra con tu cuenta en cada navegador o aparato donde leas: lo de cada uno se suma a tu total.",
+        "Si alguna vez leíste dentro del sitio oficial, trae ese avance aquí con un toque.",
+      ],
+      acciones: [
+        { texto: "Traer mi avance del sitio oficial", href: TRAER_OFICIAL, oro: true },
+        conCuenta ? null : { texto: "Entrar con mi cuenta", href: "#/escudrina", alTocar: () => cerrarModal() },
+        { texto: "Entendido" },
+      ],
+    });
   }
   setTimeout(() => avisoUnion(0), store.get("traspasoAviso", null) ? 11000 : 6500);
   // Rescate del avance (11-dic-2026): traspaso/ deja dicho cuánto llegó desde el sitio oficial (lo que el lector guardó dentro de Wix);
