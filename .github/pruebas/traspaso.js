@@ -30,11 +30,17 @@ function preparar() {
   return S;
 }
 const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".txt": "text/plain; charset=utf-8", ".woff2": "font/woff2", ".png": "image/png", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json", ".mp4": "video/mp4", ".ogg": "audio/ogg", ".jpg": "image/jpeg", ".ico": "image/x-icon" };
-function servir(dir, puerto) {
+// comoWix: como el alojamiento de Wix headless, que quita la barra final (/traspaso/ → 301 a /traspaso) y no sirve el index.html de una
+// carpeta pedida sin él (/traspaso da 404): a la copia hay que pedirle traspaso/index.html
+function servir(dir, puerto, comoWix) {
   const s = http.createServer((req, res) => {
-    let f = path.join(dir, decodeURIComponent(new URL(req.url, "http://x").pathname));
+    const u = new URL(req.url, "http://x");
+    if (comoWix && u.pathname.length > 1 && u.pathname.endsWith("/")) { res.writeHead(301, { Location: u.pathname.replace(/\/+$/, "") + u.search }); return res.end(); }
+    let f = path.join(dir, decodeURIComponent(u.pathname));
     if (!f.startsWith(dir)) { res.writeHead(403); return res.end(); }
-    try { if (fs.statSync(f).isDirectory()) f = path.join(f, "index.html"); } catch (e) { /* no existe */ }
+    let carpeta = false; try { carpeta = fs.statSync(f).isDirectory(); } catch (e) { /* no existe */ }
+    if (carpeta && comoWix && u.pathname !== "/") { res.writeHead(404, { "Content-Type": "text/html" }); return res.end("<!doctype html><title>404</title><p>No existe</p>"); }
+    if (carpeta) f = path.join(f, "index.html");
     fs.readFile(f, (err, b) => {
       if (err) { res.writeHead(404, { "Access-Control-Allow-Origin": "*" }); return res.end("404"); }
       res.writeHead(200, { "Content-Type": TIPOS[path.extname(f)] || "application/octet-stream", "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store" });
@@ -82,7 +88,7 @@ const HEADLESS = { "biex:leidos": J({ "REV.1": { 1: 20261102 } }), "biex:marcas"
 
 (async () => {
   const S = preparar(), RL = RAIZ + path.sep, servidores = [];
-  for (const [d, pto] of [[RL, 8766], [path.join(S, "wix") + path.sep, 8768], [path.join(S, "hl") + path.sep, 8769], [RL, 8770], [path.join(S, "wix") + path.sep, 8791]]) servidores.push(await servir(d, pto));
+  for (const [d, pto, w] of [[RL, 8766], [path.join(S, "wix") + path.sep, 8768], [path.join(S, "hl") + path.sep, 8769, true], [RL, 8770], [path.join(S, "wix") + path.sep, 8791]]) servidores.push(await servir(d, pto, w));
   const APAGADAS = apagadas();
   if (!APAGADAS || !APAGADAS.includes("ThirdPartyStoragePartitioning")) console.log("⚠ no se halló la lista de Playwright; se prueba con lo que trae el navegador");
   const b = await chromium.launch(APAGADAS ? { ignoreDefaultArgs: ["--disable-features=" + APAGADAS.join(",")], args: ["--disable-features=" + APAGADAS.filter((x) => x !== "ThirdPartyStoragePartitioning").join(",")] } : {}); let f = 0;
@@ -107,7 +113,7 @@ const HEADLESS = { "biex:leidos": J({ "REV.1": { 1: 20261102 } }), "biex:marcas"
   await p.goto(W + "/biex/blank-3/", { waitUntil: "load" });
   await poner(p.mainFrame(), WIX_ARMADO);
   let fr = await marcoEn(P + "/robots.txt"); await poner(fr, VIEJO_PAGES); await quitarMarco();
-  await p.goto(H + "/traspaso/?exportar=1", { waitUntil: "load" }); await poner(p.mainFrame(), HEADLESS);
+  await p.goto(H + "/traspaso/index.html?exportar=1", { waitUntil: "load" }); await poner(p.mainFrame(), HEADLESS);
   // 2) Lo nuevo hecho hoy en la página propia (después de L35)
   await p.goto(P + "/robots.txt", { waitUntil: "load" }); await poner(p.mainFrame(), NUEVO_AQUI);
   const visto = await p.evaluate(() => [localStorage.getItem("biex:leidos"), localStorage.getItem("biex:jg:t")]);
@@ -150,8 +156,9 @@ const HEADLESS = { "biex:leidos": J({ "REV.1": { 1: 20261102 } }), "biex:marcas"
 
   // 4) Otra vez desde Wix: nada nuevo allá, así que va directo al lector, sin traspaso
   await p.goto(W + "/biex/blank-3/", { waitUntil: "load" }); await p.waitForTimeout(700); nav = [];
-  await pastilla(); await p.waitForURL(P + "/#/**", { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(800);
+  let t0 = Date.now(); await pastilla(); await p.waitForURL(P + "/#/**", { timeout: 15000 }).catch(() => {}); const espera = Date.now() - t0; await p.waitForTimeout(800);
   ok(!nav.some((u) => u.includes("traspaso")) && p.url() === P + "/#/JHN/1", "Segunda vez: directo al lector, sin volver a mandar nada (" + nav.join(" ") + ")");
+  ok(espera < 3000, "Sin esperas de más: los dos marcos responden y el lector se abre en " + espera + " ms (el tope es de 5 s)");
 
   // 4b) El botón «Traer mi avance del sitio oficial» (?biex-traspaso=1): abre solo y manda de nuevo, aunque nada haya cambiado allá
   nav = []; await p.goto(W + "/biex/blank-3/?biex-traspaso=1", { waitUntil: "load" }); await p.waitForURL(P + "/#/**", { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(1200);
@@ -164,7 +171,7 @@ const HEADLESS = { "biex:leidos": J({ "REV.1": { 1: 20261102 } }), "biex:marcas"
   ok(nav.some((u) => u.includes("traspaso")) && l2["GAL.5"] && l2["GAL.5"][22] === 20261212 && l2["REV.1"] && l2["MRK.1"], "Lo leído después dentro de Wix también llega, sin quitar nada: " + J(l2["GAL.5"]));
 
   // 6) La copia headless abierta en su propia pestaña (o instalada): su avance viaja igual
-  await p.goto(H + "/traspaso/?exportar=1", { waitUntil: "load" }); await poner(p.mainFrame(), { "biex:leidos": J({ "REV.1": { 1: 20261102 }, "REV.22": { 21: 20261103 } }) });
+  await p.goto(H + "/traspaso/index.html?exportar=1", { waitUntil: "load" }); await poner(p.mainFrame(), { "biex:leidos": J({ "REV.1": { 1: 20261102 }, "REV.22": { 21: 20261103 } }) });
   nav = []; await p.goto(H + "/#/REV/22", { waitUntil: "load" }); await p.waitForURL(P + "/#/**", { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(1500);
   const l3 = await p.evaluate(() => JSON.parse(localStorage.getItem("biex:leidos")));
   ok(p.url() === P + "/#/REV/22" && l3["REV.22"] && l3["REV.22"][21] === 20261103 && l3["GAL.5"], "La copia headless de primer nivel lleva su avance y abre en #/REV/22 (" + p.url() + ")");
@@ -190,6 +197,17 @@ const HEADLESS = { "biex:leidos": J({ "REV.1": { 1: 20261102 } }), "biex:marcas"
     const r = await p2.evaluate(() => { const s = document.getElementById("biex-lector").shadowRoot; const ms = [...s.querySelectorAll("iframe")]; return { url: location.href, marcos: ms.map((m) => m.getAttribute("src") || "srcdoc"), listo: s.querySelector(".v").classList.contains("listo") }; });
     ok(r.url === W + "/biex/blank-3/" && r.marcos.length === 1 && /incrustado=1#\/JHN\/1/.test(r.marcos[0]) && r.listo, "Sin pages: el marco de siempre (vía 1), sin marcos ocultos sobrantes: " + J(r));
     await c2.close();
+  }
+  // 9) Si la copia headless no entrega nada (una página de error en su lugar), el acceso no espera el tope de 5 s
+  {
+    const c3 = await b.newContext({ viewport: { width: 1280, height: 800 } });
+    await c3.route(H + "/traspaso/**", (r) => r.fulfill({ status: 404, contentType: "text/html", body: "<!doctype html><title>404</title><p>No existe</p>" }));
+    const p3 = await c3.newPage();
+    await p3.goto(W + "/biex/blank-3/", { waitUntil: "load" }); await p3.waitForTimeout(700);
+    const t1 = Date.now(); await p3.evaluate(() => document.getElementById("biex-lector").shadowRoot.querySelector(".p").click());
+    await p3.waitForURL(P + "/#/**", { timeout: 15000 }).catch(() => {}); const e3 = Date.now() - t1;
+    ok(p3.url() === P + "/#/JHN/1" && e3 < 4000, "Un marco que no responde (página de error) no hace esperar el tope: lector en " + e3 + " ms (" + p3.url() + ")");
+    await c3.close();
   }
   await b.close();
   for (const s of servidores) s.close();
