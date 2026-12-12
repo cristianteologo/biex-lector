@@ -363,7 +363,7 @@
   function olvidarSesion(aviso) {
     R.cola = []; A.store.set("jg:cola", null); A.store.set("jg:hoy", null); A.store.set("jg:sie", null);
     S.token = null; S.yo = null; A.store.set("jg:t", null); A.store.set("jg:yo", null); A.store.set("jg:mio", null);
-    marcaPrueba(); salirSala(true); salir(); cerrarVivo();
+    marcaPrueba(); salirSala(true); salir(); cerrarVivo(); PV.quiere = false; if (PRES_P.iv) { clearInterval(PRES_P.iv); PRES_P.iv = 0; } marcarPresenciaGlobal(0);
     if (aviso) A.avisar("Tu sesión de Escudriña terminó. Entra de nuevo con tu código, tu llave o tu cuenta.");
     if (S.cont && S.cont.isConnected) repintar();
   }
@@ -2452,14 +2452,14 @@ html[data-mov="no"] .ap-savia{display:none!important}
 .jg-piedra:not(.tiene){opacity:.68}
 .jg-pd-esc{position:relative;width:52px;height:56px;display:grid;place-items:center;margin-bottom:2px;perspective:440px}
 .jg-pd-halo{position:absolute;inset:-4px;border-radius:50%;pointer-events:none;opacity:.58;background:radial-gradient(closest-side,color-mix(in srgb,var(--pg,var(--oro)) 40%,transparent),color-mix(in srgb,var(--pg,var(--oro)) 10%,transparent) 58%,transparent 100%)}
-.jg-pd-tilt{position:relative;z-index:1;display:grid;place-items:center;transform-style:preserve-3d;transform:rotateY(calc(var(--px25,0)*11.5deg)) rotateX(calc(var(--py25,0)*-9.5deg));transition:transform .16s ease-out}
+.jg-pd-tilt{position:relative;z-index:1;display:grid;place-items:center;transform-style:preserve-3d;transform:rotateY(calc(var(--px25,0)*11.5deg)) rotateX(calc(var(--py25,0)*-9.5deg))}
 .jg-pd-gema{position:relative;z-index:1;width:44px;height:44px;display:grid;place-items:center;will-change:transform}
 .jg-piedra.tiene .jg-pd-gema{animation:jg-flota var(--ft,5.1s) ease-in-out var(--fd,0s) infinite}
 .jg-piedra.tiene:hover .jg-pd-gema{animation-play-state:paused;transform:translate3d(0,-6px,0) scale(1.06)}
 .jg-pd-gema svg{position:relative;z-index:1;width:100%;height:100%;max-width:44px;display:block;filter:drop-shadow(0 5px 8px rgba(0,0,0,.46))}
 /* Destello holográfico cristalino sin velo lechoso (color-dodge diagonal + bisel prismático) */
 .jg-pd-holo,.jg-lauro-holo{position:absolute;inset:2%;border-radius:50%;pointer-events:none;z-index:2;mix-blend-mode:color-dodge;opacity:.76;background:linear-gradient(calc(124deg + var(--px25,0)*36deg),transparent 34%,rgba(255,244,200,.42) calc(47% + var(--px25,0)*16%),rgba(146,232,255,.42) calc(52% + var(--px25,0)*16%),rgba(244,174,255,.32) calc(57% + var(--px25,0)*16%),transparent 70%);-webkit-mask-image:radial-gradient(circle,#000 54%,transparent 76%);mask-image:radial-gradient(circle,#000 54%,transparent 76%)}
-.jg-pd-holo::after,.jg-lauro-holo::after{content:"";position:absolute;inset:-4%;border-radius:50%;background:conic-gradient(from calc(90deg + var(--px25,0)*120deg),transparent,rgba(255,232,148,.46) 14%,rgba(130,224,255,.4) 30%,transparent 48%,rgba(232,164,255,.36) 68%,rgba(255,232,148,.44) 84%,transparent);-webkit-mask-image:radial-gradient(circle,transparent 58%,#000 69%,transparent 79%);mask-image:radial-gradient(circle,transparent 58%,#000 69%,transparent 79%)}
+.jg-pd-holo::after,.jg-lauro-holo::after{content:"";position:absolute;inset:-4%;border-radius:50%;transform:rotate(calc(var(--px25,0)*120deg));background:conic-gradient(from 90deg,transparent,rgba(255,232,148,.46) 14%,rgba(130,224,255,.4) 30%,transparent 48%,rgba(232,164,255,.36) 68%,rgba(255,232,148,.44) 84%,transparent);-webkit-mask-image:radial-gradient(circle,transparent 58%,#000 69%,transparent 79%);mask-image:radial-gradient(circle,transparent 58%,#000 69%,transparent 79%)}
 :root[data-theme="light"] .jg-pd-holo,:root[data-theme="light"] .jg-lauro-holo{mix-blend-mode:overlay;opacity:.62}
 .jg-pd-sombra{position:absolute;left:50%;bottom:0;width:30px;height:7px;margin-left:-15px;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,rgba(0,0,0,.62),transparent);will-change:transform,opacity;animation:jg-sombra var(--ft,5.1s) ease-in-out var(--fd,0s) infinite}
 :root[data-theme="light"] .jg-pd-sombra{background:radial-gradient(closest-side,rgba(45,30,10,.34),transparent)}
@@ -2474,7 +2474,7 @@ html[data-mov="no"] .ap-savia{display:none!important}
 .jg-tesoro-btn:hover,.jg-tesoro-btn:focus-visible{border-color:color-mix(in srgb,var(--oro-vivo) 72%,transparent);box-shadow:0 10px 24px -14px rgba(245,198,78,.65);transform:translateY(-1px);outline:none}
 .jg-lauro-esc{position:relative;width:44px;height:46px;display:grid;place-items:center;flex:none;perspective:420px}
 .jg-lauro-halo{position:absolute;inset:-4px;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,rgba(255,214,96,.44),rgba(232,168,48,.12) 60%,transparent)}
-.jg-lauro-tilt{position:relative;z-index:1;display:grid;place-items:center;transform-style:preserve-3d;transform:rotateY(calc(var(--px25,0)*14deg)) rotateX(calc(var(--py25,0)*-12deg));transition:transform .16s ease-out}
+.jg-lauro-tilt{position:relative;z-index:1;display:grid;place-items:center;transform-style:preserve-3d;transform:rotateY(calc(var(--px25,0)*14deg)) rotateX(calc(var(--py25,0)*-12deg))}
 .jg-lauro-gema{position:relative;width:36px;height:36px;display:grid;place-items:center;animation:jg-flota 4.6s ease-in-out infinite;will-change:transform}
 .jg-lauro-gema svg{position:relative;z-index:1;width:100%;height:100%;display:block;filter:drop-shadow(0 4px 8px rgba(0,0,0,.55))}
 .jg-lauro-sombra{position:absolute;left:50%;bottom:0;width:24px;height:6px;margin-left:-12px;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,rgba(0,0,0,.6),transparent);animation:jg-sombra 4.6s ease-in-out infinite}
@@ -2640,7 +2640,7 @@ html[data-mov="no"] .jg-pd-gema,html[data-mov="no"] .jg-pd-sombra,html[data-mov=
 .jg-col-stage{position:relative;width:100%;min-width:0;aspect-ratio:16/9.2;min-height:208px;max-height:375px;overflow:hidden;background:#050506;isolation:isolate}
 @media (max-width:520px){.jg-col-stage{aspect-ratio:16/10.5;min-height:196px}}
 .jg-col-art-w{position:absolute;inset:0;will-change:transform}
-.jg-col-25d{position:absolute;inset:0;transform:translate3d(calc(var(--px25,0)*-4.5px),calc(var(--py25,0)*-3.2px),0);transition:transform .16s ease-out;will-change:transform}
+.jg-col-25d{position:absolute;inset:0;transform:translate3d(calc(var(--px25,0)*-4.5px),calc(var(--py25,0)*-3.2px),0);will-change:transform}
 .jg-col-art-w.sacude-1{animation:col-sacude-1 .38s cubic-bezier(.2,.8,.2,1)}
 .jg-col-art-w.sacude-2{animation:col-sacude-2 .48s cubic-bezier(.18,.82,.22,1)}
 .jg-col-art-w.sacude-3{animation:col-sacude-3 .62s cubic-bezier(.16,.84,.2,1)}
@@ -2800,6 +2800,7 @@ html.jg-col-inm header.barra,html.jg-col-inm .jg-muelle,html.jg-col-inm .faro-bt
   .jg-col-live > .jg-col-pre{grid-column:1 / -1}
 }
 .jg-col-cta-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin-top:4px}
+.jg-col-reloj{display:flex;align-items:center;justify-content:center;gap:7px;margin:2px 0 0;padding:7px 12px;border-radius:999px;border:1px solid color-mix(in srgb,var(--oro) 22%,var(--linea-2));background:color-mix(in srgb,var(--hoja-2) 70%,transparent);font:500 .8rem/1.3 var(--f-ui);color:var(--tenue);text-align:center;flex-wrap:wrap}.jg-col-reloj b{color:var(--oro-vivo);font-weight:600;font-variant-numeric:lining-nums tabular-nums}.jg-col-reloj svg{width:15px;height:15px;color:var(--oro);flex:none}
 .jg-jp-ult{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:12px;border:1px solid var(--linea-2);background:color-mix(in srgb,var(--hoja-2) 82%,transparent);font:400 .8rem/1.3 var(--f-ui);color:var(--tinta-2)}
 .jg-jp-ult i{width:8px;height:8px;border-radius:50%;background:var(--oro);opacity:.72;flex:none}
 .jg-jp-ult b{color:var(--tinta);font-weight:500}
@@ -2976,7 +2977,7 @@ html[data-mov="no"] .jg-jp-hero::before,html[data-mov="no"] .jg-jp-hero::after,h
 .jg-fila.jg-fila-jug.yo:hover{background:color-mix(in srgb,var(--oro) 18%,var(--hoja-2))}
 
 /* Cosecha post-recolección: instrumento semicircular de alta relojería en 2.5D limpio (sin caja rectangular gris) */
-.co-medidor{width:min(316px,84vw);aspect-ratio:240/146;border:0;border-radius:0;background:transparent;box-shadow:none;transform:perspective(660px) rotateY(calc(var(--px25,0)*7deg)) rotateX(calc(var(--py25,0)*-5.5deg));transition:transform .16s ease-out;transform-style:preserve-3d;filter:drop-shadow(0 16px 24px rgba(0,0,0,.64));overflow:visible}
+.co-medidor{width:min(316px,84vw);aspect-ratio:240/146;border:0;border-radius:0;background:transparent;box-shadow:none;transform:perspective(660px) rotateY(calc(var(--px25,0)*7deg)) rotateX(calc(var(--py25,0)*-5.5deg));transform-style:preserve-3d;filter:drop-shadow(0 16px 24px rgba(0,0,0,.64));overflow:visible}
 :root[data-theme="light"] .co-medidor{filter:drop-shadow(0 14px 22px rgba(56,38,12,.34))}
 
 /* Fruto del espíritu holográfico nítido (cero velo lechoso) + profundidad + 3× giroscopio */
@@ -2984,7 +2985,7 @@ html[data-mov="no"] .jg-jp-hero::before,html[data-mov="no"] .jg-jp-hero::after,h
 .ap-gr-b svg{position:relative;z-index:1;width:100%;height:100%;display:block;filter:drop-shadow(0 6px 12px rgba(0,0,0,.62))}
 .ap-gr-som{position:absolute;inset:12%;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,rgba(0,0,0,.7),transparent 74%);transform:translate3d(calc(var(--px25,0)*-7px),calc(6px + var(--py25,0)*-5px),0);z-index:0}
 .ap-gr-holo,.fr-holo{position:absolute;inset:4%;border-radius:50%;pointer-events:none;z-index:2;mix-blend-mode:color-dodge;opacity:.76;background:linear-gradient(calc(126deg + var(--px25,0)*44deg),transparent 34%,rgba(255,214,132,.36) calc(46% + var(--px25,0)*18%),rgba(146,232,255,.38) calc(50.5% + var(--px25,0)*18%),rgba(255,154,220,.34) calc(55% + var(--px25,0)*18%),transparent 67%);-webkit-mask-image:radial-gradient(circle,#000 54%,transparent 76%);mask-image:radial-gradient(circle,#000 54%,transparent 76%);transition:opacity .2s}
-.ap-gr-holo::after,.fr-holo::after{content:"";position:absolute;inset:-3%;border-radius:50%;background:conic-gradient(from calc(110deg + var(--px25,0)*135deg),transparent,rgba(255,226,138,.48) 14%,rgba(120,226,255,.42) 30%,rgba(232,148,255,.38) 46%,transparent 62%,rgba(255,134,162,.36) 78%,rgba(255,226,138,.44) 90%,transparent);-webkit-mask-image:radial-gradient(circle,transparent 59%,#000 69%,transparent 78%);mask-image:radial-gradient(circle,transparent 59%,#000 69%,transparent 78%)}
+.ap-gr-holo::after,.fr-holo::after{content:"";position:absolute;inset:-3%;border-radius:50%;transform:rotate(calc(var(--px25,0)*135deg));background:conic-gradient(from 110deg,transparent,rgba(255,226,138,.48) 14%,rgba(120,226,255,.42) 30%,rgba(232,148,255,.38) 46%,transparent 62%,rgba(255,134,162,.36) 78%,rgba(255,226,138,.44) 90%,transparent);-webkit-mask-image:radial-gradient(circle,transparent 59%,#000 69%,transparent 78%);mask-image:radial-gradient(circle,transparent 59%,#000 69%,transparent 78%)}
 .fr-gr{perspective:560px;transform:perspective(560px) rotateY(calc(var(--px25,0)*16.5deg)) rotateX(calc(var(--py25,0)*-14.5deg)) translate3d(calc(var(--px25,0)*6px),calc(var(--py25,0)*4px),0);transition:transform .14s ease-out;transform-style:preserve-3d}
 .fr-gr-som{position:absolute;left:14%;right:14%;bottom:-4%;height:18%;border-radius:50%;pointer-events:none;z-index:0;background:radial-gradient(closest-side,rgba(0,0,0,.64),rgba(0,0,0,.16) 60%,transparent);transform:translate3d(calc(var(--px25,0)*-10px),calc(var(--py25,0)*-6px),0)}
 :root[data-theme="light"] .fr-gr-som{background:radial-gradient(closest-side,rgba(56,22,28,.32),transparent)}
@@ -3008,7 +3009,7 @@ html[data-mov="no"] .ap-gr-b{transform:translate(-50%,-50%)!important}
 /* El Coloso: nitidez UHD 1024×1024, holografía prismática visible y aura viva de Brecha activa */
 .jg-col-25d{transform:perspective(920px) translate3d(calc(var(--px25,0)*-5.5px),calc(var(--py25,0)*-4px),0) rotateY(calc(var(--px25,0)*4deg)) rotateX(calc(var(--py25,0)*-3deg))}
 .jg-col-art{object-position:50% 24%}
-.jg-col-holo{position:absolute;inset:-6%;pointer-events:none;z-index:3;mix-blend-mode:color-dodge;opacity:.54;background:linear-gradient(calc(118deg + var(--px25,0)*34deg),transparent 28%,rgba(255,224,132,.32) calc(43% + var(--px25,0)*14%),rgba(138,214,255,.26) calc(50% + var(--px25,0)*14%),rgba(255,196,122,.28) calc(57% + var(--px25,0)*14%),transparent 72%);transform:translate3d(calc(var(--px25,0)*16px),calc(var(--py25,0)*10px),0);transition:transform .16s ease-out}
+.jg-col-holo{position:absolute;inset:-6%;pointer-events:none;z-index:3;mix-blend-mode:color-dodge;opacity:.54;background:linear-gradient(118deg,transparent 28%,rgba(255,224,132,.32) 43%,rgba(138,214,255,.26) 50%,rgba(255,196,122,.28) 57%,transparent 72%);transform:translate3d(calc(var(--px25,0)*22px),calc(var(--py25,0)*12px),0);will-change:transform}
 @keyframes col-brecha-lat{0%,100%{opacity:.54;transform:scale(1)}50%{opacity:.88;transform:scale(1.045)}}
 .jg-col-brecha-wrap{position:absolute;inset:0;pointer-events:none;z-index:2;mix-blend-mode:screen;animation:col-brecha-lat 4.4s ease-in-out infinite;will-change:transform,opacity}
 .jg-col-brecha-fx{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 1.15s cubic-bezier(.4,0,.2,1);will-change:opacity}
@@ -4905,10 +4906,35 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     if (p.desc) ps.push(p.desc);
     return ps.join(" · ");
   };
+  // L42 (BiEx, 12-dic-2026: «no estamos mostrando en mundo el tiempo que falta para cargar la siguiente energía para atacar al Coloso
+  // ni el tiempo total que falta para que todo se llene, eso debe estar disponible»). El servidor da «cargaEn» (la próxima, una cada
+  // 3 h hasta 6); con lo guardado se cuenta aquí lo que ya se recargó desde entonces.
+  const COLOSO_CARGA_MS = 3 * 36e5;
+  function cargasAhora(c) {
+    const max = Math.max(1, (c && c.cargasMax) || 6); let cg = Math.max(0, (c && c.cargas) | 0), prox = (c && +c.cargaEn) || 0;
+    const ahora = Date.now();
+    while (prox && cg < max && prox <= ahora) { cg++; prox += COLOSO_CARGA_MS; }
+    if (cg >= max) prox = 0;
+    return { cg, max, prox, lleno: prox ? prox + (max - cg - 1) * COLOSO_CARGA_MS : 0 };
+  }
+  function relojCargas(c) {
+    const prox = h("b"), lleno = h("b"), tx2 = h("span");
+    const el = h("p", { class: "jg-col-reloj" }, A.svg(A.ICO.tiempo), h("span", {}, "Próxima carga en ", prox), tx2);
+    const poner = () => {
+      const k = cargasAhora(c);
+      if (!k.prox) { el.replaceChildren(A.svg(A.ICO.tiempo), h("span", { text: k.cg >= k.max ? "Cargas llenas: " + k.max + " de " + k.max + " listas para atacar" : "Una carga cada 3 h, hasta " + k.max })); return false; }
+      const a = restaTexto(k.prox), b = restaTexto(k.lleno);
+      if (prox.textContent !== a) prox.textContent = a;
+      if (k.cg + 1 < k.max) { if (!lleno.isConnected) tx2.replaceChildren(" · todas en ", lleno); if (lleno.textContent !== b) lleno.textContent = b; } else if (tx2.textContent) tx2.replaceChildren();
+      return true;
+    };
+    if (poner()) { const iv = setInterval(() => { if (!el.isConnected) { clearInterval(iv); return; } if (!document.hidden && !poner()) clearInterval(iv); }, 30e3); }
+    return el;
+  }
   function guardarSnapColoso(r) {
     if (!r || r.error || !A || !A.store) return;
     const j = r.jefe || {};
-    A.store.set("jg:coloso_snap", { estado: r.estado, vida: r.vida | 0, vidaMax: r.vidaMax | 0, cargas: r.cargas | 0, cargasMax: r.cargasMax || 6, t: Date.now(),
+    A.store.set("jg:coloso_snap", { estado: r.estado, vida: r.vida | 0, vidaMax: r.vidaMax | 0, cargas: r.cargas | 0, cargasMax: r.cargasMax || 6, cargaEn: r.cargaEn || 0, t: Date.now(),
       jefe: j.nombre || j.ensenanza ? { nombre: j.nombre || "", ensenanza: j.ensenanza || "" } : null, participantes: r.participantes | 0, miAporte: r.miAporte | 0, fin: r.fin || 0, semana: r.semana || "" });
     try { insigniaMundo(); document.dispatchEvent(new Event("biex:faro")); } catch (e) {}
   }
@@ -4960,7 +4986,8 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       const jefe = c.jefe || {};
       const nov = card.querySelector(".jg-coloso-nov span"), ch = card.querySelector(".jg-coloso-chip");
       if (nov) nov.textContent = derrotado ? "Coloso derribado · Victoria común" : "Incursión activa · en vivo";
-      if (ch) ch.textContent = c.cargas != null ? (c.cargas | 0) + " / " + (c.cargasMax || 6) + " cargas" : (c.semana || "Semana actual");
+      const cgA = cargasAhora(c);
+      if (ch) ch.textContent = c.cargas != null ? cgA.cg + " / " + cgA.max + " cargas" : (c.semana || "Semana actual");
       zona.replaceChildren(
         prevArte(jefe.nombre || "El Coloso de la Tradición", derrotado ? "Derribado" : pct.toFixed(0) + " %"),
         h("div", { class: "jg-col-info" },
@@ -4972,6 +4999,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
               h("span", { class: "jg-col-hp-m", style: "left:25%", "aria-hidden": "true" }),
               h("span", { class: "jg-col-hp-m", style: "left:50%", "aria-hidden": "true" }),
               h("span", { class: "jg-col-hp-m", style: "left:75%", "aria-hidden": "true" }))),
+          !derrotado && c.cargas != null ? relojCargas(c) : null,
           h("div", { class: "jg-col-cta-row" },
             h("span", { class: "jg-mini", text: plural(c.participantes | 0, "lector combate", "lectores combaten") + (c.miAporte ? " · tu aporte: " + fmt(c.miAporte) : "") + (c.fin && !derrotado ? " · cierra en " + restaTexto(c.fin) : "") }),
             h("a", { class: "btn oro chico", href: "#/escudrina/coloso" }, h("span", { text: derrotado ? "Ver victoria y enseñanza" : "Entrar a la batalla" }), A.svg(A.ICO.der)))),
@@ -8945,8 +8973,10 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   }
   function orient7(e) {
     if (document.hidden || sinAnim() || e.gamma == null || e.beta == null) return;
-    if (G7.b0 === null) { G7.b0 = e.beta; G7.g0 = e.gamma; }
-    const nx = Math.max(-1, Math.min(1, (e.gamma - G7.g0) / 26)), ny = Math.max(-1, Math.min(1, (e.beta - G7.b0) / 26));
+    // L42: la lectura del lector (vector de la gravedad, filtrada y con un centro que se acomoda), sin los saltos de «gamma»
+    let nx, ny;
+    if (A.giro) { const v = A.giro(0.44); nx = v.x; ny = v.y; }
+    else { if (G7.b0 === null) { G7.b0 = e.beta; G7.g0 = e.gamma; } nx = Math.max(-1, Math.min(1, (e.gamma - G7.g0) / 26)); ny = Math.max(-1, Math.min(1, (e.beta - G7.b0) / 26)); }
     if (Math.abs(nx - G7.tx) < 0.005 && Math.abs(ny - G7.ty) < 0.005) return;
     G7.tx = nx; G7.ty = ny;
     if (!G7.raf) G7.raf = requestAnimationFrame(tick7);
@@ -8955,9 +8985,10 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   function tick7() {
     G7.raf = 0;
     if (document.hidden || sinAnim()) return;
-    G7.cx += (G7.tx - G7.cx) * 0.24; G7.cy += (G7.ty - G7.cy) * 0.24;
+    const ahora = performance.now(), dt = G7.tU ? Math.min(100, ahora - G7.tU) : 16, k = 1 - Math.exp(-dt / 110); G7.tU = ahora; // L42: suavizado por tiempo
+    G7.cx += (G7.tx - G7.cx) * k; G7.cy += (G7.ty - G7.cy) * k;
     for (const el of destinos7()) inclinar7(el, G7.cx, G7.cy, el === G7.abierta);
-    if (Math.abs(G7.tx - G7.cx) > 0.004 || Math.abs(G7.ty - G7.cy) > 0.004) G7.raf = requestAnimationFrame(tick7);
+    if (Math.abs(G7.tx - G7.cx) > 0.004 || Math.abs(G7.ty - G7.cy) > 0.004) G7.raf = requestAnimationFrame(tick7); else G7.tU = 0;
   }
   // con el puntero (o arrastrando el dedo en la ficha): la caja se mide al entrar, nunca en cada cuadro
   function puntero7(zona, el, ficha) {
@@ -13596,8 +13627,9 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
   const PRES = { act: "", lc: "", t: 0, iv: 0, visEsc: false };
   // L41 (BiEx, 11-dic-2026: «que cada marca o interacción con el servidor no gaste innecesariamente cuota»): el servidor guarda la presencia
   // 12 min desde la última señal, así que un latido cada 4 min (antes 90 s) basta, con margen para dos fallos; al cambiar de capítulo
-  // o de actividad sale en el acto, y la tanda de lectura también la renueva. La píldora de quién lee se pide cada 3 min (antes 1).
-  const PRES_REPOSO = 240e3, PILDORA_CADA = 180e3;
+  // o de actividad sale en el acto, y la tanda de lectura también la renueva. La píldora de quién lee va en vivo (abajo); si la
+  // conexión no abre, se consulta cada 30 s (L42, BiEx, 12-dic-2026: «en vez de 3 minutos sea cada 30 segundos»).
+  const PRES_REPOSO = 240e3, PILDORA_CADA = 30e3;
   function actividadDeRuta(ruta) {
     const hh = String(ruta || location.hash || "");
     const m = /^#\/([1-3A-Z]{3})\/(\d{1,3})(?:\/([alo]))?/.exec(hh);
@@ -13650,9 +13682,14 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
     for (const x of rawL) if (x && x.a) registrarUltDia(x.a, hoyD);
     const otrosL = yoAp ? rawL.filter((x) => x.a !== yoAp) : (S.token ? rawL.slice(1) : rawL);
     const totSrv = Math.max(0, (PRES_P.p.total | 0) || 0);
-    const otros = S.token ? Math.max(0, totSrv - 1) : Math.max(otrosL.length, totSrv);
+    // L42: el total cuenta a quien está en un capítulo; antes se restaba siempre 1 por uno mismo, y quien miraba desde Mundo o el inicio
+    // (sin contarse) no veía a la única otra persona que leía. Ahora se resta solo si uno mismo está entre quienes leen.
+    const yoVisto = !!yoAp && rawL.some((x) => x.a === yoAp);
+    const yoCuenta = S.token && (yoVisto ? rawL.some((x) => x.a === yoAp && x.l) : enCap && !!PRES.lc && !(S.yo && S.yo.prueba));
+    const otros = S.token ? Math.max(0, totSrv - (yoCuenta ? 1 : 0)) : Math.max(otrosL.length, totSrv);
     const salasO = PRES_P.salas.filter((x) => x.c !== SL.cod);
     const n = Math.max(otros, salasO.length);
+    marcarPresenciaGlobal(otros);
     if (!enCap || n <= 0) {
       if (PRES_P.el) PRES_P.el.hidden = true;
       return;
@@ -13672,8 +13709,18 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
     PRES_P.el.setAttribute("aria-label", desc + ". Tocar para acompañar o abrir sala");
     PRES_P.el.replaceChildren(h("i", { class: "p-dot", "aria-hidden": "true" }), ico("compania"), h("span", { text: fmt(n) }));
   }
+  // L42 (BiEx, 12-dic-2026: «antes salía un punto pequeñito … verde y uno podía ver si había otros lectores de manera sencilla desde
+  // cualquier parte de la web»): un punto verde con el número sobre el botón de Escudriña del encabezado, en toda la página.
+  function marcarPresenciaGlobal(otros) {
+    const b = document.querySelector("header.barra .btn-juego"); if (!b) return;
+    let d = b.querySelector(".jg-pres-punto");
+    if (!(otros > 0)) { if (d) d.remove(); b.setAttribute("aria-label", "Escudriña, el juego de Biblia Exacta"); b.title = "Escudriña · el juego"; return; }
+    if (!d) { d = h("i", { class: "jg-pres-punto", "aria-hidden": "true" }); b.append(d); }
+    const tx = otros > 99 ? "99+" : fmt(otros); if (d.textContent !== tx) d.textContent = tx;
+    const desc = plural(otros, "persona leyendo ahora", "personas leyendo ahora");
+    b.setAttribute("aria-label", "Escudriña, el juego de Biblia Exacta · " + desc); b.title = "Escudriña · " + desc;
+  }
   async function actualizarPresenciaLectura() {
-    if (!document.documentElement.classList.contains("en-cap")) { detenerPresenciaLectura(); return; }
     try {
       PRES_P.ult = Date.now();
       const [p, s] = await Promise.all([presentes("").catch(() => null), salasAbiertas(false).catch(() => [])]);
@@ -13683,8 +13730,17 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
   function iniciarPresenciaLectura() {
     // al pasar de capítulo se repinta con lo que ya hay y se pide de nuevo solo si tiene más de 1 min
     if (!vivoAbierto() && !puedeVivo() && Date.now() - PRES_P.ult > 60e3) actualizarPresenciaLectura(); else pintarPildoraPresencia(PRES_P.p, PRES_P.salas);
+    vigilarPresencia();
+  }
+  // L42: con cuenta, quién lee se sigue en toda la página (para el punto del encabezado), no solo dentro de un capítulo. En un capítulo
+  // la conexión lleva el boleto (uno se cuenta y deja de contarse al salir); fuera, mira sin contarse.
+  function vigilarPresencia() {
+    const enCap = document.documentElement.classList.contains("en-cap");
+    PV.quiere = enCap || !!S.token;
+    if (!PV.quiere) return;
     if (!PRES_P.iv) PRES_P.iv = setInterval(() => { if (!document.hidden && !vivoAbierto() && Date.now() - ULT_USO < 300e3) actualizarPresenciaLectura(); }, PILDORA_CADA);
-    PV.quiere = true; conectarVivo(); // la conexión trae lo de ahora; si no se puede abrir, la consulta de siempre (arriba)
+    if (PV.ws && S.token && PV.conB !== enCap) { cerrarVivo(); if (!enCap) PRES.lc = ""; }
+    conectarVivo(); // la conexión trae lo de ahora; si no se puede abrir, la consulta de reserva (arriba)
   }
   // L41: el primer gesto después de 5 min quietos: latido y, en un capítulo, la píldora si tiene más de 1 min
   function despertarPresencia() {
@@ -13699,13 +13755,14 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
   // petición; lo que llega, ninguna, y el «ping» lo responde Cloudflare. Con cuenta, la abre el latido con «ws: 1» (que da el
   // boleto) y al cerrarse la persona deja de contarse. Se cierra con la pestaña oculta 3 min o tras 10 min sin un gesto, y vuelve
   // al regresar; si no se puede abrir, la consulta de cada 3 min sigue de reserva.
-  const PV = { ws: null, abriendo: false, quiere: false, b: "", bTok: "", bT: 0, pong: 0, iv: 0, tr: 0, tOc: 0, intentos: 0, propio: false, cerroT: 0 };
+  const PV = { ws: null, conB: false, abriendo: false, quiere: false, b: "", bTok: "", bT: 0, pong: 0, iv: 0, tr: 0, tOc: 0, intentos: 0, propio: false, cerroT: 0 };
   function vivoAbierto() { return !!(PV.ws && PV.ws.readyState === 1); }
   // con 3 intentos fallidos seguidos, la consulta de reserva (cada 3 min) vuelve a mandar hasta que la conexión se abra
   function puedeVivo() { return typeof WebSocket === "function" && PV.intentos < 3; }
   function conectarVivo() {
     if (!PV.quiere || PV.ws || PV.abriendo || document.hidden || !navigator.onLine || typeof WebSocket !== "function") return;
-    if (!document.documentElement.classList.contains("en-cap") || Date.now() - ULT_USO > 600e3) return;
+    if (Date.now() - ULT_USO > 600e3) return;
+    if (!document.documentElement.classList.contains("en-cap")) { abrirVivo(); return; } // fuera de un capítulo, sin boleto
     const boleto = S.token && PV.b && PV.bTok === S.token && Date.now() - PV.bT < 11 * 3600e3;
     // con cuenta: si no hay boleto, o la presencia pudo darse por ida al cerrarse la conexión anterior, el latido lo resuelve y la abre
     if (S.token && puedeVivo() && (!boleto || PRES.t <= PV.cerroT)) { latirPresencia(true); if (PV.abriendo) return; }
@@ -13714,7 +13771,8 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
   function abrirVivo() {
     if (PV.ws || PV.abriendo || document.hidden || typeof WebSocket !== "function") return;
     clearTimeout(PV.tr);
-    const b = S.token && PV.b && PV.bTok === S.token && Date.now() - PV.bT < 11 * 3600e3 ? PV.b : "";
+    const b = document.documentElement.classList.contains("en-cap") && S.token && PV.b && PV.bTok === S.token && Date.now() - PV.bT < 11 * 3600e3 ? PV.b : "";
+    PV.conB = !!b;
     let ws; try { ws = new WebSocket(API_ABS.replace(/^http/, "ws") + "/presentes/ws" + (b ? "?b=" + encodeURIComponent(b) : "")); } catch (e) { PV.intentos = 9; return; }
     PV.ws = ws; PV.pong = Date.now(); PV.propio = false;
     let abierta = false;
@@ -13748,8 +13806,7 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
     if (p) VIVO.pres.set("", { t: ahora, r: p });
     if (salas) { VIVO.salas = salas; VIVO.ts = ahora; VIVO.err = false; insigniaSalas(); }
     PRES_P.ult = ahora;
-    if (document.documentElement.classList.contains("en-cap")) pintarPildoraPresencia(p || PRES_P.p, salas || PRES_P.salas);
-    else { if (p) PRES_P.p = p; if (salas) PRES_P.salas = salas; }
+    pintarPildoraPresencia(p || PRES_P.p, salas || PRES_P.salas); // fuera de un capítulo esconde la píldora y deja el punto del encabezado
     // la ventana de quién lee, si está abierta, también en vivo
     const mod = document.querySelector(".jg-pres-mod");
     if (mod && !mod.contains(document.activeElement)) { try { A.reemplazarModal(vistaPresenciaLectura); } catch (e) { /* ya cerrada */ } }
@@ -13761,59 +13818,67 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
   });
   window.addEventListener("online", () => conectarVivo());
   function detenerPresenciaLectura() {
-    if (PRES_P.iv) { clearInterval(PRES_P.iv); PRES_P.iv = 0; }
     if (PRES_P.el) PRES_P.el.hidden = true;
+    if (S.token) { vigilarPresencia(); return; } // L42: sigue para el punto del encabezado
+    if (PRES_P.iv) { clearInterval(PRES_P.iv); PRES_P.iv = 0; }
+    PV.quiere = false; cerrarVivo();
   }
   function abrirModalPresenciaLectura() { A.abrirModal(vistaPresenciaLectura); }
   function vistaPresenciaLectura() {
+    // L42 (BiEx, 12-dic-2026: «un diseño horrible que no quiero porque es simple y está desperdiciando totalmente en la parte inferior
+    // espacio… rediseñar esa ventana en un cuadro flotante»): cuadro flotante a la medida de lo que hay. Arriba la cifra; luego las
+    // salas y una sola lista por capítulo con quién lo lee (antes, capítulos y lectores repetían lo mismo en dos listas).
     const p = PRES_P.p || { total: 0, caps: {}, lectores: [] };
     const salasO = (PRES_P.salas || []).filter((x) => x.c !== SL.cod);
     const yoAp = S.yo && S.yo.apodo ? S.yo.apodo : "";
-    const caps = Object.entries(p.caps || {}).sort((a, b) => b[1] - a[1]).slice(0, 8);
-    const lectores = (p.lectores || []).filter((x) => !yoAp || x.a !== yoAp).slice(0, 8);
+    const todos = (p.lectores || []).filter((x) => !yoAp || x.a !== yoAp);
+    const yoEn = yoAp && (p.lectores || []).find((x) => x.a === yoAp && x.l);
+    // cada capítulo con su cuenta del servidor (que incluye a quien lee en privado) y, si falta, con quienes se ven ahí
+    const cuenta = new Map(Object.entries(p.caps || {}).map(([lc, n]) => [lc, Math.max(0, (n | 0) - (yoEn && yoEn.l === lc ? 1 : 0))]));
+    for (const x of todos) if (x.l) cuenta.set(x.l, Math.max(cuenta.get(x.l) || 0, todos.filter((y) => y.l === x.l).length));
+    const caps = [...cuenta].filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).slice(0, 10);
+    const nOtros = Math.max(todos.filter((x) => x.l).length, caps.reduce((t, [, n]) => t + n, 0));
     const bloques = [];
+    bloques.push(h("p", { class: "jg-pres-mod-res" + (nOtros > 0 || salasO.length ? " hay" : "") },
+      h("i", { class: "p-dot", "aria-hidden": "true" }),
+      h("b", { text: fmt(nOtros) }),
+      h("span", { text: (nOtros === 1 ? " persona lee" : " personas leen") + " ahora" + (salasO.length ? " · " + plural(salasO.length, "sala abierta", "salas abiertas") : "") })));
+    const irB = (dest, et) => h("a", { class: "btn chico jg-pres-ir", href: dest, onclick: irCitaModal(dest), "aria-label": et, title: et }, A.svg(A.ICO.der));
     if (salasO.length) {
-      bloques.push(h("div", {},
-        h("h4", { text: "Salas abiertas ahora" }),
+      bloques.push(h("section", { class: "jg-pres-sec" },
+        h("h4", { text: "Salas abiertas" }),
         h("ul", { class: "jg-pres-mod-l" }, salasO.slice(0, 6).map((x) => {
           const nom = nombreSalaDe(x.c, x.nombre) || ("Sala " + x.c);
           return h("li", {},
             h("div", {},
               h("b", { text: nom }),
               h("small", { text: [x.anf ? "Anfitrión: " + x.anf : "", x.lc ? nombreLC(x.lc) : "", plural(x.n | 0 || 1, "persona", "personas")].filter(Boolean).join(" · ") })),
-            h("button", { type: "button", class: "btn chico oro", onclick: () => { if (S.token) { A.cerrarModal(); entrarSala(x.c); } else if (A.irDesdeModal) A.irDesdeModal("#/escudrina/sala/" + x.c); else { A.cerrarModal(); A.irA("#/escudrina/sala/" + x.c); } } }, h("span", { text: "Entrar" })));
+            h("div", { class: "jg-pres-acc" }, h("button", { type: "button", class: "btn chico oro", onclick: () => { if (S.token) { A.cerrarModal(); entrarSala(x.c); } else if (A.irDesdeModal) A.irDesdeModal("#/escudrina/sala/" + x.c); else { A.cerrarModal(); A.irA("#/escudrina/sala/" + x.c); } } }, h("span", { text: "Entrar" }))));
         }))));
     }
     if (caps.length) {
-      bloques.push(h("div", {},
-        h("h4", { text: "Capítulos en lectura ahora" }),
+      bloques.push(h("section", { class: "jg-pres-sec" },
+        h("h4", { text: "Dónde se lee" }),
         h("ul", { class: "jg-pres-mod-l" }, caps.map(([lc, cnt]) => {
           const [lib, cap] = String(lc).split(".");
           const destC = lib && cap ? "#/" + lib + "/" + cap : "";
+          const aqui = todos.filter((x) => x.l === lc), ocultos = Math.max(0, cnt - aqui.length);
+          const quien = aqui.slice(0, 4).map((x) => nombreClicable(x.a || "Lector"));
+          const mas = aqui.length > 4 ? aqui.length - 4 + ocultos : ocultos;
           return h("li", {},
             h("div", {},
               h("b", { text: nombreLC(lc) }),
-              h("small", { text: plural(cnt, "persona lee aquí", "personas leen aquí") })),
-            h("div", { style: "display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end" },
-              destC ? h("a", { class: "btn chico", href: destC, onclick: irCitaModal(destC) }, h("span", { text: "Ir" })) : null,
+              h("small", { class: "jg-pres-quien" }, ...quien.flatMap((q, i) => i ? [", ", q] : [q]), mas > 0 ? (quien.length ? " y " : "") + plural(mas, "persona más", "personas más").replace(/^1 persona más$/, quien.length ? "1 más" : "1 persona") : quien.length ? null : plural(cnt, "persona", "personas"))),
+            h("div", { class: "jg-pres-acc" },
+              destC ? irB(destC, "Ir a " + nombreLC(lc)) : null,
               S.token ? h("button", { type: "button", class: "btn chico oro", onclick: (e) => { A.cerrarModal(); acompanar(lc, e.currentTarget); } }, h("span", { text: "Acompañar" })) : null));
         }))));
     }
-    if (lectores.length) {
-      bloques.push(h("div", {},
-        h("h4", { text: "Lectores en línea" }),
-        h("ul", { class: "jg-pres-mod-l" }, lectores.map((x) => {
-          const destL = x.l ? "#/" + String(x.l).replace(".", "/") : "";
-          return h("li", {},
-            h("div", {},
-              nombreClicable(x.a || "Lector"),
-              h("small", { text: [x.nv ? "nivel " + x.nv : "", x.l ? nombreLC(x.l) : (x.act || "Leyendo")].filter(Boolean).join(" · ") })),
-            destL ? h("a", { class: "btn chico", href: destL, onclick: irCitaModal(destL) }, h("span", { text: "Ir" })) : null);
-        }))));
-    }
-    if (!bloques.length) bloques.push(h("p", { class: "jg-mini", text: "En este instante no hay otros lectores ni salas abiertas." }));
-    bloques.push(h("div", { class: "jg-acciones" }, h("a", { class: "btn chico", href: "#/escudrina/mundo", onclick: irCitaModal("#/escudrina/mundo") }, ico("mundo"), h("span", { text: "Ver comunidad en Mundo" }))));
-    return A.cajaModal(A.cabModal("Leyendo en este momento", "Presencia en vivo · BiEx"), h("div", { class: "jg-pres-mod" }, ...bloques));
+    const otrosSitios = todos.filter((x) => !x.l && x.act);
+    if (otrosSitios.length) bloques.push(h("p", { class: "jg-mini jg-pres-tamb" }, "También aquí: ", ...otrosSitios.slice(0, 6).flatMap((x, i) => [i ? ", " : "", nombreClicable(x.a || "Lector"), " (" + String(x.act).toLowerCase().replace(/^en /, "en ") + ")"])));
+    if (!salasO.length && !caps.length) bloques.push(h("p", { class: "jg-mini jg-pres-mod-vacio", text: "Cuando alguien abra un capítulo, aparecerá aquí en el acto." }));
+    bloques.push(h("div", { class: "jg-pres-mod-pie" }, h("a", { class: "btn chico", href: "#/escudrina/mundo", onclick: irCitaModal("#/escudrina/mundo") }, ico("mundo"), h("span", { text: "Ver comunidad en Mundo" }))));
+    return A.cajaModal(A.cabModal("Leyendo en este momento", "En vivo"), h("div", { class: "jg-pres-mod flot-cel" }, ...bloques));
   }
 
   const CACHE_JUG = new Map();
@@ -13945,7 +14010,7 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
   // solo para las pruebas automáticas (navegador controlado): efectos a demanda
   if (navigator.webdriver) window.__biexJg = { chispas, celebracion, fanfarria, celebrarReparto, verPiedra, verLauro, contarRapido, pulsoMedidor, recibir, abrirJugadorPublico, abrirPrueba, verCita, papiroSVG, abrirSala, entrarSala, resaltarZona, presenciaPill: (p, s) => pintarPildoraPresencia(p, s), ajedrez: { AJ_ENG, AJ_FIGURAS, AJ_ENIGMAS }, novedades: { NOVEDAD, textoNovedad, sincronizarNov3d }, lb: () => ({ v: LB.v, m: LB.m, pend: [...R.pend.keys()], vis: [...(LB.vis || [])], T: topeBarras(), Z: zonaLectura(), vf: R.vf, marc: [...(LB.vis || [])].map((x) => [x, marcable(x), Math.round(rectNum(document.getElementById("v" + x)).top)]) }) };
   window.BiExJuego = {
-    iniciar(api) { A = api; if (!S.token) S.token = A.store.get("jg:t", null); if (!S.yo && S.token) S.yo = A.store.get("jg:yo", null); enPieJg = !!(A && A.enPieActual && A.enPieActual()); limpiarMarcasAuto(); iniciarPresencia(); if (S.token) setTimeout(() => latirPresencia(false), 1800); },
+    iniciar(api) { A = api; if (!S.token) S.token = A.store.get("jg:t", null); if (!S.yo && S.token) S.yo = A.store.get("jg:yo", null); enPieJg = !!(A && A.enPieActual && A.enPieActual()); limpiarMarcasAuto(); iniciarPresencia(); if (S.token) setTimeout(() => { latirPresencia(false); vigilarPresencia(); }, 1800); },
     vista, capitulo, salir, franja, guardarInvitacion, visita, marcarVerso: marcarVersoDesdeLector, activo: () => !!S.token,
     abrirJugador: abrirJugadorPublico,
     abrirPide, // S: la ventana «¿Qué texto o función necesitas?» (Herramientas y el Faro)

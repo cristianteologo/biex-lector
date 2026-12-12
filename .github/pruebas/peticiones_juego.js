@@ -7,7 +7,7 @@
 //     que el servidor reparte cambia la píldora y su ventana en el acto; el latido (/presencia) cada 4 min o ninguno si la tanda ya
 //     renovó la presencia; con la pestaña quieta, la conexión se cierra a los 10 min sin gestos; al volver, un latido con su boleto y
 //     una conexión;
-//   · de reserva (la conexión no abre): la píldora consulta cada 3 min mientras se lee y casi nada con la pestaña quieta.
+//   · de reserva (la conexión no abre): la píldora consulta cada 30 s mientras se lee (L42) y casi nada con la pestaña quieta.
 // Si una propuesta gasta más, la revisión falla y dice cuánto y dónde. Las respuestas de /config y /yo vienen de peticiones_juego.json.
 // Uso: node .github/pruebas/peticiones_juego.js (sirve el repositorio en el puerto 8793; necesita playwright 1.48 o posterior).
 "use strict";
@@ -27,8 +27,10 @@ const servidor = http.createServer((req, res) => {
 // Presupuestos por hora (con el margen de un ciclo)
 const VIVO_LEYENDO = { "GET /presentes": 1, "GET /salas": 1, "POST /presencia": 16, "WS /presentes/ws": 2 };
 const VIVO_QUIETA = 4; // todo lo de ver quién está junto, en una hora sin gestos
-const RESERVA_LEYENDO = { "GET /presentes": 21, "GET /salas": 21, "POST /presencia": 16, "WS /presentes/ws": 16 };
-const RESERVA_QUIETA = 10; // con los intentos de conexión de los primeros 10 min
+// L42 (BiEx, 12-dic-2026: «Acerca del respaldo, deberías dejar que en vez de 3 minutos sea cada 30 segundos»): de reserva, la píldora
+// consulta cada 30 s mientras hay gestos en los últimos 5 min (como mucho 120 en una hora)
+const RESERVA_LEYENDO = { "GET /presentes": 121, "GET /salas": 121, "POST /presencia": 16, "WS /presentes/ws": 16 };
+const RESERVA_QUIETA = 26; // los primeros 5 min consulta cada 30 s (unas 10 de cada una), más los intentos de conexión de los primeros 10 min
 const VER = ["GET /presentes", "GET /salas", "POST /presencia", "WS /presentes/ws"];
 const lector = (a, l) => ({ a, e: "", f: "", nv: 3, m: 0, l, act: "Leyendo", hace: 0 });
 const estado = (lectores) => ({ t: "pres", p: { libros: {}, caps: {}, lectores, salas: {}, total: lectores.length + 1, t: Date.now() }, salas: [] });

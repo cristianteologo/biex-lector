@@ -58,7 +58,14 @@ la pone solo cuando BiEx acordó ese cambio; un colaborador la pide.
   `path` dentro de un SVG); nada dentro del texto cambia de tamaño mientras se lee; en los eventos de desplazamiento no se lee el
   diseño (se mide antes y se guarda); nunca `:has()` con un descendiente en un contenedor grande; lo que se actualiza a menudo
   cambia su texto en su sitio; lo ambiental se pausa fuera de la pantalla, con la pestaña oculta o con «Sin animaciones», y lo
-  que se pausa siempre tiene su camino de vuelta.
+  que se pausa siempre tiene su camino de vuelta. **Para ganar fluidez nunca se detiene una animación** (BiEx, 12-dic-2026: «a ver cómo
+  optimizamos jamás sin detener las animaciones, hacer que se vuelvan más lentas las animaciones es válido sólo como último recurso»): se
+  optimiza (solo `transform` y `opacity`, nada que repinte degradados, sombras o mezclas en cada cuadro, nada que escriba variables en la
+  raíz a cada paso, ninguna transición CSS encima de un movimiento que ya suaviza el código, cuadros al ritmo de la pantalla y suavizado
+  por tiempo); hacerla más lenta, solo como último recurso.
+- **Ninguna ventana mal aprovechada** (BiEx, 12-dic-2026, ante una ventana a pantalla entera con medio cuadro vacío: «no quiero ventanas
+  así mal optimizadas, mal aprovechadas»): lo breve flota a la medida de su contenido (`.modal.flot`; en teléfono, la ventana que cabe
+  holgada flota sola) y nada deja grandes vacíos.
 - Ninguna barra de desplazamiento ni movimiento lateral en ninguna parte, tampoco en las animaciones de entrada; probar de 280 a
   1280 px y con los 9 tamaños de letra.
 - Diseño de lujo, simétrico y proporcionado (tipo estudio profesional); lo que se enfoca al saltar queda centrado entre las barras.
@@ -114,7 +121,7 @@ la pone solo cuando BiEx acordó ese cambio; un colaborador la pide.
 - `node .github/pruebas/peticiones_juego.js`: presupuesto de peticiones del juego para ver quién está. En vivo (la conexión de
   `/presentes/ws`, simulada): una hora leyendo abre una sola conexión y no consulta `/presentes` ni `/salas`; lo que reparte el servidor
   cambia la píldora y su ventana en el acto; con la pestaña quieta, la conexión se cierra a los 10 min sin gestos. De reserva (la conexión
-  no abre): la píldora consulta cada 3 min. Puerto 8793; las respuestas de `/config` y `/yo`, en `peticiones_juego.json`.
+  no abre): la píldora consulta cada 30 s. Puerto 8793; las respuestas de `/config` y `/yo`, en `peticiones_juego.json`.
 - `node .github/pruebas/envio.js`: contrato de envío (necesita `acorn` y `acorn-walk`). Falla si la página manda al servidor, en el
   cuerpo de un POST o un PUT, un nombre que esa ruta no lee, o llama a una ruta que el servidor no tiene. Si la página va a mandar
   algo nuevo, se rehace `.github/contrato/envio.json` con `node .github/pruebas/envio.js --servidor <carpeta de biex-juego>` (lo

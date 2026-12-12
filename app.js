@@ -2112,6 +2112,19 @@
     const pie = $(".m-pie", modal);
     ad.style.bottom = pie && pie.offsetHeight ? "calc(" + (pie.offsetHeight + 10) + "px + env(safe-area-inset-bottom, 0px))" : "";
   }
+  // L42 (BiEx, 12-dic-2026, ante la ventana de quién lee a pantalla entera con medio cuadro vacío: «no quiero ventanas así mal
+  // optimizadas, mal aprovechadas… revisa en dónde más se emplea ese tipo de diseño tan mal aprovechado y encárgate de solucionarlo»).
+  // En teléfono toda ventana ocupaba la pantalla entera; ahora la que cabe holgada (hasta el 78 % del alto) flota a su medida, como
+  // las ventanas breves del juego. Se mide una sola vez al pintarla. Las que llevan un campo de texto (el teclado) o pasan de verso en
+  // verso (cambiarían de forma a cada paso) siguen a pantalla entera.
+  function ventanaCorta() {
+    if (window.innerWidth > 760 || M.nav || M.navV) return false;
+    const caja = modal.querySelector(":scope > .m-caja"), cuerpo = caja && caja.querySelector(":scope > .m-cuerpo");
+    if (!cuerpo || caja.querySelector("input:not([type=checkbox]):not([type=radio]):not([type=range]), textarea, select")) return false;
+    let alto = cuerpo.scrollHeight;
+    for (const el of caja.children) if (el !== cuerpo) alto += el.offsetHeight;
+    return alto <= window.innerHeight * 0.78;
+  }
   function pintarModal() {
     const fn = M.pila[M.pila.length - 1];
     if (!fn) return;
@@ -2128,7 +2141,8 @@
     const esFaro = !!modal.querySelector(":scope > .m-caja > .m-cuerpo > .faro-mod");
     // (11-dic-2026) los mensajes oficiales (mensajeOficial) flotan al centro con su propio marco
     const esOficial = !!modal.querySelector(":scope > .m-caja > .m-cuerpo > .of-msg");
-    modal.classList.toggle("flot", esFaro || esOficial || !!modal.querySelector(":scope > .m-caja > .m-cuerpo > :is(.jg-cel, .flot-cel)"));
+    const flotPropia = esFaro || esOficial || !!modal.querySelector(":scope > .m-caja > .m-cuerpo > :is(.jg-cel, .flot-cel)");
+    modal.classList.toggle("flot", flotPropia || ventanaCorta());
     modal.classList.toggle("faro-flot", esFaro);
     modal.classList.toggle("of-flot", esOficial);
     // «Adelante» dentro de la ventana: el mismo botón de abajo a la izquierda de las páginas, encima del pie de la ventana si lo hay
@@ -2824,11 +2838,16 @@
     const tarjeta = (b) => {
       const completos = b.total - b.conteo.base;
       const fe = fechaEscrito(b), na = fechaNarra(b);
-      return h("a", { class: "tlibro", href: "#/" + b.c + "/1", "aria-label": nombreLibro(b) + (fe ? ", escrito c. " + fe.replace(/^c\. /, "") : "") + ": " + pct(b.palabras) + " de las palabras ya traducidas en el texto base" },
+      // L42 (BiEx, 12-dic-2026: «en el nombre de cada libro, en la parte derecha inferior, puede ir la cantidad de capítulos totales con la
+      // cantidad de capítulos leídos, ejemplo: 21/0»): un capítulo cuenta como leído con todos sus versos marcados
+      const nCaps = b.caps.length, capsL = b.caps.reduce((n, x, i) => n + (progresoCapLocal(b, i + 1).completo ? 1 : 0), 0);
+      return h("a", { class: "tlibro", href: "#/" + b.c + "/1", "aria-label": nombreLibro(b) + (fe ? ", escrito c. " + fe.replace(/^c\. /, "") : "") + ": " + pct(b.palabras) + " de las palabras ya traducidas en el texto base; " + capsL + (capsL === 1 ? " capítulo leído" : " capítulos leídos") + " de " + nCaps },
         emblemaLibro(b.c),
         h("span", { class: "num", text: String(numLibro(b)).padStart(2, "0") }),
         h("span", { class: "tit", text: b.t || b.n }),
-        h("span", { class: "es", text: b.t ? tradQ(b) : "" }),
+        h("span", { class: "tl-es-fila" }, h("span", { class: "es", text: b.t ? tradQ(b) : "" }),
+          h("span", { class: "tl-caps" + (capsL && capsL >= nCaps ? " tl-caps-ok" : capsL ? " tl-caps-par" : ""), title: capsL + (capsL === 1 ? " capítulo leído" : " capítulos leídos") + " de " + nCaps + " en total", "aria-hidden": "true" },
+            h("b", { text: String(nCaps) }), h("i", { text: "/" }), h("span", { text: String(capsL) }))),
         fe ? h("span", { class: "fecha" }, svg(ICO.tiempo), h("span", { text: "Escrito " + (/^c\./.test(fe) ? fe : "c. " + fe) + (na && ko === "crono" ? " · narra " + na : "") })) : null,
         h("span", { class: "medidor", "aria-hidden": "true" }, h("i", { style: "width:" + Math.min(100, b.palabras).toFixed(1) + "%" })),
         h("span", { class: "dato" }, h("span", {}, h("strong", { text: pct(b.palabras) }), " texto base"), h("span", { text: completos ? fmt(completos) + " de " + fmt(b.total) + " versos con traducción completa" : fmt(b.total) + " versos" })));
@@ -6687,7 +6706,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "9294e7e88b", juego: "98dae54d8e", paralelos: "f457cc105c", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "9294e7e88b", juego: "4cac8bba9a", paralelos: "f457cc105c", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -6754,6 +6773,8 @@
         enlaceCompartir, // N1: enlaces con miniatura e invitación
         fechaHoraJerusalen,
         notificar: (tag, tit, cue, ruta, cat) => BIEX_NOTIF.enviar(tag, tit, cue, ruta, cat),
+        giro: (r) => GIRO.valor(r), giroReiniciar: () => GIRO.reiniciar(), // L42: la misma lectura del giroscopio, sin saltos
+
         ubicarFaro: () => FARO.ubicar(),
         versoFoco: () => esc.vFoco || null,
         enPieActual: () => !!enPieGlobal,
@@ -11856,7 +11877,10 @@
     // el tiempo y, debajo, los versos que faltan (cada texto cambia en su sitio)
     function ponerFaltan(txt) {
       if (txt == null) txt = minsT.textContent;
-      const nv = leyendoCap() ? VF.faltan() : null, tv = nv ? VF.texto(nv) : "";
+      const nv = leyendoCap() ? VF.faltan() : null, tv = nv ? fmt(nv) : "";
+      // L42 (BiEx, 12-dic-2026: «basta que sea solamente el número de versos que están pendientes por leer»): en un capítulo, solo el número
+      if (tv) txt = "";
+      if (caja.title !== (tv ? VF.texto(nv) : "")) caja.title = tv ? VF.texto(nv) : "";
       if (minsT.textContent !== txt) minsT.textContent = txt;
       if (minsV.textContent !== tv) minsV.textContent = tv;
       caja.classList.toggle("con-min", !!(txt || tv));
@@ -13267,9 +13291,39 @@
     return { nodos, aristas };
   }
 
-  // PR #18/#19 · Motor de inmersión 2.5D / 3D a 25 fps máx (ralentiza suavemente al desplazarse sin detenerse jamás)
+  // L42 (BiEx, 12-dic-2026: «hay que revisar con cuidado el manejo del giroscopio… es bastante irregular el movimiento que hacen los
+  // objetos cuando muevo mi celular»). La lectura de antes tomaba «gamma» y «beta» en grados, sin filtro: «gamma» salta de golpe al
+  // pasar el teléfono por la vertical, el ruido del sensor movía todo en reposo, en horizontal los ejes iban cambiados y el centro se
+  // fijaba una sola vez (si se cambiaba la forma de sostenerlo, todo quedaba pegado al borde). Ahora: el vector de la gravedad en el
+  // marco del teléfono (continuo), girado según la pantalla, con un filtro de ruido de unos 70 ms y un centro que se acomoda despacio
+  // (unos 6 s). Un solo oyente para toda la página; el juego lee de aquí.
+  const GIRO = (() => {
+    const RAD = Math.PI / 180;
+    let fx = 0, fy = 0, bx = null, by = null, tU = 0, hay = false;
+    const angulo = () => { const o = screen.orientation; const a = o && typeof o.angle === "number" ? o.angle : (typeof window.orientation === "number" ? window.orientation : 0); return ((a % 360) + 360) % 360; };
+    return {
+      actualizar(e) {
+        if (e.beta == null || e.gamma == null) return false;
+        const b = +e.beta * RAD, g = +e.gamma * RAD;
+        let x = Math.sin(g) * Math.cos(b), y = Math.sin(b), t;
+        const a = angulo();
+        if (a === 90) { t = x; x = y; y = -t; } else if (a === 270) { t = x; x = -y; y = t; } else if (a === 180) { x = -x; y = -y; }
+        const ahora = performance.now(), dt = tU ? Math.min(250, ahora - tU) : 16; tU = ahora;
+        if (bx === null) { bx = fx = x; by = fy = y; }
+        const kf = 1 - Math.exp(-dt / 70), kb = 1 - Math.exp(-dt / 6000);
+        fx += (x - fx) * kf; fy += (y - fy) * kf;
+        bx += (fx - bx) * kb; by += (fy - by) * kb;
+        hay = true; return true;
+      },
+      // inclinación respecto de la postura habitual, de -1 a 1; «r» es el seno del ángulo que llega al tope (0,31 ≈ 18°)
+      valor(r) { const k = r || 0.31; return { x: Math.max(-1, Math.min(1, (fx - bx) / k)), y: Math.max(-1, Math.min(1, (fy - by) / k)), giro: hay }; },
+      reiniciar() { bx = by = null; tU = 0; },
+    };
+  })();
+  // PR #18/#19 · Motor de inmersión 2.5D / 3D. L42: al ritmo de la pantalla y con suavizado por tiempo (antes, 25 pasos por segundo con
+  // un suavizado fijo por paso: en pantallas de 60 o 120 Hz avanzaba a saltos desiguales); solo mientras algo se mueve
   const INMERSION_25D = (() => {
-    let ax = 0, ay = 0, mx = 0, my = 0, g0 = null, b0 = null, raf25 = 0, ultF = 0, tieneGiro = false, ultPtr = 0, permisoPedido = false;
+    let ax = 0, ay = 0, mx = 0, my = 0, raf25 = 0, ultF = 0, tieneGiro = false, ultPtr = 0, permisoPedido = false;
     const subs = new Set();
     const sinMov25 = () => ap.mov === "no" || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
     const escenaCss = () => {
@@ -13284,32 +13338,27 @@
     };
     const paso = (ahora) => {
       raf25 = 0;
-      if (bloqueado()) return;
-      const desl = document.documentElement.classList.contains("desplazando");
-      const intMs = desl ? 72 : 40; // 25 fps máx normal, ~14 fps al desplazarse (nunca congelado)
-      if (ahora - ultF < intMs) { raf25 = requestAnimationFrame(paso); return; }
-      ultF = ahora;
-      ax += (mx - ax) * 0.22;
-      ay += (my - ay) * 0.22;
+      if (bloqueado()) { ultF = 0; return; }
+      const dt = ultF ? Math.min(100, ahora - ultF) : 16; ultF = ahora;
+      const k = 1 - Math.exp(-dt / 120);
+      ax += (mx - ax) * k;
+      ay += (my - ay) * k;
       if (escenaCss()) escribirCss(ax, ay);
       subs.forEach((fn) => { try { fn(ax, ay); } catch (e) {} });
-      if (Math.hypot(mx - ax, my - ay) > 0.004 && (subs.size > 0 || escenaCss())) {
-        raf25 = requestAnimationFrame(paso);
-      }
+      if (Math.hypot(mx - ax, my - ay) > 0.003 && (subs.size > 0 || escenaCss())) raf25 = requestAnimationFrame(paso);
+      else ultF = 0;
     };
     const despertar25 = () => {
       if (!raf25 && !bloqueado() && (subs.size > 0 || escenaCss())) raf25 = requestAnimationFrame(paso);
     };
     if ("DeviceOrientationEvent" in window) {
       window.addEventListener("deviceorientation", (e) => {
-        if (e.gamma == null || e.beta == null || bloqueado()) return;
+        if (!GIRO.actualizar(e) || bloqueado()) return;
         tieneGiro = true;
-        const g = Math.max(-70, Math.min(70, +e.gamma || 0));
-        const b = Math.max(-45, Math.min(120, +e.beta || 0));
-        // Fijar el origen UNA sola vez al activar/calibrar (sin auto-borrado que anule la inclinación real)
-        if (g0 === null) { g0 = g; b0 = b; }
-        mx = Math.max(-1, Math.min(1, (g - g0) / 18));
-        my = Math.max(-1, Math.min(1, (b - b0) / 18));
+        const v = GIRO.valor(0.31);
+        // zona quieta: lo que queda del ruido no despierta el bucle (en reposo nada se vuelve a pintar)
+        if (Math.abs(v.x - mx) < 0.006 && Math.abs(v.y - my) < 0.006) return;
+        mx = v.x; my = v.y;
         despertar25();
       }, { passive: true });
     }
@@ -13330,7 +13379,7 @@
     const api = {
       leer: () => ({ x: ax, y: ay, giro: tieneGiro }),
       fijar: (nx, ny) => { mx = Math.max(-1, Math.min(1, +nx || 0)); my = Math.max(-1, Math.min(1, +ny || 0)); ax = mx; ay = my; if (escenaCss()) escribirCss(ax, ay); subs.forEach((fn) => { try { fn(ax, ay); } catch (e) {} }); },
-      recalibrar: () => { g0 = null; b0 = null; mx = 0; my = 0; },
+      recalibrar: () => { GIRO.reiniciar(); mx = 0; my = 0; },
       refrescar: () => { if (!escenaCss()) escribirCss(0, 0); else escribirCss(ax, ay); },
       pedirPermiso: async () => {
         if (permisoPedido) return true;
@@ -16784,6 +16833,8 @@
     if (partes[0] !== "escudrina" && !esLibroRuta && window.BiExJuego) window.BiExJuego.salir();
     if (window.BiExJuego && window.BiExJuego.actividadRuta) window.BiExJuego.actividadRuta(ruta);
     else if (store.get("jg:t", null) && partes[0] === "fuente-q") cargarJuego().then((J) => J.actividadRuta && J.actividadRuta(ruta)).catch(() => {});
+    // L42: con cuenta, el juego se carga en calma también fuera de los capítulos, para el punto verde de quién lee en toda la página
+    else if (store.get("jg:t", null) && !JGX) enCalma(() => { if (!JGX && store.get("jg:t", null)) cargarJuego().catch(() => {}); }, 2500);
     rutaVista = ruta;
     if (typeof AMBIENTE_B40 !== "undefined" && AMBIENTE_B40.contexto) AMBIENTE_B40.contexto(ruta);
     creditosPie(!partes.length || (partes[0] === "escudrina" && partes[1] === "mas"));
