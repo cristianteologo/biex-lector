@@ -242,12 +242,17 @@
       }
     }
     window.addEventListener("message", al);
-    [[COMPLETO, "pages"], [RESPALDO, "headless"]].forEach(function (x) {
+    // Wix headless quita la barra final (traspaso/ → /traspaso, que allí no existe): a la copia se le pide el archivo por su nombre
+    [[COMPLETO, "pages", "traspaso/"], [RESPALDO, "headless", "traspaso/index.html"]].forEach(function (x) {
       var o = x[0] && origen(x[0]); if (!o || o === "null") return;
       var m = document.createElement("iframe");
       m.setAttribute("data-o", o); m.setAttribute("data-de", x[1]); m.setAttribute("aria-hidden", "true"); m.tabIndex = -1; m.title = "";
       m.style.cssText = "position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0";
-      m.src = x[0] + "traspaso/?exportar=1&de=" + x[1];
+      m.src = x[0] + x[2] + "?exportar=1&de=" + x[1];
+      // un marco que cargó y no respondió (una página de error, un bloqueo) no hace esperar: al poco cuenta como vacío
+      m.addEventListener("load", function () {
+        setTimeout(function () { if (fin || m.getAttribute("data-ok")) return; m.setAttribute("data-ok", "1"); if (--pend <= 0) cerrarTodo(); }, 1500);
+      });
       marcos.push(m); pend++; raiz.appendChild(m);
     });
     if (!pend) return cerrarTodo();
