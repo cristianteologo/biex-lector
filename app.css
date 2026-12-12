@@ -261,6 +261,14 @@ html.bx-sostiene #app > .pagina { flex-grow: 0; }
 .tlibro .tit { font-size: 1.22rem; line-height: 1.2; overflow-wrap: anywhere; }
 .tlibro .es { font-family: var(--f-display); font-size: .82rem; letter-spacing: .22em; text-transform: uppercase; color: var(--tenue); overflow-wrap: anywhere; } /* (11-dic-2026) «1 TESALONICENSES» a 280 px con letra grande se salía de la tarjeta */
 .tlibro .medidor { grid-column: 1 / -1; margin-top: 10px; }
+/* L42 · capítulos totales / leídos, abajo a la derecha del nombre */
+.tl-es-fila { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; }
+.tl-es-fila .es { min-width: 0; }
+.tl-caps { flex: none; display: inline-flex; align-items: baseline; gap: 1px; font: 500 .74rem/1 var(--f-ui); color: var(--tenue); font-variant-numeric: lining-nums tabular-nums; letter-spacing: .02em; }
+.tl-caps b { font-weight: 600; color: var(--tinta-2); }
+.tl-caps i { font-style: normal; opacity: .6; padding: 0 1px; }
+.tl-caps-par span { color: var(--oro); }
+.tl-caps-ok span { color: var(--oro-vivo); font-weight: 600; }
 .medidor { height: 3px; border-radius: 3px; background: var(--hoja-3); position: relative; overflow: hidden; }
 .medidor i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, var(--oro-2), var(--oro)); }
 .medidor b { position: absolute; left: 0; top: 0; bottom: 0; background: var(--e-exacto); }
@@ -2075,6 +2083,30 @@ body { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/
   .banda-ani svg { width: 5.6rem; height: 5.6rem; }
   .banda-ani p { font-size: .66rem; max-width: 17ch; }
 }
+.banda-ani .ba-corta { display: none; }
+/* Auditoría estética (12-dic-2026), teléfono: las cifras del libro se cortaban en los bordes con letra grande («15.623 PALABRAS» se leía
+   «5.623 · ABRAS») y con «Para dislexia» ya en el tamaño normal a 360 px, y la primera pantalla del capítulo no mostraba ningún verso.
+   En el teléfono las cifras tienen su propio tamaño, que no crece con el tamaño de lectura (lo que crece es el texto que se lee), las
+   etiquetas parten la palabra antes que salirse, y bajo el anillo va su nombre corto (el largo queda para quien lee con lector de pantalla). */
+@media (max-width: 600px) {
+  .banda .in.banda-g { padding-top: 14px; padding-bottom: 14px; gap: 10px 12px; }
+  .banda-g .banda-tit { gap: 5px; }
+  .banda-g .banda-tit .eyebrow { max-width: 34ch; font-size: 10.5px; letter-spacing: .18em; }
+  .banda-g .banda-fecha { margin-top: 2px; font-size: 12.5px; }
+  .banda-g .bc { font-size: 10px; letter-spacing: .1em; line-height: 1.25; }
+  .banda-g .bc b { font-size: clamp(19px, 5.8vw, 24px); font-variant-numeric: lining-nums tabular-nums; }
+  .banda-g .bc span { max-width: 100%; overflow-wrap: anywhere; }
+  .banda-ani { gap: 4px; }
+  .banda-ani svg { width: 70px; height: 70px; }
+  .banda-ani p { font-size: 10px; line-height: 1.3; max-width: 12ch; letter-spacing: .04em; }
+  .banda-ani .ba-larga { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .banda-ani .ba-corta { display: inline; }
+  /* la nota de la obra, en dos renglones; al tocarla se abre entera */
+  .nota-obra { flex-direction: row; align-items: center; gap: 10px; padding: 8px 12px; font-size: 13px; line-height: 1.45; }
+  .nota-obra p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; cursor: pointer; }
+  .nota-obra p.nob-abierta { display: block; -webkit-line-clamp: unset; line-clamp: none; overflow: visible; cursor: auto; }
+  .nota-obra .btn { align-self: center; }
+}
 @media (min-width: 1024px) {
   /* escritorio: la disposición solo con su ícono (con su nombre al pasar el puntero) y el capítulo abreviado, para que todo quepa en una fila */
   .barra-hoja .seg-ico .txt { display: none; }
@@ -2490,7 +2522,7 @@ html.lupa-ajuste, html.lupa-ajuste body { scroll-behavior: auto !important; over
 .nota-obra p{margin:0}
 .nota-obra b{color:var(--oro-vivo);font-weight:600}
 .nota-obra .btn{flex:none}
-@media (max-width:520px){.nota-obra{flex-direction:column;align-items:stretch}.nota-obra .btn{align-self:flex-end}}
+/* (12-dic-2026) en el teléfono, la nota va en fila y en dos renglones: ver «Auditoría estética» junto a .banda-ani */
 .ap-acc{margin-top:12px}
 /* Instalar en un toque (10-nov-2026) */
 .chip-instalar { position: fixed; left: 50%; top: calc(76px + env(safe-area-inset-top, 0px)); z-index: 78; display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 999px; background: color-mix(in srgb, var(--hoja) 88%, transparent); border: 1px solid color-mix(in srgb, var(--oro) 55%, transparent); box-shadow: 0 12px 30px -14px rgba(0,0,0,.8); opacity: 0; transform: translate3d(-50%, -8px, 0); transition: opacity .35s, transform .35s; }
@@ -2681,6 +2713,9 @@ html[data-mov="no"] .cargando.inicio { animation-duration: .01s; }
 .saltos-rap.con-min-v .sr-min { border-radius: 11px; padding: 5px 9px; }
 .sr-min-t:empty, .sr-min-v:empty { display: none; }
 .sr-min-v { color: var(--tenue); }
+/* L42: en un capítulo la píldora lleva solo el número de versos que faltan */
+.saltos-rap.con-min-v .sr-min { border-radius: 999px; padding: 4px 8px; min-width: 26px; box-sizing: border-box; }
+.saltos-rap.con-min-v .sr-min-v { color: var(--tinta-2); font-weight: 600; font-size: .7rem; }
 /* (12-nov-2026; idea de la app de junio) la línea del buscador, con colores que se desplazan despacio (solo transformación) */
 .bq-campo:has(.bq-linea) { border-bottom-color: transparent; }
 /* (BiEx, 14-nov-2026: «no se muestra animada») más visible y igual de liviana: los colores corren en 9 s y un destello
@@ -4472,25 +4507,56 @@ html.mp-fs-on header.barra, html.mp-fs-on .faro-btn, html.mp-fs-on .jnm-fl, html
 
 /* PR #20 · Píldora discreta de presencia viva durante la lectura de la Escritura (solo visible si hay otros lectores o salas) */
 .jg-pres-pill {
-  position: fixed; z-index: 61; right: calc(54px + env(safe-area-inset-right, 0px));
-  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  /* L42 (BiEx, 12-dic-2026: «Puedes dejarlo en el lado izquierdo por arriba de cualquier otro ícono que se despliegue en ese lado, y que
+     su color verde sea ligeramente más oscuro»): en la columna de la izquierda, centrada en su eje (x = 35 px, el del escudo y el Faro),
+     encima del Faro y de Jünemann; su altura la pone FARO.ubicar (--pres-b). Sin transform: el acople de los flotantes mide su caja
+     de reposo quitando la transformación, y la mueve con `translate` */
+  position: fixed; z-index: 61; left: calc(6px + env(safe-area-inset-left, 0px)); min-width: 58px; justify-content: center; box-sizing: border-box;
+  bottom: var(--pres-b, calc(58px + env(safe-area-inset-bottom, 0px)));
   appearance: none; display: inline-flex; align-items: center; gap: 5px;
   height: 30px; padding: 0 9px 0 8px; border-radius: 999px;
-  border: 1px solid color-mix(in srgb, #6fc08f 48%, var(--linea));
+  border: 1px solid color-mix(in srgb, #4f9e70 48%, var(--linea));
   background: linear-gradient(180deg, color-mix(in srgb, var(--hoja-2) 92%, transparent), color-mix(in srgb, var(--hoja) 96%, transparent));
   color: var(--tinta); font: 600 .76rem/1 var(--f-ui); font-variant-numeric: tabular-nums;
   cursor: pointer; opacity: .9;
   box-shadow: 0 8px 20px -10px rgba(0, 0, 0, .72), inset 0 1px 0 rgba(255, 255, 255, .14);
-  transition: opacity .2s, transform .18s, border-color .18s;
+  transition: opacity .2s, border-color .18s;
 }
 .jg-pres-pill[hidden] { display: none !important; }
-.jg-pres-pill:hover, .jg-pres-pill:focus-visible { opacity: 1; border-color: #6fc08f; transform: translateY(-1px); outline: none; }
-.jg-pres-pill .p-dot { width: 7px; height: 7px; border-radius: 50%; background: #6fc08f; box-shadow: 0 0 8px rgba(111, 192, 143, .82); flex: none; }
+.jg-pres-pill:hover, .jg-pres-pill:focus-visible { opacity: 1; border-color: #4f9e70; outline: none; }
+.jg-pres-pill .p-dot { width: 7px; height: 7px; border-radius: 50%; background: #4f9e70; box-shadow: 0 0 7px rgba(79, 158, 112, .7); flex: none; }
 .jg-pres-pill svg { width: 14px; height: 14px; color: var(--oro-vivo); flex: none; }
 .jg-pres-pill.en-pie, html:not(.en-cap) .jg-pres-pill, html.contemplar .jg-pres-pill, html.con-modal .jg-pres-pill, html.jg-col-inm .jg-pres-pill { opacity: 0 !important; pointer-events: none !important; }
-@media (max-width: 340px) { .jg-pres-pill { bottom: calc(58px + env(safe-area-inset-bottom, 0px)); right: calc(52px + env(safe-area-inset-right, 0px)); } }
-.jg-pres-mod { display: grid; gap: 12px; }
-.jg-pres-mod h4 { margin: 2px 0 4px; font: 600 .76rem/1.2 var(--f-ui); letter-spacing: .12em; text-transform: uppercase; color: var(--oro); }
+/* L42 · quién lee, sobre el botón de Escudriña del encabezado, en toda la página (fijo: no gasta batería). BiEx, 12-dic-2026:
+   «debe ser elegante, quizá en liquid glass, y también cuida el arte y diseño del número». Gota de vidrio con un tinte verde
+   profundo, filo de luz arriba y sombra interior abajo; el número en cifras de dibujo fino, alineadas. */
+header.barra .btn-juego { position: relative; }
+.jg-pres-punto { position: absolute; top: -5px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 10px;
+  display: grid; place-items: center; pointer-events: none; font-style: normal;
+  font: 600 10.5px/1 var(--f-ui); letter-spacing: .02em; font-variant-numeric: lining-nums tabular-nums; color: #f3fff7;
+  text-shadow: 0 1px 1px rgba(0, 40, 20, .55);
+  background:
+    radial-gradient(120% 70% at 50% 0%, rgba(255, 255, 255, .42), rgba(255, 255, 255, 0) 58%),
+    linear-gradient(180deg, rgba(118, 214, 160, .88), rgba(36, 128, 82, .92));
+  border: 1px solid rgba(214, 255, 232, .55);
+  box-shadow: inset 0 -2px 3px rgba(0, 50, 25, .35), inset 0 1px 0 rgba(255, 255, 255, .5), 0 0 0 1.5px color-mix(in srgb, var(--hoja) 80%, transparent), 0 2px 6px -1px rgba(20, 90, 55, .55);
+  -webkit-backdrop-filter: blur(6px) saturate(1.2); backdrop-filter: blur(6px) saturate(1.2); }
+:root[data-theme="light"] .jg-pres-punto { box-shadow: inset 0 -2px 3px rgba(0, 50, 25, .3), inset 0 1px 0 rgba(255, 255, 255, .55), 0 0 0 1.5px rgba(255, 255, 255, .85), 0 2px 6px -1px rgba(20, 90, 55, .4); }
+.jg-pres-mod { display: grid; gap: 14px; }
+.jg-pres-mod-res { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--oro) 22%, var(--linea-2)); background: color-mix(in srgb, var(--hoja-2) 70%, transparent); font: 500 .9rem/1.2 var(--f-ui); color: var(--tenue); }
+.jg-pres-mod-res b { font: 600 1.5rem/1 var(--f-ui); color: var(--oro-vivo); font-variant-numeric: lining-nums tabular-nums; }
+.jg-pres-mod-res .p-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--tenue); opacity: .5; flex: none; }
+.jg-pres-mod-res.hay .p-dot { background: #6fc08f; opacity: 1; box-shadow: 0 0 8px rgba(111, 192, 143, .82); }
+.jg-pres-mod-vacio { margin: 0; text-align: center; }
+.jg-pres-mod-pie { display: flex; justify-content: center; }
+.jg-pres-sec { display: grid; }
+.jg-pres-acc { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.jg-pres-ir { width: 36px; min-width: 36px; height: 36px; padding: 0; display: inline-grid; place-items: center; border-radius: 50%; }
+.jg-pres-ir svg { width: 16px; height: 16px; }
+.jg-pres-quien > button { font: inherit; color: var(--tinta-2); }
+.jg-pres-tamb { margin: 0; text-align: center; }
+.jg-pres-mod h4 { margin: 2px 0 6px; font: 600 .76rem/1.2 var(--f-ui); letter-spacing: .12em; text-transform: uppercase; color: var(--oro); }
 .jg-pres-mod-l { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
 .jg-pres-mod-l li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 8px 11px; border-radius: 12px; border: 1px solid var(--linea-2); background: color-mix(in srgb, var(--hoja-2) 78%, transparent); }
 .jg-pres-mod-l b { display: block; font: 600 .86rem/1.25 var(--f-ui); color: var(--tinta); }
@@ -4887,9 +4953,17 @@ html[data-mov="no"]::view-transition-old(root), html[data-mov="no"]::view-transi
 /* L23 (BiEx, 11-dic-2026, «Trazos más largos»): la caja (1,08 em de la letra) se conserva con su panel en ::before; unos trazos
    caligráficos salen de ella por detrás (svg.capx-tr-at, con una copia de la letra) y por delante del marco (svg.capx-tr-de), y
    la letra real (.cod-ini-l) va recortada al interior de la caja y la franja de abajo. Estático y solo vectorial. */
-.cod-ini { float: left; position: relative; isolation: isolate; box-sizing: border-box; width: 1.08em; height: 1.08em; padding: 0;
-  font-family: "BiEx Monumental", var(--f-display); font-weight: 400; font-size: 2.85em; line-height: 1;
-  margin: 11px var(--capx-der, 28px) var(--capx-ab, 24px) var(--capx-izq, 8px); color: var(--oro-vivo); }
+/* L42 (BiEx, 12-dic-2026: «la letra especial al inicio de los capítulos debe ocupar en su tamaño 2 líneas únicamente en vez de 3 … actualmente
+   ocupa hasta una 4 línea según el tamaño de letra que se elija»): antes medía 2,85 em de la letra del texto más 35 px fijos de margen, y
+   esos píxeles fijos no crecían con el renglón (3 renglones en el tamaño 4, hasta 4 en los chicos o con interlineado amplio). Ahora todo va
+   en proporción al renglón (R = 1,76 · --lh em del texto): margen de arriba 0,22 R, caja 1,62 R y margen de abajo 0,16 R, en total 2 R menos
+   1 px: siempre dos renglones, con cualquier tamaño, letra e interlineado. Lo vigila capitular.js. Los trazos de abajo pueden rozar el
+   tercer renglón (BiEx, 12-dic-2026: «Los trazos sí pueden pisar ligeramente el borde del tercer renglón sin problema, siempre que la letra
+   de los versos quede por encima de esa letra capitular»): la capitular va detrás del texto del párrafo (z-index −1 dentro de su párrafo). */
+.continuo p.cod-p1 { isolation: isolate; }
+.cod-ini { float: left; position: relative; z-index: -1; isolation: isolate; box-sizing: border-box; width: 1.08em; height: 1.08em; padding: 0;
+  font-family: "BiEx Monumental", var(--f-display); font-weight: 400; font-size: calc(var(--lh) * 2.64em); line-height: 1;
+  margin: .1467em var(--capx-der, 28px) calc(.1067em - 1px) var(--capx-izq, 8px); color: var(--oro-vivo); }
 .cod-ini::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 9px;
   border: 1px solid color-mix(in srgb, var(--oro) 70%, transparent);
   background: linear-gradient(148deg, color-mix(in srgb, var(--oro) 15%, var(--hoja-2)), var(--hoja));
