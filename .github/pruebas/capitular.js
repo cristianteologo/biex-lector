@@ -5,7 +5,8 @@
 //    apertura (¿ ¡ « “ ‘ ( —) y una letra latina;
 //  · si el verso 1 no es añadido y su texto empieza con esos signos y una letra latina, la capitular está (no se pierde sin aviso).
 // Por defecto: Textual en versos y Lectura en continuo (las dos a la vez). TODO=1 repasa las 4 combinaciones; LIBROS='JHN 1JN'
-// repasa solo esos libros.
+// repasa solo esos libros. Con cada letra, interlineado y los tamaños 1, 4, 6 y 9, además: la capitular ocupa 2 renglones (L42) y su
+// tinta (trazos y letra) pisa el tercer renglón a lo sumo un 5 % (L46; DEP=1 muestra cuánto en cada combinación).
 // Uso: node .github/pruebas/capitular.js [http://127.0.0.1:8766/index.html]
 "use strict";
 const { chromium } = require("playwright");
@@ -81,8 +82,36 @@ async function renglones(b, fallos, cuenta) {
       await p.goto(URL0 + "#/" + lib[0] + "/" + lib[1], { waitUntil: "load" });
       const r = await p.waitForFunction(() => {
         const c = document.querySelector("#vista .cod-ini"); if (!c || !document.fonts || document.fonts.status !== "loaded") return null;
-        const par = c.closest("p"), lh = parseFloat(getComputedStyle(par).lineHeight), rc = c.getBoundingClientRect(), rp = par.getBoundingClientRect();
-        return { lh, fondo: rc.bottom + parseFloat(getComputedStyle(c).marginBottom) - rp.top, letra: document.documentElement.dataset.letra, tam: document.documentElement.dataset.tam };
+        const par = c.closest("p"), cs = getComputedStyle(par), lh = parseFloat(cs.lineHeight), rc = c.getBoundingClientRect(), rp = par.getBoundingClientRect();
+        // L46 (BiEx, 12-dic-2026: «En vez de que la capitular quede rozando el 10% de la tercera fila, mejor dejemos en 5%»): el borde de
+        // la tinta, no la caja. Los trazos son contornos rellenos (su rectángulo es su tinta; los halos son del color de la hoja y no
+        // cuentan); la letra, por sus métricas en un lienzo, con cada mayúscula posible sobre su línea base. El tercer renglón empieza,
+        // a la vista, en la altura de las mayúsculas de su texto: la «H» de la letra del párrafo sobre la línea base real del renglón (el
+        // rango de uno de sus caracteres, abajo, menos el descendente de su letra; la cuenta con el interlineado la deja ~3 % más abajo).
+        let trazos = -1e9;
+        for (const pa of c.querySelectorAll("svg.capx-tr path:not(.capx-halo)")) { const q = pa.getBoundingClientRect(); if (q.height) trazos = Math.max(trazos, q.bottom); }
+        const cv = document.createElement("canvas").getContext("2d"), l = c.querySelector(".cod-ini-l"), ls = getComputedStyle(l);
+        const rg = document.createRange(); rg.selectNodeContents(l); const rl = rg.getBoundingClientRect();
+        cv.font = ls.fontStyle + " " + ls.fontWeight + " " + parseFloat(ls.fontSize) * 0.935 + "px " + ls.fontFamily; // ::first-line, al 93,5 %
+        const baseL = rl.bottom - cv.measureText(l.textContent).fontBoundingBoxDescent;
+        let letraFin = -1e9, letraPeor = "";
+        for (const ch of "ABCDEFGHIJKLMNOPQRSTUVWXYZÁÉÍÓÚÑ") { const d = baseL + cv.measureText(ch).actualBoundingBoxDescent; if (d > letraFin) { letraFin = d; letraPeor = ch; } }
+        const arriba = rp.top + parseFloat(cs.paddingTop) + parseFloat(cs.borderTopWidth), w = document.createTreeWalker(par, NodeFilter.SHOW_TEXT);
+        let base3 = null;
+        for (let t = w.nextNode(); t && base3 == null; t = w.nextNode()) {
+          if (t.parentElement.closest(".cod-ini, sup")) continue;
+          for (let i = 0; i < t.nodeValue.length && base3 == null; i++) {
+            if (!/\S/.test(t.nodeValue[i])) continue;
+            const r3 = document.createRange(); r3.setStart(t, i); r3.setEnd(t, i + 1); const q = r3.getBoundingClientRect(), mitad = q.top + q.height / 2;
+            if (!q.height || mitad < arriba + 2 * lh || mitad > arriba + 3 * lh) continue;
+            const es = getComputedStyle(t.parentElement); cv.font = es.fontStyle + " " + es.fontWeight + " " + es.fontSize + " " + es.fontFamily;
+            base3 = q.bottom - cv.measureText(t.nodeValue[i]).fontBoundingBoxDescent;
+          }
+        }
+        if (base3 == null) return { lh, fondo: rc.bottom + parseFloat(getComputedStyle(c).marginBottom) - rp.top, pisa: null, letra: document.documentElement.dataset.letra, tam: document.documentElement.dataset.tam };
+        cv.font = cs.fontStyle + " " + cs.fontWeight + " " + cs.fontSize + " " + cs.fontFamily;
+        const tinta = Math.max(trazos, letraFin), pisa = tinta - (base3 - cv.measureText("H").actualBoundingBoxAscent);
+        return { lh, fondo: rc.bottom + parseFloat(getComputedStyle(c).marginBottom) - rp.top, pisa, deLetra: letraFin > trazos ? letraPeor : "", letra: document.documentElement.dataset.letra, tam: document.documentElement.dataset.tam };
       }, null, { timeout: 15000 }).then((h) => h.jsonValue()).catch(() => null);
       const et = letra + " · " + inter + " · tamaño " + tam;
       cuenta.renglones++;
@@ -90,6 +119,13 @@ async function renglones(b, fallos, cuenta) {
       const n = Math.ceil((r.fondo - 0.5) / r.lh);
       if (r.tam !== String(tam) || r.letra !== letra) fallos.push("capitular en 2 renglones (" + et + "): la preferencia no se aplicó (" + r.letra + ", " + r.tam + ")");
       else if (n !== 2) fallos.push("capitular en 2 renglones (" + et + "): ocupa " + n + " (fondo " + r.fondo.toFixed(1) + " px, renglón " + r.lh.toFixed(1) + " px)");
+      else if (r.pisa == null) fallos.push("capitular (" + et + "): no se halló el tercer renglón del párrafo para medir su tinta");
+      else {
+        const pct = (100 * r.pisa) / r.lh;
+        if (process.env.DEP) console.log("  " + et + ": pisa " + pct.toFixed(1) + " %" + (r.deLetra ? " (letra " + r.deLetra + ")" : ""));
+        cuenta.pisaMax = Math.max(cuenta.pisaMax == null ? -1e9 : cuenta.pisaMax, pct);
+        if (r.pisa > 0.05 * r.lh + 0.5) fallos.push("capitular (" + et + "): su tinta" + (r.deLetra ? " (la «" + r.deLetra + "»)" : " (los trazos)") + " pisa el tercer renglón un " + pct.toFixed(1) + " % (a lo sumo 5 %)");
+      }
     }
     await ctx.close();
   }
@@ -107,5 +143,5 @@ async function renglones(b, fallos, cuenta) {
     if (fallos.length > 40) console.log("… y " + (fallos.length - 40) + " más");
     process.exit(1);
   }
-  console.log("✓ capitular: " + cuenta.vistas + " vistas (" + COMBOS.map((c) => nombre(...c)).join(", ") + "), " + cuenta.con + " con capitular, todas en la primera letra del verso 1; en 2 renglones en " + cuenta.renglones + " combinaciones de letra, interlineado y tamaño");
+  console.log("✓ capitular: " + cuenta.vistas + " vistas (" + COMBOS.map((c) => nombre(...c)).join(", ") + "), " + cuenta.con + " con capitular, todas en la primera letra del verso 1; en 2 renglones en " + cuenta.renglones + " combinaciones de letra, interlineado y tamaño; su tinta pisa el tercer renglón a lo sumo un " + (cuenta.pisaMax == null ? "?" : Math.max(0, cuenta.pisaMax).toFixed(1)) + " % (límite 5 %)");
 })().catch((e) => { console.log("✗ " + e.message); process.exit(1); });
