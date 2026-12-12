@@ -2716,6 +2716,10 @@ html[data-mov="no"] .cargando.inicio { animation-duration: .01s; }
 /* L42: en un capítulo la píldora lleva solo el número de versos que faltan */
 .saltos-rap.con-min-v .sr-min { border-radius: 999px; padding: 4px 8px; min-width: 26px; box-sizing: border-box; }
 .saltos-rap.con-min-v .sr-min-v { color: var(--tinta-2); font-weight: 600; font-size: .7rem; }
+/* L46 (BiEx, 12-dic-2026: «el número quedara en el mismo contenedor pero solo en la parte inferior»): con el tiempo arriba, la misma caja
+   en dos renglones, y el número abajo, separado por un filo dorado del ancho del tiempo */
+.saltos-rap.con-min-v.con-min-t .sr-min { border-radius: 11px; padding: 5px 9px 5px; gap: 0; }
+.saltos-rap.con-min-v.con-min-t .sr-min-v { font-size: .66rem; line-height: 1; margin-top: 3px; padding-top: 3px; border-top: 1px solid color-mix(in srgb, var(--oro) 34%, transparent); justify-self: stretch; text-align: center; }
 /* (12-nov-2026; idea de la app de junio) la línea del buscador, con colores que se desplazan despacio (solo transformación) */
 .bq-campo:has(.bq-linea) { border-bottom-color: transparent; }
 /* (BiEx, 14-nov-2026: «no se muestra animada») más visible y igual de liviana: los colores corren en 9 s y un destello
@@ -4505,6 +4509,9 @@ html.mp-fs-on header.barra, html.mp-fs-on .faro-btn, html.mp-fs-on .jnm-fl, html
 .mp-cod-libro .lp-pie { margin-top: 2px; padding-top: 4px; gap: 6px; }
 .mp-cod-libro .lp-n { font-family: var(--f-display); font-size: .9rem; font-weight: 500; min-width: 2.1rem; height: 2.1rem; }
 
+/* L46 (BiEx, 12-dic-2026: «El ícono verde que pusiste no me gusta, quiero un verde menos claro»; eligió por tarjeta el B, #357a52): el
+   verde de quién lee, más hondo, en la píldora, en el punto con el número sobre el diamante y en su ventana (número blanco en AA, 5,1:1) */
+:root { --pres-verde: #357a52; }
 /* PR #20 · Píldora discreta de presencia viva durante la lectura de la Escritura (solo visible si hay otros lectores o salas) */
 .jg-pres-pill {
   /* L42 (BiEx, 12-dic-2026: «Puedes dejarlo en el lado izquierdo por arriba de cualquier otro ícono que se despliegue en ese lado, y que
@@ -4515,7 +4522,7 @@ html.mp-fs-on header.barra, html.mp-fs-on .faro-btn, html.mp-fs-on .jnm-fl, html
   bottom: var(--pres-b, calc(58px + env(safe-area-inset-bottom, 0px)));
   appearance: none; display: inline-flex; align-items: center; gap: 5px;
   height: 30px; padding: 0 9px 0 8px; border-radius: 999px;
-  border: 1px solid color-mix(in srgb, #4f9e70 48%, var(--linea));
+  border: 1px solid color-mix(in srgb, var(--pres-verde) 48%, var(--linea));
   background: linear-gradient(180deg, color-mix(in srgb, var(--hoja-2) 92%, transparent), color-mix(in srgb, var(--hoja) 96%, transparent));
   color: var(--tinta); font: 600 .76rem/1 var(--f-ui); font-variant-numeric: tabular-nums;
   cursor: pointer; opacity: .9;
@@ -4523,8 +4530,8 @@ html.mp-fs-on header.barra, html.mp-fs-on .faro-btn, html.mp-fs-on .jnm-fl, html
   transition: opacity .2s, border-color .18s;
 }
 .jg-pres-pill[hidden] { display: none !important; }
-.jg-pres-pill:hover, .jg-pres-pill:focus-visible { opacity: 1; border-color: #4f9e70; outline: none; }
-.jg-pres-pill .p-dot { width: 7px; height: 7px; border-radius: 50%; background: #4f9e70; box-shadow: 0 0 7px rgba(79, 158, 112, .7); flex: none; }
+.jg-pres-pill:hover, .jg-pres-pill:focus-visible { opacity: 1; border-color: var(--pres-verde); outline: none; }
+.jg-pres-pill .p-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--pres-verde); box-shadow: 0 0 7px rgb(53 122 82 / .7); flex: none; }
 .jg-pres-pill svg { width: 14px; height: 14px; color: var(--oro-vivo); flex: none; }
 .jg-pres-pill.en-pie, html:not(.en-cap) .jg-pres-pill, html.contemplar .jg-pres-pill, html.con-modal .jg-pres-pill, html.jg-col-inm .jg-pres-pill { opacity: 0 !important; pointer-events: none !important; }
 /* L42 · quién lee, sobre el botón de Escudriña del encabezado, en toda la página (fijo: no gasta batería). BiEx, 12-dic-2026:
@@ -4537,8 +4544,8 @@ header.barra .btn-juego { position: relative; }
   text-shadow: 0 1px 1px rgba(0, 40, 20, .55);
   background:
     radial-gradient(120% 70% at 50% 0%, rgba(255, 255, 255, .42), rgba(255, 255, 255, 0) 58%),
-    linear-gradient(180deg, rgba(118, 214, 160, .88), rgba(36, 128, 82, .92));
-  border: 1px solid rgba(214, 255, 232, .55);
+    linear-gradient(180deg, #558f6e, #295f40);
+  border: 1px solid rgb(144 182 160 / .7);
   box-shadow: inset 0 -2px 3px rgba(0, 50, 25, .35), inset 0 1px 0 rgba(255, 255, 255, .5), 0 0 0 1.5px color-mix(in srgb, var(--hoja) 80%, transparent), 0 2px 6px -1px rgba(20, 90, 55, .55);
   -webkit-backdrop-filter: blur(6px) saturate(1.2); backdrop-filter: blur(6px) saturate(1.2); }
 :root[data-theme="light"] .jg-pres-punto { box-shadow: inset 0 -2px 3px rgba(0, 50, 25, .3), inset 0 1px 0 rgba(255, 255, 255, .55), 0 0 0 1.5px rgba(255, 255, 255, .85), 0 2px 6px -1px rgba(20, 90, 55, .4); }
@@ -4547,9 +4554,12 @@ header.barra .btn-juego { position: relative; }
   border: 1px solid color-mix(in srgb, var(--oro) 22%, var(--linea-2)); background: color-mix(in srgb, var(--hoja-2) 70%, transparent); font: 500 .9rem/1.2 var(--f-ui); color: var(--tenue); }
 .jg-pres-mod-res b { font: 600 1.5rem/1 var(--f-ui); color: var(--oro-vivo); font-variant-numeric: lining-nums tabular-nums; }
 .jg-pres-mod-res .p-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--tenue); opacity: .5; flex: none; }
-.jg-pres-mod-res.hay .p-dot { background: #6fc08f; opacity: 1; box-shadow: 0 0 8px rgba(111, 192, 143, .82); }
+.jg-pres-mod-res.hay .p-dot { background: var(--pres-verde); opacity: 1; box-shadow: 0 0 8px rgb(53 122 82 / .8); }
 .jg-pres-mod-vacio { margin: 0; text-align: center; }
-.jg-pres-mod-pie { display: flex; justify-content: center; }
+/* L46: con el diamante, esta ventana es el aviso; desde su pie se sigue a Mundo o a Escudriña: dos botones iguales, lado a lado si caben
+   en un renglón y, si no, uno sobre otro a lo ancho */
+.jg-pres-mod-pie { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 232px), 1fr)); gap: 8px; }
+.jg-pres-mod-pie .btn { justify-content: center; }
 .jg-pres-sec { display: grid; }
 .jg-pres-acc { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
 .jg-pres-ir { width: 36px; min-width: 36px; height: 36px; padding: 0; display: inline-grid; place-items: center; border-radius: 50%; }
@@ -4959,7 +4969,10 @@ html[data-mov="no"]::view-transition-old(root), html[data-mov="no"]::view-transi
    en proporción al renglón (R = 1,76 · --lh em del texto): margen de arriba 0,22 R, caja 1,62 R y margen de abajo 0,16 R, en total 2 R menos
    1 px: siempre dos renglones, con cualquier tamaño, letra e interlineado. Lo vigila capitular.js. Los trazos de abajo pueden rozar el
    tercer renglón (BiEx, 12-dic-2026: «Los trazos sí pueden pisar ligeramente el borde del tercer renglón sin problema, siempre que la letra
-   de los versos quede por encima de esa letra capitular»): la capitular va detrás del texto del párrafo (z-index −1 dentro de su párrafo). */
+   de los versos quede por encima de esa letra capitular»): la capitular va detrás del texto del párrafo (z-index −1 dentro de su párrafo).
+   L46 (BiEx, 12-dic-2026: «En vez de que la capitular quede rozando el 10% de la tercera fila, mejor dejemos en 5%»): la tinta de los trazos
+   y de la letra baja a lo sumo un 5 % del renglón por debajo de la altura de las mayúsculas del tercer renglón (el hilo, más arriba en
+   capxTrazos; capitular.js lo mide en cada letra, interlineado y tamaño). */
 .continuo p.cod-p1 { isolation: isolate; }
 .cod-ini { float: left; position: relative; z-index: -1; isolation: isolate; box-sizing: border-box; width: 1.08em; height: 1.08em; padding: 0;
   font-family: "BiEx Monumental", var(--f-display); font-weight: 400; font-size: calc(var(--lh) * 2.64em); line-height: 1;
@@ -5086,7 +5099,7 @@ html[data-mov="no"] .res-item, html[data-mov="no"] .res-lema { transition: none 
    y la web en general con un total de 4%»). Oscuro e índigo ya tenían +3 %: aquí reciben lo que falta hasta +4 %; Pergamino y sepia,
    +4 %. Regla: los fondos se alejan de la tinta (más hondos en los temas oscuros, más claros en Pergamino), la tinta, los dorados y los
    colores editoriales se alejan del fondo, y las líneas ganan el mismo porcentaje de opacidad. Solo variables: 0 % CPU. */
-:root { --bg: #000; --bg-2: #070708; --hoja: #0e0e10; --hoja-2: #151519; --hoja-3: #1f1f24; --tinta: #f6f0e4; --tinta-2: #e7e0d0; --tenue: #b3aba1; --oro: #d0b06c; --oro-vivo: #f4dea9; --oro-2: #8d7242; --sobre-oro: #0b0a08; --linea: rgba(208, 175, 107, .333); --linea-2: rgba(240, 234, 222, .131); --ed-azul: #afc6fb; --ed-gris: #8e8c87; --ed-naranja: #f0a460; }
+:root { --bg: #050505; --bg-2: #08080a; --hoja: #0e0e10; --hoja-2: #151519; --hoja-3: #1f1f24; --tinta: #f6f0e4; --tinta-2: #e7e0d0; --tenue: #b3aba1; --oro: #d0b06c; --oro-vivo: #f4dea9; --oro-2: #8d7242; --sobre-oro: #0b0a08; --linea: rgba(208, 175, 107, .333); --linea-2: rgba(240, 234, 222, .131); --ed-azul: #afc6fb; --ed-gris: #8e8c87; --ed-naranja: #f0a460; }
 :root[data-theme="light"] { --bg: #f5f0e5; --bg-2: #f0e9db; --hoja: #fffffb; --hoja-2: #f4efe3; --hoja-3: #eae1d1; --tinta: #0f0c0a; --tinta-2: #24211a; --tenue: #534b40; --oro: #70541c; --oro-vivo: #543d10; --oro-2: #a98747; --sobre-oro: #fffdf8; --linea: rgba(117, 87, 29, .385); --linea-2: rgba(16, 13, 10, .146); --ed-azul: #18388c; --ed-gris: #67645f; --ed-naranja: #984206; }
 :root[data-theme="sepia"] { --bg: #110d0a; --bg-2: #18130d; --hoja: #1e1811; --hoja-2: #261f17; --hoja-3: #31271e; --tinta: #f0e3ce; --tinta-2: #dac9ae; --tenue: #ac9c83; --oro: #d7ad67; --oro-vivo: #f1d499; --oro-2: #9c7c47; --sobre-oro: #110d0a; --linea: rgba(213, 170, 97, .312); --linea-2: rgba(239, 226, 204, .104); --ed-azul: #b1c7fb; --ed-gris: #978e80; --ed-naranja: #f1a764; }
 :root[data-theme="indigo"] { --bg: #080c15; --bg-2: #0d1321; --hoja: #101829; --hoja-2: #172137; --hoja-3: #202d47; --tinta: #f3efe4; --tinta-2: #d7ddea; --tenue: #a6b1c8; --oro: #dcbb73; --oro-vivo: #f5dea7; --oro-2: #9b7f48; --sobre-oro: #080c15; --linea: rgba(220, 186, 114, .343); --linea-2: rgba(243, 239, 228, .121); --ed-azul: #afc6fb; --ed-gris: #8e96a6; --ed-naranja: #f0a460; }
@@ -5096,17 +5109,27 @@ html[data-mov="no"] .res-item, html[data-mov="no"] .res-lema { transition: none 
    tema la diferencia»): en los temas oscuros, fondo #000, texto, dorado vivo y azul de lectura más bajos (el azul #afc6fb era el que más
    resplandecía sobre el fondo), las luces del fondo vivo al 45 %, el grano a la mitad y los meteoros más tenues; nada se detiene. Solo
    variables y opacidades fijas: 0 % CPU. Contraste AA comprobado (calidad.js). */
-:root[data-luz="suave"]:not([data-theme="light"]) { --bg: #000; --bg-2: #030304; --ed-azul: #9db0d8; }
+/* L46 (BiEx, 12-dic-2026, tras probar en su teléfono #000, #050505 y #0a0a0a, eligió por tarjeta #050505): el fondo de Oscuro y de
+   «Suave» es un casi negro. El negro puro apaga los píxeles de la pantalla AMOLED y, al desplazar, tardan en encender y dejan una estela
+   oscura detrás del texto; con #050505 nunca se apagan del todo y a la vista sigue siendo negro. */
+:root[data-luz="suave"]:not([data-theme="light"]) { --bg: #050505; --bg-2: #08080a; --ed-azul: #9db0d8; }
 :root[data-luz="suave"][data-theme="dark"], :root[data-luz="suave"]:not([data-theme]) { --hoja: #0b0b0d; --hoja-2: #121215; --tinta: #dcd6ca; --tinta-2: #cbc4b5; --tenue: #a39b91; --oro-vivo: #e2cc98; --linea-2: rgba(240, 234, 222, .11); }
 :root[data-luz="suave"][data-theme="sepia"] { --bg-2: #060403; --hoja: #140f0b; --hoja-2: #1c1610; --tinta: #ddd1bc; --tinta-2: #c8b89e; --tenue: #a89982; --oro-vivo: #e0c48c; --ed-azul: #a0b2d9; --linea-2: rgba(239, 226, 204, .09); }
 :root[data-luz="suave"][data-theme="indigo"] { --bg-2: #03050b; --hoja: #0c1322; --hoja-2: #131c30; --hoja-3: #1b263d; --tinta: #dcd8cd; --tinta-2: #c3c9d6; --tenue: #98a2b8; --oro-vivo: #e6d09d; --linea-2: rgba(243, 239, 228, .1); }
-:root[data-luz="suave"]:not([data-theme="light"]) .fondo-vivo { opacity: .45; }
-:root[data-luz="suave"]:not([data-theme="light"]) body { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .035 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E") 0 0 / 220px 220px, var(--bg) !important; }
 html[data-luz="suave"]:not([data-theme="light"]):not(.con-modal) .meteoros { opacity: .55; }
-/* La hoja de lectura pinta su propio color encima del fondo: en «Suave» es negro puro (los píxeles AMOLED se apagan) y el tema se
-   reconoce por sus halos, a la mitad, por la tinta y los dorados. */
-:root[data-luz="suave"]:not([data-theme="light"]) .libro .hoja { background: #000; --fondo-c: #000; }
+/* En «Suave» el tema se reconoce por sus halos de la hoja, a la mitad, por la tinta y los dorados (la hoja casi transparente, abajo). */
 :root[data-luz="suave"]:not([data-theme="light"]) .libro .hoja::before { opacity: .5; }
+/* L46 · los halos de luz, de vuelta en el fondo de la lectura (BiEx, 12-dic-2026: «no estoy viendo los halos de luz en el fondo de la lectura,
+   ¿por qué y dónde más se arruinaron?»). La hoja de lectura pinta su color encima de las luces del fondo vivo: en «Habitual» dejaba pasar el
+   16 % (las luces aportaban a lo sumo 3 de 255 por canal en lo que se lee) y en «Suave» (#200) era negro opaco, con las luces además al 45 %.
+   Ahora la hoja de los temas oscuros deja pasar el 45 % en «Habitual»; en «Suave» es negro casi transparente sobre el fondo casi negro, con las
+   luces al 75 % y sin el grano (que se veía a través): donde no hay luz el fondo sigue negro y los halos se ven tenues. Con
+   prefers-reduced-transparency la hoja sigue opaca. Solo colores fijos: 0 % CPU, nada se detiene. */
+:root:not([data-theme="light"]) .libro .hoja { --fondo-c: color-mix(in srgb, var(--hoja) 55%, transparent); }
+:root[data-luz="suave"]:not([data-theme="light"]) .libro .hoja { background: transparent; --fondo-c: rgb(0 0 0 / .2); }
+:root[data-luz="suave"]:not([data-theme="light"]) .fondo-vivo { opacity: .75; }
+:root[data-luz="suave"]:not([data-theme="light"]) body { background: var(--bg) !important; }
+@media (prefers-reduced-transparency: reduce) { :root:not([data-theme="light"]) .libro .hoja { --fondo-c: var(--hoja); } :root[data-luz="suave"]:not([data-theme="light"]) .libro .hoja { --fondo-c: var(--bg); } }
 
 /* iluminación local del verso activo sin sesión (0 % CPU en reposo, solo transform/opacity) */
 .biex-luz-v {
