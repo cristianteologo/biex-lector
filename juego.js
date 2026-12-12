@@ -13696,10 +13696,10 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
       if (PRES_P.el) PRES_P.el.hidden = true;
       return;
     }
-    if (!PRES_P.el) {
+    const nueva = !PRES_P.el;
+    if (nueva) {
       PRES_P.el = h("button", { type: "button", class: "jg-pres-pill", onclick: abrirModalPresenciaLectura });
       document.body.append(PRES_P.el);
-      if (A.ubicarFaro) requestAnimationFrame(A.ubicarFaro); // L42: va arriba de la columna de la izquierda
     }
     const ep = (A && A.enPieActual ? !!A.enPieActual() : false) || enPieJg;
     PRES_P.el.classList.toggle("en-pie", ep);
@@ -13711,6 +13711,9 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
     PRES_P.el.title = desc + " · tocar para ver";
     PRES_P.el.setAttribute("aria-label", desc + ". Tocar para acompañar o abrir sala");
     PRES_P.el.replaceChildren(h("i", { class: "p-dot", "aria-hidden": "true" }), ico("compania"), h("span", { text: fmt(n) }));
+    // L42: va arriba de la columna de la izquierda. L46: se ubica ya, con su contenido y antes de pintarse, para que su acople al texto se
+    // mida con ella en su lugar (en el cuadro siguiente se veía un cuadro sobre la cabecera del capítulo)
+    if (nueva && A.ubicarFaro) { A.ubicarFaro(); requestAnimationFrame(A.ubicarFaro); }
   }
   // L42 (BiEx, 12-dic-2026: «antes salía un punto pequeñito … verde y uno podía ver si había otros lectores de manera sencilla desde
   // cualquier parte de la web»): un punto verde con el número sobre el botón de Escudriña del encabezado, en toda la página.

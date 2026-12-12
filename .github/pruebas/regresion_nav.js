@@ -54,6 +54,10 @@ function mockJuego(ruta) {
   return { ok: true };
 }
 
+// La conexión en vivo de quién lee (/presentes/ws) también se simula (L46): ctx.route no toca las conexiones WebSocket, y sin esto la
+// prueba abría una a producción y la píldora salía o no según quién leyera en ese momento. Llega a los 300 ms de abrir, cuando el
+// capítulo ya se dibujó (como la que se veía un cuadro sobre la cabecera), con tres personas leyendo.
+const PRES_VIVO = JSON.stringify({ t: "pres", p: { total: 3, libros: { LUK: 3 }, caps: { "LUK.1": 3 }, lectores: [] }, salas: [] });
 async function silenciarJuego(ctx) {
   await ctx.route("**/api/juego/**", async (route) => {
     await route.fulfill({
@@ -62,6 +66,51 @@ async function silenciarJuego(ctx) {
       body: JSON.stringify(mockJuego(route.request().url())),
     });
   });
+  await ctx.routeWebSocket(/\/presentes\/ws/, (ws) => {
+    ws.onMessage((m) => { if (m === "ping") ws.send("pong"); });
+    setTimeout(() => { try { ws.send(PRES_VIVO); } catch (e) { /* ya cerrada */ } }, 300);
+  });
+}
+
+// En cada cuadro (L46), ningún ícono flotante visible queda sobre la cabecera del capítulo (arriba del primer verso): un solo cuadro ya
+// se ve como un destello y mirar cada 200 ms no lo atrapa (así pasó la píldora de quién lee recién llegada, un cuadro con el acople viejo).
+// Se mira justo después de pintar cada cuadro (con un setTimeout pedido desde el cuadro): lo que se vio, no un paso intermedio que el
+// observador de tamaños corrige antes de pintar. Se pone con addInitScript y se lee con exigirCuadrosLimpios al terminar cada caso.
+function vigilarCuadros() {
+  const cab = (window.__flCab = []);
+  const SEL = "body > .adelante.vis:not(.m-adelante), .faro-btn, .jnm-fl, .jg-med, .saltos-rap.vis, .jg-pres-pill";
+  const visible = (e) => {
+    if (e.hidden || e.classList.contains("en-pie")) return false;
+    let op = 1;
+    for (let x = e; x && x !== document.documentElement; x = x.parentElement) {
+      const cs = getComputedStyle(x);
+      if (cs.display === "none" || cs.visibility === "hidden") return false;
+      op *= +cs.opacity;
+    }
+    const r = e.getBoundingClientRect();
+    return op > 0.3 && r.bottom > 0 && r.top < innerHeight && r.width > 2;
+  };
+  const paso = () => {
+    try {
+      const v = [...document.querySelectorAll("#vista .hoja .vl, #vista .hoja .vs")].find((e) => e.getBoundingClientRect().height > 0);
+      if (v && cab.length < 12) {
+        const v1 = v.getBoundingClientRect().top;
+        const els = [...document.querySelectorAll(SEL)].filter(visible);
+        const bo = document.querySelector(".jg-med:not(.en-pie) .jg-bonos");
+        if (bo && bo.childElementCount && els.some((e) => e.matches(".jg-med"))) els.push(bo);
+        for (const e of els) {
+          const t = e.getBoundingClientRect().top;
+          if (t < v1 - 2) cab.push(`${e.className.split(" ")[0]} sobre la cabecera en un cuadro (arriba ${Math.round(t)}, primer verso ${Math.round(v1)}, y=${Math.round(scrollY)}, ${Math.round(performance.now())} ms)`);
+        }
+      }
+    } catch (e) { /* la vista cambia */ }
+    requestAnimationFrame(() => setTimeout(paso, 0));
+  };
+  requestAnimationFrame(() => setTimeout(paso, 0));
+}
+async function exigirCuadrosLimpios(target, etiqueta) {
+  const cab = await target.evaluate(() => window.__flCab || []);
+  if (cab.length) throw new Error(`Íconos flotantes sobre la cabecera en ${etiqueta}:\n  ` + cab.slice(0, 6).join("\n  "));
 }
 
 async function esperarCapituloJhn2(page) {
@@ -686,6 +735,7 @@ async function probarLeidoYFlotantesMultiPantalla(browser) {
     });
     await silenciarJuego(ctx);
     await ctx.addInitScript(initLector, { yo: YO_BASE, origen: null });
+    await ctx.addInitScript(vigilarCuadros);
     const p = await ctx.newPage();
     p.on("pageerror", (e) => errores.push(`viewport ${vp.width}: ${e.message}`));
     await p.goto(URL + "#/LUK/1", { waitUntil: "domcontentloaded" });
@@ -696,6 +746,7 @@ async function probarLeidoYFlotantesMultiPantalla(browser) {
     await exigirLlegadaConElTexto(p, `standalone ${vp.width}×${vp.height}`);
     await verificarEstadoEnScroll(p, `standalone ${vp.width}×${vp.height}`);
     await exigirLadosEnteros(p, `standalone ${vp.width}×${vp.height}`);
+    await exigirCuadrosLimpios(p, `standalone ${vp.width}×${vp.height}`);
     await ctx.close();
   }
 
@@ -710,6 +761,7 @@ async function probarLeidoYFlotantesMultiPantalla(browser) {
       const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, isMobile: vp.movil, hasTouch: vp.movil, bypassCSP: true });
       await silenciarJuego(ctx);
       await ctx.addInitScript(initLector, { yo: YO_BASE, origen: null });
+      await ctx.addInitScript(vigilarCuadros);
       const p = await ctx.newPage();
       p.on("pageerror", (e) => errores.push(`viewport ${vp.width} ${ruta}: ${e.message}`));
       await p.goto(URL + ruta, { waitUntil: "domcontentloaded" });
@@ -718,6 +770,7 @@ async function probarLeidoYFlotantesMultiPantalla(browser) {
       await p.waitForTimeout(600);
       await exigirLlegadaConElTexto(p, `standalone ${vp.width}×${vp.height} ${ruta}`);
       await exigirLadosEnteros(p, `standalone ${vp.width}×${vp.height} ${ruta}`);
+      await exigirCuadrosLimpios(p, `standalone ${vp.width}×${vp.height} ${ruta}`);
       await ctx.close();
     }
   }
@@ -728,6 +781,7 @@ async function probarLeidoYFlotantesMultiPantalla(browser) {
     await silenciarJuego(ctx);
     await ctx.addInitScript(() => { try { delete window.ScrollTimeline; } catch (e) { /* nada */ } });
     await ctx.addInitScript(initLector, { yo: YO_BASE, origen: null });
+    await ctx.addInitScript(vigilarCuadros);
     const p = await ctx.newPage();
     p.on("pageerror", (e) => errores.push(`sin ScrollTimeline ${ruta}: ${e.message}`));
     await p.goto(URL + ruta, { waitUntil: "domcontentloaded" });
@@ -736,6 +790,7 @@ async function probarLeidoYFlotantesMultiPantalla(browser) {
     await p.waitForTimeout(600);
     await exigirLlegadaConElTexto(p, `sin ScrollTimeline 412×915 ${ruta}`);
     await exigirLadosEnteros(p, `sin ScrollTimeline 412×915 ${ruta}`);
+    await exigirCuadrosLimpios(p, `sin ScrollTimeline 412×915 ${ruta}`);
     await ctx.close();
   }
 
@@ -763,6 +818,7 @@ async function probarLeidoYFlotantesMultiPantalla(browser) {
     });
     await silenciarJuego(ctx);
     await ctx.addInitScript(initLector, { yo: YO_BASE, origen: origenLector });
+    await ctx.addInitScript(vigilarCuadros);
     const p = await ctx.newPage();
     p.on("pageerror", (e) => errores.push(`wix-iframe: ${e.message}`));
     await p.goto(hostUrl, { waitUntil: "domcontentloaded" });
@@ -776,6 +832,7 @@ async function probarLeidoYFlotantesMultiPantalla(browser) {
     await exigirLlegadaConElTexto(frame, "Wix iframe cross-origin 412×915");
     await verificarEstadoEnScroll(frame, "Wix iframe cross-origin 412×915");
     await exigirLadosEnteros(frame, "Wix iframe cross-origin 412×915");
+    await exigirCuadrosLimpios(frame, "Wix iframe cross-origin 412×915");
     await ctx.close();
   } finally {
     await new Promise((resolve) => hostSrv.close(resolve));

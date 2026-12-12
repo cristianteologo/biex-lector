@@ -6726,7 +6726,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "9294e7e88b", juego: "78ab90f0a0", paralelos: "f457cc105c", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "9294e7e88b", juego: "184ea671ff", paralelos: "f457cc105c", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -12211,6 +12211,10 @@
     // dónde empieza el texto del capítulo (el primer verso que se ve): arriba, cada lado llega con él
     let F = null;
     for (const v of document.querySelectorAll("#vista .hoja .vl, #vista .hoja .vs")) { const r = v.getBoundingClientRect(); if (r.height > 0) { F = r.top + sy; break; } }
+    // L46: mientras el capítulo se carga (la página aún no tiene el libro), nada flota: no hay texto con el que llegar, y el Faro se veía
+    // sobre la página vacía y luego bajaba de golpe al acoplarse (regresion_nav.js lo vio a 280 px)
+    const vEl = document.getElementById("vista");
+    const cargandoCap = document.documentElement.classList.contains("en-cap") && !!vEl && !vEl.classList.contains("pg-libro");
     // un grupo por lado (y uno por cada ícono centrado); su franja es la unión de sus íconos, con 8 px de margen
     const grupos = [];
     for (const ld of ["izq", "der", "centro"]) {
@@ -12243,6 +12247,7 @@
         }
         // sin acople, cada lado espera a que el texto llegue a su franja (no se pone sobre la cabecera del capítulo)
         if (!acople && conIni) tramos.push([-Infinity, yIni]);
+        if (cargandoCap) tramos.push([-Infinity, Infinity]);
         grupos.push({ els: p.map((x) => ({ e: x.e, k: x.e.matches(".jg-med") ? "med" : x.e.matches(".jg-pres-pill") ? "pres" : x.e.matches(".jg-sala-p") ? "sala" : "" })), lado: ld, tramos, acople });
       }
     }
@@ -12308,7 +12313,9 @@
       window.addEventListener("scroll", pedirAplicarFl, { passive: true });
       window.addEventListener("resize", () => { clearTimeout(tFranja); tFranja = setTimeout(observarFinVista, 140); }, { passive: true });
       // el contenido cambia de alto (letra, imágenes, la nota de la semana, el pulso abierto, el zoom): los tramos se vuelven a medir
-      if ("ResizeObserver" in window) flRO = new ResizeObserver(() => pedirEnPie());
+      // L46: se mide ya, en el mismo cuadro (el observador corre después de calcular el diseño y antes de pintar): con pedirEnPie quedaba un
+      // cuadro con el acople viejo y el reloj de lectura, recién aparecido o crecido, se veía un instante sobre la cabecera del capítulo
+      if ("ResizeObserver" in window) flRO = new ResizeObserver(() => medirYa());
       // el juego pone y quita el escudo, la presencia y la sala
       if (window.MutationObserver) {
         flMO = new MutationObserver((ms) => {
@@ -15414,7 +15421,19 @@
       const aj = out.filter((x) => x.esAjedrez);
       return otros.slice(0, aj.length ? 4 : 5).concat(aj).slice(0, 5);
     },
+    // L46: si la columna de la izquierda cambia de lugar («Adelante», el Faro, Jünemann o la píldora de quién lee), sus tramos y su acople
+    // al texto se miden en este mismo cuadro. Con solo pedirEnPie quedaba un cuadro pintado con el acople viejo: la píldora recién llegada
+    // se veía 16 ms sobre la cabecera del capítulo, antes que el primer verso (lo atrapaba regresion_nav.js cuando miraba en ese cuadro).
     ubicar() {
+      const firma = () => {
+        const ad = document.querySelector("body > .adelante:not(.m-adelante)"), pr = document.querySelector(".jg-pres-pill");
+        return [ad ? ad.style.bottom : "", this.btn ? this.btn.style.getPropertyValue("--faro-b") : "", this.jnm ? this.jnm.style.getPropertyValue("--faro-b") + (this.jnm.hidden ? "·o" : "") : "", pr ? pr.style.getPropertyValue("--pres-b") : ""].join("|");
+      };
+      const f0 = firma();
+      this.ubicarYa();
+      if (firma() !== f0) medirYa();
+    },
+    ubicarYa() {
       const vh = window.innerHeight || 800;
       const medirBase = (sels) => {
         let minTop = vh - 16;
