@@ -163,7 +163,7 @@
       // Caché de vistas: cualquier dato guardado la invalida (marcadores, leídos, ajustes, juego…), salvo los que no se ven en
       // ninguna vista guardada; «ultimo» solo refresca «Seguir leyendo» en su sitio
       if (k === "ultimo") ultimoVer++;
-      else if (!/^(vista|historial|nubeTs|nubeSucio|marcasSucio|revisionCopia|pushOk|vib|dsl2|obraVista|sinConexion|ajustesT|faroSilencio|guiaHist)$/.test(k)) cacheVVer++;
+      else if (!/^(vista|historial|nubeTs|nubeSucio|marcasSucio|revisionCopia|pushOk|vib|dsl2|obraVista|sinConexion|ajustesT|faroSilencio|guiaHist|jg:presVisto)$/.test(k)) cacheVVer++;
       // AO7: los ajustes de lectura que siguen a la cuenta avisan a la nube (AJ, más abajo)
       if ((k === "ap" || k === "tema" || k === "prefs") && store.alCambio) store.alCambio(k);
       if ((k === "leidos" || k === "jg:cf" || k === "jg:rp" || k === "jg:rep") && store.alLeer) store.alLeer();
@@ -528,6 +528,14 @@
   // la letra Dislexia conserva la de sus títulos (BiEx, 10-dic-2026: «Dislexia conserva su letra»): si nunca eligió una, sigue la de su
   // texto, como antes («auto»); en Personalización puede elegir Monumental cuando quiera
   if (ap.rtit !== 1) { ap.tit = ap.letra === "dislexia" ? (apGuardado.tit || "auto") : "cinzel-dec"; ap.rtit = 1; store.set("ap", ap); }
+  // L46 (BiEx, 12-dic-2026: «Desde hoy ponemos a rotar cada nuevo inicio de semana uno de los temas, con la configuración de brillo en
+  // suave» y «El brillo suave queda entonces como opción alternativa y el habitual queda también como opción»): la misma regla que el
+  // tema (5-dic-2026: «Rota para todos, pero en el intermedio si hay cambios de los lectores, se respeta, hasta la siguiente rotación»).
+  // Desde la semana del domingo 13-dic-2026, el tema de cada semana llega con el brillo en «Suave»; si en esa semana la persona elige el
+  // brillo en Apariencia (ap.luzC guarda la semana de su elección), se respeta hasta la rotación siguiente. En Pergamino no cambia nada.
+  // La misma regla está en el guion de arranque de index.html.
+  function semanaUTC() { const w = Math.floor((Date.now() - Date.UTC(2026, 11, 13, 0, 0, 0)) / 604800000); return w < 0 ? -1 : w; }
+  function luzEfectiva() { const w = semanaUTC(); return w < 0 || ap.luzC === "sem:" + w ? (ap.luz || "") : "suave"; }
   function aplicarAp() {
     const r = document.documentElement;
     r.setAttribute("data-tam", String(ap.tam));
@@ -544,7 +552,7 @@
     // reducirlo primero a ver qué tal quedaría»; «como opción en apariencia por ahora así puedo comparar directamente en cada tema la
     // diferencia»): negro puro (los píxeles de las pantallas AMOLED se apagan), texto y azul de lectura más bajos y las luces del fondo, el
     // grano y los meteoros más tenues. Queda en este aparato, como el tamaño; index.html lo pone antes de pintar
-    if (ap.luz === "suave") r.setAttribute("data-luz", "suave"); else r.removeAttribute("data-luz");
+    if (luzEfectiva() === "suave") r.setAttribute("data-luz", "suave"); else r.removeAttribute("data-luz");
     if (typeof actualizarGuiaLectura === "function") actualizarGuiaLectura();
     if (typeof MET !== "undefined" && MET) MET.despertar();
     if (typeof ajustarBarra === "function") requestAnimationFrame(ajustarBarra);
@@ -595,7 +603,7 @@
   // La misma regla está en el guion de arranque de index.html.
   const cicloTemaUTC = () => {
     const SEM = 604800000, BASE = Date.UTC(2026, 11, 13, 0, 0, 0);
-    const w = Math.floor((Date.now() - BASE) / SEM);
+    const w = semanaUTC();
     return w < 0 ? { tema: "indigo", id: "sem:-1", desde: Date.UTC(2026, 11, 5, 0, 0, 0) }
       : { tema: (w & 1) ? "indigo" : "dark", id: "sem:" + w, desde: BASE + w * SEM };
   };
@@ -2457,7 +2465,7 @@
   function abrirApariencia() {
     abrirModal(() => {
       const ws = D && D.portada ? D.portada.p.slice(0, 5) : [];
-      const valor = { tam: () => ap.tam, letra: () => ap.letra, tit: () => ap.tit || "auto", inter: () => ap.inter, mov: () => ap.mov, dal: () => ap.dal || "", guia: () => ap.guia || "no", luz: () => ap.luz || "", tema: temaActual, caja: () => prefs.caja, vib: () => store.get("vib", "normal"), cont: () => document.documentElement.classList.contains("contemplar") ? "si" : "no", son: () => AMBIENTE_B40.estado().on ? "si" : "no" };
+      const valor = { tam: () => ap.tam, letra: () => ap.letra, tit: () => ap.tit || "auto", inter: () => ap.inter, mov: () => ap.mov, dal: () => ap.dal || "", guia: () => ap.guia || "no", luz: () => luzEfectiva(), tema: temaActual, caja: () => prefs.caja, vib: () => store.get("vib", "normal"), cont: () => document.documentElement.classList.contains("contemplar") ? "si" : "no", son: () => AMBIENTE_B40.estado().on ? "si" : "no" };
       const muestraGs = ws.map((w) => h("span", { class: "g", lang: "grc", "data-gk": w.g }, gk(w.g)));
       const sonEst0 = AMBIENTE_B40.estado();
       const sonEstado = h("span", { text: sonEst0.on ? sonEst0.nombre + " · " + sonEst0.vol + " %" : "Apagado" });
@@ -2482,6 +2490,7 @@
       sonSel.addEventListener("change", () => { AMBIENTE_B40.modo(sonSel.value); syncSon(); });
       const cambiar = {
         tema: (v) => ponerTema(v),
+        luz: (v) => { const a = capturarAncla(); ap.luz = v; ap.luzC = "sem:" + semanaUTC(); store.set("ap", ap); aplicarAp(); volverAAncla(a); },
         caja: (v) => { prefs.caja = v; guardarPrefs(); aplicarCaja(); },
         vib: (v) => { store.set("vib", v); try { if (navigator.vibrate) { if (v === "normal") navigator.vibrate([14, 30, 18]); else if (v === "suave") navigator.vibrate(8); } } catch (e) { /* sin vibración */ } },
         son: (v) => { AMBIENTE_B40.activar(v === "si"); syncSon(); },
@@ -2534,7 +2543,7 @@
             ["uncial", op("Uncial antigua", "Caligrafía histórica de códice antiguo (Uncial Antiqua)"), null, { class: "f-uncial" }]], "ap-ops ap-letras")),
           fila("Interlineado", grupo("inter", [["normal", op("Normal")], ["amplio", op("Amplio", "Más aire entre las líneas")]])),
           fila("Tema", grupo("tema", [["dark", op("Oscuro", "Negro, marfil y oro")], ["light", op("Pergamino", "Fondo claro, tinta oscura")], ["sepia", op("Sepia nocturno", "Obsidiana cálida y marfil")], ["indigo", op("Códice índigo", "Azul noche profundo y oro")]])),
-          fila("Brillo", grupo("luz", [["", op("Habitual", "El brillo de siempre")], ["suave", op("Suave", "Negro puro y luces tenues: descansa la vista y ahorra en AMOLED")]])),
+          fila("Brillo", grupo("luz", [["", op("Habitual", "El brillo de siempre")], ["suave", op("Suave", "Negro puro y luces tenues: descansa la vista")]])),
           fila("Griego", grupo("caja", [["min", op("αβγ", "Minúsculas con acentos y espíritus", "grc")], ["may", op("ΑΒΓ", "Mayúsculas sin marcas, como los códices unciales", "grc")]])),
           fila("Enfoque", grupo("cont", [
             ["no", op("Habitual", "Barras y herramientas de estudio visibles")],
@@ -3966,8 +3975,10 @@
     };
     const pl = { a: 1, b: 1.05, dmin: .55, nib: 15 };
     const TR = [
-      // hilo: la línea larga de abajo que remata a la derecha en espiral
-      Object.assign({ s: [[[-8, 117], [18, 131], [70, 132], [112, 123]], [[112, 123], [132, 118.5], [142, 110], [138, 100]], [[138, 100], [135, 92], [126, 94], [128, 101]]], w: 3.8, h: .95, pk: .3, ini: .3, fin: .12 }, pl),
+      // hilo: la línea larga de abajo que remata a la derecha en espiral. L46 (BiEx, 12-dic-2026: «En vez de que la capitular quede rozando
+      // el 10% de la tercera fila, mejor dejemos en 5%»): el mismo trazo, 6 unidades más arriba; así su tinta pisa el tercer renglón a lo sumo
+      // un 5 % del renglón desde la altura de las mayúsculas del texto (lo vigila capitular.js; antes, hasta un 11 %)
+      Object.assign({ s: [[[-8, 111], [18, 125], [70, 126], [112, 117]], [[112, 117], [132, 112.5], [142, 104], [138, 94]], [[138, 94], [135, 86], [126, 88], [128, 95]]], w: 3.8, h: .95, pk: .3, ini: .3, fin: .12 }, pl),
       // abajo: la cinta que sale por delante del marco abajo y da la vuelta por detrás a la izquierda
       Object.assign({ s: [[[80, 86], [64, 89.5], [44, 91.5], [28, 93]], [[28, 93], [14, 94.5], [5, 99], [-1, 108]], [[-1, 108], [-10, 123], [-32, 129], [-39, 111]],
         [[-39, 111], [-45, 93], [-35, 70], [-18, 62]], [[-18, 62], [-5, 56], [5, 62], [1, 71]], [[1, 71], [-1.5, 77], [-10, 78], [-10.5, 72]]], w: 8.2, h: 1.15, pk: .22, ini: .04, fin: .1, de: [[0, .45]], halo: [[.22, .34]] }, pl),
@@ -6715,7 +6726,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "9294e7e88b", juego: "1b136edd63", paralelos: "f457cc105c", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "9294e7e88b", juego: "78ab90f0a0", paralelos: "f457cc105c", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -11887,13 +11898,16 @@
     function ponerFaltan(txt) {
       if (txt == null) txt = minsT.textContent;
       const nv = leyendoCap() ? VF.faltan() : null, tv = nv ? fmt(nv) : "";
-      // L42 (BiEx, 12-dic-2026: «basta que sea solamente el número de versos que están pendientes por leer»): en un capítulo, solo el número
-      if (tv) txt = "";
-      if (caja.title !== (tv ? VF.texto(nv) : "")) caja.title = tv ? VF.texto(nv) : "";
+      // L42 (BiEx, 12-dic-2026: «basta que sea solamente el número de versos que están pendientes por leer») y L46 (BiEx, 12-dic-2026:
+      // «el punto era que el número quedara en el mismo contenedor pero solo en la parte inferior, no te pedí quitar el conteo de lectura»):
+      // arriba, el tiempo aproximado de siempre; abajo, en la misma caja, solo el número de versos que faltan (el texto largo, en el título)
+      const tt = VF.texto(nv || 0) + (txt ? " · " + txt.replace("≈ ", "unos ") : "");
+      if (caja.title !== (tv ? tt : "")) caja.title = tv ? tt : "";
       if (minsT.textContent !== txt) minsT.textContent = txt;
       if (minsV.textContent !== tv) minsV.textContent = tv;
       caja.classList.toggle("con-min", !!(txt || tv));
       caja.classList.toggle("con-min-v", !!tv);
+      caja.classList.toggle("con-min-t", !!txt);
     }
     VF.oyentes.push(() => ponerFaltan());
     let tMed = 0;

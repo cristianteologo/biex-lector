@@ -2716,6 +2716,10 @@ html[data-mov="no"] .cargando.inicio { animation-duration: .01s; }
 /* L42: en un capítulo la píldora lleva solo el número de versos que faltan */
 .saltos-rap.con-min-v .sr-min { border-radius: 999px; padding: 4px 8px; min-width: 26px; box-sizing: border-box; }
 .saltos-rap.con-min-v .sr-min-v { color: var(--tinta-2); font-weight: 600; font-size: .7rem; }
+/* L46 (BiEx, 12-dic-2026: «el número quedara en el mismo contenedor pero solo en la parte inferior»): con el tiempo arriba, la misma caja
+   en dos renglones, y el número abajo, separado por un filo dorado del ancho del tiempo */
+.saltos-rap.con-min-v.con-min-t .sr-min { border-radius: 11px; padding: 5px 9px 5px; gap: 0; }
+.saltos-rap.con-min-v.con-min-t .sr-min-v { font-size: .66rem; line-height: 1; margin-top: 3px; padding-top: 3px; border-top: 1px solid color-mix(in srgb, var(--oro) 34%, transparent); justify-self: stretch; text-align: center; }
 /* (12-nov-2026; idea de la app de junio) la línea del buscador, con colores que se desplazan despacio (solo transformación) */
 .bq-campo:has(.bq-linea) { border-bottom-color: transparent; }
 /* (BiEx, 14-nov-2026: «no se muestra animada») más visible y igual de liviana: los colores corren en 9 s y un destello
@@ -4549,7 +4553,10 @@ header.barra .btn-juego { position: relative; }
 .jg-pres-mod-res .p-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--tenue); opacity: .5; flex: none; }
 .jg-pres-mod-res.hay .p-dot { background: #6fc08f; opacity: 1; box-shadow: 0 0 8px rgba(111, 192, 143, .82); }
 .jg-pres-mod-vacio { margin: 0; text-align: center; }
-.jg-pres-mod-pie { display: flex; justify-content: center; }
+/* L46: con el diamante, esta ventana es el aviso; desde su pie se sigue a Mundo o a Escudriña: dos botones iguales, lado a lado si caben
+   en un renglón y, si no, uno sobre otro a lo ancho */
+.jg-pres-mod-pie { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 232px), 1fr)); gap: 8px; }
+.jg-pres-mod-pie .btn { justify-content: center; }
 .jg-pres-sec { display: grid; }
 .jg-pres-acc { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
 .jg-pres-ir { width: 36px; min-width: 36px; height: 36px; padding: 0; display: inline-grid; place-items: center; border-radius: 50%; }
@@ -4959,7 +4966,10 @@ html[data-mov="no"]::view-transition-old(root), html[data-mov="no"]::view-transi
    en proporción al renglón (R = 1,76 · --lh em del texto): margen de arriba 0,22 R, caja 1,62 R y margen de abajo 0,16 R, en total 2 R menos
    1 px: siempre dos renglones, con cualquier tamaño, letra e interlineado. Lo vigila capitular.js. Los trazos de abajo pueden rozar el
    tercer renglón (BiEx, 12-dic-2026: «Los trazos sí pueden pisar ligeramente el borde del tercer renglón sin problema, siempre que la letra
-   de los versos quede por encima de esa letra capitular»): la capitular va detrás del texto del párrafo (z-index −1 dentro de su párrafo). */
+   de los versos quede por encima de esa letra capitular»): la capitular va detrás del texto del párrafo (z-index −1 dentro de su párrafo).
+   L46 (BiEx, 12-dic-2026: «En vez de que la capitular quede rozando el 10% de la tercera fila, mejor dejemos en 5%»): la tinta de los trazos
+   y de la letra baja a lo sumo un 5 % del renglón por debajo de la altura de las mayúsculas del tercer renglón (el hilo, más arriba en
+   capxTrazos; capitular.js lo mide en cada letra, interlineado y tamaño). */
 .continuo p.cod-p1 { isolation: isolate; }
 .cod-ini { float: left; position: relative; z-index: -1; isolation: isolate; box-sizing: border-box; width: 1.08em; height: 1.08em; padding: 0;
   font-family: "BiEx Monumental", var(--f-display); font-weight: 400; font-size: calc(var(--lh) * 2.64em); line-height: 1;
@@ -5100,13 +5110,21 @@ html[data-mov="no"] .res-item, html[data-mov="no"] .res-lema { transition: none 
 :root[data-luz="suave"][data-theme="dark"], :root[data-luz="suave"]:not([data-theme]) { --hoja: #0b0b0d; --hoja-2: #121215; --tinta: #dcd6ca; --tinta-2: #cbc4b5; --tenue: #a39b91; --oro-vivo: #e2cc98; --linea-2: rgba(240, 234, 222, .11); }
 :root[data-luz="suave"][data-theme="sepia"] { --bg-2: #060403; --hoja: #140f0b; --hoja-2: #1c1610; --tinta: #ddd1bc; --tinta-2: #c8b89e; --tenue: #a89982; --oro-vivo: #e0c48c; --ed-azul: #a0b2d9; --linea-2: rgba(239, 226, 204, .09); }
 :root[data-luz="suave"][data-theme="indigo"] { --bg-2: #03050b; --hoja: #0c1322; --hoja-2: #131c30; --hoja-3: #1b263d; --tinta: #dcd8cd; --tinta-2: #c3c9d6; --tenue: #98a2b8; --oro-vivo: #e6d09d; --linea-2: rgba(243, 239, 228, .1); }
-:root[data-luz="suave"]:not([data-theme="light"]) .fondo-vivo { opacity: .45; }
-:root[data-luz="suave"]:not([data-theme="light"]) body { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .035 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E") 0 0 / 220px 220px, var(--bg) !important; }
 html[data-luz="suave"]:not([data-theme="light"]):not(.con-modal) .meteoros { opacity: .55; }
 /* La hoja de lectura pinta su propio color encima del fondo: en «Suave» es negro puro (los píxeles AMOLED se apagan) y el tema se
    reconoce por sus halos, a la mitad, por la tinta y los dorados. */
-:root[data-luz="suave"]:not([data-theme="light"]) .libro .hoja { background: #000; --fondo-c: #000; }
 :root[data-luz="suave"]:not([data-theme="light"]) .libro .hoja::before { opacity: .5; }
+/* L46 · los halos de luz, de vuelta en el fondo de la lectura (BiEx, 12-dic-2026: «no estoy viendo los halos de luz en el fondo de la lectura,
+   ¿por qué y dónde más se arruinaron?»). La hoja de lectura pinta su color encima de las luces del fondo vivo: en «Habitual» dejaba pasar el
+   16 % (las luces aportaban a lo sumo 3 de 255 por canal en lo que se lee) y en «Suave» (#200) era negro opaco, con las luces además al 45 %.
+   Ahora la hoja de los temas oscuros deja pasar el 45 % en «Habitual»; en «Suave» es negro casi transparente sobre el negro puro, con las
+   luces al 75 % y sin el grano (que se veía a través): donde no hay luz el negro sigue puro y los halos se ven tenues. Con
+   prefers-reduced-transparency la hoja sigue opaca. Solo colores fijos: 0 % CPU, nada se detiene. */
+:root:not([data-theme="light"]) .libro .hoja { --fondo-c: color-mix(in srgb, var(--hoja) 55%, transparent); }
+:root[data-luz="suave"]:not([data-theme="light"]) .libro .hoja { background: transparent; --fondo-c: rgb(0 0 0 / .2); }
+:root[data-luz="suave"]:not([data-theme="light"]) .fondo-vivo { opacity: .75; }
+:root[data-luz="suave"]:not([data-theme="light"]) body { background: var(--bg) !important; }
+@media (prefers-reduced-transparency: reduce) { :root:not([data-theme="light"]) .libro .hoja { --fondo-c: var(--hoja); } :root[data-luz="suave"]:not([data-theme="light"]) .libro .hoja { --fondo-c: #000; } }
 
 /* iluminación local del verso activo sin sesión (0 % CPU en reposo, solo transform/opacity) */
 .biex-luz-v {

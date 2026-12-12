@@ -13689,6 +13689,8 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
     const otros = S.token ? Math.max(0, totSrv - (yoCuenta ? 1 : 0)) : Math.max(otrosL.length, totSrv);
     const salasO = PRES_P.salas.filter((x) => x.c !== SL.cod);
     const n = Math.max(otros, salasO.length);
+    PRES_P.otros = otros;
+    if (p && otros === 0) presOlvidar(); // L46: con datos de verdad y nadie más leyendo, lo visto se olvida
     marcarPresenciaGlobal(otros);
     if (!enCap || n <= 0) {
       if (PRES_P.el) PRES_P.el.hidden = true;
@@ -13712,15 +13714,46 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
   }
   // L42 (BiEx, 12-dic-2026: «antes salía un punto pequeñito … verde y uno podía ver si había otros lectores de manera sencilla desde
   // cualquier parte de la web»): un punto verde con el número sobre el botón de Escudriña del encabezado, en toda la página.
+  // L46 (BiEx, 12-dic-2026: «la notificación al tocarse debe indicar qué es lo que está avisando y quitarse una vez se vea esa
+  // notificación»): el punto es un aviso. Con el punto, tocar el diamante abre la ventana de quién lee (dice qué avisa: cuántas personas
+  // leen y dónde) en vez de ir a Escudriña, y el punto se quita: lo visto (cuántas y quiénes) queda en jg:presVisto. Vuelve solo si llega
+  // alguien que no estaba (otro nombre, o más personas que las vistas); cuando ya nadie más lee, lo visto se olvida. Igual con la conexión
+  // en vivo que con la consulta de reserva: las dos pintan por pintarPildoraPresencia.
+  function presNombres() {
+    const yoAp = S.yo && S.yo.apodo ? S.yo.apodo : "", l = PRES_P.p && Array.isArray(PRES_P.p.lectores) ? PRES_P.p.lectores : [];
+    return [...new Set(l.map((x) => (x && x.a ? String(x.a) : "")).filter((a) => a && a !== yoAp))];
+  }
+  function presNuevo(otros) {
+    const v = A.store.get("jg:presVisto", null);
+    if (!v || typeof v !== "object") return true;
+    if (otros > (v.n | 0)) return true;
+    const vistos = new Set(Array.isArray(v.a) ? v.a : []);
+    return presNombres().some((a) => !vistos.has(a));
+  }
+  function presMarcarVisto() {
+    const otros = PRES_P.otros | 0; if (!(otros > 0)) return;
+    const v = A.store.get("jg:presVisto", null), a = presNombres();
+    if (v && v.n === otros && Array.isArray(v.a) && v.a.length === a.length && a.every((x) => v.a.includes(x))) return;
+    A.store.set("jg:presVisto", { n: otros, a });
+    marcarPresenciaGlobal(otros);
+  }
+  function presOlvidar() { if (A.store.get("jg:presVisto", null)) A.store.set("jg:presVisto", null); }
   function marcarPresenciaGlobal(otros) {
     const b = document.querySelector("header.barra .btn-juego"); if (!b) return;
     let d = b.querySelector(".jg-pres-punto");
-    if (!(otros > 0)) { if (d) d.remove(); b.setAttribute("aria-label", "Escudriña, el juego de Biblia Exacta"); b.title = "Escudriña · el juego"; return; }
+    if (!(otros > 0) || !presNuevo(otros)) { if (d) d.remove(); b.setAttribute("aria-label", "Escudriña, el juego de Biblia Exacta"); b.title = "Escudriña · el juego"; return; }
     if (!d) { d = h("i", { class: "jg-pres-punto", "aria-hidden": "true" }); b.append(d); }
     const tx = otros > 99 ? "99+" : fmt(otros); if (d.textContent !== tx) d.textContent = tx;
     const desc = plural(otros, "persona leyendo ahora", "personas leyendo ahora");
-    b.setAttribute("aria-label", "Escudriña, el juego de Biblia Exacta · " + desc); b.title = "Escudriña · " + desc;
+    b.setAttribute("aria-label", "Aviso: " + desc + ". Tocar para ver quién lee"); b.title = "Aviso · " + desc + " · tocar para ver";
   }
+  // con el punto, el diamante abre la ventana del aviso (antes que su propio clic, que lleva a Escudriña)
+  document.addEventListener("click", (e) => {
+    const b = e.target && e.target.closest ? e.target.closest("header.barra .btn-juego") : null;
+    if (!b || !b.querySelector(".jg-pres-punto")) return;
+    e.preventDefault(); e.stopPropagation();
+    abrirModalPresenciaLectura();
+  }, true);
   async function actualizarPresenciaLectura() {
     try {
       PRES_P.ult = Date.now();
@@ -13826,6 +13859,7 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
   }
   function abrirModalPresenciaLectura() { A.abrirModal(vistaPresenciaLectura); }
   function vistaPresenciaLectura() {
+    presMarcarVisto(); // L46: lo que se ve en esta ventana ya no es aviso
     // L42 (BiEx, 12-dic-2026: «un diseño horrible que no quiero porque es simple y está desperdiciando totalmente en la parte inferior
     // espacio… rediseñar esa ventana en un cuadro flotante»): cuadro flotante a la medida de lo que hay. Arriba la cifra; luego las
     // salas y una sola lista por capítulo con quién lo lee (antes, capítulos y lectores repetían lo mismo en dos listas).
@@ -13878,7 +13912,10 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
     const otrosSitios = todos.filter((x) => !x.l && x.act);
     if (otrosSitios.length) bloques.push(h("p", { class: "jg-mini jg-pres-tamb" }, "También aquí: ", ...otrosSitios.slice(0, 6).flatMap((x, i) => [i ? ", " : "", nombreClicable(x.a || "Lector"), " (" + String(x.act).toLowerCase().replace(/^en /, "en ") + ")"])));
     if (!salasO.length && !caps.length) bloques.push(h("p", { class: "jg-mini jg-pres-mod-vacio", text: "Cuando alguien abra un capítulo, aparecerá aquí en el acto." }));
-    bloques.push(h("div", { class: "jg-pres-mod-pie" }, h("a", { class: "btn chico", href: "#/escudrina/mundo", onclick: irCitaModal("#/escudrina/mundo") }, ico("mundo"), h("span", { text: "Ver comunidad en Mundo" }))));
+    // L46: el diamante con aviso abre esta ventana; desde aquí se sigue a Escudriña
+    bloques.push(h("div", { class: "jg-pres-mod-pie" },
+      h("a", { class: "btn chico", href: "#/escudrina/mundo", onclick: irCitaModal("#/escudrina/mundo") }, ico("mundo"), h("span", { text: "Ver comunidad en Mundo" })),
+      h("a", { class: "btn chico", href: "#/escudrina", onclick: irCitaModal("#/escudrina") }, A.svg(A.ICO.juego), h("span", { text: "Ir a Escudriña" }))));
     return A.cajaModal(A.cabModal("Leyendo en este momento", "En vivo"), h("div", { class: "jg-pres-mod flot-cel" }, ...bloques));
   }
 
