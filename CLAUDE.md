@@ -111,6 +111,10 @@ la pone solo cuando BiEx acordó ese cambio; un colaborador la pide.
   8791; necesita `playwright` y `python3`).
 - `node .github/pruebas/peticiones.js`: presupuesto de peticiones de la cuenta (al abrir, una sola; marcar no manda nada en el momento; al
   salir, una; al volver antes de 15 min, ninguna; puerto 8792).
+- `node .github/pruebas/peticiones_juego.js`: presupuesto de peticiones del juego para ver quién está. En vivo (la conexión de
+  `/presentes/ws`, simulada): una hora leyendo abre una sola conexión y no consulta `/presentes` ni `/salas`; lo que reparte el servidor
+  cambia la píldora y su ventana en el acto; con la pestaña quieta, la conexión se cierra a los 10 min sin gestos. De reserva (la conexión
+  no abre): la píldora consulta cada 3 min. Puerto 8793; las respuestas de `/config` y `/yo`, en `peticiones_juego.json`.
 - `node .github/pruebas/envio.js`: contrato de envío (necesita `acorn` y `acorn-walk`). Falla si la página manda al servidor, en el
   cuerpo de un POST o un PUT, un nombre que esa ruta no lee, o llama a una ruta que el servidor no tiene. Si la página va a mandar
   algo nuevo, se rehace `.github/contrato/envio.json` con `node .github/pruebas/envio.js --servidor <carpeta de biex-juego>` (lo

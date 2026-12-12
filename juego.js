@@ -363,7 +363,7 @@
   function olvidarSesion(aviso) {
     R.cola = []; A.store.set("jg:cola", null); A.store.set("jg:hoy", null); A.store.set("jg:sie", null);
     S.token = null; S.yo = null; A.store.set("jg:t", null); A.store.set("jg:yo", null); A.store.set("jg:mio", null);
-    marcaPrueba(); salirSala(true); salir();
+    marcaPrueba(); salirSala(true); salir(); cerrarVivo();
     if (aviso) A.avisar("Tu sesión de Escudriña terminó. Entra de nuevo con tu código, tu llave o tu cuenta.");
     if (S.cont && S.cont.isConnected) repintar();
   }
@@ -3308,7 +3308,8 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   // solo mientras está en pantalla, la pestaña está visible y alguien usó la página en los últimos 3 minutos; se detiene
   // al salir de ella. El servidor guarda cada respuesta pública unos segundos, así que muchos mirando no cuestan más.
   let ULT_USO = Date.now();
-  for (const ev of ["pointerdown", "keydown", "wheel", "touchstart", "scroll"]) addEventListener(ev, () => { ULT_USO = Date.now(); }, { passive: true, capture: true });
+  // L41: tras 5 min sin gestos, lo que se pide solo para mirar (la píldora de quién lee, «en vivo») espera; el primer gesto lo pone al día
+  for (const ev of ["pointerdown", "keydown", "wheel", "touchstart", "scroll"]) addEventListener(ev, () => { const antes = ULT_USO; ULT_USO = Date.now(); if (ULT_USO - antes > 300e3) despertarPresencia(); }, { passive: true, capture: true });
   function enVivo(el, cada, fn) {
     let vis = !("IntersectionObserver" in window), fallos = 0;
     const io = vis ? null : new IntersectionObserver((e) => { vis = e.some((x) => x.isIntersecting); });
@@ -11527,6 +11528,8 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       if (r.error !== "sesion" && r.error !== "datos") { R.cola.unshift(...lote); guardarCola(true); for (const [k, ms] of Object.entries(tl)) R.tl[k] = (R.tl[k] || 0) + ms; }
       return;
     }
+    // L41 (12-dic-2026): la tanda ya renueva la presencia de quien lee (el servidor la guarda 12 min con el capítulo): el latido espera
+    { const a = actividadDeRuta(); if (a.act === "Leyendo" && a.lc && a.lc === (R.lib ? R.lib + "." + R.cap : "")) Object.assign(PRES, { act: a.act, lc: a.lc, t: Date.now() }); }
     const e = espejo();
     for (const [lc, x] of Object.entries(r.caps || {})) {
       e.m[lc] = x.d; guardarSie(lc, x.s);
@@ -13319,7 +13322,7 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
   }
   async function salasAbiertas(forzar) {
     const fresco = forzar === "fresco";
-    if (!forzar && VIVO.salas && Date.now() - VIVO.ts < 30e3) return VIVO.salas;
+    if (!forzar && VIVO.salas && (Date.now() - VIVO.ts < 30e3 || vivoAbierto())) return VIVO.salas;
     const r = await pedir("/salas" + (fresco ? "?_=" + Date.now() : ""), { sin: true });
     if (r.error) { VIVO.err = true; return VIVO.salas || []; }
     VIVO.err = false;
@@ -13351,7 +13354,7 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
     j.setAttribute("data-foco", focoTxt);
   }
   async function presentes(lib) {
-    const k = lib || "", c = VIVO.pres.get(k); if (c && Date.now() - c.t < 30e3) return c.r;
+    const k = lib || "", c = VIVO.pres.get(k); if (c && (Date.now() - c.t < 30e3 || (!k && vivoAbierto()))) return c.r;
     const r = await pedir("/presentes" + (lib ? "?lib=" + lib : ""), { sin: true }); if (!r.error) VIVO.pres.set(k, { t: Date.now(), r });
     return r;
   }
@@ -13591,6 +13594,10 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
 
   // ================================================================== presencia en vivo (POST /presencia) y ficha pública (GET /jugador)
   const PRES = { act: "", lc: "", t: 0, iv: 0, visEsc: false };
+  // L41 (BiEx, 11-dic-2026: «que cada marca o interacción con el servidor no gaste innecesariamente cuota»): el servidor guarda la presencia
+  // 12 min desde la última señal, así que un latido cada 4 min (antes 90 s) basta, con margen para dos fallos; al cambiar de capítulo
+  // o de actividad sale en el acto, y la tanda de lectura también la renueva. La píldora de quién lee se pide cada 3 min (antes 1).
+  const PRES_REPOSO = 240e3, PILDORA_CADA = 180e3;
   function actividadDeRuta(ruta) {
     const hh = String(ruta || location.hash || "");
     const m = /^#\/([1-3A-Z]{3})\/(\d{1,3})(?:\/([alo]))?/.exec(hh);
@@ -13602,15 +13609,23 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
   }
   function latirPresencia(forzar, ruta) {
     if (!S.token || document.hidden) return;
+    // L41: sin un gesto en 10 min no se late (la presencia sigue 12 min más en el servidor); el primer gesto late otra vez
+    if (!forzar && Date.now() - ULT_USO > 600e3) return;
     const { act, lc } = actividadDeRuta(ruta);
     if (!act) return;
     const ahora = Date.now();
-    if (!forzar && act === PRES.act && lc === PRES.lc && ahora - PRES.t < 70e3) return;
+    // L41: si hay que abrir la conexión de quién lee en vivo, este mismo latido pide su boleto («ws: 1») y luego la abre
+    const conWs = PV.quiere && !PV.ws && !PV.abriendo && lc && puedeVivo() && navigator.onLine;
+    if (!forzar && !conWs && act === PRES.act && lc === PRES.lc && ahora - PRES.t < PRES_REPOSO - 20e3) return;
     PRES.act = act; PRES.lc = lc; PRES.t = ahora;
-    pedir("/presencia", { metodo: "POST", cuerpo: lc ? { act, lc } : { act } }).catch(() => {});
+    const pr = pedir("/presencia", { metodo: "POST", cuerpo: Object.assign(lc ? { act, lc } : { act }, conWs ? { ws: 1 } : {}) }).catch(() => null);
+    if (conWs) {
+      PV.abriendo = true;
+      pr.then((r) => { PV.abriendo = false; if (r && typeof r.b === "string") { PV.b = r.b; PV.bTok = S.token; PV.bT = Date.now(); } abrirVivo(); });
+    }
   }
   function iniciarPresencia() {
-    if (!PRES.iv && !document.hidden) PRES.iv = setInterval(() => latirPresencia(false), 90e3);
+    if (!PRES.iv && !document.hidden) PRES.iv = setInterval(() => latirPresencia(false), PRES_REPOSO);
     if (!PRES.visEsc) {
       PRES.visEsc = true;
       document.addEventListener("visibilitychange", () => {
@@ -13618,13 +13633,13 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
           if (PRES.iv) { clearInterval(PRES.iv); PRES.iv = 0; }
         } else {
           latirPresencia(false);
-          if (!PRES.iv) PRES.iv = setInterval(() => latirPresencia(false), 90e3);
+          if (!PRES.iv) PRES.iv = setInterval(() => latirPresencia(false), PRES_REPOSO);
         }
       });
     }
   }
   // PR #20 · Píldora discreta de presencia viva durante la lectura (solo visible si hay otros lectores o salas abiertas)
-  const PRES_P = { el: null, iv: 0, p: null, salas: [] };
+  const PRES_P = { el: null, iv: 0, p: null, salas: [], ult: 0 };
   function pintarPildoraPresencia(p, salas) {
     PRES_P.p = p || { total: 0, caps: {}, lectores: [] };
     PRES_P.salas = Array.isArray(salas) ? salas : [];
@@ -13660,19 +13675,97 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
   async function actualizarPresenciaLectura() {
     if (!document.documentElement.classList.contains("en-cap")) { detenerPresenciaLectura(); return; }
     try {
+      PRES_P.ult = Date.now();
       const [p, s] = await Promise.all([presentes("").catch(() => null), salasAbiertas(false).catch(() => [])]);
       pintarPildoraPresencia(p && !p.error ? p : null, Array.isArray(s) ? s : []);
     } catch (e) { /* silencioso */ }
   }
   function iniciarPresenciaLectura() {
-    actualizarPresenciaLectura();
-    if (!PRES_P.iv) PRES_P.iv = setInterval(() => { if (!document.hidden) actualizarPresenciaLectura(); }, 60e3);
+    // al pasar de capítulo se repinta con lo que ya hay y se pide de nuevo solo si tiene más de 1 min
+    if (!vivoAbierto() && !puedeVivo() && Date.now() - PRES_P.ult > 60e3) actualizarPresenciaLectura(); else pintarPildoraPresencia(PRES_P.p, PRES_P.salas);
+    if (!PRES_P.iv) PRES_P.iv = setInterval(() => { if (!document.hidden && !vivoAbierto() && Date.now() - ULT_USO < 300e3) actualizarPresenciaLectura(); }, PILDORA_CADA);
+    PV.quiere = true; conectarVivo(); // la conexión trae lo de ahora; si no se puede abrir, la consulta de siempre (arriba)
   }
+  // L41: el primer gesto después de 5 min quietos: latido y, en un capítulo, la píldora si tiene más de 1 min
+  function despertarPresencia() {
+    if (document.hidden) return;
+    latirPresencia(false); // con la conexión cerrada, este mismo latido la abre (y trae lo de ahora)
+    if (PRES_P.iv) conectarVivo();
+    if (PRES_P.iv && !vivoAbierto() && (!puedeVivo() || (!PV.abriendo && !PV.ws)) && Date.now() - PRES_P.ult > 60e3) actualizarPresenciaLectura();
+  }
+  // L41 (BiEx, 12-dic-2026: «quiero que la de quién lee muestre en vivo quién lee» y «quisiera que eso mostrara en tiempo real, no
+  // con retraso»). Al abrir un capítulo se abre una conexión que hiberna (/presentes/ws): el servidor reparte quién lee y las salas
+  // abiertas cada vez que cambian, y la píldora (y su ventana, si está abierta) se pone al día en el acto. Abrirla cuesta una
+  // petición; lo que llega, ninguna, y el «ping» lo responde Cloudflare. Con cuenta, la abre el latido con «ws: 1» (que da el
+  // boleto) y al cerrarse la persona deja de contarse. Se cierra con la pestaña oculta 3 min o tras 10 min sin un gesto, y vuelve
+  // al regresar; si no se puede abrir, la consulta de cada 3 min sigue de reserva.
+  const PV = { ws: null, abriendo: false, quiere: false, b: "", bTok: "", bT: 0, pong: 0, iv: 0, tr: 0, tOc: 0, intentos: 0, propio: false, cerroT: 0 };
+  function vivoAbierto() { return !!(PV.ws && PV.ws.readyState === 1); }
+  // con 3 intentos fallidos seguidos, la consulta de reserva (cada 3 min) vuelve a mandar hasta que la conexión se abra
+  function puedeVivo() { return typeof WebSocket === "function" && PV.intentos < 3; }
+  function conectarVivo() {
+    if (!PV.quiere || PV.ws || PV.abriendo || document.hidden || !navigator.onLine || typeof WebSocket !== "function") return;
+    if (!document.documentElement.classList.contains("en-cap") || Date.now() - ULT_USO > 600e3) return;
+    const boleto = S.token && PV.b && PV.bTok === S.token && Date.now() - PV.bT < 11 * 3600e3;
+    // con cuenta: si no hay boleto, o la presencia pudo darse por ida al cerrarse la conexión anterior, el latido lo resuelve y la abre
+    if (S.token && puedeVivo() && (!boleto || PRES.t <= PV.cerroT)) { latirPresencia(true); if (PV.abriendo) return; }
+    abrirVivo();
+  }
+  function abrirVivo() {
+    if (PV.ws || PV.abriendo || document.hidden || typeof WebSocket !== "function") return;
+    clearTimeout(PV.tr);
+    const b = S.token && PV.b && PV.bTok === S.token && Date.now() - PV.bT < 11 * 3600e3 ? PV.b : "";
+    let ws; try { ws = new WebSocket(API_ABS.replace(/^http/, "ws") + "/presentes/ws" + (b ? "?b=" + encodeURIComponent(b) : "")); } catch (e) { PV.intentos = 9; return; }
+    PV.ws = ws; PV.pong = Date.now(); PV.propio = false;
+    let abierta = false;
+    const tAbrir = setTimeout(() => { if (ws.readyState === 0) { try { ws.close(); } catch (e) { /* ignorar */ } } }, 10000);
+    ws.onopen = () => {
+      abierta = true; clearTimeout(tAbrir); PV.intentos = 0; PV.pong = Date.now(); clearInterval(PV.iv);
+      PV.iv = setInterval(() => {
+        if (Date.now() - ULT_USO > 600e3) { cerrarVivo(); return; } // 10 min sin un gesto: el primer gesto la abre otra vez
+        if (Date.now() - PV.pong > 65000) { try { ws.close(); } catch (e) { /* ignorar */ } return; } // sin respuesta: está muerta
+        try { ws.send("ping"); } catch (e) { /* ignorar */ }
+      }, 25000);
+    };
+    ws.onmessage = (ev) => { PV.pong = Date.now(); if (ev.data === "pong") return; let m; try { m = JSON.parse(ev.data); } catch (e) { return; } if (m && m.t === "pres") recibirVivo(m); };
+    ws.onclose = () => {
+      clearTimeout(tAbrir); clearInterval(PV.iv); if (PV.ws === ws) PV.ws = null;
+      PV.cerroT = Date.now();
+      if (PV.propio) { PV.propio = false; return; }
+      if (!abierta && b) PV.b = ""; // el boleto no sirvió: el próximo intento pide otro
+      PV.intentos++;
+      // al perder la conexión (o si la primera no abre), la píldora se pone al día una vez con la consulta; luego, la de cada 3 min
+      if ((abierta || PV.intentos === 1) && PRES_P.iv && Date.now() - PRES_P.ult > 60e3) actualizarPresenciaLectura();
+      clearTimeout(PV.tr); PV.tr = setTimeout(conectarVivo, Math.min(300e3, 2000 * 2 ** Math.min(PV.intentos, 8)));
+    };
+  }
+  function cerrarVivo() {
+    clearTimeout(PV.tr); clearTimeout(PV.tOc); clearInterval(PV.iv);
+    if (PV.ws) { PV.propio = true; try { PV.ws.close(1000, "fin"); } catch (e) { /* ignorar */ } PV.ws = null; PV.cerroT = Date.now(); }
+  }
+  function recibirVivo(m) {
+    const ahora = Date.now(), p = m.p && typeof m.p === "object" ? m.p : null, salas = Array.isArray(m.salas) ? m.salas : null;
+    if (p) VIVO.pres.set("", { t: ahora, r: p });
+    if (salas) { VIVO.salas = salas; VIVO.ts = ahora; VIVO.err = false; insigniaSalas(); }
+    PRES_P.ult = ahora;
+    if (document.documentElement.classList.contains("en-cap")) pintarPildoraPresencia(p || PRES_P.p, salas || PRES_P.salas);
+    else { if (p) PRES_P.p = p; if (salas) PRES_P.salas = salas; }
+    // la ventana de quién lee, si está abierta, también en vivo
+    const mod = document.querySelector(".jg-pres-mod");
+    if (mod && !mod.contains(document.activeElement)) { try { A.reemplazarModal(vistaPresenciaLectura); } catch (e) { /* ya cerrada */ } }
+  }
+  document.addEventListener("visibilitychange", () => {
+    clearTimeout(PV.tOc);
+    if (document.hidden) { if (PV.ws) PV.tOc = setTimeout(cerrarVivo, 180e3); }
+    else conectarVivo();
+  });
+  window.addEventListener("online", () => conectarVivo());
   function detenerPresenciaLectura() {
     if (PRES_P.iv) { clearInterval(PRES_P.iv); PRES_P.iv = 0; }
     if (PRES_P.el) PRES_P.el.hidden = true;
   }
-  function abrirModalPresenciaLectura() {
+  function abrirModalPresenciaLectura() { A.abrirModal(vistaPresenciaLectura); }
+  function vistaPresenciaLectura() {
     const p = PRES_P.p || { total: 0, caps: {}, lectores: [] };
     const salasO = (PRES_P.salas || []).filter((x) => x.c !== SL.cod);
     const yoAp = S.yo && S.yo.apodo ? S.yo.apodo : "";
@@ -13720,7 +13813,7 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
     }
     if (!bloques.length) bloques.push(h("p", { class: "jg-mini", text: "En este instante no hay otros lectores ni salas abiertas." }));
     bloques.push(h("div", { class: "jg-acciones" }, h("a", { class: "btn chico", href: "#/escudrina/mundo", onclick: irCitaModal("#/escudrina/mundo") }, ico("mundo"), h("span", { text: "Ver comunidad en Mundo" }))));
-    A.abrirModal(() => A.cajaModal(A.cabModal("Leyendo en este momento", "Presencia en vivo · BiEx"), h("div", { class: "jg-pres-mod" }, ...bloques)));
+    return A.cajaModal(A.cabModal("Leyendo en este momento", "Presencia en vivo · BiEx"), h("div", { class: "jg-pres-mod" }, ...bloques));
   }
 
   const CACHE_JUG = new Map();

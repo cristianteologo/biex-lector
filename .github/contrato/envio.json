@@ -161,7 +161,8 @@
  ],
  "/presencia": [
   "act",
-  "lc"
+  "lc",
+  "ws"
  ],
  "/propuestas/votar": [
   "id"

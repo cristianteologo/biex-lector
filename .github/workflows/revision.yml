@@ -228,6 +228,7 @@ jobs:
           npx playwright install --with-deps chromium > /dev/null 2>&1
           node .github/pruebas/traspaso.js
           node .github/pruebas/peticiones.js
+          node .github/pruebas/peticiones_juego.js
 
   revision:
     needs: [protegidos, base, atras, pantallas, proporciones, calidad, traspaso]
