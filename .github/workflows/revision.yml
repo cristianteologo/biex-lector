@@ -217,8 +217,20 @@ jobs:
           node .github/pruebas/calidad.js http://127.0.0.1:8766/index.html
 
   # El que exige la regla de la rama. «always()»: si se saltara por un fallo anterior, GitHub lo daría por bueno.
+  traspaso:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: El avance pasa sin pérdida del sitio oficial a la página propia (almacenamiento dividido de verdad) y la cuenta gasta solo lo justo
+        run: |
+          npm i --no-save --no-audit --no-fund playwright@1 > /dev/null 2>&1
+          npx playwright install --with-deps chromium > /dev/null 2>&1
+          node .github/pruebas/traspaso.js
+          node .github/pruebas/peticiones.js
+
   revision:
-    needs: [protegidos, base, atras, pantallas, proporciones, calidad]
+    needs: [protegidos, base, atras, pantallas, proporciones, calidad, traspaso]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

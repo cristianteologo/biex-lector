@@ -5244,3 +5244,8 @@ html.sin-var-ms .vm-ley { opacity: .48; }
 @keyframes pv-brillo { 0% { opacity: 0; transform: scale(.94); } 16% { opacity: 1; transform: scale(1.03); } 34% { opacity: 1; transform: scale(1); } 70% { opacity: .8; } 100% { opacity: 0; transform: scale(1); } }
 html[data-mov="no"] .pv-brillo { animation: none; opacity: .85; }
 @media (prefers-reduced-motion: reduce) { .pv-brillo { animation: none; opacity: .85; } }
+/* Tu avance, unido (11-dic-2026): la ventana que explica la unión del avance en la cuenta y trae lo del sitio oficial */
+.un-av { display: grid; gap: 12px; max-width: 34em; margin: 0 auto; text-align: center; }
+.un-av p { margin: 0; line-height: 1.55; }
+.un-av-acc { display: grid; gap: 10px; justify-items: center; margin-top: 8px; }
+.un-av-acc .btn { width: min(100%, 22em); }

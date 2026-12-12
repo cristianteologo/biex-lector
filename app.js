@@ -284,6 +284,23 @@
         for (const v of vs) { if (si) { if (!m[v]) m[v] = h0; } else delete m[v]; }
         if (!Object.keys(m).length) delete d[k(c, cap)];
         store.set("leidos", d);
+        if (LEI.alMarcar) LEI.alMarcar(c, cap, vs, si);
+      },
+      alMarcar: null,
+      dia: (c, cap, v) => (d[k(c, cap)] && d[k(c, cap)][v]) || 0,
+      // lo de la cuenta (11-dic-2026): se suma lo que falta (con su día; si ya estaba, el más antiguo); devuelve lo que llegó nuevo
+      unirSrv(srv, saltar) {
+        const nuevos = []; let cambio = false;
+        for (const [kk, m] of Object.entries(srv || {})) {
+          if (!m || typeof m !== "object" || !/^[1-3]?[A-Z]{2,3}\.\d{1,3}$/.test(kk)) continue;
+          for (const [v, dia] of Object.entries(m)) {
+            if (!(+dia > 20200000) || (saltar && saltar(kk, v, dia))) continue;
+            const x = d[kk] || (d[kk] = {});
+            if (!x[v]) { x[v] = +dia; nuevos.push([kk, v]); cambio = true; } else if (+dia < +x[v]) { x[v] = +dia; cambio = true; }
+          }
+        }
+        if (cambio) store.set("leidos", d);
+        return nuevos;
       },
       todo: () => d,
       // P20 (BiEx, 12-nov-2026): las marcas desde un día (AAAAMMDD) pasan a una copia aparte (biex:leidosApartados),
@@ -312,7 +329,7 @@
   // Rescate del avance (11-dic-2026): la limpieza de las marcas de la lectura automática (P20, limpiarMarcasAuto en juego.js) apartaba todo
   // lo marcado desde el 9-nov la primera vez que una cuenta entraba en un navegador, también lo marcado a mano después del 12-nov (así le
   // pasó a quien llegó con su cuenta a la página propia el 11-dic). Lo marcado desde el 13-nov vuelve a «Leído», una sola vez por aparato.
-  if (!store.get("leiRepara1", 0)) { LEI.devolver(20261113); store.set("leiRepara1", 1); }
+  if (!store.get("leiRepara1", 0)) { if (LEI.devolver(20261113)) try { localStorage.removeItem("biex:leidosCuenta"); } catch (e) { /* ignorar */ } store.set("leiRepara1", 1); }
   const sinMarcas = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f\u0342\u0343\u0345\u1dc0-\u1dff]/g, "").normalize("NFC");
   const claveGr = (s) => sinMarcas(s).toLowerCase().replace(/ς/g, "σ").replace(/[’'ʼ]/g, "");
   const claveEs = (s) => sinMarcas(s).toLowerCase();
@@ -4298,7 +4315,7 @@
   };
   MK.aplicarColores();
   // AA19 (BiEx, 14-nov-2026): con una cuenta de Escudriña, los marcadores y las notas se guardan también en el servidor (y allí
-  // queda una copia de seguridad cada 12 horas). Se sube todo el conjunto 3 s después del último cambio; al abrir el lector se
+  // queda una copia de seguridad cada 8 horas). Se sube todo el conjunto 15 s después del último cambio (y al salir); al abrir el lector se
   // baja lo del servidor si es más nuevo y se une con lo de este dispositivo (cada verso, su versión más reciente).
   const NUBE = {
     tok: () => { const t = store.get("jg:t", null); return typeof t === "string" && t.length > 20 ? t : null; },
@@ -4325,7 +4342,7 @@
       }
       return nivel < 2;
     },
-    cambio() { if (!NUBE.tok()) return; store.set("marcasSucio", 1); clearTimeout(NUBE.reloj); NUBE.reloj = setTimeout(() => NUBE.subir(), 3000); },
+    cambio() { if (!NUBE.tok()) return; store.set("marcasSucio", 1); clearTimeout(NUBE.reloj); NUBE.reloj = setTimeout(() => NUBE.subir(), 15000); },
     async subir(intento) {
       if (!NUBE.tok() || NUBE.enCurso) return; NUBE.enCurso = true;
       try {
@@ -4336,9 +4353,9 @@
         if (r && r.ok) { store.set("marcasN", r.n | 0); store.set("marcasSucio", 0); store.set("marcasNube", { t: r.t, copia: r.copia || 0 }); }
       } finally { NUBE.enCurso = false; }
     },
-    async bajar() {
+    async bajar(pre) {
       if (NUBE.bajado || !NUBE.tok()) return; NUBE.bajado = true;
-      const r = await NUBE.pedir("/notas"); if (!r || r.error) { NUBE.bajado = false; return; }
+      const r = pre !== undefined ? pre : await NUBE.pedir("/notas"); if (!r || r.error) { NUBE.bajado = false; return; }
       if ((r.n | 0) > (store.get("marcasN", 0) | 0)) {
         store.set("marcas", NUBE.unir(r.marcas)); MK.aplicarColores();
         store.set("marcasN", r.n | 0); store.set("marcasNube", { t: r.t, copia: r.copia || 0 });
@@ -4399,7 +4416,7 @@
       if (!NUBE.tok()) return;
       store.set("nubeSucio", 1);
       clearTimeout(NUBE_DAT.reloj);
-      NUBE_DAT.reloj = setTimeout(() => NUBE_DAT.subir(false), k === "ya" ? 300 : 2200);
+      NUBE_DAT.reloj = setTimeout(() => NUBE_DAT.subir(false), k === "ya" ? 300 : 15000);
     },
     async subir(forzar) {
       if (!NUBE.tok() || NUBE_DAT.enCurso) return;
@@ -4426,10 +4443,10 @@
         }
       } finally { NUBE_DAT.enCurso = false; }
     },
-    async bajar() {
+    async bajar(pre) {
       if (NUBE_DAT.bajado || !NUBE.tok()) return;
       NUBE_DAT.bajado = true;
-      const r = await NUBE_DAT.pedir("GET");
+      const r = pre !== undefined ? pre : await NUBE_DAT.pedir("GET");
       if (!r || r.error) { NUBE_DAT.bajado = false; return; }
       const tsSrv = Number(r.ts) || 0, tsLoc = Number(store.get("nubeTs", 0)) || 0;
       if (tsSrv > tsLoc) {
@@ -4445,6 +4462,97 @@
     },
   };
   window.BiExNube = NUBE_DAT;
+  // Versos leídos en la cuenta (11-dic-2026, BiEx: «que sin importar en qué navegador se abra la sesión, el servidor tenga la capacidad
+  // de unir todo para volverlo siempre un único total de avance» y «que cada marca o interacción con el servidor no gaste
+  // innecesariamente cuota»). Lo marcado como «Leído» sube a la cuenta y baja a cada aparato: el servidor suma (cada verso con su día más
+  // antiguo) y solo quita lo desmarcado a mano. Ninguna marca manda una petición sola: se juntan y suben como mucho una vez cada 10 min
+  // mientras se lee, y al salir; al abrir, una sola descarga (y otra al volver tras 15 min). El tramo de la lectura automática (9 al
+  // 12-nov, P20) no viaja: sigue aparte en cada aparato.
+  const NUBE_LEI = {
+    reloj: 0, enCurso: false, bajado: false, listo: 0, ultSubida: 0, ultBajada: 0, CADA: 10 * 60e3, VOLVER: 15 * 60e3,
+    fuera: (dia) => +dia >= 20261109 && +dia <= 20261112,
+    cuenta: () => { const t = NUBE.tok(); return t ? t.slice(-24) : ""; },
+    pend() { const p = store.get("leidosPend", null); return p && typeof p === "object" && p.poner && p.quitar ? p : { poner: {}, quitar: {} }; },
+    hayPend: (p) => Object.keys(p.poner).length > 0 || Object.keys(p.quitar).length > 0,
+    anotar(c, cap, vs, si) {
+      const p = NUBE_LEI.pend(), k = c + "." + cap;
+      for (const v0 of vs) {
+        const v = String(v0);
+        if (si) {
+          const dia = LEI.dia(c, cap, v); if (!dia || NUBE_LEI.fuera(dia)) continue;
+          (p.poner[k] || (p.poner[k] = {}))[v] = dia;
+          if (p.quitar[k]) { p.quitar[k] = p.quitar[k].filter((x) => String(x) !== v); if (!p.quitar[k].length) delete p.quitar[k]; }
+        } else {
+          if (p.poner[k]) { delete p.poner[k][v]; if (!Object.keys(p.poner[k]).length) delete p.poner[k]; }
+          const q = p.quitar[k] || (p.quitar[k] = []); if (!q.includes(+v)) q.push(+v);
+        }
+      }
+      store.set("leidosPend", p);
+      NUBE_LEI.programar();
+    },
+    programar() {
+      if (!NUBE.tok() || NUBE_LEI.reloj) return;
+      NUBE_LEI.reloj = setTimeout(() => { NUBE_LEI.reloj = 0; NUBE_LEI.subir(false); }, Math.max(5000, NUBE_LEI.CADA - (Date.now() - NUBE_LEI.ultSubida)));
+    },
+    local() {
+      const out = {};
+      for (const [k, m] of Object.entries(LEI.todo())) for (const [v, dia] of Object.entries(m || {})) if (dia && !NUBE_LEI.fuera(dia)) (out[k] || (out[k] = {}))[v] = dia;
+      return out;
+    },
+    recibir(srv) {
+      if (!srv || typeof srv !== "object") return;
+      const q = NUBE_LEI.pend().quitar;
+      const nuevos = LEI.unirSrv(srv, (k, v, dia) => NUBE_LEI.fuera(dia) || !!(q[k] && q[k].includes(+v)));
+      if (nuevos.length && esc.libro) { const vs = nuevos.filter((x) => x[0] === esc.libro + "." + esc.cap).map((x) => +x[1]); if (vs.length) marcarLeidoDom(esc.libro, esc.cap, vs, true); }
+    },
+    async subir(final) {
+      if (!NUBE.tok() || NUBE_LEI.enCurso || !navigator.onLine) return;
+      const cta = NUBE_LEI.cuenta(), p = NUBE_LEI.pend(), completo = store.get("leidosCuenta", "") !== cta;
+      if (!completo && !NUBE_LEI.hayPend(p)) return;
+      const poner = completo ? NUBE_LEI.local() : p.poner, quitar = p.quitar;
+      // al salir, solo lo pendiente y si cabe en una petición que sobrevive al cierre (keepalive, 64 KB)
+      if (final && (completo || JSON.stringify({ poner, quitar }).length > 60000)) return;
+      NUBE_LEI.enCurso = true; NUBE_LEI.ultSubida = Date.now();
+      try {
+        const r = final ? await NUBE_LEI.alSalir({ poner, quitar }) : await NUBE.pedir("/leidos", { poner, quitar });
+        if (!r || !r.ok) return;
+        // lo enviado ya está en la cuenta; lo marcado mientras tanto sigue pendiente
+        const p2 = NUBE_LEI.pend();
+        for (const [k, m] of Object.entries(poner)) if (p2.poner[k]) { for (const v of Object.keys(m)) if (p2.poner[k][v] === m[v]) delete p2.poner[k][v]; if (!Object.keys(p2.poner[k]).length) delete p2.poner[k]; }
+        for (const [k, l] of Object.entries(quitar)) if (p2.quitar[k]) { p2.quitar[k] = p2.quitar[k].filter((x) => !l.includes(x)); if (!p2.quitar[k].length) delete p2.quitar[k]; }
+        store.set("leidosPend", p2); store.set("leidosCuenta", cta);
+        NUBE_LEI.recibir(r.leidos);
+      } finally { NUBE_LEI.enCurso = false; }
+    },
+    async alSalir(cuerpo) {
+      const t = NUBE.tok(); if (!t) return null;
+      try { const r = await fetch(API_JG + "/leidos", { method: "POST", keepalive: true, headers: { authorization: "Bearer " + t, "content-type": "application/json" }, body: JSON.stringify({ poner: cuerpo.poner, quitar: cuerpo.quitar }), credentials: "omit" }); return r.ok ? await r.json() : null; } catch (e) { return null; }
+    },
+    async bajar(pre) {
+      if (NUBE_LEI.bajado || !NUBE.tok()) return; NUBE_LEI.bajado = true; NUBE_LEI.ultBajada = Date.now();
+      const r = pre !== undefined ? pre : await NUBE.pedir("/leidos"); if (!r || r.error) { NUBE_LEI.bajado = false; return; }
+      NUBE_LEI.recibir(r.leidos);
+      // la primera vez con esta cuenta en este aparato sube todo lo de aquí; después, solo lo pendiente
+      if (store.get("leidosCuenta", "") !== NUBE_LEI.cuenta() || NUBE_LEI.hayPend(NUBE_LEI.pend())) NUBE_LEI.subir(false);
+    },
+  };
+  LEI.alMarcar = (c, cap, vs, si) => NUBE_LEI.anotar(c, cap, vs, si);
+  // Ahorro de peticiones (BiEx, 11-dic-2026): al abrir y al volver, las notas, la nube y los versos leídos bajan en una sola petición
+  // (GET /sincro; antes, tres). Si el servidor aún no la tiene, se piden por separado como antes.
+  const SINCRO = {
+    ult: 0,
+    async bajar() {
+      if (!NUBE.tok()) return;
+      SINCRO.ult = Date.now();
+      const r = await NUBE.pedir("/sincro");
+      if (r && !r.error && r.notas && r.nube && r.leidos) { NUBE.bajar(r.notas); NUBE_DAT.bajar(r.nube); NUBE_LEI.bajar(r.leidos); return; }
+      NUBE.bajar(); NUBE_DAT.bajar(); NUBE_LEI.bajar();
+    },
+  };
+  // al entrar con una cuenta (sesión nueva en este aparato), lo de la cuenta baja y lo de aquí sube
+  document.addEventListener("jg:yo", () => { if (NUBE_LEI.listo && NUBE.tok() && !NUBE_LEI.bajado) NUBE_LEI.bajar(); });
+  // solo en pruebas automatizadas (como __biexSes): marcar versos y ver lo pendiente (.github/pruebas/peticiones.js)
+  if (navigator.webdriver) window.__biexLei = { marcar: (c, cap, vs, si) => LEI.marcar(c, cap, vs, si), pend: () => NUBE_LEI.pend(), es: (c, cap, v) => LEI.es(c, cap, v) };
   // AO7 (BiEx, 27-nov-2026): los ajustes de lectura siguen a la cuenta: letra, interlineado, visión del color, tema y opciones
   // del texto. El tamaño queda en cada aparato (un teléfono y un computador necesitan tamaños distintos) y también «Sin
   // animaciones» y la vibración (dependen del aparato). Gana el último cambio hecho a mano en cualquier aparato («t»); el filtro
@@ -4489,8 +4597,8 @@
   store.alCambio = () => AJ.tocado();
   // el aviso de dónde se guardan (verso, «Mis marcadores» y la app)
   const avisoGuarda = () => NUBE.tok()
-    ? ["Se guarda en este dispositivo y en nuestro servidor con tu cuenta de Escudriña, donde además hacemos una copia de seguridad cada 12 horas; solo tú lo ves. Aun así, por prudencia, haz tu propio respaldo tan seguido como lo necesites: ", h("a", { href: "#/marcadores", text: "«Exportar» en Mis marcadores" }), "."]
-    : ["Se guarda en este navegador. Borrar solo la caché no lo toca; si se borran los datos del sitio o se desinstala la app, se pierde. Con tu cuenta de ", h("a", { href: "#/escudrina", text: "Escudriña" }), " se guarda también en nuestro servidor, con una copia de seguridad cada 12 horas. Por prudencia, haz tu propio respaldo tan seguido como lo necesites: ", h("a", { href: "#/marcadores", text: "«Exportar» en Mis marcadores" }), "."];
+    ? ["Se guarda en este dispositivo y en nuestro servidor con tu cuenta de Escudriña, donde además hacemos una copia de seguridad cada 8 horas; solo tú lo ves. Aun así, por prudencia, haz tu propio respaldo tan seguido como lo necesites: ", h("a", { href: "#/marcadores", text: "«Exportar» en Mis marcadores" }), "."]
+    : ["Se guarda en este navegador. Borrar solo la caché no lo toca; si se borran los datos del sitio o se desinstala la app, se pierde. Con tu cuenta de ", h("a", { href: "#/escudrina", text: "Escudriña" }), " se guarda también en nuestro servidor, con una copia de seguridad cada 8 horas. Por prudencia, haz tu propio respaldo tan seguido como lo necesites: ", h("a", { href: "#/marcadores", text: "«Exportar» en Mis marcadores" }), "."];
   function aplicarMarca(el, x) {
     for (const c of [...el.classList]) if (c.startsWith("mk-") && esTemaMk(c.slice(3))) el.classList.remove(c);
     el.classList.toggle("mk", !!(x && x.col));
@@ -6576,7 +6684,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "9294e7e88b", juego: "80c5b9ad42", paralelos: "f457cc105c", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "9294e7e88b", juego: "c5778218a0", paralelos: "f457cc105c", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -11396,7 +11504,27 @@
 
   // AA19 + PR #9 + PR #16 + R10: las notas y datos de nube se sincronizan en calma y al volver (enfriamiento 45 s para salidas breves)
   let nubeUltBaja = 0;
-  setTimeout(() => { const ir = () => { nubeUltBaja = Date.now(); NUBE.bajar(); NUBE_DAT.bajar(); if (BIEX_NOTIF.activa()) BIEX_NOTIF.suscribirPush(false).catch(() => {}); }; if (window.requestIdleCallback) requestIdleCallback(ir, { timeout: 6000 }); else ir(); }, 4000);
+  setTimeout(() => { const ir = () => { nubeUltBaja = Date.now(); NUBE_LEI.listo = 1; SINCRO.bajar(); if (BIEX_NOTIF.activa()) BIEX_NOTIF.suscribirPush(false).catch(() => {}); }; if (window.requestIdleCallback) requestIdleCallback(ir, { timeout: 6000 }); else ir(); }, 4000);
+  // Tu avance, unido (BiEx, 11-dic-2026: «quiero que todos recuperen todo incluso habiendo estado en otro navegador»): una vez en cada
+  // aparato, una ventana al centro dice que el avance se une en la cuenta desde todos los navegadores y aparatos, y trae con un toque lo
+  // que se leyó dentro del sitio oficial (abre el sitio oficial con ?biex-traspaso=1: el acceso lo reúne, lo manda de nuevo y vuelve aquí)
+  const TRAER_OFICIAL = "https://bibliaexacta.wixsite.com/biex?biex-traspaso=1";
+  function avisoUnion(desde) {
+    if (EMBED || window.top !== window || navigator.webdriver || store.get("avisoUnion1", 0)) return;
+    if (modal.open || document.hidden) { if ((desde || 0) < 6) setTimeout(() => avisoUnion((desde || 0) + 1), 20000); return; }
+    store.set("avisoUnion1", 1);
+    const conCuenta = !!NUBE.tok();
+    const cuerpo = h("div", { class: "un-av" },
+      h("p", { text: "Desde hoy, los versos que marcas como leídos, tus notas y tus marcadores se guardan también en tu cuenta de Escudriña y se unen solos: nada se pierde y nada se cuenta dos veces." }),
+      h("p", { text: conCuenta ? "Si leíste en otro navegador o aparato, ábrelo allí una vez con tu cuenta: lo de cada uno se suma a tu total." : "Entra con tu cuenta en cada navegador o aparato donde leas: lo de cada uno se suma a tu total." }),
+      h("p", { text: "Si alguna vez leíste dentro del sitio oficial, trae ese avance aquí con un toque." }),
+      h("div", { class: "un-av-acc" },
+        h("a", { class: "btn oro", href: TRAER_OFICIAL }, h("span", { text: "Traer mi avance del sitio oficial" })),
+        conCuenta ? null : h("a", { class: "btn", href: "#/escudrina", onclick: () => cerrarModal() }, h("span", { text: "Entrar con mi cuenta" })),
+        h("button", { class: "btn", type: "button", onclick: () => cerrarModal() }, h("span", { text: "Entendido" }))));
+    abrirModal(() => cajaModal(cabModal("Tu avance, unido", "En todos tus navegadores y aparatos"), cuerpo));
+  }
+  setTimeout(() => avisoUnion(0), store.get("traspasoAviso", null) ? 11000 : 6500);
   // Rescate del avance (11-dic-2026): traspaso/ deja dicho cuánto llegó desde el sitio oficial (lo que el lector guardó dentro de Wix);
   // se avisa una sola vez para que la persona vea que nada se perdió
   { const ta = store.get("traspasoAviso", null);
@@ -11409,11 +11537,12 @@
     } }
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
-      if (Date.now() - nubeUltBaja < 45e3) return;
+      // al volver, todo de nuevo en una sola petición y solo tras 15 min fuera (BiEx, 11-dic-2026: ahorro de cuota; antes, 45 s)
+      if (Date.now() - nubeUltBaja < NUBE_LEI.VOLVER) return;
       nubeUltBaja = Date.now();
-      NUBE.bajado = false; NUBE_DAT.bajado = false;
-      setTimeout(() => { if (!document.hidden) { NUBE.bajar(); NUBE_DAT.bajar(); } }, 1800);
-    } else { if (store.get("marcasSucio", 0)) NUBE.subir(); if (store.get("nubeSucio", 0)) NUBE_DAT.subir(); }
+      NUBE.bajado = false; NUBE_DAT.bajado = false; NUBE_LEI.bajado = false;
+      setTimeout(() => { if (!document.hidden) SINCRO.bajar(); }, 1800);
+    } else { if (store.get("marcasSucio", 0)) NUBE.subir(); if (store.get("nubeSucio", 0)) NUBE_DAT.subir(); if (NUBE_LEI.hayPend(NUBE_LEI.pend())) { clearTimeout(NUBE_LEI.reloj); NUBE_LEI.reloj = 0; NUBE_LEI.subir(true); } }
   });
   // Inmediatez entre vistas: precarga silenciosa al apuntar o tocar un enlace interno (0 cambios al DOM/historial, inactiva en red lenta)
   const PREC_RUTAS = new Set();

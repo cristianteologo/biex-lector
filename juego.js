@@ -221,6 +221,9 @@
     // M3: el día recuperado se recibe con «Recibir» (una vez en cada aparato; sigue también en Novedades)
     const rdV = Number(A.store.get("jg:rdiaVisto", 0)) || 0, rdl = l.find((a) => a.k === "recuperado" && a.t > rdV && Date.now() - a.t < 14 * 864e5);
     if (rdl && !rec) { A.store.set("jg:rdiaVisto", rdl.t); setTimeout(() => recibir([{ t: "¡Día recuperado!", d: cap1(diaMin(rdl.f)) + (rdl.bono ? " · con el bono de día completo" : "") + (rdl.mitad ? " · a mitad de los premios" : "") + " · en total", xp: rdl.xp | 0, dr: Math.round(Number(rdl.dr) || 0), ico: "mision" }]), 1700); }
+    // Cortesía con disculpas (BiEx, 11-dic-2026): se recibe con «Recibir», una vez en cada aparato; sigue también en Novedades
+    const disV = Number(A.store.get("jg:disVisto", 0)) || 0, dis = l.find((a) => a.k === "disculpa" && a.t > disV && Date.now() - a.t < 30 * 864e5);
+    if (dis && !rec) { A.store.set("jg:disVisto", dis.t); setTimeout(() => recibir([{ t: "Cortesía con disculpas", d: "Lamentamos las molestias de hoy. Tu avance está a salvo. Gracias por tu paciencia.", xp: 0, dr: dis.dr | 0, ico: "mision" }].concat(dis.nombre ? [{ t: dis.nombre, d: "Una pieza nueva para tu colección", xp: 0, dr: 0, ico: "libro" }] : [])), 2400); }
     if (cort && !rec) { A.store.set("jg:cortVisto", cort.t); setTimeout(() => recibir([{ t: "Cortesía de la semana", d: "Por haber leído" + (cort.s ? " la semana del " + diaSemanaCorta(cort.s) : " la semana pasada") + ". Gracias por perseverar.", xp: 0, dr: cort.dr | 0, ico: "mision" }]), 2200); }
     if (yo.inv) A.store.set("jg:mio", yo.inv);
     if (yo.miSala && yo.miSala.c) {
@@ -3936,6 +3939,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     reflexion: (a) => "Gracias por tu reflexión: +" + (a.min | 0) + " min de experiencia doble.",
     respuesta: (a) => "El equipo respondió tu " + ({ duda: "duda", curiosidad: "curiosidad" }[a.tipo] || "reflexión") + (a.lc ? " sobre " + nombreLibro(String(a.lc).split(".")[0]) + " " + String(a.lc).split(".")[1] : "") + ": «" + (a.r || "") + "»",
     cortesia: (a) => "Cortesía de la semana" + (a.s ? " del " + diaSemanaCorta(a.s) : "") + ": +" + fmt(a.dr) + " dracmas por haber leído. Gracias por perseverar.",
+    disculpa: (a) => "Cortesía con disculpas: +" + fmt(a.dr) + " dracmas" + (a.nombre ? " y «" + a.nombre + "» para tu colección" : "") + ". Lamentamos las molestias; tu avance está a salvo.",
     destello: (a) => "Un destello al marcar un verso: +" + fmt(a.dr) + (a.dr === 1 ? " dracma." : " dracmas."),
     // M1 (29-nov-2026): recuperación única de recompensas y misiones que se cumplieron al cerrar el día
     recupera: (a) => "Recuperación de recompensas: por un fallo, " + [a.aj ? plural(a.aj | 0, "victoria de ajedrez", "victorias de ajedrez") : "", a.mis ? plural(a.mis | 0, "misión de minutos", "misiones de minutos") : ""].filter(Boolean).join(" y ") + " no se te habían sumado. Ya están en tu cuenta: +" + fmt(a.xp | 0) + " de experiencia y +" + fmt(a.dr | 0) + " dracmas. Gracias por tu paciencia.",

@@ -73,6 +73,12 @@ la pone solo cuando BiEx acordó ese cambio; un colaborador la pide.
   y nunca en mayúsculas, nunca «sorteo» («aleatoriamente», «aleatoriedad»).
 - Arte: nunca estrellas de cinco puntas, cruces ni soles con rayos; se respetan los símbolos y las imágenes bíblicas.
 - Discreción: ninguna autoría personal en nada público.
+- **Nada del avance se pierde nunca** (BiEx, 11-dic-2026: «Nadie puede perder ni un solo verso marcado ni una letra de las notas… Y blinda
+  para que jamás esto nos vuelva a ocurrir»). El navegador guarda aparte lo de cada sitio y lo de cada marco de otro sitio: todo cambio de
+  dirección, de dominio o de cómo se abre el lector (marco, redirección, copia) lleva el traspaso sin pérdida (`traspaso/`, `wix/acceso.js`,
+  el cargador headless) y lo prueba `node .github/pruebas/traspaso.js`, con el almacenamiento dividido encendido (Playwright lo apaga por
+  defecto: así no se vio en L35). Los versos leídos, las notas y la nube van también a la cuenta (el servidor une, nunca quita por su
+  cuenta) con respaldo cada 8 h, y ninguna marca manda una petición sola (`node .github/pruebas/peticiones.js`).
 
 ## Herramientas
 - `python3 wix/sellar.py`: sella versiones y la política de seguridad (siempre después del último cambio).
@@ -100,6 +106,11 @@ la pone solo cuando BiEx acordó ese cambio; un colaborador la pide.
   `TODO=1` repasa Textual y Lectura en las dos disposiciones; `LIBROS='JHN 1JN'` repasa una parte).
 - `.github/workflows/revision.yml`: la revisión automática de cada propuesta (sintaxis, JSON, sello, prueba de humo, contrato de
   datos, contrato de envío, lenguaje, archivos, nombres, CSS, Atrás, pantallas, proporciones, calidad y archivos protegidos).
+- `node .github/pruebas/traspaso.js`: el avance guardado dentro del sitio oficial (las tres vías de antes y la copia headless) llega a la
+  página propia sin perder nada, con el almacenamiento dividido de verdad (sirve sus propias páginas simuladas en 8766, 8768, 8769, 8770 y
+  8791; necesita `playwright` y `python3`).
+- `node .github/pruebas/peticiones.js`: presupuesto de peticiones de la cuenta (al abrir, una sola; marcar no manda nada en el momento; al
+  salir, una; al volver antes de 15 min, ninguna; puerto 8792).
 - `node .github/pruebas/envio.js`: contrato de envío (necesita `acorn` y `acorn-walk`). Falla si la página manda al servidor, en el
   cuerpo de un POST o un PUT, un nombre que esa ruta no lee, o llama a una ruta que el servidor no tiene. Si la página va a mandar
   algo nuevo, se rehace `.github/contrato/envio.json` con `node .github/pruebas/envio.js --servidor <carpeta de biex-juego>` (lo

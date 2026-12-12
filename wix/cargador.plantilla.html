@@ -44,7 +44,7 @@
     var d = {}, n = 0, hh = "", txt = "", u8;
     try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf("biex:") === 0 && k !== "biex:traspasoH" && k !== "biex:sesionPasada" && k !== "biex:tema" && k !== "biex:vista") { d[k] = localStorage.getItem(k); n++; } } } catch (e) {}
     if (!n) return listo("");
-    try { txt = JSON.stringify({ v: 1, f: [{ de: "headless", d: d }] }); hh = huellaTx(txt); if (localStorage.getItem("biex:traspasoH") === hh) return listo(""); u8 = new TextEncoder().encode(txt); } catch (e) { return listo(""); }
+    try { txt = JSON.stringify({ v: 1, f: [{ de: "headless", d: d }] }); hh = huellaTx("v2|" + txt); if (localStorage.getItem("biex:traspasoH") === hh) return listo(""); u8 = new TextEncoder().encode(txt); } catch (e) { return listo(""); }
     var fin = function (p) { if (!p || p.length > 1900000) return listo(""); try { localStorage.setItem("biex:traspasoH", hh); } catch (e) {} listo("&d=" + p); };
     try { if (window.CompressionStream) return new Response(new Blob([u8]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer().then(function (b) { fin("z" + b64url(new Uint8Array(b))); }, function () { fin("j" + b64url(u8)); }); } catch (e) {}
     fin("j" + b64url(u8));
