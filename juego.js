@@ -3308,7 +3308,8 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   // solo mientras está en pantalla, la pestaña está visible y alguien usó la página en los últimos 3 minutos; se detiene
   // al salir de ella. El servidor guarda cada respuesta pública unos segundos, así que muchos mirando no cuestan más.
   let ULT_USO = Date.now();
-  for (const ev of ["pointerdown", "keydown", "wheel", "touchstart", "scroll"]) addEventListener(ev, () => { ULT_USO = Date.now(); }, { passive: true, capture: true });
+  // L41: tras 5 min sin gestos, lo que se pide solo para mirar (la píldora de quién lee, «en vivo») espera; el primer gesto lo pone al día
+  for (const ev of ["pointerdown", "keydown", "wheel", "touchstart", "scroll"]) addEventListener(ev, () => { const antes = ULT_USO; ULT_USO = Date.now(); if (ULT_USO - antes > 300e3) despertarPresencia(); }, { passive: true, capture: true });
   function enVivo(el, cada, fn) {
     let vis = !("IntersectionObserver" in window), fallos = 0;
     const io = vis ? null : new IntersectionObserver((e) => { vis = e.some((x) => x.isIntersecting); });
@@ -11527,6 +11528,8 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       if (r.error !== "sesion" && r.error !== "datos") { R.cola.unshift(...lote); guardarCola(true); for (const [k, ms] of Object.entries(tl)) R.tl[k] = (R.tl[k] || 0) + ms; }
       return;
     }
+    // L41 (12-dic-2026): la tanda ya renueva la presencia de quien lee (el servidor la guarda 12 min con el capítulo): el latido espera
+    { const a = actividadDeRuta(); if (a.act === "Leyendo" && a.lc && a.lc === (R.lib ? R.lib + "." + R.cap : "")) Object.assign(PRES, { act: a.act, lc: a.lc, t: Date.now() }); }
     const e = espejo();
     for (const [lc, x] of Object.entries(r.caps || {})) {
       e.m[lc] = x.d; guardarSie(lc, x.s);
@@ -13591,6 +13594,10 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
 
   // ================================================================== presencia en vivo (POST /presencia) y ficha pública (GET /jugador)
   const PRES = { act: "", lc: "", t: 0, iv: 0, visEsc: false };
+  // L41 (BiEx, 11-dic-2026: «que cada marca o interacción con el servidor no gaste innecesariamente cuota»): el servidor guarda la presencia
+  // 12 min desde la última señal, así que un latido cada 4 min (antes 90 s) basta, con margen para dos fallos; al cambiar de capítulo
+  // o de actividad sale en el acto, y la tanda de lectura también la renueva. La píldora de quién lee se pide cada 3 min (antes 1).
+  const PRES_REPOSO = 240e3, PILDORA_CADA = 180e3;
   function actividadDeRuta(ruta) {
     const hh = String(ruta || location.hash || "");
     const m = /^#\/([1-3A-Z]{3})\/(\d{1,3})(?:\/([alo]))?/.exec(hh);
@@ -13602,15 +13609,17 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
   }
   function latirPresencia(forzar, ruta) {
     if (!S.token || document.hidden) return;
+    // L41: sin un gesto en 10 min no se late (la presencia sigue 12 min más en el servidor); el primer gesto late otra vez
+    if (!forzar && Date.now() - ULT_USO > 600e3) return;
     const { act, lc } = actividadDeRuta(ruta);
     if (!act) return;
     const ahora = Date.now();
-    if (!forzar && act === PRES.act && lc === PRES.lc && ahora - PRES.t < 70e3) return;
+    if (!forzar && act === PRES.act && lc === PRES.lc && ahora - PRES.t < PRES_REPOSO - 20e3) return;
     PRES.act = act; PRES.lc = lc; PRES.t = ahora;
     pedir("/presencia", { metodo: "POST", cuerpo: lc ? { act, lc } : { act } }).catch(() => {});
   }
   function iniciarPresencia() {
-    if (!PRES.iv && !document.hidden) PRES.iv = setInterval(() => latirPresencia(false), 90e3);
+    if (!PRES.iv && !document.hidden) PRES.iv = setInterval(() => latirPresencia(false), PRES_REPOSO);
     if (!PRES.visEsc) {
       PRES.visEsc = true;
       document.addEventListener("visibilitychange", () => {
@@ -13618,13 +13627,13 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
           if (PRES.iv) { clearInterval(PRES.iv); PRES.iv = 0; }
         } else {
           latirPresencia(false);
-          if (!PRES.iv) PRES.iv = setInterval(() => latirPresencia(false), 90e3);
+          if (!PRES.iv) PRES.iv = setInterval(() => latirPresencia(false), PRES_REPOSO);
         }
       });
     }
   }
   // PR #20 · Píldora discreta de presencia viva durante la lectura (solo visible si hay otros lectores o salas abiertas)
-  const PRES_P = { el: null, iv: 0, p: null, salas: [] };
+  const PRES_P = { el: null, iv: 0, p: null, salas: [], ult: 0 };
   function pintarPildoraPresencia(p, salas) {
     PRES_P.p = p || { total: 0, caps: {}, lectores: [] };
     PRES_P.salas = Array.isArray(salas) ? salas : [];
@@ -13660,13 +13669,21 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
   async function actualizarPresenciaLectura() {
     if (!document.documentElement.classList.contains("en-cap")) { detenerPresenciaLectura(); return; }
     try {
+      PRES_P.ult = Date.now();
       const [p, s] = await Promise.all([presentes("").catch(() => null), salasAbiertas(false).catch(() => [])]);
       pintarPildoraPresencia(p && !p.error ? p : null, Array.isArray(s) ? s : []);
     } catch (e) { /* silencioso */ }
   }
   function iniciarPresenciaLectura() {
-    actualizarPresenciaLectura();
-    if (!PRES_P.iv) PRES_P.iv = setInterval(() => { if (!document.hidden) actualizarPresenciaLectura(); }, 60e3);
+    // al pasar de capítulo se repinta con lo que ya hay y se pide de nuevo solo si tiene más de 1 min
+    if (Date.now() - PRES_P.ult > 60e3) actualizarPresenciaLectura(); else pintarPildoraPresencia(PRES_P.p, PRES_P.salas);
+    if (!PRES_P.iv) PRES_P.iv = setInterval(() => { if (!document.hidden && Date.now() - ULT_USO < 300e3) actualizarPresenciaLectura(); }, PILDORA_CADA);
+  }
+  // L41: el primer gesto después de 5 min quietos: latido y, en un capítulo, la píldora si tiene más de 1 min
+  function despertarPresencia() {
+    if (document.hidden) return;
+    latirPresencia(false);
+    if (PRES_P.iv && Date.now() - PRES_P.ult > 60e3) actualizarPresenciaLectura();
   }
   function detenerPresenciaLectura() {
     if (PRES_P.iv) { clearInterval(PRES_P.iv); PRES_P.iv = 0; }
