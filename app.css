@@ -5244,3 +5244,39 @@ html.sin-var-ms .vm-ley { opacity: .48; }
 @keyframes pv-brillo { 0% { opacity: 0; transform: scale(.94); } 16% { opacity: 1; transform: scale(1.03); } 34% { opacity: 1; transform: scale(1); } 70% { opacity: .8; } 100% { opacity: 0; transform: scale(1); } }
 html[data-mov="no"] .pv-brillo { animation: none; opacity: .85; }
 @media (prefers-reduced-motion: reduce) { .pv-brillo { animation: none; opacity: .85; } }
+/* Mensaje oficial (BiEx, 11-dic-2026: «una ventana épica y hermosa estándar para mensajes oficiales»): flota al centro con vidrio, luz desde
+   lo alto, sello dorado vectorial, título monumental y su orla. Solo la entrada se mueve (transform y opacity), y nada con «Sin animaciones». */
+.modal.of-flot { width: min(480px, calc(100vw - 28px)); max-height: min(90dvh, 860px); border-radius: 26px;
+  border: 1px solid color-mix(in srgb, var(--oro-vivo) 40%, transparent);
+  background: radial-gradient(130% 68% at 50% -10%, color-mix(in srgb, var(--oro) 24%, transparent), transparent 62%),
+    linear-gradient(180deg, color-mix(in srgb, var(--hoja-2) 92%, transparent), color-mix(in srgb, var(--hoja) 97%, transparent));
+  box-shadow: 0 40px 90px -34px rgba(0, 0, 0, .92), inset 0 1px 0 rgba(255, 248, 226, .16), inset 0 0 0 1px rgba(255, 255, 255, .03); }
+.modal.of-flot:focus, .modal.of-flot:focus-visible { outline: none; }
+.modal.of-flot .m-cab { position: absolute; top: 0; right: 0; z-index: 3; padding: 10px; border: 0; background: none; }
+.modal.of-flot .m-cab .m-tit, .modal.of-flot .m-cab .m-atras { display: none; }
+.modal.of-flot .m-cuerpo { padding: 26px clamp(18px, 6vw, 40px) calc(22px + env(safe-area-inset-bottom, 0px)); }
+.of-msg { position: relative; display: grid; justify-items: center; text-align: center; }
+.of-luz { position: absolute; top: -46px; left: 50%; width: 220px; height: 220px; margin-left: -110px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--oro-vivo) 30%, transparent), transparent 72%); opacity: .7;
+  animation: ofRespira 3.4s ease-in-out 2 alternate both; }
+.of-sello { position: relative; display: block; width: 72px; height: 72px; border-radius: 50%; overflow: hidden;
+  filter: drop-shadow(0 8px 20px color-mix(in srgb, var(--oro) 34%, transparent)); }
+.of-sello svg { display: block; width: 100%; height: 100%; }
+.of-sello::after { content: ""; position: absolute; inset: -10% -70%; pointer-events: none; opacity: 0; transform: translate3d(-60%, 0, 0);
+  background: linear-gradient(105deg, transparent 42%, rgba(255, 248, 226, .55) 50%, transparent 58%); animation: ofBarre 1.5s .35s cubic-bezier(.4, .1, .2, 1) 1 both; }
+@keyframes ofBarre { 0% { opacity: 0; transform: translate3d(-60%, 0, 0); } 18% { opacity: 1; } 100% { opacity: 0; transform: translate3d(60%, 0, 0); } }
+@keyframes ofRespira { from { opacity: .42; transform: scale(.94); } to { opacity: .9; transform: scale(1.04); } }
+.of-ante { margin: 12px 0 0; font: 500 .66rem/1.4 var(--f-ui); letter-spacing: .32em; text-transform: uppercase; color: var(--oro); }
+.of-tit { margin: 6px 0 0; font-family: var(--f-display); font-weight: 500; font-size: clamp(1.34rem, 1.1rem + 1.1vw, 1.74rem); line-height: 1.18;
+  letter-spacing: .1em; text-transform: uppercase; text-wrap: balance; color: var(--oro-vivo);
+  background: linear-gradient(180deg, #f8edd2, var(--oro-vivo) 56%, var(--oro)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+:root[data-theme="light"] .of-tit { background: linear-gradient(180deg, var(--oro), var(--oro-vivo)); -webkit-background-clip: text; background-clip: text; }
+.of-sub { margin: 6px 0 0; font: 400 .78rem/1.45 var(--f-ui); letter-spacing: .14em; color: var(--tenue); text-wrap: balance; }
+.of-orla { position: relative; display: block; width: min(220px, 70%); height: 14px; margin: 13px 0 12px; }
+.of-orla::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--oro) 72%, transparent), transparent); }
+.of-orla::after { content: ""; position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; margin: -4px 0 0 -4px; transform: rotate(45deg); border: 1px solid var(--oro-vivo); background: var(--hoja); }
+.of-txt { display: grid; gap: 10px; max-width: 32em; }
+.of-txt p { margin: 0; font-family: var(--f-texto); font-size: .96rem; line-height: 1.52; color: var(--tinta); text-wrap: pretty; }
+.of-acc { display: grid; gap: 9px; justify-items: center; width: 100%; margin-top: 18px; }
+.of-acc .btn { width: min(100%, 21rem); padding: 11px 14px; font-size: .74rem; letter-spacing: .11em; line-height: 1.35; text-align: center; }
+@media (prefers-reduced-motion: reduce) { .of-luz, .of-sello::after { animation: none; } }

@@ -208,7 +208,9 @@
   function empaquetar(fuentes, listo) {
     if (!fuentes.length) return listo("");
     var txt = ""; try { txt = JSON.stringify({ v: 1, f: fuentes }); } catch (e) { return listo(""); }
-    var hh = huellaTx(txt), antes = ""; try { antes = localStorage.getItem(TH) || ""; } catch (e) { /* sin almacenamiento */ }
+    // la versión de las reglas de la unión va en la huella: si mejoran (v2, 11-dic-2026: también las novedades y las listas), todo se
+    // manda una vez más y se une con las reglas nuevas (unir dos veces lo mismo no cambia nada)
+    var hh = huellaTx("v2|" + txt), antes = ""; try { antes = localStorage.getItem(TH) || ""; } catch (e) { /* sin almacenamiento */ }
     if (hh === antes && !FORZAR) return listo("");
     codificar(txt, function (p) {
       if (p.length > TOPE_URL) {
@@ -254,8 +256,11 @@
   function aPages(ruta, carga) {
     try { sessionStorage[VUELTA] = location.pathname + "|" + (PEDIDO || ""); } catch (e) { /* ignorar */ }
     // Un enlace propio (dentro de la sombra, fuera del enrutador de Wix) que dice de dónde se viene: solo el origen de este sitio
+    var url = carga ? COMPLETO + "traspaso/#ir=" + encodeURIComponent(ruta) + carga + traspaso() : COMPLETO + ruta + traspaso();
+    // con ?biex-traspaso=1 (se llegó desde el lector solo para traer el avance) esta página no queda en el historial: Atrás vuelve al lector
+    if (FORZAR) { try { location.replace(url); } catch (e) { location.href = url; } return; }
     var a = document.createElement("a"); a.target = "_self"; a.referrerPolicy = "origin"; a.hidden = true;
-    a.href = carga ? COMPLETO + "traspaso/#ir=" + encodeURIComponent(ruta) + carga + traspaso() : COMPLETO + ruta + traspaso();
+    a.href = url;
     raiz.appendChild(a); a.click(); a.remove();
   }
   var turno = 0;
@@ -344,7 +349,8 @@
   // L35: quien vuelve con Atrás desde la página propia del lector se queda en esta página (sin ir otra vez allá); si el navegador
   // la devuelve congelada, se cierra el velo que quedó abierto
   var volvio = false;
-  try { volvio = sessionStorage[VUELTA] === location.pathname + "|" + (PEDIDO || ""); delete sessionStorage[VUELTA]; } catch (e) { }
+  try { volvio = !FORZAR && sessionStorage[VUELTA] === location.pathname + "|" + (PEDIDO || ""); delete sessionStorage[VUELTA]; } catch (e) { }
   window.addEventListener("pageshow", function (e) { if (e.persisted && velo.classList.contains("a") && !marco) cerrar(); });
-  if ((PEDIDO || SEGUIR) && !volvio) setTimeout(function () { abrir(PEDIDO || "#/seguir"); }, 300);
+  // ?biex-traspaso=1 (el botón «Traer mi avance del sitio oficial» del lector): abre solo y manda de nuevo lo de aquí
+  if ((PEDIDO || SEGUIR || FORZAR) && !volvio) setTimeout(function () { abrir(PEDIDO || "#/seguir"); }, 300);
 })();

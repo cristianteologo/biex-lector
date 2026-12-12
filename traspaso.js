@@ -168,6 +168,30 @@
     });
     return Object.keys(porClave).map(function (k) { return porClave[k]; }).sort(function (x, y) { return (+y.t || 0) - (+x.t || 0); }).slice(0, 24);
   }
+  function unirNovedades(a, b) {
+    var ahora = Date.now(), vistos = {}, out = [];
+    (Array.isArray(a) ? a : []).concat(Array.isArray(b) ? b : []).forEach(function (x) {
+      if (!esObj(x) || !x.k || !x.t || ahora - x.t > 3 * 864e5) return;
+      var c = x.k + "|" + Math.round(x.t / 1000); if (vistos[c]) return; vistos[c] = 1; out.push(x);
+    });
+    return out.sort(function (x, y) { return y.t - x.t; }).slice(0, 120);
+  }
+  function unirPorT(a, b, max) {
+    var por = {}; a.concat(b).forEach(function (x) { if (esObj(x) && x.t) por[x.t] = x; });
+    var l = Object.keys(por).map(function (t) { return por[t]; }).sort(function (x, y) { return x.t - y.t; });
+    return l.length > max ? [l[0]].concat(l.slice(-(max - 1))) : l;
+  }
+  // cadenas por capítulo con un «1» por verso (repasos): queda marcado lo marcado en cualquiera de las dos
+  function unirCadenas(a, b) {
+    if (!esObj(a) || !esObj(b)) return a;
+    var out = Object.assign({}, b, a);
+    for (var k in b) if (typeof a[k] === "string" && typeof b[k] === "string") {
+      var n = Math.max(a[k].length, b[k].length), r = "";
+      for (var i = 0; i < n; i++) r += a[k][i] === "1" || b[k][i] === "1" ? "1" : (a[k][i] || b[k][i] || "0");
+      out[k] = r;
+    }
+    return out;
+  }
   function unirLista(a, b, max) {
     var out = (Array.isArray(a) ? a : []).slice();
     (Array.isArray(b) ? b : []).forEach(function (x) { if (out.indexOf(x) < 0) out.push(x); });
@@ -177,6 +201,12 @@
   var NO = { "biex:lectorAbierto": 1, "biex:sesionLector": 1, "biex:sesionPasada": 1, "biex:aPages": 1, "biex:traspasoH": 1, "biex:traspasoAviso": 1, "biex:primerNivel": 1 };
   // Contabilidad de la nube: se completa solo si la cuenta es la misma
   var NUBE = { "biex:marcasN": 1, "biex:marcasNube": 1, "biex:nubeTs": 1 };
+  // Se quedan como están aquí: lo del momento o lo que la página rehace sola (tema de la semana, vista, estado de la copia, la cuenta de la
+  // subida de versos)
+  var QUEDA = { "biex:tema": 1, "biex:temaCiclo": 1, "biex:vista": 1, "biex:sinConexion": 1, "biex:revisionCopia": 1, "biex:ajustesT": 1, "biex:leidosCuenta": 1, "biex:marcasSucio": 1, "biex:nubeSucio": 1 };
+  // Del juego (de la misma cuenta) se juntan las novedades, el historial del poder, los repasos y lo que espera confirmación; lo demás del
+  // juego lo rehace el servidor
+  var JUNTAR_JG = { "biex:jg:novL": 1, "biex:jg:nov3d": 1, "biex:jg:poderHist": 1, "biex:jg:rp": 1, "biex:jg:rep": 1, "biex:jg:pend": 1, "biex:jg:insig": 1, "biex:jg:cola": 1 };
 
   function unirFuente(d, cuenta, antes) {
     var tAqui = js(leer("biex:jg:t")), tLlega = js(d["biex:jg:t"]);
@@ -227,7 +257,23 @@
             z = { t: Math.max(+a.t || 0, +b.t || 0), c: a.c.concat(b.c.filter(function (x) { return !ya[JSON.stringify(x)]; })) };
           } else z = a;
           break;
-        default: z = a; // lo de aquí manda; lo de allá queda en la copia íntegra
+        // Novedades (los últimos 3 días, como en el juego): se juntan sin repetir, la más reciente primero
+        case "biex:jg:novL": case "biex:jg:nov3d": z = unirNovedades(a, b); break;
+        case "biex:jg:poderHist":
+          z = esObj(a) && esObj(b) && Array.isArray(a.l) && Array.isArray(b.l) && a.inv === b.inv ? Object.assign({}, a, { l: unirPorT(a.l, b.l, 36) }) : a;
+          break;
+        case "biex:jg:rp": z = unirCadenas(a, b); break;
+        case "biex:jg:rep": z = esObj(a) && esObj(b) && a.f === b.f && Array.isArray(a.k) && Array.isArray(b.k) ? { f: a.f, k: unirLista(a.k, b.k).slice(-600) } : a; break;
+        case "biex:leidosPend":
+          z = esObj(a) && esObj(b) ? { poner: unirLeidos(esObj(a.poner) ? a.poner : {}, esObj(b.poner) ? b.poner : {}, { v: 0 }), quitar: Object.assign({}, esObj(b.quitar) ? b.quitar : {}, esObj(a.quitar) ? a.quitar : {}) } : a;
+          break;
+        default:
+          // lo que el servidor rehace solo, o es del momento, se queda como está aquí; lo demás se completa sin quitar nada de aquí:
+          // listas, juntas sin repetir; objetos, con lo que falte
+          if (QUEDA[k] || (k.indexOf("biex:jg:") === 0 && !JUNTAR_JG[k])) z = a;
+          else if (Array.isArray(a) && Array.isArray(b)) z = unirLista(a, b);
+          else if (esObj(a) && esObj(b)) z = Object.assign({}, b, a);
+          else z = a;
       }
       var s = JSON.stringify(z);
       if (s !== va) { recordar(antes, k); if (poner(k, s)) cuenta.c++; else cuenta.e.push(k); }
@@ -279,6 +325,8 @@
       fuentes.forEach(function (f) { unirFuente(f.d, cuenta, antes); });
       devolverApartados(cuenta);
       tomarSesion();
+      // llegaron versos: la próxima sincronización sube a la cuenta todo lo de aquí, no solo lo pendiente
+      if (cuenta.v) try { localStorage.removeItem("biex:leidosCuenta"); } catch (e) { /* ignorar */ }
       var hubo = cuenta.v || cuenta.m || cuenta.c;
       terminar(hubo ? { t: Date.now(), v: cuenta.v, m: cuenta.m, n: cuenta.n, c: cuenta.c, copia: guardada ? 1 : 0, e: cuenta.e.slice(0, 20) } : null);
     });
