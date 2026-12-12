@@ -3334,7 +3334,7 @@
         h("h1", {}, h("a", { class: "banda-lib", href: (MEMLIB && MEMLIB.h) || "#/libros", title: "Volver a la lista de libros", onclick: irALista },
           h("span", { class: "tr", text: b.t || b.n }), b.t ? h("span", { class: "es", text: tradQ(b) }) : null)),
         fechaEscrito(b) ? h("a", { class: "banda-fecha", href: "#/cronologia" }, svg(ICO.tiempo), "Escrito c. " + fechaEscrito(b).replace(/^c\. /, "") + (/H\.D\./.test(fechaEscrito(b)) ? "" : " " + ERA_D) + (fechaNarra(b) ? " · narra " + fechaNarra(b) : "")) : null),
-      h("div", { class: "banda-ani" }, anilloSvg(p), h("p", { text: "de las palabras ya traducidas en el texto base (preliminar, en revisión)" })),
+      h("div", { class: "banda-ani" }, anilloSvg(p), h("p", {}, h("span", { class: "ba-larga", text: "de las palabras ya traducidas en el texto base (preliminar, en revisión)" }), h("span", { class: "ba-corta", "aria-hidden": "true", text: "palabras ya traducidas" }))),
       h("div", { class: "mini-cifras" },
         cifra("c1", b.total, "versos"),
         cifra("c2", b.nPal || 0, "palabras"),
@@ -3918,7 +3918,9 @@
     if (!notaObra.visita) { if (Date.now() - (Number(store.get("obraVista", 0)) || 0) < 84 * 36e5) return null; notaObra.visita = true; store.set("obraVista", Date.now()); }
     if (notaObra.cerrada) return null;
     const el = h("div", { class: "nota-obra", role: "note" },
-      h("p", {}, h("b", { text: "Biblia Exacta se construye semana a semana. " }), "Con el paso de los días, la vista Lectura reflejará de manera precisa e inteligible el mensaje de la traducción Textual. Te invitamos a ingresar varias veces por semana, e incluso a diario, para escudriñar el texto y ver las novedades y los avances en la edición del texto y del proyecto."),
+      // en el teléfono el texto va en dos renglones y se abre entero al tocarlo (auditoría estética, 12-dic-2026: la nota ocupaba 211 px
+      // y la primera pantalla del capítulo no mostraba ningún verso)
+      h("p", { onclick: (e) => e.currentTarget.classList.add("nob-abierta") }, h("b", { text: "Biblia Exacta se construye semana a semana. " }), "Con el paso de los días, la vista Lectura reflejará de manera precisa e inteligible el mensaje de la traducción Textual. Te invitamos a ingresar varias veces por semana, e incluso a diario, para escudriñar el texto y ver las novedades y los avances en la edición del texto y del proyecto."),
       h("button", { class: "btn chico", type: "button", onclick: () => { store.set("obraVista", Date.now()); notaObra.cerrada = true; el.remove(); } }, "Entendido"));
     return el;
   }
