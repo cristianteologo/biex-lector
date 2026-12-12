@@ -11540,7 +11540,7 @@
     store.set("avisoUnion1", 1);
     const conCuenta = !!NUBE.tok();
     mensajeOficial({
-      titulo: "Tu avance, unido", sub: "En todos tus navegadores y aparatos",
+      ante: "Aviso oficial · BiEx", titulo: "Tu avance, unido", sub: "En todos tus navegadores y aparatos",
       parrafos: [
         "Desde hoy, los versos que marcas como leídos, tus notas y tus marcadores se guardan también en tu cuenta de Escudriña y se unen solos: nada se pierde y nada se cuenta dos veces.",
         conCuenta ? "Si leíste en otro navegador o aparato, ábrelo allí una vez con tu cuenta: lo de cada uno se suma a tu total." : "Entra con tu cuenta en cada navegador o aparato donde leas: lo de cada uno se suma a tu total.",
