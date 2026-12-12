@@ -2839,7 +2839,8 @@
       const completos = b.total - b.conteo.base;
       const fe = fechaEscrito(b), na = fechaNarra(b);
       // L42 (BiEx, 12-dic-2026: «en el nombre de cada libro, en la parte derecha inferior, puede ir la cantidad de capítulos totales con la
-      // cantidad de capítulos leídos, ejemplo: 21/0»): un capítulo cuenta como leído con todos sus versos marcados
+      // cantidad de capítulos leídos, ejemplo: 21/0»; el 12-dic eligió el orden de un avance, leídos / total: «0/21»): un capítulo cuenta como
+      // leído con todos sus versos marcados
       const nCaps = b.caps.length, capsL = b.caps.reduce((n, x, i) => n + (progresoCapLocal(b, i + 1).completo ? 1 : 0), 0);
       return h("a", { class: "tlibro", href: "#/" + b.c + "/1", "aria-label": nombreLibro(b) + (fe ? ", escrito c. " + fe.replace(/^c\. /, "") : "") + ": " + pct(b.palabras) + " de las palabras ya traducidas en el texto base; " + capsL + (capsL === 1 ? " capítulo leído" : " capítulos leídos") + " de " + nCaps },
         emblemaLibro(b.c),
@@ -2847,7 +2848,7 @@
         h("span", { class: "tit", text: b.t || b.n }),
         h("span", { class: "tl-es-fila" }, h("span", { class: "es", text: b.t ? tradQ(b) : "" }),
           h("span", { class: "tl-caps" + (capsL && capsL >= nCaps ? " tl-caps-ok" : capsL ? " tl-caps-par" : ""), title: capsL + (capsL === 1 ? " capítulo leído" : " capítulos leídos") + " de " + nCaps + " en total", "aria-hidden": "true" },
-            h("b", { text: String(nCaps) }), h("i", { text: "/" }), h("span", { text: String(capsL) }))),
+            h("span", { text: String(capsL) }), h("i", { text: "/" }), h("b", { text: String(nCaps) }))),
         fe ? h("span", { class: "fecha" }, svg(ICO.tiempo), h("span", { text: "Escrito " + (/^c\./.test(fe) ? fe : "c. " + fe) + (na && ko === "crono" ? " · narra " + na : "") })) : null,
         h("span", { class: "medidor", "aria-hidden": "true" }, h("i", { style: "width:" + Math.min(100, b.palabras).toFixed(1) + "%" })),
         h("span", { class: "dato" }, h("span", {}, h("strong", { text: pct(b.palabras) }), " texto base"), h("span", { text: completos ? fmt(completos) + " de " + fmt(b.total) + " versos con traducción completa" : fmt(b.total) + " versos" })));
