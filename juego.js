@@ -11438,7 +11438,8 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   function limpiarMarcasAuto() {
     if (!S.token || A.store.get("jg:leiLimpio", 0) || !A.apartarLeidos) return;
     A.store.set("jg:leiLimpio", 1);
-    const n = A.apartarLeidos(20261109);
+    // solo el tramo de la lectura automática (9 al 12-nov-2026): lo marcado a mano después nunca se aparta (rescate, 11-dic-2026)
+    const n = A.apartarLeidos(20261109, 20261112);
     if (n > 0) setTimeout(() => A.avisar("Desde hoy solo cuentan como leídos los versos que marcas. Las marcas que puso la lectura automática quedaron guardadas aparte (" + plural(n, "verso", "versos") + ")."), 1200);
   }
   function marcarVersoDesdeLector(c, cap, v) {
