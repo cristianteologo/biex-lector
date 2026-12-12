@@ -512,7 +512,7 @@
   const guardarPrefs = () => store.set("prefs", prefs);
   const aplicarEd = () => document.documentElement.classList.toggle("ed", !!prefs.ed);
   aplicarEd();
-  const AP0 = { tam: 4, letra: "clara", tit: "cinzel-dec", inter: "normal", mov: "si", dal: "", guia: "no", v: 9 };
+  const AP0 = { tam: 4, letra: "clara", tit: "cinzel-dec", inter: "normal", mov: "si", dal: "", guia: "no", luz: "", v: 9 };
   // nueve tamaños (antes cinco: 1–5 pasan a 1, 3, 5, 7, 9)
   const K_TAM = [.9, .95, 1, 1.06, 1.12, 1.19, 1.26, 1.34, 1.42];
   const apGuardado = store.get("ap", {});
@@ -540,6 +540,11 @@
     // visión del color (BiEx, 13-nov-2026): rv = protanopía y deuteranopía, az = tritanopía, mono = acromatopsia
     if (ap.dal) r.setAttribute("data-dal", ap.dal); else r.removeAttribute("data-dal");
     if (ap.guia === "si") r.setAttribute("data-guia", "si"); else r.removeAttribute("data-guia");
+    // L44 (BiEx, 12-dic-2026: «Hay un efecto como de brillo en general en toda la pantalla … causa una terrible fatiga visual … más bien como
+    // reducirlo primero a ver qué tal quedaría»; «como opción en apariencia por ahora así puedo comparar directamente en cada tema la
+    // diferencia»): negro puro (los píxeles de las pantallas AMOLED se apagan), texto y azul de lectura más bajos y las luces del fondo, el
+    // grano y los meteoros más tenues. Queda en este aparato, como el tamaño; index.html lo pone antes de pintar
+    if (ap.luz === "suave") r.setAttribute("data-luz", "suave"); else r.removeAttribute("data-luz");
     if (typeof actualizarGuiaLectura === "function") actualizarGuiaLectura();
     if (typeof MET !== "undefined" && MET) MET.despertar();
     if (typeof ajustarBarra === "function") requestAnimationFrame(ajustarBarra);
@@ -2452,7 +2457,7 @@
   function abrirApariencia() {
     abrirModal(() => {
       const ws = D && D.portada ? D.portada.p.slice(0, 5) : [];
-      const valor = { tam: () => ap.tam, letra: () => ap.letra, tit: () => ap.tit || "auto", inter: () => ap.inter, mov: () => ap.mov, dal: () => ap.dal || "", guia: () => ap.guia || "no", tema: temaActual, caja: () => prefs.caja, vib: () => store.get("vib", "normal"), cont: () => document.documentElement.classList.contains("contemplar") ? "si" : "no", son: () => AMBIENTE_B40.estado().on ? "si" : "no" };
+      const valor = { tam: () => ap.tam, letra: () => ap.letra, tit: () => ap.tit || "auto", inter: () => ap.inter, mov: () => ap.mov, dal: () => ap.dal || "", guia: () => ap.guia || "no", luz: () => ap.luz || "", tema: temaActual, caja: () => prefs.caja, vib: () => store.get("vib", "normal"), cont: () => document.documentElement.classList.contains("contemplar") ? "si" : "no", son: () => AMBIENTE_B40.estado().on ? "si" : "no" };
       const muestraGs = ws.map((w) => h("span", { class: "g", lang: "grc", "data-gk": w.g }, gk(w.g)));
       const sonEst0 = AMBIENTE_B40.estado();
       const sonEstado = h("span", { text: sonEst0.on ? sonEst0.nombre + " · " + sonEst0.vol + " %" : "Apagado" });
@@ -2529,6 +2534,7 @@
             ["uncial", op("Uncial antigua", "Caligrafía histórica de códice antiguo (Uncial Antiqua)"), null, { class: "f-uncial" }]], "ap-ops ap-letras")),
           fila("Interlineado", grupo("inter", [["normal", op("Normal")], ["amplio", op("Amplio", "Más aire entre las líneas")]])),
           fila("Tema", grupo("tema", [["dark", op("Oscuro", "Negro, marfil y oro")], ["light", op("Pergamino", "Fondo claro, tinta oscura")], ["sepia", op("Sepia nocturno", "Obsidiana cálida y marfil")], ["indigo", op("Códice índigo", "Azul noche profundo y oro")]])),
+          fila("Brillo", grupo("luz", [["", op("Habitual", "El brillo de siempre")], ["suave", op("Suave", "Negro puro y luces tenues: descansa la vista y ahorra en AMOLED")]])),
           fila("Griego", grupo("caja", [["min", op("αβγ", "Minúsculas con acentos y espíritus", "grc")], ["may", op("ΑΒΓ", "Mayúsculas sin marcas, como los códices unciales", "grc")]])),
           fila("Enfoque", grupo("cont", [
             ["no", op("Habitual", "Barras y herramientas de estudio visibles")],
@@ -2561,7 +2567,7 @@
           h("div", { class: "ap-pie" },
             h("button", { class: "btn chico oro", type: "button", onclick: () => empujar(vistaOpciones()) }, svg(ICO.opciones), "Opciones del texto: colores, corchetes, paréntesis"),
             h("button", { class: "btn chico", type: "button", onclick: () => { ap = Object.assign({}, AP0, { rst: 1, rtit: 1 }); store.set("ap", ap); store.set("vib", "normal"); AMBIENTE_B40.activar(false); aplicarAp(); pintarModal(); } }, "Restablecer lectura")),
-          NUBE.tok() ? h("p", { class: "nota-ui ap-cuenta", text: "La letra, el interlineado, la visión del color, el tema y las opciones del texto siguen a tu cuenta de Escudriña en todos tus aparatos; el tamaño, «Sin animaciones», la vibración y los paisajes sonoros quedan en este." }) : null,
+          NUBE.tok() ? h("p", { class: "nota-ui ap-cuenta", text: "La letra, el interlineado, la visión del color, el tema y las opciones del texto siguen a tu cuenta de Escudriña en todos tus aparatos; el tamaño, el brillo, «Sin animaciones», la vibración y los paisajes sonoros quedan en este." }) : null,
           h("p", { class: "nota-ui ap-acc", text: "Biblia Exacta está pensada para todas las personas: letra para dislexia, letra clara, nueve tamaños, interlineado amplio, modos para daltonismo, guía con voz y la opción sin animaciones. Y seguimos avanzando, paso a paso, hacia la máxima accesibilidad para las personas neurodivergentes (TDAH, dislexia, autismo…), ciegas o con baja visión, para que el Lόgος llegue sin barreras a todos los que hablan español." })));
     });
   }

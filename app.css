@@ -764,7 +764,7 @@ html[data-paso="ant"] #vista .hoja > :not(.barra-hoja) { animation: entraIzq .32
 .ap-ops > button { flex: 1 1 min(170px, 100%); }
 .ap-letras { display: grid; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 700px) { .ap-letras { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.ap-ops button { text-align: left; padding: 12px 14px; display: grid; gap: 4px; }
+.ap-ops button { text-align: left; padding: 12px 14px; display: grid; gap: 4px; align-content: start; }
 .ap-ops button b { font-weight: 500; font-size: 1.02rem; }
 .ap-ops button small { color: var(--tenue); font-size: .8rem; line-height: 1.35; font-family: var(--f-ui); }
 .ap-tams button[aria-pressed="true"], .ap-ops button[aria-pressed="true"] { border-color: var(--oro); background: var(--oro-suave); color: var(--oro-vivo); box-shadow: inset 0 0 0 1px var(--oro); }
@@ -5086,10 +5086,27 @@ html[data-mov="no"] .res-item, html[data-mov="no"] .res-lema { transition: none 
    y la web en general con un total de 4%»). Oscuro e índigo ya tenían +3 %: aquí reciben lo que falta hasta +4 %; Pergamino y sepia,
    +4 %. Regla: los fondos se alejan de la tinta (más hondos en los temas oscuros, más claros en Pergamino), la tinta, los dorados y los
    colores editoriales se alejan del fondo, y las líneas ganan el mismo porcentaje de opacidad. Solo variables: 0 % CPU. */
-:root { --bg: #050506; --bg-2: #09090b; --hoja: #0e0e10; --hoja-2: #151519; --hoja-3: #1f1f24; --tinta: #f6f0e4; --tinta-2: #e7e0d0; --tenue: #b3aba1; --oro: #d0b06c; --oro-vivo: #f4dea9; --oro-2: #8d7242; --sobre-oro: #0b0a08; --linea: rgba(208, 175, 107, .333); --linea-2: rgba(240, 234, 222, .131); --ed-azul: #afc6fb; --ed-gris: #8e8c87; --ed-naranja: #f0a460; }
+:root { --bg: #000; --bg-2: #070708; --hoja: #0e0e10; --hoja-2: #151519; --hoja-3: #1f1f24; --tinta: #f6f0e4; --tinta-2: #e7e0d0; --tenue: #b3aba1; --oro: #d0b06c; --oro-vivo: #f4dea9; --oro-2: #8d7242; --sobre-oro: #0b0a08; --linea: rgba(208, 175, 107, .333); --linea-2: rgba(240, 234, 222, .131); --ed-azul: #afc6fb; --ed-gris: #8e8c87; --ed-naranja: #f0a460; }
 :root[data-theme="light"] { --bg: #f5f0e5; --bg-2: #f0e9db; --hoja: #fffffb; --hoja-2: #f4efe3; --hoja-3: #eae1d1; --tinta: #0f0c0a; --tinta-2: #24211a; --tenue: #534b40; --oro: #70541c; --oro-vivo: #543d10; --oro-2: #a98747; --sobre-oro: #fffdf8; --linea: rgba(117, 87, 29, .385); --linea-2: rgba(16, 13, 10, .146); --ed-azul: #18388c; --ed-gris: #67645f; --ed-naranja: #984206; }
 :root[data-theme="sepia"] { --bg: #110d0a; --bg-2: #18130d; --hoja: #1e1811; --hoja-2: #261f17; --hoja-3: #31271e; --tinta: #f0e3ce; --tinta-2: #dac9ae; --tenue: #ac9c83; --oro: #d7ad67; --oro-vivo: #f1d499; --oro-2: #9c7c47; --sobre-oro: #110d0a; --linea: rgba(213, 170, 97, .312); --linea-2: rgba(239, 226, 204, .104); --ed-azul: #b1c7fb; --ed-gris: #978e80; --ed-naranja: #f1a764; }
 :root[data-theme="indigo"] { --bg: #080c15; --bg-2: #0d1321; --hoja: #101829; --hoja-2: #172137; --hoja-3: #202d47; --tinta: #f3efe4; --tinta-2: #d7ddea; --tenue: #a6b1c8; --oro: #dcbb73; --oro-vivo: #f5dea7; --oro-2: #9b7f48; --sobre-oro: #080c15; --linea: rgba(220, 186, 114, .343); --linea-2: rgba(243, 239, 228, .121); --ed-azul: #afc6fb; --ed-gris: #8e96a6; --ed-naranja: #f0a460; }
+/* L44 · Negro puro donde hay negro (BiEx, 12-dic-2026: «en todo sitio donde haya negro, que se pueda aprovechar para dar compatibilidad plena
+   y exprimir en cuanto a calidad la tecnología de las pantallas amoled … además eso ayuda a ahorrar algo de batería»): el fondo de Oscuro es
+   #000 (arriba). «Brillo suave» (Apariencia; BiEx, 12-dic-2026: «como opción en apariencia por ahora así puedo comparar directamente en cada
+   tema la diferencia»): en los temas oscuros, fondo #000, texto, dorado vivo y azul de lectura más bajos (el azul #afc6fb era el que más
+   resplandecía sobre el fondo), las luces del fondo vivo al 45 %, el grano a la mitad y los meteoros más tenues; nada se detiene. Solo
+   variables y opacidades fijas: 0 % CPU. Contraste AA comprobado (calidad.js). */
+:root[data-luz="suave"]:not([data-theme="light"]) { --bg: #000; --bg-2: #030304; --ed-azul: #9db0d8; }
+:root[data-luz="suave"][data-theme="dark"], :root[data-luz="suave"]:not([data-theme]) { --hoja: #0b0b0d; --hoja-2: #121215; --tinta: #dcd6ca; --tinta-2: #cbc4b5; --tenue: #a39b91; --oro-vivo: #e2cc98; --linea-2: rgba(240, 234, 222, .11); }
+:root[data-luz="suave"][data-theme="sepia"] { --bg-2: #060403; --hoja: #140f0b; --hoja-2: #1c1610; --tinta: #ddd1bc; --tinta-2: #c8b89e; --tenue: #a89982; --oro-vivo: #e0c48c; --ed-azul: #a0b2d9; --linea-2: rgba(239, 226, 204, .09); }
+:root[data-luz="suave"][data-theme="indigo"] { --bg-2: #03050b; --hoja: #0c1322; --hoja-2: #131c30; --hoja-3: #1b263d; --tinta: #dcd8cd; --tinta-2: #c3c9d6; --tenue: #98a2b8; --oro-vivo: #e6d09d; --linea-2: rgba(243, 239, 228, .1); }
+:root[data-luz="suave"]:not([data-theme="light"]) .fondo-vivo { opacity: .45; }
+:root[data-luz="suave"]:not([data-theme="light"]) body { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .035 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E") 0 0 / 220px 220px, var(--bg) !important; }
+html[data-luz="suave"]:not([data-theme="light"]):not(.con-modal) .meteoros { opacity: .55; }
+/* La hoja de lectura pinta su propio color encima del fondo: en «Suave» es negro puro (los píxeles AMOLED se apagan) y el tema se
+   reconoce por sus halos, a la mitad, por la tinta y los dorados. */
+:root[data-luz="suave"]:not([data-theme="light"]) .libro .hoja { background: #000; --fondo-c: #000; }
+:root[data-luz="suave"]:not([data-theme="light"]) .libro .hoja::before { opacity: .5; }
 
 /* iluminación local del verso activo sin sesión (0 % CPU en reposo, solo transform/opacity) */
 .biex-luz-v {
