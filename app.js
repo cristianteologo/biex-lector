@@ -6709,7 +6709,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "9294e7e88b", juego: "4cac8bba9a", paralelos: "f457cc105c", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "9294e7e88b", juego: "1b136edd63", paralelos: "f457cc105c", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -12067,7 +12067,7 @@
   // aparece, se oculta o cambia de lugar; al desplazar solo se compara window.scrollY con esos tramos: ninguna lectura de diseño
   // (#154 medía 10 cajas en cada cuadro) y el mismo resultado en la página y dentro del marco de Wix (?incrustado=1).
   var enPieGlobal = false;
-  const FLOT_IZQ = ["body > .adelante:not(.m-adelante)", ".faro-btn", ".jnm-fl", ".jg-med"], FLOT_DER = [".saltos-rap"], FLOT_LIBRE = [".jg-pres-pill", ".jg-sala-p"];
+  const FLOT_IZQ = ["body > .adelante:not(.m-adelante)", ".faro-btn", ".jnm-fl", ".jg-med", ".jg-pres-pill"], FLOT_DER = [".saltos-rap"], FLOT_LIBRE = [".jg-sala-p"];
   const FIN_SEL = ".fin-leido, nav.fin-cap, .ps-cap, .jg-pres";
   let FL = { grupos: [], bh: null }, rafFl = 0, rafFlMed = 0, tFlMed = 0, flRO = null, flMO = null, enPieJgEstado = null, tFranja = 0, scrollEnPie = false;
   // la caja de un ícono en su lugar de reposo: sin la transformación que tenga ahora (.en-pie la baja 10 px y la achica, :hover la agranda)
@@ -15431,6 +15431,9 @@
       this.btn.style.setProperty("--faro-b", "calc(" + bPx + "px + env(safe-area-inset-bottom, 0px))");
       // sin pendientes no hay Faro y el de Jünemann ocupa su lugar
       if (this.jnm) this.jnm.style.setProperty("--faro-b", "calc(" + (bPx + (this.btn.hidden ? 0 : 41)) + "px + env(safe-area-inset-bottom, 0px))");
+      // L42: la píldora de quién lee, arriba de todo lo de la izquierda (el Faro y Jünemann, si se ven)
+      const pres = document.querySelector(".jg-pres-pill");
+      if (pres) pres.style.setProperty("--pres-b", "calc(" + (bPx + (this.btn.hidden ? 0 : 41) + (this.jnm && !this.jnm.hidden ? 41 : 0)) + "px + env(safe-area-inset-bottom, 0px))");
       pedirEnPie();
     },
     enfocar(selector, mismaRuta) {

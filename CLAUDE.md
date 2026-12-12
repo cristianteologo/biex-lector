@@ -23,6 +23,19 @@ bibliaexacta.pages.dev en alrededor de un minuto y el sitio oficial lo muestra. 
 8. Si `main` cambió: `git fetch origin && git rebase origin/main`. Nunca `push --force` en ramas ajenas; en la propia,
    `--force-with-lease`.
 
+## Antes de dar por bueno un cambio visual (blindaje, BiEx, 12-dic-2026)
+BiEx, 12-dic-2026, ante la píldora de quién lee encimada en la esquina y las cifras cortadas: «otra vez un error por no verificación visual
+de los protocolos de diseño de errores que ya se han superado para no repetir». El protocolo del 2-dic (`equipo/APRENDIZAJES.md` de
+`biex-equipo`) vivía en un archivo que nadie lee al empezar; desde ahora va aquí, que toda sesión lee:
+1. **Capturas a 3× en el estado real, no en el vacío**: con sesión de Escudriña, otros lectores, una sala abierta y los íconos del juego a la
+   vista (servidor local `npx wrangler dev --local` de `biex-juego` y cuentas de invitado locales; nunca en producción), en 360, 412 y 1280 px,
+   y mirarlas una por una antes de proponer. Un cambio que solo se vio sin sesión no está visto.
+2. **Los 9 tamaños de letra y todas las letras** (Lectura clara, Cálamo, Cálamo suave, Tinta y Para dislexia) con los dos interlineados, en lo
+   que cambia de tamaño: un arreglo comprobado solo con el tamaño por defecto no está hecho (así volvieron los cortes de #145 y #158).
+3. **Nada flotante encima de otro flotante ni del texto en reposo**, y ningún texto cortado dentro de su caja (`overflow: hidden` lo esconde y
+   `pantallas.js` no lo ve: solo mide el desborde lateral de la página).
+4. **Cada fallo que encuentre BiEx deja su guarda** en `.github/pruebas/` en la misma propuesta que lo arregla.
+
 ## Al cerrar cada chat (desde el 3-dic-2026; para todos: BiEx con su Claude, los colaboradores y cada sesión)
 1. Antes de la última respuesta se verifica lo pendiente: las propuestas abiertas de cada repositorio del proyecto al que tengas
    acceso, el tablero de lo que sigue y las últimas entradas de las bitácoras (estas dos, en `biex-equipo`).

@@ -65,11 +65,41 @@ async function barrer(b, lorg, disp, fallos, cuenta) {
   await ctx.close();
 }
 
+// L42 (BiEx, 12-dic-2026: «la letra especial al inicio de los capítulos debe ocupar en su tamaño 2 líneas únicamente en vez de 3 … y revisar
+// para que en ninguna parte se ocupe 3 o más líneas»): con cada letra que la muestra, los dos interlineados y los tamaños 1, 4, 6 y 9, la
+// capitular (con sus márgenes, que guardan los trazos) termina dentro de los dos primeros renglones del párrafo.
+async function renglones(b, fallos, cuenta) {
+  const lib = caps.some((c) => c[0] === "MRK" && c[1] === 16) ? ["MRK", 16] : caps[0];
+  for (const letra of ["clara", "calamo", "calamo-suave", "tinta"]) for (const inter of ["normal", "amplio"]) {
+    const ctx = await b.newContext({ viewport: { width: 412, height: 900 }, deviceScaleFactor: 1 });
+    const p = await ctx.newPage();
+    for (const tam of [1, 4, 6, 9]) {
+      await ctx.addInitScript(([tam, letra, inter]) => {
+        try { localStorage.setItem("biex:intro:visto", "1"); localStorage.setItem("obraVista", String(Date.now())); localStorage.setItem("biex:prefs", JSON.stringify({ lorg: true, disp: "continuo" })); localStorage.setItem("biex:ap", JSON.stringify({ tam, v: 9, rst: 1, rtit: 1, letra, inter, mov: "no" })); } catch (e) {}
+      }, [tam, letra, inter]);
+      await p.goto("about:blank"); // la misma dirección con # no recarga: así cada tamaño abre la página de nuevo
+      await p.goto(URL0 + "#/" + lib[0] + "/" + lib[1], { waitUntil: "load" });
+      const r = await p.waitForFunction(() => {
+        const c = document.querySelector("#vista .cod-ini"); if (!c || !document.fonts || document.fonts.status !== "loaded") return null;
+        const par = c.closest("p"), lh = parseFloat(getComputedStyle(par).lineHeight), rc = c.getBoundingClientRect(), rp = par.getBoundingClientRect();
+        return { lh, fondo: rc.bottom + parseFloat(getComputedStyle(c).marginBottom) - rp.top, letra: document.documentElement.dataset.letra, tam: document.documentElement.dataset.tam };
+      }, null, { timeout: 15000 }).then((h) => h.jsonValue()).catch(() => null);
+      const et = letra + " · " + inter + " · tamaño " + tam;
+      cuenta.renglones++;
+      if (!r) { fallos.push("capitular en 2 renglones (" + et + "): no apareció"); continue; }
+      const n = Math.ceil((r.fondo - 0.5) / r.lh);
+      if (r.tam !== String(tam) || r.letra !== letra) fallos.push("capitular en 2 renglones (" + et + "): la preferencia no se aplicó (" + r.letra + ", " + r.tam + ")");
+      else if (n !== 2) fallos.push("capitular en 2 renglones (" + et + "): ocupa " + n + " (fondo " + r.fondo.toFixed(1) + " px, renglón " + r.lh.toFixed(1) + " px)");
+    }
+    await ctx.close();
+  }
+}
+
 (async () => {
   if (!caps.length) { console.log("✗ no hay capítulos que repasar"); process.exit(1); }
   const b = await chromium.launch();
-  const fallos = [], cuenta = { vistas: 0, con: 0 };
-  await Promise.all(COMBOS.map(([lorg, disp]) => barrer(b, lorg, disp, fallos, cuenta)));
+  const fallos = [], cuenta = { vistas: 0, con: 0, renglones: 0 };
+  await Promise.all([...COMBOS.map(([lorg, disp]) => barrer(b, lorg, disp, fallos, cuenta)), renglones(b, fallos, cuenta)]);
   await b.close();
   if (cuenta.con === 0) fallos.push("ninguna vista tiene capitular (¿se perdió del todo?)");
   if (fallos.length) {
@@ -77,5 +107,5 @@ async function barrer(b, lorg, disp, fallos, cuenta) {
     if (fallos.length > 40) console.log("… y " + (fallos.length - 40) + " más");
     process.exit(1);
   }
-  console.log("✓ capitular: " + cuenta.vistas + " vistas (" + COMBOS.map((c) => nombre(...c)).join(", ") + "), " + cuenta.con + " con capitular, todas en la primera letra del verso 1");
+  console.log("✓ capitular: " + cuenta.vistas + " vistas (" + COMBOS.map((c) => nombre(...c)).join(", ") + "), " + cuenta.con + " con capitular, todas en la primera letra del verso 1; en 2 renglones en " + cuenta.renglones + " combinaciones de letra, interlineado y tamaño");
 })().catch((e) => { console.log("✗ " + e.message); process.exit(1); });

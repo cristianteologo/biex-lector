@@ -4507,23 +4507,26 @@ html.mp-fs-on header.barra, html.mp-fs-on .faro-btn, html.mp-fs-on .jnm-fl, html
 
 /* PR #20 · Píldora discreta de presencia viva durante la lectura de la Escritura (solo visible si hay otros lectores o salas) */
 .jg-pres-pill {
-  position: fixed; z-index: 61; right: calc(54px + env(safe-area-inset-right, 0px));
-  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  /* L42 (BiEx, 12-dic-2026: «Puedes dejarlo en el lado izquierdo por arriba de cualquier otro ícono que se despliegue en ese lado, y que
+     su color verde sea ligeramente más oscuro»): en la columna de la izquierda, centrada en su eje (x = 35 px, el del escudo y el Faro),
+     encima del Faro y de Jünemann; su altura la pone FARO.ubicar (--pres-b). Sin transform: el acople de los flotantes mide su caja
+     de reposo quitando la transformación, y la mueve con `translate` */
+  position: fixed; z-index: 61; left: calc(6px + env(safe-area-inset-left, 0px)); min-width: 58px; justify-content: center; box-sizing: border-box;
+  bottom: var(--pres-b, calc(58px + env(safe-area-inset-bottom, 0px)));
   appearance: none; display: inline-flex; align-items: center; gap: 5px;
   height: 30px; padding: 0 9px 0 8px; border-radius: 999px;
-  border: 1px solid color-mix(in srgb, #6fc08f 48%, var(--linea));
+  border: 1px solid color-mix(in srgb, #4f9e70 48%, var(--linea));
   background: linear-gradient(180deg, color-mix(in srgb, var(--hoja-2) 92%, transparent), color-mix(in srgb, var(--hoja) 96%, transparent));
   color: var(--tinta); font: 600 .76rem/1 var(--f-ui); font-variant-numeric: tabular-nums;
   cursor: pointer; opacity: .9;
   box-shadow: 0 8px 20px -10px rgba(0, 0, 0, .72), inset 0 1px 0 rgba(255, 255, 255, .14);
-  transition: opacity .2s, transform .18s, border-color .18s;
+  transition: opacity .2s, border-color .18s;
 }
 .jg-pres-pill[hidden] { display: none !important; }
-.jg-pres-pill:hover, .jg-pres-pill:focus-visible { opacity: 1; border-color: #6fc08f; transform: translateY(-1px); outline: none; }
-.jg-pres-pill .p-dot { width: 7px; height: 7px; border-radius: 50%; background: #6fc08f; box-shadow: 0 0 8px rgba(111, 192, 143, .82); flex: none; }
+.jg-pres-pill:hover, .jg-pres-pill:focus-visible { opacity: 1; border-color: #4f9e70; outline: none; }
+.jg-pres-pill .p-dot { width: 7px; height: 7px; border-radius: 50%; background: #4f9e70; box-shadow: 0 0 7px rgba(79, 158, 112, .7); flex: none; }
 .jg-pres-pill svg { width: 14px; height: 14px; color: var(--oro-vivo); flex: none; }
 .jg-pres-pill.en-pie, html:not(.en-cap) .jg-pres-pill, html.contemplar .jg-pres-pill, html.con-modal .jg-pres-pill, html.jg-col-inm .jg-pres-pill { opacity: 0 !important; pointer-events: none !important; }
-@media (max-width: 340px) { .jg-pres-pill { bottom: calc(58px + env(safe-area-inset-bottom, 0px)); right: calc(52px + env(safe-area-inset-right, 0px)); } }
 /* L42 · quién lee, sobre el botón de Escudriña del encabezado, en toda la página (fijo: no gasta batería). BiEx, 12-dic-2026:
    «debe ser elegante, quizá en liquid glass, y también cuida el arte y diseño del número». Gota de vidrio con un tinte verde
    profundo, filo de luz arriba y sombra interior abajo; el número en cifras de dibujo fino, alineadas. */
@@ -4950,9 +4953,17 @@ html[data-mov="no"]::view-transition-old(root), html[data-mov="no"]::view-transi
 /* L23 (BiEx, 11-dic-2026, «Trazos más largos»): la caja (1,08 em de la letra) se conserva con su panel en ::before; unos trazos
    caligráficos salen de ella por detrás (svg.capx-tr-at, con una copia de la letra) y por delante del marco (svg.capx-tr-de), y
    la letra real (.cod-ini-l) va recortada al interior de la caja y la franja de abajo. Estático y solo vectorial. */
-.cod-ini { float: left; position: relative; isolation: isolate; box-sizing: border-box; width: 1.08em; height: 1.08em; padding: 0;
-  font-family: "BiEx Monumental", var(--f-display); font-weight: 400; font-size: 2.85em; line-height: 1;
-  margin: 11px var(--capx-der, 28px) var(--capx-ab, 24px) var(--capx-izq, 8px); color: var(--oro-vivo); }
+/* L42 (BiEx, 12-dic-2026: «la letra especial al inicio de los capítulos debe ocupar en su tamaño 2 líneas únicamente en vez de 3 … actualmente
+   ocupa hasta una 4 línea según el tamaño de letra que se elija»): antes medía 2,85 em de la letra del texto más 35 px fijos de margen, y
+   esos píxeles fijos no crecían con el renglón (3 renglones en el tamaño 4, hasta 4 en los chicos o con interlineado amplio). Ahora todo va
+   en proporción al renglón (R = 1,76 · --lh em del texto): margen de arriba 0,22 R, caja 1,62 R y margen de abajo 0,16 R, en total 2 R menos
+   1 px: siempre dos renglones, con cualquier tamaño, letra e interlineado. Lo vigila capitular.js. Los trazos de abajo pueden rozar el
+   tercer renglón (BiEx, 12-dic-2026: «Los trazos sí pueden pisar ligeramente el borde del tercer renglón sin problema, siempre que la letra
+   de los versos quede por encima de esa letra capitular»): la capitular va detrás del texto del párrafo (z-index −1 dentro de su párrafo). */
+.continuo p.cod-p1 { isolation: isolate; }
+.cod-ini { float: left; position: relative; z-index: -1; isolation: isolate; box-sizing: border-box; width: 1.08em; height: 1.08em; padding: 0;
+  font-family: "BiEx Monumental", var(--f-display); font-weight: 400; font-size: calc(var(--lh) * 2.64em); line-height: 1;
+  margin: .1467em var(--capx-der, 28px) calc(.1067em - 1px) var(--capx-izq, 8px); color: var(--oro-vivo); }
 .cod-ini::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 9px;
   border: 1px solid color-mix(in srgb, var(--oro) 70%, transparent);
   background: linear-gradient(148deg, color-mix(in srgb, var(--oro) 15%, var(--hoja-2)), var(--hoja));

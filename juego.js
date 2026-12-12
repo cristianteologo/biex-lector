@@ -11737,7 +11737,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     return out;
   }
   function pintarMedidor() {
-    const y = S.yo; if (!MED.el || !y) return;
+    const y = S.yo; if (!MED.el || !y || y.nivel == null) return; // (L42) un «yo» guardado a medias no pinta «NIVEL undefined»
     const extra = R.pred ? R.pred.xp : 0, tramo = Math.max(1, y.xpSig - y.xpNivel), p = y.enTope ? 1 : Math.min(1, Math.max(0, (y.xp - y.xpNivel + extra) / tramo));
     MED.el.style.setProperty("--p", (p * 100).toFixed(1) + "%");
     MED.arco.setAttribute("stroke-dasharray", (p * 100).toFixed(1) + " 100");
@@ -13697,6 +13697,7 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
     if (!PRES_P.el) {
       PRES_P.el = h("button", { type: "button", class: "jg-pres-pill", onclick: abrirModalPresenciaLectura });
       document.body.append(PRES_P.el);
+      if (A.ubicarFaro) requestAnimationFrame(A.ubicarFaro); // L42: va arriba de la columna de la izquierda
     }
     const ep = (A && A.enPieActual ? !!A.enPieActual() : false) || enPieJg;
     PRES_P.el.classList.toggle("en-pie", ep);
