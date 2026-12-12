@@ -20,6 +20,8 @@
       try { if (DESDE.includes(de) && !JSON.parse(localStorage.getItem("biex:jg:t") || "null")) localStorage.setItem("biex:jg:t", JSON.stringify(m[1])); } catch (e) { /* sin almacenamiento */ }
     }
   }
+  // Rescate del avance (11-dic-2026): este almacenamiento es el de la página de arriba (traspaso/?exportar=1&de=pages no trae nada de aquí)
+  if (!EMBED && window.top === window) try { localStorage.setItem("biex:primerNivel", "1"); } catch (e) { /* sin almacenamiento */ }
   const alPadre = (msg) => { if (!EMBED) return; try { window.parent.postMessage(msg, "*"); } catch (e) { /* ignorar */ } };
   if (EMBED) {
     window.addEventListener("error", (e) => alPadre({ biex: "error", m: String(e.message || "error") + " " + (e.filename || "") + ":" + (e.lineno || "") }));
@@ -286,14 +288,31 @@
       todo: () => d,
       // P20 (BiEx, 12-nov-2026): las marcas desde un día (AAAAMMDD) pasan a una copia aparte (biex:leidosApartados),
       // recuperable; devuelve cuántos versos se apartaron
-      apartar(desde) {
+      // Rescate del avance (11-dic-2026): con «hasta», solo los días de ese tramo (la lectura automática fue del 9 al 12-nov)
+      apartar(desde, hasta) {
         const ap = store.get("leidosApartados", null) || {}; let n = 0;
-        for (const [kk, m] of Object.entries(d)) for (const [v, dia] of Object.entries(m)) if (+dia >= desde) { (ap[kk] || (ap[kk] = {}))[v] = dia; delete m[v]; n++; if (!Object.keys(m).length) delete d[kk]; }
+        for (const [kk, m] of Object.entries(d)) for (const [v, dia] of Object.entries(m)) if (+dia >= desde && (!hasta || +dia <= hasta)) { (ap[kk] || (ap[kk] = {}))[v] = dia; delete m[v]; n++; if (!Object.keys(m).length) delete d[kk]; }
+        if (n) { store.set("leidos", d); store.set("leidosApartados", ap); }
+        return n;
+      },
+      // y lo apartado desde un día vuelve a «Leído» con su día (si el verso ya estaba, queda el día más antiguo)
+      devolver(desde) {
+        const ap = store.get("leidosApartados", null); let n = 0;
+        if (!ap || typeof ap !== "object") return 0;
+        for (const [kk, m] of Object.entries(ap)) {
+          if (!m || typeof m !== "object") continue;
+          for (const [v, dia] of Object.entries(m)) if (+dia >= desde) { const x = d[kk] || (d[kk] = {}); if (!x[v] || +dia < +x[v]) x[v] = dia; delete m[v]; n++; }
+          if (!Object.keys(m).length) delete ap[kk];
+        }
         if (n) { store.set("leidos", d); store.set("leidosApartados", ap); }
         return n;
       },
     };
   })();
+  // Rescate del avance (11-dic-2026): la limpieza de las marcas de la lectura automática (P20, limpiarMarcasAuto en juego.js) apartaba todo
+  // lo marcado desde el 9-nov la primera vez que una cuenta entraba en un navegador, también lo marcado a mano después del 12-nov (así le
+  // pasó a quien llegó con su cuenta a la página propia el 11-dic). Lo marcado desde el 13-nov vuelve a «Leído», una sola vez por aparato.
+  if (!store.get("leiRepara1", 0)) { LEI.devolver(20261113); store.set("leiRepara1", 1); }
   const sinMarcas = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f\u0342\u0343\u0345\u1dc0-\u1dff]/g, "").normalize("NFC");
   const claveGr = (s) => sinMarcas(s).toLowerCase().replace(/ς/g, "σ").replace(/[’'ʼ]/g, "");
   const claveEs = (s) => sinMarcas(s).toLowerCase();
@@ -6557,7 +6576,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "9294e7e88b", juego: "c6752b5f6a", paralelos: "f457cc105c", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "9294e7e88b", juego: "80c5b9ad42", paralelos: "f457cc105c", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -6636,7 +6655,7 @@
         esVuelta: () => !!(RP.esVuelta || RP.objetivo != null),
         intentarRestaurar: () => intentarRestaurar(),
         marcarLeido: (c, cap, vs) => { const n = vs.filter((v) => !LEI.es(c, cap, v)); if (!n.length) return; LEI.marcar(c, cap, n, true); marcarLeidoDom(c, cap, n, true); },
-        apartarLeidos: (desde) => { const n = LEI.apartar(desde); if (n) for (const el of $$(".hoja .vl.leido, .hoja .vs.leido")) if (!LEI.es(esc.libro, esc.cap, +el.id.slice(1))) el.classList.remove("leido"); return n; },
+        apartarLeidos: (desde, hasta) => { const n = LEI.apartar(desde, hasta); if (n) for (const el of $$(".hoja .vl.leido, .hoja .vs.leido")) if (!LEI.es(esc.libro, esc.cap, +el.id.slice(1))) el.classList.remove("leido"); return n; },
         sinDescargas: () => SIN_DESCARGAS, sinAnimaciones: () => ap.mov === "no",
         cargar: (r) => cargar(r), leido: (c, cap, v) => LEI.es(c, cap, v),
         // Progreso local por libro (0 peticiones al servidor): combina marcas de Escudriña (cf) y del lector (LEI) para Tesoro y Misiones
@@ -11378,6 +11397,16 @@
   // AA19 + PR #9 + PR #16 + R10: las notas y datos de nube se sincronizan en calma y al volver (enfriamiento 45 s para salidas breves)
   let nubeUltBaja = 0;
   setTimeout(() => { const ir = () => { nubeUltBaja = Date.now(); NUBE.bajar(); NUBE_DAT.bajar(); if (BIEX_NOTIF.activa()) BIEX_NOTIF.suscribirPush(false).catch(() => {}); }; if (window.requestIdleCallback) requestIdleCallback(ir, { timeout: 6000 }); else ir(); }, 4000);
+  // Rescate del avance (11-dic-2026): traspaso/ deja dicho cuánto llegó desde el sitio oficial (lo que el lector guardó dentro de Wix);
+  // se avisa una sola vez para que la persona vea que nada se perdió
+  { const ta = store.get("traspasoAviso", null);
+    if (ta && typeof ta === "object") {
+      try { localStorage.removeItem("biex:traspasoAviso"); } catch (e) { /* ignorar */ }
+      const n = (x) => Number(x || 0).toLocaleString("es"), p = [];
+      if (ta.v > 0) p.push(n(ta.v) + (ta.v === 1 ? " verso leído" : " versos leídos"));
+      if (ta.m > 0) p.push(n(ta.m) + (ta.m === 1 ? " marcador o nota" : " marcadores o notas"));
+      setTimeout(() => avisar("Tu avance ya está aquí · " + (p.length ? p.join(" y ") + " del sitio oficial, unidos a lo de aquí" : "lo guardado en el sitio oficial se unió a lo de aquí")), 2600);
+    } }
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
       if (Date.now() - nubeUltBaja < 45e3) return;

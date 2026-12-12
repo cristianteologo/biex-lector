@@ -35,7 +35,27 @@
     } catch (e) {}
     return "";
   }
-  function ir() { if (hecho) return; hecho = true; clearTimeout(t); location.replace(P + (location.hash || "#/") + traspaso()); }
+  // Rescate del avance (11-dic-2026, BiEx: «Nadie puede perder ni un solo verso marcado ni una letra de las notas»): lo que el lector
+  // guardó en esta copia (quien la abrió en su propia pestaña o la instaló) viaja a traspaso/ de pages, que guarda una copia íntegra y lo
+  // une sin borrar nada; una vez por cada estado distinto (biex:traspasoH). Dentro del marco de Wix lo pide el acceso con traspaso/?exportar=1.
+  function huellaTx(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return (h >>> 0).toString(36) + "." + s.length; }
+  function b64url(u8) { var s = "", i; for (i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+  function carga(listo) {
+    var d = {}, n = 0, hh = "", txt = "", u8;
+    try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf("biex:") === 0 && k !== "biex:traspasoH" && k !== "biex:sesionPasada" && k !== "biex:tema" && k !== "biex:vista") { d[k] = localStorage.getItem(k); n++; } } } catch (e) {}
+    if (!n) return listo("");
+    try { txt = JSON.stringify({ v: 1, f: [{ de: "headless", d: d }] }); hh = huellaTx(txt); if (localStorage.getItem("biex:traspasoH") === hh) return listo(""); u8 = new TextEncoder().encode(txt); } catch (e) { return listo(""); }
+    var fin = function (p) { if (!p || p.length > 1900000) return listo(""); try { localStorage.setItem("biex:traspasoH", hh); } catch (e) {} listo("&d=" + p); };
+    try { if (window.CompressionStream) return new Response(new Blob([u8]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer().then(function (b) { fin("z" + b64url(new Uint8Array(b))); }, function () { fin("j" + b64url(u8)); }); } catch (e) {}
+    fin("j" + b64url(u8));
+  }
+  function ir() {
+    if (hecho) return; hecho = true; clearTimeout(t);
+    var ya = false, ruta = /^#\/[A-Za-z0-9\/._-]{0,80}$/.test(location.hash) ? location.hash : "#/";
+    var irA = function (c) { if (ya) return; ya = true; location.replace(c ? P + "traspaso/#ir=" + encodeURIComponent(ruta) + c + traspaso() : P + (location.hash || "#/") + traspaso()); };
+    setTimeout(function () { irA(""); }, 3000);
+    carga(irA);
+  }
   if (!P || !window.fetch || window.top !== window || /[?&]incrustado=1/.test(location.search)) return arrancar();
   t = setTimeout(function () { try { ctl && ctl.abort(); } catch (e) {} arrancar(); }, 2500);
   fetch(P + "robots.txt", { method: "HEAD", cache: "no-store", credentials: "omit", signal: ctl ? ctl.signal : undefined }).then(function (r) { if (r.ok) ir(); else arrancar(); }, arrancar);
