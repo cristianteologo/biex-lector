@@ -5196,7 +5196,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
         else if (habEs === "palabra" || brecha) vibrar([24, 18, 48, 18, 28]);
         else vibrar([18, 22, 34]);
         sonar("chispa");
-        const r = await pedir("/coloso/accion", { metodo: "POST", cuerpo: { hab, precision, brecha: !!brecha, postura: postAct.id } });
+        const r = await pedir("/coloso/accion", { metodo: "POST", cuerpo: { hab, precision: crit, brecha: !!brecha, postura: postAct.id } });
         enviandoAcc = false;
         if (r.error) return A.avisar(mensaje(r));
         const dano = Number(r.dano || r.impacto || 0);
