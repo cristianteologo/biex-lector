@@ -2384,8 +2384,13 @@ html[data-mov="no"] .jg-mm-dot::after{animation:none;display:none}
 .jg-cambio b{color:var(--oro-vivo);font-variant-numeric:tabular-nums}
 .cf-raiz{display:grid;justify-items:center;gap:10px;margin:6px 0 14px}
 .cf-tit{margin:0;color:var(--oro-vivo);letter-spacing:.08em;text-transform:uppercase;font-weight:600}
-.cf{position:relative;width:min(228px,64vw);aspect-ratio:180/156;display:grid;place-items:center;isolation:isolate}
-.cf-esc{position:relative;width:100%;height:100%;transform-origin:50% 88%;will-change:transform}
+.cf{position:relative;width:min(228px,64vw);aspect-ratio:180/156;display:grid;place-items:center;perspective:680px;isolation:isolate}
+.cf-tilt{position:relative;width:100%;height:100%;transform:rotateY(calc(var(--cfx,0)*11deg)) rotateX(calc(var(--cfy,0)*-8.5deg))}
+.cf-holo{position:absolute;inset:20% 14% 16%;border-radius:50%;pointer-events:none;z-index:3;mix-blend-mode:color-dodge;opacity:.48;background:linear-gradient(118deg,transparent 24%,rgba(255,244,200,.42) 44%,rgba(146,232,255,.32) 51%,rgba(255,224,140,.34) 58%,transparent 76%);-webkit-mask-image:radial-gradient(ellipse 48% 44% at 50% 54%,#000 42%,transparent 82%);mask-image:radial-gradient(ellipse 48% 44% at 50% 54%,#000 42%,transparent 82%);transform:translate3d(calc(var(--cfx,0)*8px),calc(var(--cfy,0)*5px),0);will-change:transform}
+:root[data-theme="light"] .cf-holo{mix-blend-mode:overlay;opacity:.42}
+html[data-mov="no"] .cf-tilt,html[data-mov="no"] .cf-holo{transform:none!important}
+@media (prefers-reduced-motion:reduce){.cf-tilt,.cf-holo{transform:none!important}}
+.cf-esc{position:relative;width:100%;height:100%;transform-origin:50% 88%}
 .cf-cuerpo-w,.cf-tapa-w,.cf-luz-w{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .cf-cuerpo-w svg,.cf-tapa-w svg{display:block;width:100%;height:100%;overflow:visible}
 .cf-tapa-w{transform-origin:14% 46%;will-change:transform}
@@ -12638,7 +12643,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     const cuerpoW = h("div", { class: "cf-cuerpo-w", "aria-hidden": "true" }, A.svg(cofreCuerpoSVG(k), "0 0 180 156"));
     const luzW = h("div", { class: "cf-luz-w", "aria-hidden": "true" });
     const tapaW = h("div", { class: "cf-tapa-w", "aria-hidden": "true" }, A.svg(cofreTapaSVG(k), "0 0 180 156"));
-    const esc = h("div", { class: "cf-esc" }, cuerpoW, luzW, tapaW);
+    const esc = h("div", { class: "cf-esc" }, cuerpoW, luzW, tapaW, h("span", { class: "cf-holo", "aria-hidden": "true" }));
     const col = h("i", { class: "cf-col", "aria-hidden": "true" }), halo = h("i", { class: "cf-halo", "aria-hidden": "true" });
     const aura2 = h("i", { class: "cf-aura2", "aria-hidden": "true" }), brillo = h("i", { class: "cf-brillo", "aria-hidden": "true" });
     const onda = h("i", { class: "cf-onda", "aria-hidden": "true" }), onda2 = k >= 4 ? h("i", { class: "cf-onda2", "aria-hidden": "true" }) : null;
@@ -12646,7 +12651,50 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     const ref = D.c[0] ? A.nombreLibro(D.c[0]) + " " + D.c[1] + ":" + D.c[2] + (D.c[3] ? "-" + D.c[3] : "") : "";
     const info = h("div", { class: "cf-info", hidden: true }, h("p", { class: "cf-n", text: D.n }), h("p", {}, cifra, " dracmas"),
       ref ? h("button", { class: "ap-cita", type: "button", onclick: () => verCita(D.c[0], D.c[1], D.c[2], D.c[3] || D.c[2]) }, h("i", { class: "ap-lumbre", "aria-hidden": "true" }), ref) : null);
-    const caja = h("div", { class: "cf cf-n" + k, style: "--cf:" + D.col }, aura2, halo, col, esc, brillo, onda, onda2);
+    const tilt = h("div", { class: "cf-tilt" }, esc);
+    const caja = h("div", { class: "cf cf-n" + k, style: "--cf:" + D.col }, aura2, halo, col, tilt, brillo, onda, onda2);
+    // Inclinación local para el modal del cofre (el motor global pausa en modales): giroscopio calibrado + puntero, 0 % CPU en reposo
+    let tx = 0, ty = 0, cx = 0, cy = 0, raf = 0, baseB = null, baseG = null, vivo = false;
+    const tope = (v) => Math.max(-1, Math.min(1, v));
+    const soltar = () => {
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      window.removeEventListener("deviceorientation", onOrient);
+      caja.removeEventListener("pointermove", onMove);
+      caja.removeEventListener("pointerleave", onLeave);
+    };
+    const pintar = () => {
+      raf = 0;
+      if (caja.isConnected) vivo = true;
+      else if (vivo) { soltar(); return; }
+      cx += (tx - cx) * 0.18; cy += (ty - cy) * 0.18;
+      caja.style.setProperty("--cfx", cx.toFixed(3));
+      caja.style.setProperty("--cfy", cy.toFixed(3));
+      if (Math.abs(tx - cx) > 0.004 || Math.abs(ty - cy) > 0.004) raf = requestAnimationFrame(pintar);
+    };
+    const impulsar = () => { if (!raf && !sinAnim() && !document.hidden) raf = requestAnimationFrame(pintar); };
+    const onOrient = (e) => {
+      if (caja.isConnected) vivo = true;
+      else if (vivo) { soltar(); return; }
+      if (sinAnim() || document.hidden || e.gamma == null || e.beta == null) return;
+      if (baseB == null) { baseB = e.beta; baseG = e.gamma; }
+      tx = tope((e.gamma - baseG) / 24);
+      ty = tope((e.beta - baseB) / 24);
+      impulsar();
+    };
+    const onMove = (e) => {
+      if (sinAnim() || !caja.isConnected) return;
+      vivo = true;
+      const r = caja.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      tx = tope(((e.clientX - r.left) / r.width - 0.5) * 2);
+      ty = tope(((e.clientY - r.top) / r.height - 0.5) * 2);
+      impulsar();
+    };
+    const onLeave = () => { tx = 0; ty = 0; impulsar(); };
+    caja.addEventListener("pointerdown", () => { if (window.BiEx25D && window.BiEx25D.pedirPermiso) window.BiEx25D.pedirPermiso(); }, { passive: true });
+    caja.addEventListener("pointermove", onMove, { passive: true });
+    caja.addEventListener("pointerleave", onLeave, { passive: true });
+    window.addEventListener("deviceorientation", onOrient, { passive: true });
     const btn = h("button", { class: "btn oro chico cf-abrir", type: "button", onclick: () => abrir() }, h("span", { text: "Abrir el cofre" }));
     const raiz = h("div", { class: "cf-raiz", style: "--cf-c:" + D.col }, h("p", { class: "jg-mini cf-tit", text: "¡Ganaste un cofre!" }), caja, btn, info);
     if (!sinAnim() && esc.animate) esc.animate([{ transform: "translate3d(0,0,0)" }, { transform: "translate3d(0,-" + (3 + k * 0.6) + "px,0)" }, { transform: "translate3d(0,0,0)" }], { duration: 2800 - k * 140, iterations: Infinity, easing: "ease-in-out" });
