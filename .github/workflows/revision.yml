@@ -232,6 +232,23 @@ jobs:
           AUTOPRUEBA=1 node .github/pruebas/solapes.js http://127.0.0.1:8766/index.html
           node .github/pruebas/solapes.js http://127.0.0.1:8766/index.html
 
+  encabezado:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Encabezado del libro (capítulo 1 de 280 a 760 px y la banda plegada; tamaños 1, 5 y 9; Lectura clara, Para dislexia y Tinta)
+        # L43 (BiEx, 13-dic-2026, ante el capítulo 1 en su teléfono): «se ve horrible de angosto, era perfecto como estaba antes … A ver cómo
+        # solucionas a dejar usando bien el ancho del encabezado en los distintos dispositivos y pantallas». Primero la autoprueba (pone a
+        # propósito la banda angosta del 12-dic y comprueba que la prueba la ve).
+        run: |
+          npm i --no-save --no-audit --no-fund playwright@1 > /dev/null 2>&1
+          npx playwright install --with-deps chromium > /dev/null 2>&1
+          (python3 -m http.server 8766 > /dev/null 2>&1 &)
+          sleep 1
+          AUTOPRUEBA=1 node .github/pruebas/encabezado.js http://127.0.0.1:8766/index.html
+          node .github/pruebas/encabezado.js http://127.0.0.1:8766/index.html
+
   calidad:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -261,7 +278,7 @@ jobs:
           node .github/pruebas/peticiones_juego.js
 
   revision:
-    needs: [protegidos, base, atras, pantallas, proporciones, solapes, calidad, traspaso]
+    needs: [protegidos, base, atras, pantallas, proporciones, solapes, encabezado, calidad, traspaso]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
