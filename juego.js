@@ -675,19 +675,20 @@
 .jg-rdia-m{font:500 .8rem/1.4 var(--f-ui);color:var(--tinta);overflow-wrap:anywhere}
 .jg-rdia-s{display:flex;align-items:flex-start;gap:6px;margin:0}
 .jg-rdia-s svg{flex:none;width:16px;height:16px;margin-top:2px;color:var(--oro)}
-.jg-piedras{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 6px}
-@media (min-width:560px){.jg-piedras{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.jg-piedras{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 6px}
+@media (min-width:480px){.jg-piedras{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (min-width:720px){.jg-piedras{grid-template-columns:repeat(6,minmax(0,1fr))}}
 .jg-tarjeta>*{min-width:0}
 .jg-lauro-p-t b{white-space:nowrap}
-.jg-piedra span{overflow-wrap:anywhere;text-align:center}
+.jg-piedra span{overflow-wrap:break-word;text-align:center}
 .jg-piedra{display:grid;justify-items:center;gap:2px;background:none;border:0;padding:4px 0;color:var(--linea);cursor:pointer;border-radius:10px}
 .jg-piedra svg{width:100%;max-width:46px;height:auto;display:block}
-.jg-piedra span{font:400 .66rem/1.2 var(--f-ui);color:var(--tenue)}
-.jg-piedra b{font:500 .66rem/1 var(--f-ui);color:var(--oro-vivo)}
-.jg-tesoros{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:end}
-.jg-tesoros>.jg-tesoro-btn{flex-direction:column;justify-content:center;text-align:center;justify-self:start;max-width:100%}
-.jg-tesoros>.jg-tesoro:not(.jg-tesoro-btn){justify-self:end;text-align:right;margin-bottom:10px}
-.jg-tesoro{display:flex;align-items:center;gap:8px;font:400 .88rem/1.3 var(--f-ui);color:var(--tinta-2)}
+.jg-piedra span{font:400 .72rem/1.22 var(--f-ui);color:var(--tenue)}
+.jg-piedra b{font:500 .74rem/1 var(--f-ui);color:var(--oro-vivo);font-variant-numeric:tabular-nums;white-space:nowrap}
+.jg-tesoros{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;justify-items:center;margin-top:4px}
+.jg-tesoros>.jg-tesoro-btn{width:100%;max-width:340px;box-sizing:border-box;flex-direction:column;justify-content:center;align-items:center;text-align:center;justify-self:center;padding:12px 16px;gap:6px}
+.jg-tesoros>.jg-tesoro:not(.jg-tesoro-btn){width:100%;max-width:340px;box-sizing:border-box;justify-content:center;align-items:center;justify-self:center;text-align:center;margin-bottom:0;padding:10px 16px;border-radius:14px;border:1px solid color-mix(in srgb,var(--oro) 30%,var(--linea-2));background:radial-gradient(110% 90% at 50% 0%,color-mix(in srgb,var(--oro) 11%,transparent),transparent 70%),color-mix(in srgb,var(--hoja-2) 72%,transparent);box-shadow:inset 0 1px 0 rgba(255,248,224,.1)}
+.jg-tesoro{display:flex;align-items:center;gap:9px;font:500 .9rem/1.3 var(--f-ui);color:var(--tinta)}
 .jg-tesoro svg{width:30px;height:30px}
 .ap{display:grid;gap:16px}
 .ap-sub{font:500 1.35rem/1.2 var(--f-display);color:var(--tinta);margin:26px 0 4px}
@@ -1603,7 +1604,7 @@ html.oculto .jg-sala-p i.on::after{animation-play-state:paused}
 @keyframes jg-brilla{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
 .jg-cel .arte.anim{animation:jg-brilla 1.6s ease-in-out 2}
 .jg-dos{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-items:start}
-@media (min-width:720px){.jg-piedras{grid-template-columns:repeat(12,minmax(0,1fr))}.jg-dos{grid-template-columns:1fr 1fr}}
+@media (min-width:720px){.jg-dos{grid-template-columns:1fr 1fr}}
 @media (prefers-reduced-motion:reduce){.jg-cel .arte.anim{animation:none}}
 .jg-subt{margin:.1em 0 0;font:italic 400 1.22rem/1.2 var(--f-display,var(--f-texto));color:var(--oro);letter-spacing:.02em}
 .jg-campana{position:relative;display:grid;gap:10px;text-align:center;padding:22px 18px 20px;border-radius:var(--radio);border:1px solid color-mix(in srgb,var(--oro) 55%,transparent);background:radial-gradient(120% 90% at 50% 0%,color-mix(in srgb,var(--oro) 16%,transparent),transparent 70%),color-mix(in srgb,var(--hoja) 88%,transparent)}
@@ -2447,10 +2448,12 @@ html[data-mov="no"] .ap-savia{display:none!important}
 @keyframes jg-sombra{0%,100%{transform:scaleX(1);opacity:.5}50%{transform:scaleX(.74);opacity:.22}}
 @keyframes jg-pp-flota{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(0,-5.5px,0)}}
 @keyframes jg-pp-luz{0%,14%{transform:translate3d(-130%,0,0);opacity:0}38%{opacity:.34}62%{transform:translate3d(250%,0,0);opacity:0}100%{transform:translate3d(250%,0,0);opacity:0}}
-.jg-piedras{gap:12px 5px}
-@media (max-width:330px){.jg-piedras{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.jg-piedra{position:relative;gap:4px;padding:7px 2px 6px;border-radius:14px;border:1px solid transparent;min-width:0;transition:border-color .22s ease,background-color .22s ease}
-.jg-piedra>span:not(.jg-pd-esc){max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:clamp(.62rem,2.6vw,.73rem);line-height:1.2;letter-spacing:-.01em;white-space:nowrap}
+.jg-piedras{gap:12px 6px}
+@media (max-width:340px){.jg-piedras{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:460px){html[data-tam="7"] .jg-piedras,html[data-tam="8"] .jg-piedras,html[data-tam="9"] .jg-piedras{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:461px) and (max-width:960px){html[data-tam="8"] .jg-piedras,html[data-tam="9"] .jg-piedras{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.jg-piedra{position:relative;gap:4px;padding:8px 4px 7px;border-radius:14px;border:1px solid transparent;min-width:0;transition:border-color .22s ease,background-color .22s ease}
+.jg-piedra>span:not(.jg-pd-esc){max-width:100%;font-size:clamp(.72rem,2.4vw,.8rem);line-height:1.22;letter-spacing:0;white-space:normal;overflow-wrap:break-word;text-wrap:balance;text-align:center}
 .jg-piedra.tiene{background:radial-gradient(110% 85% at 50% 18%,color-mix(in srgb,var(--pg,var(--oro)) 16%,transparent),transparent 72%);border-color:color-mix(in srgb,var(--pg,var(--oro)) 28%,transparent);box-shadow:inset 0 1px 0 rgba(255,248,224,.12)}
 .jg-piedra.tiene:hover{border-color:color-mix(in srgb,var(--pg,var(--oro)) 62%,transparent);background:radial-gradient(110% 85% at 50% 18%,color-mix(in srgb,var(--pg,var(--oro)) 24%,transparent),transparent 74%)}
 .jg-piedra:not(.tiene){opacity:.68}
@@ -2519,14 +2522,19 @@ html[data-mov="no"] .jg-liga-anillos{animation:none}
 .jg-pel-s{display:block;width:62%;height:4px;margin-top:2px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.55),transparent);opacity:.45;pointer-events:none}
 .jg-pel.ya .jg-pel-s,.jg-pel.act .jg-pel-s{animation:jg-sombra var(--ft,5.5s) ease-in-out var(--fd,0s) infinite}
 :root[data-theme="light"] .jg-pel-s{background:radial-gradient(closest-side,rgba(45,30,10,.3),transparent)}
-/* Papiro y fragmentos: escena relicario flotante con aura cálida y barrido de luz por compositor */
-.jg-pp-escena{position:relative;display:grid;place-items:center;padding:12px 6px 20px;margin:2px auto 4px;width:100%;max-width:460px;contain:layout style}
-.jg-pp-halo{position:absolute;inset:2% 6% 10%;border-radius:50%;pointer-events:none;background:radial-gradient(ellipse at 50% 48%,color-mix(in srgb,var(--oro-vivo) 28%,transparent),color-mix(in srgb,var(--oro) 9%,transparent) 52%,transparent 76%);opacity:.82;animation:ap-respira 5.8s ease-in-out infinite}
+/* Papiro y fragmentos: escena relicario flotante 3D con aura cálida y brillo holográfico 100 % en compositor */
+.jg-pp-escena{position:relative;display:grid;place-items:center;padding:12px 6px 22px;margin:2px auto 4px;width:100%;max-width:460px;perspective:760px;contain:layout style}
+.jg-pp-halo{position:absolute;inset:2% 6% 10%;border-radius:50%;pointer-events:none;background:radial-gradient(ellipse at 50% 48%,color-mix(in srgb,var(--oro-vivo) 28%,transparent),color-mix(in srgb,var(--oro) 9%,transparent) 52%,transparent 76%);opacity:.82;transform:translate3d(calc(var(--px25,0)*-7px),calc(var(--py25,0)*-5px),0);animation:ap-respira 5.8s ease-in-out infinite;will-change:transform,opacity}
 :root[data-theme="light"] .jg-pp-halo{background:radial-gradient(ellipse at 50% 48%,color-mix(in srgb,var(--oro) 22%,transparent),transparent 72%)}
+.jg-pp-tilt{position:relative;z-index:1;width:100%;max-width:440px;margin:0 auto;transform-style:preserve-3d;transform:rotateY(calc(var(--px25,0)*12.5deg)) rotateX(calc(var(--py25,0)*-10deg)) translate3d(calc(var(--px25,0)*4px),calc(var(--py25,0)*3px),0);will-change:transform}
 .jg-pp{position:relative;z-index:1;width:100%;max-width:440px;margin:0 auto;aspect-ratio:2/1;border-radius:14px;overflow:hidden;will-change:transform;animation:jg-pp-flota 6.4s ease-in-out infinite}
 .jg-pp svg{width:100%;height:100%;display:block;filter:none}
+.jg-pp-holo{position:absolute;inset:-8%;pointer-events:none;z-index:2;mix-blend-mode:color-dodge;opacity:.46;background:linear-gradient(114deg,transparent 28%,rgba(255,244,200,.34) 45%,rgba(146,232,255,.26) 51%,rgba(255,224,140,.28) 57%,transparent 72%);transform:translate3d(calc(var(--px25,0)*18px),calc(var(--py25,0)*10px),0);will-change:transform}
+:root[data-theme="light"] .jg-pp-holo{mix-blend-mode:overlay;opacity:.38}
 .jg-pp-brillo{position:absolute;inset:-10% 7%;width:34%;pointer-events:none;background:linear-gradient(108deg,transparent 14%,rgba(255,248,220,.44) 50%,transparent 86%);transform:translate3d(-130%,0,0);opacity:0;animation:jg-pp-luz 9.4s ease-in-out 1.4s infinite;will-change:transform,opacity}
-.jg-pp-sombra{position:absolute;left:14%;right:14%;bottom:4px;height:14px;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,rgba(0,0,0,.62),rgba(0,0,0,.18) 56%,transparent 100%);will-change:transform,opacity;animation:jg-sombra 6.4s ease-in-out infinite}
+.jg-pp-sombra{position:absolute;left:14%;right:14%;bottom:4px;height:14px;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,rgba(0,0,0,.62),rgba(0,0,0,.18) 56%,transparent 100%);transform:translate3d(calc(var(--px25,0)*-9px),calc(var(--py25,0)*-4px),0);will-change:transform,opacity;animation:jg-sombra 6.4s ease-in-out infinite}
+html[data-mov="no"] .jg-pp-tilt,html[data-mov="no"] .jg-pp-holo,html[data-mov="no"] .jg-pp-halo,html[data-mov="no"] .jg-pp-sombra{transform:none!important}
+@media (prefers-reduced-motion:reduce){.jg-pp-tilt,.jg-pp-holo,.jg-pp-halo,.jg-pp-sombra{transform:none!important}}
 :root[data-theme="light"] .jg-pp-sombra{background:radial-gradient(closest-side,rgba(54,36,12,.3),rgba(54,36,12,.08) 58%,transparent 100%)}
 .jg-pp-prox{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:10px;padding:9px 11px;border-radius:14px;border:1px solid color-mix(in srgb,var(--oro) 34%,var(--linea-2));background:radial-gradient(120% 90% at 0% 0%,color-mix(in srgb,var(--oro) 13%,transparent),transparent 70%),color-mix(in srgb,var(--hoja-2) 84%,transparent)}
 .jg-pp-prox-ico{width:42px;height:42px;border-radius:11px;display:grid;place-items:center;border:1px solid color-mix(in srgb,var(--oro) 42%,transparent);background:radial-gradient(circle at 40% 32%,color-mix(in srgb,var(--oro) 24%,#1a150e),#090806 80%)}
@@ -7618,11 +7626,14 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     const raros = (S.cfg && S.cfg.raros) || RAROS_C, inv = (y.av && y.av.inv) || [], sig = raros.find((x) => !inv.includes(x[0])) || null; // el servidor abre el primer raro que aún no tienes
     const arte = h("div", { class: "jg-pp", role: "img", "aria-label": "Rollo de papiro: " + c + " de " + meta + " fragmentos" },
       A.svg(papiroSVG(c, meta, f.sorp), "0 0 300 150"),
+      h("span", { class: "jg-pp-holo", "aria-hidden": "true" }),
       h("span", { class: "jg-pp-brillo", "aria-hidden": "true" }));
     const escena = observarFlotantes(h("div", { class: "jg-pp-escena" },
       h("span", { class: "jg-pp-halo", "aria-hidden": "true" }),
-      arte,
+      h("div", { class: "jg-pp-tilt" }, arte),
       h("span", { class: "jg-pp-sombra", "aria-hidden": "true" })));
+    escena.addEventListener("pointerdown", () => { if (window.BiEx25D && window.BiEx25D.pedirPermiso) window.BiEx25D.pedirPermiso(); }, { passive: true });
+    if (window.BiEx25D && window.BiEx25D.refrescar) window.BiEx25D.refrescar();
     const prox = sig ? h("div", { class: "jg-pp-prox" },
       h("span", { class: "jg-pp-prox-ico", "aria-hidden": "true" }, A.svg(muestraAcc(sig[0], sig[1]), "0 0 48 48")),
       h("div", { class: "jg-pp-prox-t" }, h("small", { text: "Próximo accesorio raro · +25 poder" }), h("b", { text: sig[2] })),
