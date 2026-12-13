@@ -87,6 +87,13 @@ jobs:
           sleep 1
           node .github/pruebas/humo.js
           node .github/pruebas/escudrina_muelle.js
+      - name: Arranque de la app instalada (un solo negro, el logo de la pantalla de arranque y su salida)
+        # L44 (2) (BiEx, 12-dic-2026): «hay un sobresalto en el ícono de BiEx, además esa primera pantalla debería ser espectacular, el logo
+        # se puede quedar pero debería ser en alta definición y totalmente armónica la entrada de esa pantalla como su salida».
+        run: |
+          (python3 -m http.server 8772 > /dev/null 2>&1 &)
+          sleep 1
+          node .github/pruebas/arranque.js http://127.0.0.1:8772/index.html
       - name: Regresión de navegación, zoom, «Leído» y Novedades
         run: |
           (python3 -m http.server 8770 > /dev/null 2>&1 &)

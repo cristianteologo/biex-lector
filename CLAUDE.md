@@ -124,6 +124,10 @@ la pone solo cuando BiEx acordó ese cambio; un colaborador la pide.
 - `node .github/pruebas/capitular.js`: en todos los capítulos, la letra capitular es la primera letra del verso 1 (con sus signos
   de apertura) y no falta cuando el verso empieza con letra; también, ningún error de la página al pasar de capítulo (puerto 8766;
   `TODO=1` repasa Textual y Lectura en las dos disposiciones; `LIBROS='JHN 1JN'` repasa una parte).
+- `node .github/pruebas/arranque.js`: el arranque de la app instalada (L44): un solo negro, #050505, en los manifiestos, `index.html`, la
+  cortina y la presentación; el logo de la cortina igual a `icono/icono.svg`, a 128 px y centrado como la pantalla de arranque del sistema;
+  los íconos con su fondo y su zona segura; la salida solo con `transform` y `opacity`, cuando la vista ya tiene algo y nunca de golpe
+  (puerto 8766; `?arranque` la muestra en el navegador).
 - `.github/workflows/revision.yml`: la revisión automática de cada propuesta (sintaxis, JSON, sello, prueba de humo, contrato de
   datos, contrato de envío, lenguaje, archivos, nombres, CSS, Atrás, pantallas, proporciones, calidad y archivos protegidos).
 - `node .github/pruebas/traspaso.js`: el avance guardado dentro del sitio oficial (las tres vías de antes y la copia headless) llega a la
