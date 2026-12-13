@@ -984,10 +984,15 @@ html[data-mov="no"] .ap-pd-gema-luz,html[data-mov="no"] .ap-pd-brillo{animation:
 .ap-vp{--vp-c1:#e8cf94;--vp-c2:#6ea8e0;--vp-c3:#e84866;--vp-c4:#4db9ae;--vp-c5:#e8be63;--vp-c6:#c59bf0;--vp-luz:#e8cf94;display:grid;gap:14px;text-align:left;width:100%;min-width:0}
 :root[data-theme="light"] .ap-vp{--vp-c1:#8a6418;--vp-c2:#275e96;--vp-c3:#a81834;--vp-c4:#1d786b;--vp-c5:#926311;--vp-c6:#6a3ea1}
 .ap-vp-marco{display:grid;justify-items:center;gap:6px;width:100%}
-.ap-vp-reloj{position:relative;width:min(288px,80vw);aspect-ratio:1;margin:0 auto;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;contain:layout style}
+.ap-vp-reloj{position:relative;width:min(296px,82vw);aspect-ratio:1;margin:6px auto 12px;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;contain:layout style}
 .ap-vp-reloj:active{cursor:grabbing}
+.ap-vp-sombra{position:absolute;left:14%;right:14%;bottom:-14px;height:22px;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,rgba(0,0,0,.72),rgba(0,0,0,.22) 58%,transparent 100%);transform:translate3d(calc(var(--px,0px) * -2),calc(var(--py,0px) * -1),0)}
 .ap-vp-escena{position:relative;width:100%;height:100%;transform:none}
 .ap-vp-escena.inclinada{transform:perspective(820px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));will-change:transform}
+.ap-vp-cristal{position:absolute;inset:-4%;border-radius:50%;pointer-events:none;z-index:3;mix-blend-mode:color-dodge;opacity:.52;background:linear-gradient(122deg,transparent 28%,rgba(255,246,214,.34) 45%,rgba(146,226,255,.3) 51%,rgba(255,218,142,.26) 57%,transparent 72%);transform:translate3d(calc(var(--px,0px) * 2.6),calc(var(--py,0px) * 1.9),0);will-change:transform}
+:root[data-theme="light"] .ap-vp-cristal{mix-blend-mode:overlay;opacity:.4}
+html[data-mov="no"] .ap-vp-escena,html[data-mov="no"] .ap-vp-sombra,html[data-mov="no"] .ap-vp-cristal{transform:none!important}
+@media (prefers-reduced-motion:reduce){.ap-vp-escena,.ap-vp-sombra,.ap-vp-cristal{transform:none!important}}
 .ap-vp-cam{position:absolute;inset:2px;border-radius:50%;overflow:hidden;border:1.5px solid transparent;contain:layout style paint;
   background:radial-gradient(circle at 46% 35%,#22180b 0%,#0b0805 42%,#040405 78%,#000 100%) padding-box,
     linear-gradient(135deg,#fff5cf,#d7a645 22%,#593a0e 49%,#e6c06a 76%,#fff1c2) border-box;
@@ -1160,6 +1165,11 @@ html[data-mov="no"] .jg-coloso::after,html[data-mov="no"] .jg-coloso-dot::after{
 .si-alma{left:36%;top:11%;width:28%;height:22%;background:radial-gradient(closest-side,#fffdf4 0%,color-mix(in srgb,var(--si-luz,#ffe4a0) 72%,transparent) 44%,transparent 76%);mix-blend-mode:screen;opacity:.62}
 .si-pecho{left:33%;top:29%;width:34%;height:22%;background:radial-gradient(closest-side,#fffef8 0%,color-mix(in srgb,var(--si-luz,#ffe4a0) 82%,transparent) 42%,transparent 76%);mix-blend-mode:screen;opacity:var(--si-pecho,.72)}
 :root[data-theme="light"] .si-alma,:root[data-theme="light"] .si-pecho{mix-blend-mode:normal}
+.ap-med{cursor:pointer}
+.ap-med:focus-visible{outline:2px solid var(--oro-vivo);outline-offset:4px}
+.ap-atajos-bar{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:2px}
+.ap-atajos-bar .btn{flex:0 1 auto;min-height:30px}
+.ap-atr li.ap-foco{border-color:var(--oro-vivo);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 34%,transparent),0 0 22px -4px color-mix(in srgb,var(--ac) 72%,transparent)}
 .si-niebla{position:absolute;left:8%;right:8%;bottom:1%;height:13%;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,rgba(255,244,214,.16),rgba(255,244,214,0));will-change:transform,opacity;animation:si-niebla 23s ease-in-out infinite alternate}
 .si-niebla.n2{left:18%;right:-2%;bottom:3%;height:10%;animation-duration:31s;animation-delay:-9s;opacity:.8}
 @keyframes si-niebla{0%{transform:translate3d(-3%,0,0);opacity:.55}50%{opacity:1}100%{transform:translate3d(3%,-2%,0);opacity:.7}}
@@ -6967,7 +6977,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       const d = ini + x + " " + (yy - 12), dS = ini + x + " " + (yy - 46);
       raices += '<path d="' + d + '" stroke="' + col + '" stroke-width="' + f1(w + 10) + '" opacity=".14" fill="none" stroke-linecap="round"/><path d="' + d + '" stroke="' + col + '" stroke-width="' + f1(w) + '" opacity="' + op + '" fill="none" stroke-linecap="round"/>';
       raizD.push([d, col, val, x, yy]); // (AF28, 21-nov-2026) la savia sigue la MISMA curva dibujada (dS, con otro final, se apartaba de ella)
-      med += '<g class="ap-med" style="color:' + col + '">' +
+      med += '<g class="ap-med" data-at="' + k + '" role="button" tabindex="0" aria-label="Ver atributo ' + nombres[k] + ": " + val + '" style="color:' + col + '">' +
         '<ellipse cx="' + x + '" cy="' + (yy + 46) + '" rx="38" ry="8" fill="url(#ap-med-somb)"/>' +
         '<circle cx="' + x + '" cy="' + yy + '" r="44" fill="url(#ap-med-esf)" stroke="' + col + '" stroke-width="3" stroke-opacity="' + op + '"/>' +
         '<circle cx="' + x + '" cy="' + yy + '" r="39" fill="' + col + '" opacity=".14"/>' +
@@ -7085,6 +7095,27 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       });
       IO_ARBOL.observe(caja);
     }
+    const irAtrib = (k) => {
+      const sec = document.getElementById("jg-atributos");
+      if (!sec) return;
+      sec.scrollIntoView({ behavior: sinAnim() ? "auto" : "smooth", block: "start" });
+      const li = sec.querySelector('li[data-at="' + k + '"]');
+      if (!li) return;
+      const cara = li.querySelector(".ap-cara");
+      if (cara) cara.click();
+      li.classList.add("ap-foco");
+      setTimeout(() => li.classList.remove("ap-foco"), 1400);
+      vibrar(8);
+    };
+    el.addEventListener("click", (ev) => {
+      const g = ev.target && ev.target.closest && ev.target.closest(".ap-med[data-at]");
+      if (g) irAtrib(g.getAttribute("data-at"));
+    });
+    el.addEventListener("keydown", (ev) => {
+      if (ev.key !== "Enter" && ev.key !== " ") return;
+      const g = ev.target && ev.target.closest && ev.target.closest(".ap-med[data-at]");
+      if (g) { ev.preventDefault(); irAtrib(g.getAttribute("data-at")); }
+    });
     // (BiEx, 21-nov-2026, AF5) la savia corre también mientras se desplaza la página (solo se detiene fuera de la pantalla o bajo modal)
     return caja;
   }
@@ -7347,7 +7378,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     const desc = h("p", { class: "ap-desc", "aria-live": "polite", text: "Cada nivel te da " + P.def.ptsNivel + " puntos: repártelos como quieras (la armadura suma 2 por grado a su atributo). Toca un atributo para ver qué hace." });
     const ver = (n, efecto, li) => { desc.replaceChildren(h("b", { text: n + ": " }), efecto + "."); for (const x of lista.children) x.classList.toggle("sel", x === li); };
     for (const [k, n, efecto] of defs) {
-      const val = h("b", { class: "ap-val", text: String(av.ef[k]) }), mas = h("span", { class: "ap-plan" }), li = h("li", { style: "--ac:" + ATR_COL[k] });
+      const val = h("b", { class: "ap-val", text: String(av.ef[k]) }), mas = h("span", { class: "ap-plan" }), li = h("li", { "data-at": k, style: "--ac:" + ATR_COL[k] });
       // (BiEx, 14-nov-2026) se leía «1+1» como una suma: ahora el valor de hoy y, si se reparte, a cuánto llega («0 → 2»)
       const pint = () => { mas.textContent = plan[k] ? "→ " + (av.ef[k] + plan[k]) : ""; val.textContent = String(av.ef[k]); li.classList.toggle("sube", !!plan[k]); };
       const btn = (dd, t, lbl) => h("button", { class: "ap-b", type: "button", "aria-label": lbl + " " + n, onclick: () => {
@@ -8044,15 +8075,15 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     const capaRay = h("span", { class: "ap-vp-rayos", "aria-hidden": "true" });
     const valPoder = h("b", { class: "ap-vp-val", text: fmt(poder) });
     const camara = h("div", { class: "ap-vp-cam" }, h("span", { class: "ap-vp-luz", "aria-hidden": "true" }),
-      gira(orb1, "31.7s", 0), gira(orb2, "53.1s", 1), gira(orb3, "83.9s", 0), ...destellos);
+      gira(orb1, "31.7s", 0), gira(orb2, "53.1s", 1), gira(orb3, "83.9s", 0), ...destellos, h("span", { class: "ap-vp-cristal", "aria-hidden": "true" }));
     const escena = h("div", { class: "ap-vp-escena" }, camara, anillo, parcs, capaRay, h("span", { class: "ap-vp-velo", "aria-hidden": "true" }),
       h("div", { class: "ap-vp-centro" },
         h("span", { class: "ap-vp-rot", text: "Poder" }),
         valPoder,
         h("span", { class: "ap-vp-et", text: "Etapa " + cur[1] + " · " + cur[2] }),
         h("span", { class: "ap-vp-falta", text: sig ? "Faltan " + fmt(Math.max(0, meta - poder)) + " para " + sig[2] : "+" + fmt(Math.max(0, poder - 2400)) + " sobre 2.400" })));
-    const reloj = h("div", { class: "ap-vp-reloj", role: "img", "aria-label": "Poder " + fmt(poder) + ", Etapa " + cur[1] + " " + cur[2] + ": Atributos " + fmt(pAt) + ", Nivel " + fmt(pNv) + ", Fruto " + fmt(pFr) + ", Accesorios " + fmt(pAc) }, escena);
-    const pista = h("p", { class: "ap-vp-pista", text: "Desliza la esfera para explorar su relieve" });
+    const reloj = h("div", { class: "ap-vp-reloj", role: "img", "aria-label": "Poder " + fmt(poder) + ", Etapa " + cur[1] + " " + cur[2] + ": Atributos " + fmt(pAt) + ", Nivel " + fmt(pNv) + ", Fruto " + fmt(pFr) + ", Accesorios " + fmt(pAc) }, h("span", { class: "ap-vp-sombra", "aria-hidden": "true" }), escena);
+    const pista = h("p", { class: "ap-vp-pista", text: "Inclina tu teléfono o desliza la esfera para explorar su relieve" });
     const marco = h("div", { class: "ap-vp-marco" }, reloj, pista);
     // Banda de etapas (del nivel inicial 0 hasta la siguiente etapa)
     const barraEt = h("i");
@@ -8246,7 +8277,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     const limpiar3D = () => {
       escena.classList.remove("inclinada");
       escena.style.removeProperty("--rx"); escena.style.removeProperty("--ry");
-      escena.style.removeProperty("--px"); escena.style.removeProperty("--py");
+      reloj.style.removeProperty("--px"); reloj.style.removeProperty("--py");
     };
     const animar3D = (ahora) => {
       raf = 0; if (!cuerpo.isConnected) return;
@@ -8259,8 +8290,8 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       escena.classList.add("inclinada");
       escena.style.setProperty("--rx", rx.toFixed(2) + "deg");
       escena.style.setProperty("--ry", ry.toFixed(2) + "deg");
-      escena.style.setProperty("--px", (ry * 0.36).toFixed(2) + "px");
-      escena.style.setProperty("--py", (-rx * 0.36).toFixed(2) + "px");
+      reloj.style.setProperty("--px", (ry * 0.36).toFixed(2) + "px");
+      reloj.style.setProperty("--py", (-rx * 0.36).toFixed(2) + "px");
       if (Math.abs(trx - rx) > 0.04 || Math.abs(tryy - ry) > 0.04) raf = requestAnimationFrame(animar3D);
     };
     const mover3D = (nx, ny) => {
@@ -8273,7 +8304,16 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       const r = reloj.getBoundingClientRect(); if (!r.width || !r.height) return;
       mover3D(((e.clientX - r.left) / r.width - 0.5) * 2, ((e.clientY - r.top) / r.height - 0.5) * 2);
     };
-    const onDown = (e) => { if (sinAnim()) return; arrastra = true; pista.classList.add("visto"); desdeEvento(e); };
+    let g0 = null, b0 = null;
+    const onOrient = (e) => {
+      if (arrastra || document.hidden || sinAnim() || cuerpo.classList.contains("fuera")) return;
+      if (typeof e.gamma !== "number" || typeof e.beta !== "number") return;
+      if (g0 === null) { g0 = e.gamma; b0 = e.beta; return; }
+      const nx = Math.max(-1, Math.min(1, (e.gamma - g0) / 24));
+      const ny = Math.max(-1, Math.min(1, (e.beta - b0) / 24));
+      mover3D(nx, ny);
+    };
+    const onDown = (e) => { if (window.BiEx25D && window.BiEx25D.pedirPermiso) window.BiEx25D.pedirPermiso(); if (sinAnim()) return; arrastra = true; pista.classList.add("visto"); desdeEvento(e); };
     const onMove = (e) => { if (sinAnim()) return; if (arrastra || e.pointerType === "mouse") { if (arrastra) pista.classList.add("visto"); desdeEvento(e); } };
     const onUp = () => { arrastra = false; mover3D(0, 0); };
     const onVis = () => { cuerpo.classList.toggle("pausa", document.hidden); };
@@ -8283,6 +8323,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     reloj.addEventListener("pointercancel", onUp);
     reloj.addEventListener("pointerleave", onUp);
     document.addEventListener("visibilitychange", onVis);
+    if ("DeviceOrientationEvent" in window) window.addEventListener("deviceorientation", onOrient, { passive: true });
     // Filamentos dorados sutiles en la capa HTML (solo opacidad; en pausa cuando la esfera queda fuera de pantalla al desplazarse)
     let tRay = 0, ioEsf = null;
     const al = (a, b) => a + Math.random() * (b - a);
@@ -8324,6 +8365,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       clearTimeout(tRay); tRay = 0; if (raf) { cancelAnimationFrame(raf); raf = 0; }
       if (ioEsf) { ioEsf.disconnect(); ioEsf = null; }
       document.removeEventListener("visibilitychange", onVis);
+      if ("DeviceOrientationEvent" in window) window.removeEventListener("deviceorientation", onOrient);
     });
   }
   // V21 + Neon › Argon (23-nov-2026): estadísticas del día, la semana y el mes con tablero horológico interactivo. Al tocar cualquiera
@@ -9347,6 +9389,9 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
         h("li", {}, h("b", { text: String(av.pts) }), h("small", { text: av.pts === 1 ? "punto libre" : "puntos libres" })),
         h("li", { title: "Solo cuentan los versos que marcas: «Leído», el capítulo marcado o la prueba bien respondida" }, h("b", { text: fmt(yy.vc || 0) }), h("small", { text: "versos leídos" })),
         h("li", {}, h("b", { text: fmt((yy.invi && yy.invi.unidos) || 0) }), h("small", { text: "frutos de tu siembra" }))),
+      h("div", { class: "ap-atajos-bar" },
+        h("button", { class: "btn chico oro", type: "button", onclick: () => { const t = document.getElementById("jg-ser-interior") || (document.querySelector(".ser-in") && document.querySelector(".ser-in").closest(".jg-tarjeta")); if (t) t.scrollIntoView({ behavior: sinAnim() ? "auto" : "smooth", block: "start" }); } }, ico("liga"), h("span", { text: "Ir a tu ser interior" })),
+        h("button", { class: "btn chico", type: "button", onclick: () => { const t = document.getElementById("jg-atributos"); if (t) t.scrollIntoView({ behavior: sinAnim() ? "auto" : "smooth", block: "start" }); } }, ico("arbol"), h("span", { text: "Atributos" }))),
       h("div", { class: "jg-acciones ap-foto" }, h("button", { class: "btn", type: "button", onclick: () => elegirFoto(rehacer) }, ico("persona"), h("span", { text: yy.foto ? "Cambiar mi imagen personalizada" : "Subir mi imagen personalizada" })),
         yy.foto ? h("button", { class: "btn", type: "button", onclick: async () => { const r = await accionPoder("/foto/quitar", {}, "Quitaste tu imagen personalizada"); if (r) rehacer(); } }, h("span", { text: "Quitar mi imagen personalizada" })) : null,
         yy.fotoOculta ? h("p", { class: "jg-mini", text: "Tu imagen personalizada está oculta mientras el equipo la revisa." }) : null));
