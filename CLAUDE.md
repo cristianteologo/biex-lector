@@ -128,8 +128,13 @@ la pone solo cuando BiEx acordó ese cambio; un colaborador la pide.
   cortina y la presentación; el logo de la cortina igual a `icono/icono.svg`, a 128 px y centrado como la pantalla de arranque del sistema;
   los íconos con su fondo y su zona segura; la salida solo con `transform` y `opacity`, cuando la vista ya tiene algo y nunca de golpe
   (puerto 8766; `?arranque` la muestra en el navegador).
+- `node .github/pruebas/encabezado.js`: la banda del libro (L43): en el capítulo 1, de 280 a 760 px, con los tamaños 1, 5 y 9 y las letras
+  Lectura clara, Para dislexia y Tinta, usa el ancho (las cifras y el anillo grandes, que no cambian con el tamaño de lectura), ninguna
+  palabra se parte entre renglones y nada se sale ni se encima; desde el capítulo 2 sigue plegada (puerto 8766; `ANCHOS=412`, `TAMS=1,9`,
+  `LETRAS=dislexia` o `RUTAS='#/MAT/1'` repasan una parte; `AUTOPRUEBA=1` comprueba que ve la banda angosta del 12-dic).
 - `.github/workflows/revision.yml`: la revisión automática de cada propuesta (sintaxis, JSON, sello, prueba de humo, contrato de
-  datos, contrato de envío, lenguaje, archivos, nombres, CSS, Atrás, pantallas, proporciones, calidad y archivos protegidos).
+  datos, contrato de envío, lenguaje, archivos, nombres, CSS, Atrás, pantallas, proporciones, solapes, encabezado, calidad y archivos
+  protegidos).
 - `node .github/pruebas/traspaso.js`: el avance guardado dentro del sitio oficial (las tres vías de antes y la copia headless) llega a la
   página propia sin perder nada, con el almacenamiento dividido de verdad (sirve sus propias páginas simuladas en 8766, 8768, 8769, 8770 y
   8791; necesita `playwright` y `python3`).

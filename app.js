@@ -3347,6 +3347,11 @@
     if (!d) return null;
     return h("span", { class: "emb-lib", "aria-hidden": "true" }, svg('<g fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">' + d + '</g>', "0 0 24 24"));
   }
+  // L43 (13-dic-2026): en un teléfono angosto la fecha pasa de renglón; nunca dentro de «28–30» ni entre «c.» o «d.H.D.» y su número
+  // (espacio duro y unión invisible U+2060 tras la raya); solo junto al «·» y a la raya con espacios
+  function unirFecha(t) { return t.replace(/c\. (\d)/g, "c.\u00a0$1").replace(/(\d)–(\d)/g, "$1–\u2060$2").replace(/(\d) ([ad]\.H\.D\.)/g, "$1\u00a0$2"); }
+  // y el número del libro nunca se queda solo en su renglón («1» de «1 Dsεssαlοnικεῖς» y de «1 Tesalonicenses»)
+  function unirNum(t) { return String(t).replace(/(^|«)(\d) /g, "$1$2\u00a0"); }
   function bandaLibro(b, cap) {
     const p = Math.max(0, Math.min(100, b.palabras));
     const completos = b.total - b.conteo.base;
@@ -3358,8 +3363,8 @@
       h("div", { class: "banda-tit" },
         h("span", { class: "eyebrow", text: "Libro " + numLibro(b) + " de 27 de la Nueva Voluntad " + nombreOrden() }),
         h("h1", {}, h("a", { class: "banda-lib", href: (MEMLIB && MEMLIB.h) || "#/libros", title: "Volver a la lista de libros", onclick: irALista },
-          h("span", { class: "tr", text: b.t || b.n }), b.t ? h("span", { class: "es", text: tradQ(b) }) : null)),
-        fechaEscrito(b) ? h("a", { class: "banda-fecha", href: "#/cronologia" }, svg(ICO.tiempo), "Escrito c. " + fechaEscrito(b).replace(/^c\. /, "") + (/H\.D\./.test(fechaEscrito(b)) ? "" : " " + ERA_D) + (fechaNarra(b) ? " · narra " + fechaNarra(b) : "")) : null),
+          h("span", { class: "tr", text: unirNum(b.t || b.n) }), b.t ? h("span", { class: "es", text: unirNum(tradQ(b)) }) : null)),
+        fechaEscrito(b) ? h("a", { class: "banda-fecha", href: "#/cronologia" }, svg(ICO.tiempo), unirFecha("Escrito c. " + fechaEscrito(b).replace(/^c\. /, "") + (/H\.D\./.test(fechaEscrito(b)) ? "" : " " + ERA_D) + (fechaNarra(b) ? " · narra " + fechaNarra(b) : ""))) : null),
       h("div", { class: "banda-ani" }, anilloSvg(p), h("p", {}, h("span", { class: "ba-larga", text: "de las palabras ya traducidas en el texto base (preliminar, en revisión)" }), h("span", { class: "ba-corta", "aria-hidden": "true", text: "palabras ya traducidas" }))),
       h("div", { class: "mini-cifras" },
         cifra("c1", b.total, "versos"),

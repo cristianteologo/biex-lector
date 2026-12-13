@@ -2119,6 +2119,50 @@ body { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/
   .nota-obra p.nob-abierta { display: block; -webkit-line-clamp: unset; line-clamp: none; overflow: visible; cursor: auto; }
   .nota-obra .btn { align-self: center; }
 }
+/* L43 (BiEx, 13-dic-2026, ante el capítulo 1 en su teléfono: «se ve horrible de angosto, era perfecto como estaba antes … A ver cómo
+   solucionas a dejar usando bien el ancho del encabezado en los distintos dispositivos y pantallas»; por tarjeta: «B · Con el rótulo
+   corto»): hasta 760 px, la banda entera (en el teléfono, la del capítulo 1; de 601 a 760 px, todas, porque ahí no se pliega) vuelve a las
+   cifras y al anillo grandes de antes y usa el ancho: el rótulo a lo ancho, las columnas de las cifras más separadas y bajo el anillo su
+   nombre corto. Las cifras y sus etiquetas tienen su propio tamaño, que no crece con el tamaño de lectura (lo decidió la auditoría del
+   12-dic, pero la regla de .74rem de más abajo lo anulaba), solo el de cada letra (--kl, como el resto de la página), y en 280 a 340 px
+   se ajustan para que ninguna palabra se parta; con «Para dislexia» las etiquetas van en minúsculas (las mayúsculas de esa letra no caben
+   y se leen peor). El nombre del libro crece con el tamaño de lectura hasta donde cabe el más largo en un renglón («1 Dsεssαlοnικεῖς» y
+   «1 Tesalonicenses», con el número unido al nombre; medidos en ems de cada letra). Lo vigila .github/pruebas/encabezado.js. */
+:root { --banda-tr-em: 7.3; --banda-es-em: 16.3; }
+html[data-letra="dislexia"] { --banda-tr-em: 11.7; --banda-es-em: 17.3; }
+@media (max-width: 600px) {
+  .banda:not(.banda-plegada) { --banda-aro: clamp(68px, 25vw, 104px); }
+  .banda:not(.banda-plegada) .in.banda-g { padding-top: 20px; padding-bottom: 20px; gap: 14px clamp(8px, 11vw - 20px, 48px); }
+  .banda:not(.banda-plegada) .banda-tit .eyebrow { max-width: none; font-size: calc(12px * var(--kl)); letter-spacing: .2em; text-wrap: balance; }
+  .banda:not(.banda-plegada) .banda-tit .tr { font-size: min(clamp(2rem, 5vw, 3.4rem), calc((100vw - 32px) / var(--banda-tr-em))); }
+  .banda:not(.banda-plegada) .banda-tit .es { font-size: min(clamp(.95rem, 2vw, 1.2rem), calc((100vw - 32px) / var(--banda-es-em))); }
+  .banda:not(.banda-plegada) .banda-fecha { margin-top: 4px; font-size: calc(13.5px * var(--kl)); }
+  .banda:not(.banda-plegada) .bc { gap: 2px; font-size: calc(11.5px * var(--kl)); letter-spacing: .12em; }
+  .banda:not(.banda-plegada) .bc b { font-size: calc(clamp(20px, 7.4vw, 30px) * var(--kl)); }
+  .banda:not(.banda-plegada) .banda-ani svg { width: var(--banda-aro); height: var(--banda-aro); }
+  /* el nombre corto del anillo, en dos renglones casi del ancho del anillo: si fuera más ancho, quitaría sitio a las cifras */
+  .banda:not(.banda-plegada) .banda-ani p { font-size: calc(12px * var(--kl)); line-height: 1.35; max-width: calc(var(--banda-aro) + 8px); text-wrap: balance; }
+}
+@media (max-width: 340px) {
+  .banda:not(.banda-plegada) .in.banda-g { column-gap: 8px; }
+  .banda:not(.banda-plegada) .banda-tit .eyebrow { letter-spacing: .15em; }
+  .banda:not(.banda-plegada) .bc { font-size: calc(10px * var(--kl)); letter-spacing: .06em; }
+  .banda:not(.banda-plegada) .banda-ani p { font-size: calc(10px * var(--kl)); }
+}
+@media (min-width: 601px) and (max-width: 760px) {
+  .banda .in.banda-g { gap: 16px clamp(48px, 12vw - 24px, 72px); }
+  .banda .banda-g .banda-tit .eyebrow { max-width: none; font-size: calc(12.5px * var(--kl)); letter-spacing: .2em; }
+  .banda .banda-fecha { font-size: calc(14px * var(--kl)); }
+  .banda .banda-g .bc { gap: 2px; font-size: calc(12px * var(--kl)); letter-spacing: .13em; line-height: 1.25; }
+  .banda .banda-g .bc b { font-size: calc(32px * var(--kl)); font-variant-numeric: lining-nums tabular-nums; }
+  .banda .banda-g .bc span { max-width: 11em; }
+  .banda .banda-ani { gap: 6px; }
+  .banda .banda-ani svg { width: clamp(108px, 16vw, 120px); height: clamp(108px, 16vw, 120px); }
+  .banda .banda-ani p { font-size: calc(12.5px * var(--kl)); line-height: 1.35; max-width: 14ch; letter-spacing: .04em; }
+  .banda .banda-ani .ba-larga { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .banda .banda-ani .ba-corta { display: inline; }
+}
+@media (max-width: 760px) { html[data-letra="dislexia"] .banda-g .bc span { text-transform: none; } }
 /* L43 (BiEx, 13-dic-2026, por tarjeta: «A · Banda plegada»): en el teléfono, desde el capítulo 2, la banda del libro va en una fila (el
    anillo chico, el nombre y las cifras en línea) y el primer verso sube de 648 a 441 px en 360 × 780 (de 725 a 518 los días en que sale la
    nota de la obra), siempre por debajo de la franja de lectura. El capítulo 1 la conserva entera; el orden de lectura y el nombre largo del
@@ -2130,7 +2174,7 @@ body { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/
   .banda.banda-plegada .banda-tit .eyebrow, .banda.banda-plegada .banda-ani p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .banda.banda-plegada .banda-fecha { display: none; }
   .banda.banda-plegada .banda-lib { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-start; justify-items: start; gap: 0 10px; }
-  .banda.banda-plegada .banda-tit .tr { font-size: 25px; line-height: 1.1; }
+  .banda.banda-plegada .banda-tit .tr { font-size: min(25px, calc((100vw - 88px) / var(--banda-tr-em))); line-height: 1.1; }
   .banda.banda-plegada .banda-tit .es { font-size: 11px; letter-spacing: .24em; }
   .banda.banda-plegada .banda-ani { gap: 0; align-self: center; }
   .banda.banda-plegada .banda-ani svg { width: 44px; height: 44px; }
