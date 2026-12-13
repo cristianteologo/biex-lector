@@ -1,6 +1,7 @@
 // Prueba de humo del lector (la corre la revisión automática de cada propuesta; también en local):
 // las vistas principales cargan sin errores de consola y sin desplazamiento lateral, en teléfono y en escritorio.
 // Uso: python3 -m http.server 8766 (en la raíz del repositorio) y node .github/pruebas/humo.js [url]
+require("./aislar"); // ninguna prueba llama al servidor real del juego ni al sitio publicado (aislar.js)
 const { chromium } = require("playwright");
 const URL = process.argv[2] || "http://127.0.0.1:8766/index.html";
 const RUTAS = ["#/", "#/libros", "#/MRK/1", "#/MRK/1/a", "#/JHN/3/o", "#/cronologia", "#/datos", "#/escudrina"];

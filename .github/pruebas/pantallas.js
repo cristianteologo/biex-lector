@@ -5,6 +5,7 @@
 // Uso: python3 -m http.server 8766 (en la raíz del repositorio) y node .github/pruebas/pantallas.js [url]
 // También: ningún texto recortado con puntos suspensivos (5-dic-2026) ni salido de su tarjeta (11-dic-2026).
 // Opcional: ANCHOS=280,390  RUTAS='#/planes'  (para repasar solo una parte)
+require("./aislar"); // ninguna prueba llama al servidor real del juego ni al sitio publicado (aislar.js)
 const { chromium } = require("playwright");
 const URL = process.argv[2] || "http://127.0.0.1:8766/index.html";
 const RUTAS = (process.env.RUTAS || "#/ #/libros #/MRK/1 #/MRK/1/a #/JHN/3/o #/cronologia #/datos #/fechas #/falacias #/planes #/planes/anual " +

@@ -11,6 +11,7 @@
 // Uso: python3 -m http.server 8766 (en la raíz del repositorio) y node .github/pruebas/solapes.js [url]
 // Opcional: ANCHOS=360  TAMS=1,5,9  RUTAS='#/planes'  SOLO=flotantes|cortes  AUTOPRUEBA=1 (pone a propósito un flotante sobre el texto, otro
 // encima de él y un texto cortado y comprueba que la prueba los ve)
+require("./aislar"); // ninguna prueba llama al servidor real del juego ni al sitio publicado (aislar.js)
 const { chromium } = require("playwright");
 const URL = process.argv[2] || "http://127.0.0.1:8766/index.html";
 const VISTAS = [[360, 780, true], [412, 915, true], [1280, 800, false]]
@@ -26,7 +27,7 @@ const RUTAS = (process.env.RUTAS || "#/ #/libros #/MRK/1 #/MRK/1/a #/JHN/3/o #/c
 const CONOCIDOS = [
   { que: /^flotante sobre el texto · (button\.jnm-fl\S* abajo a la izquierda|div\.saltos-rap\S* abajo a la derecha)$/, motivo: "BiEx, 12-dic-2026: «no se ocultan al leer el texto bíblico, ni el botón de Jünemann ni él botón de compartir, son esenciales»: en reposo quedan solos en las esquinas de abajo y rozan el último renglón" },
   { que: /^flotante sobre el texto · button\.adelante/, motivo: "BiEx, 12-dic-2026, por tarjeta: «Adelante», «Siempre a la vista» (mientras exista, queda fija como Jünemann y Compartir)" },
-  { que: /^flotante sobre el texto · button\.jg-lb\S* abajo al centro$/, en: /al principio$/, motivo: "al abrir el capítulo, el verso 1 empieza tan abajo (725 px de 780 en el teléfono) que el «Leído» no cabe debajo de él y flota encima; se quita con la parte 2 de L43 (el primer verso antes del 60 % de la pantalla), que BiEx decide por tarjeta" },
+  { que: /^flotante sobre el texto · button\.jg-lb\S* abajo al centro$/, en: /al principio$/, motivo: "en el capítulo 1, que conserva la banda entera del libro, el verso 1 empieza tan abajo (648 px de 780 en el teléfono; 725 los días de la nota de la obra) que el «Leído» no cabe debajo de él y flota encima. Desde el capítulo 2 la banda se pliega (BiEx, 13-dic-2026, por tarjeta: «A · Banda plegada») y el verso 1 empieza a 441 px (518 con la nota)" },
 ];
 
 // ---------------------------------------------------------------- el juego, simulado

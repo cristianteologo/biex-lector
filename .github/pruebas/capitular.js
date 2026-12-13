@@ -9,6 +9,7 @@
 // tinta (trazos y letra) pisa el tercer renglón a lo sumo un 5 % (L46; DEP=1 muestra cuánto en cada combinación).
 // Uso: node .github/pruebas/capitular.js [http://127.0.0.1:8766/index.html]
 "use strict";
+require("./aislar"); // ninguna prueba llama al servidor real del juego ni al sitio publicado (aislar.js)
 const { chromium } = require("playwright");
 const fs = require("fs"), path = require("path");
 const URL0 = process.argv[2] || "http://127.0.0.1:8766/index.html";

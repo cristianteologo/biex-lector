@@ -10,6 +10,7 @@
 // 127.0.0.1:8769 (su lector en 8770) y un sitio ajeno en 127.0.0.1:8791. Uso: node .github/pruebas/traspaso.js (necesita playwright
 // y python3; los puertos deben estar libres: la revisión la corre en su propio trabajo).
 "use strict";
+require("./aislar"); // ninguna prueba llama al servidor real del juego ni al sitio publicado (aislar.js)
 const fs = require("fs"), os = require("os"), path = require("path"), http = require("http"), cp = require("child_process");
 const RAIZ = path.resolve(__dirname, "..", "..");
 // ------------------------------------------------------------------ páginas simuladas

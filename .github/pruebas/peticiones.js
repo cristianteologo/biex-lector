@@ -8,6 +8,7 @@
 // Si una propuesta gasta más, la revisión falla y dice cuánto y dónde. Uso: node .github/pruebas/peticiones.js (sirve el repositorio en
 // el puerto 8792; necesita playwright).
 "use strict";
+require("./aislar"); // ninguna prueba llama al servidor real del juego ni al sitio publicado (aislar.js)
 const fs = require("fs"), path = require("path"), http = require("http");
 const { chromium, devices } = require("playwright");
 const RAIZ = path.resolve(__dirname, "..", ".."), PTO = 8792, U = "http://127.0.0.1:" + PTO;

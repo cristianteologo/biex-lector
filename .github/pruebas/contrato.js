@@ -5,6 +5,7 @@
 //      node .github/pruebas/contrato.js --servidor <carpeta de biex-juego>   rehace .github/contrato/servidor.json
 // servidor.json guarda solo los nombres del servidor que la página lee (nada más del código privado). Quien haga que la página
 // lea un dato nuevo del servidor lo rehace con el código real del servidor; si no tiene acceso, lo pide (no se adivina).
+require("./aislar"); // ninguna prueba llama al servidor real del juego ni al sitio publicado (aislar.js)
 const fs = require("fs"), path = require("path"), acorn = require("acorn"), walk = require("acorn-walk");
 const RAIZ = path.resolve(__dirname, "..", ".."), DIR = path.join(RAIZ, ".github", "contrato");
 const PAGINA = ["app.js", "juego.js", "busqueda.js", "paralelos.js", "intro.js", "intro-cargador.js", "sw.js", "arte_ola7.js"];
