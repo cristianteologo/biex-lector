@@ -6741,7 +6741,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "9294e7e88b", juego: "eeda539e7c", paralelos: "f457cc105c", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "9294e7e88b", juego: "12ae2bfcce", paralelos: "f457cc105c", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -6814,6 +6814,7 @@
         // L43: con la pila en reposo el escudo no se ve (salvo mientras asoma por la experiencia): sus chispas al azar esperan
         escudoRecogido: () => raizPila.classList.contains("pila-quieta") && !raizPila.classList.contains("pila-ver-izq"),
         versoFoco: () => esc.vFoco || null,
+        zona: () => ILUM_LOCAL.zona(), // L43: la zona de activación del verso, la misma para las dos iluminaciones y para su flecha
         enPieActual: () => !!enPieGlobal,
         guiaSeccion: (sec) => guiaSeccion(sec),
         nombreLibro: (c) => { const b = D && libroDe(c); return b ? nombreLibro(b) : c; },
@@ -6883,16 +6884,46 @@
   // Iluminación del verso activo sin cuenta ni lecturas de diseño durante el desplazamiento:
   // las posiciones de los números de verso se miden al montar, con ResizeObserver, al cambiar el tamaño y al cargar las letras;
   // al desplazar solo se compara contra scrollY y se actualiza el halo o el evento biex:verso-activo cuando cambia el verso.
+  // L43 (BiEx, 13-dic-2026: «Dejemos un ícono de flecha sutil y elegante indicando en la pantalla dónde se activa el verso si se para el
+  // número del verso en esa zona, que sería la que tenemos asignada por código, y aseguremos de que todo lo que quede dentro de esa zona
+  // se ilumine correctamente, te toca revisar en los versos cortos el desempeño porque cuando están juntos o separados si acaso por 1 o 2
+  // renglones, suele generar problema»):
+  //  · una sola zona para las dos iluminaciones (esta y la de Escudriña, que la pide con A.zona) y para la flecha que la muestra;
+  //  · se iluminan todos los números que tocan la zona, y el verso activo es el último que la tocó (AC10), también en un desplazamiento
+  //    rápido y al subir (antes, con dos números en la zona se elegía uno u otro según la búsqueda).
   const ILUM_LOCAL = (() => {
-    let haloEl = null, hojaEl = null, raf = 0, medirRaf = 0, st = 0, on = false, activos = [], pos = [], T0 = 0, H0 = 0, ro = null, ultimo = "", vAct = 0;
+    let haloEl = null, hojaEl = null, flechaEl = null, raf = 0, medirRaf = 0, st = 0, on = false, activos = [], pos = [], T0 = 0, H0 = 0, ro = null, ultimo = "", vAct = 0;
+    let Z = [0, 0], zOk = false, antesZ = [], yAnt = null, txt = [0, 0], halosX = [], ultX = [], ultF = "", verF = null;
     const conJuego = () => !!(window.BiExJuego && store.get("jg:t", null));
     const tope = () => {
       let t = 0; const b = document.querySelector("header.barra"); if (b) t = b.offsetHeight;
       const bh = document.querySelector(".barra-hoja"); if (bh) t += bh.offsetHeight;
       return t;
     };
+    // la zona de activación (AC10): del 38 % al 43 % del alto de la ventana, al menos un renglón del texto (1,05 veces su interlineado) y
+    // nunca bajo las barras, con su alto desplegado: no se mueve cuando se pliegan ni cuando la del capítulo se pega arriba
+    const medirZona = () => {
+      const H = innerHeight, T = tope(), x = activos[0] && activos[0].el;
+      const vt = x ? x.querySelector(":scope > .vt") || x : null, lh = vt ? parseFloat(getComputedStyle(vt).lineHeight) : NaN;
+      let a = H * 0.38, b = Math.max(H * 0.43, a + Math.max(28, isNaN(lh) ? 0 : lh * 1.05));
+      if (a < T + 8) { b += T + 8 - a; a = T + 8; }
+      Z = [a, Math.min(b, H - 24)]; zOk = true;
+    };
+    const zona = () => { if (!zOk) medirZona(); return Z.slice(); };
+    // la flecha: a la izquierda del texto y centrada en la zona. En la vista por versos, antes de la fila; en la continua, antes del hilo
+    // que Escudriña pone junto al verso (el mismo lugar con o sin sesión); en el teléfono, donde el margen no alcanza, en el borde
+    const ponerFlecha = () => {
+      const x0 = activos[0] && activos[0].el; if (!flechaEl || !x0) return;
+      const cont = x0.closest(".lectura, .continuo") || x0.parentElement, rc = cont.getBoundingClientRect();
+      const pl = parseFloat(getComputedStyle(cont).paddingLeft) || 0, w = flechaEl.offsetWidth, hh = flechaEl.offsetHeight;
+      const borde = x0.classList.contains("vs") ? Math.min(rc.left + pl - 5, rc.left + Math.max(4, Math.min(pl / 2, 22)) - 7) : x0.getBoundingClientRect().left - 6;
+      const tf = "translate3d(" + Math.max(0.5, borde - w).toFixed(1) + "px," + ((Z[0] + Z[1]) / 2 - hh / 2).toFixed(1) + "px,0)";
+      if (tf !== ultF) { flechaEl.style.transform = tf; ultF = tf; }
+    };
+    const verFlecha = (v) => { if (flechaEl && verF !== v) { flechaEl.classList.toggle("biex-zona-ver", v); verF = v; } };
     const ocultar = () => {
       if (ultimo !== "oc" && haloEl) { haloEl.classList.add("biex-luz-oc"); ultimo = "oc"; }
+      for (let k = 0; k < halosX.length; k++) if (ultX[k] !== "oc") { halosX[k].classList.add("biex-luz-oc"); ultX[k] = "oc"; }
     };
     const medir = () => {
       pos = [];
@@ -6902,36 +6933,77 @@
       const rg = document.createRange();
       for (const x of activos) {
         rg.selectNodeContents(x.tn || x.num);
-        const r = rg.getBoundingClientRect();
-        pos.push({ v: x.v, arriba: r.top + y, abajo: r.bottom + y, x: r.left - rh.left, yh: r.top - rh.top, w: r.width, h: r.height });
+        const r = rg.getBoundingClientRect(), re = x.el.getBoundingClientRect();
+        pos.push({ v: x.v, arriba: r.top + y, abajo: r.bottom + y, x: r.left - rh.left, yh: r.top - rh.top, w: r.width, h: r.height, et: re.top + y, eb: re.bottom + y });
       }
-      ultimo = "";
+      const ult = activos[activos.length - 1];
+      txt = [pos.length ? pos[0].arriba : 0, ult ? ult.el.getBoundingClientRect().bottom + y : 0];
+      medirZona(); ponerFlecha();
+      ultimo = ""; ultX = [];
     };
-    const elegir = (y, H) => {
-      if (!pos.length) return null;
-      const a = Math.max(T0 + 8, H * 0.38), b = Math.min(H - 24, Math.max(a + 28, H * 0.43));
-      let lo = 0, hi = pos.length - 1, idx = 0;
-      while (lo <= hi) {
-        const mid = (lo + hi) >> 1, q = pos[mid];
-        if (q.abajo - y <= a) { idx = mid; lo = mid + 1; }
-        else if (q.arriba - y >= b) hi = mid - 1;
-        else { idx = mid; break; }
+    // lo que la zona toca ahora: los números dentro, el de justo arriba (su texto la atraviesa) y el de justo abajo
+    const enZona = (y) => {
+      const [a, b] = Z, dentro = [];
+      let lo = 0, hi = pos.length;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (pos[mid].abajo - y <= a) lo = mid + 1; else hi = mid; }
+      let bajo = null;
+      for (let k = lo; k < pos.length; k++) { if (pos[k].arriba - y >= b) { bajo = pos[k]; break; } dentro.push(pos[k]); }
+      return { dentro, cruza: lo > 0 ? pos[lo - 1] : null, bajo };
+    };
+    // el verso activo: el último número que tocó la zona (si llegan varios a la vez, al bajar el de más abajo y al subir el de más
+    // arriba); mientras ninguno la toca, sigue ese, salvo que en un desplazamiento rápido hayan pasado otros: entonces, el vecino de la
+    // zona por ese lado. Como en Escudriña, sigue solo mientras su verso se ve: si un verso largo lo dejó fuera de la pantalla, pasa al
+    // verso que la zona atraviesa (nunca se ilumina uno que no se ve)
+    const decidir = (y, sube, previo, antes) => {
+      const { dentro, cruza, bajo } = enZona(y);
+      if (dentro.length) {
+        const llega = dentro.filter((q) => !antes.includes(q.v));
+        return { p: llega.length ? llega[sube ? 0 : llega.length - 1] : (dentro.find((q) => q.v === previo) || dentro[sube ? 0 : dentro.length - 1]), dentro };
       }
-      return pos[idx] || null;
+      const act = previo ? pos.find((q) => q.v === previo) : null, H = H0 || innerHeight;
+      const seVe = (q) => !!q && q.eb - y > T0 + 2 && q.et - y < H;
+      const p = act && bajo && act.v > bajo.v ? bajo : act && cruza && act.v < cruza.v ? cruza : act;
+      if (seVe(p)) return { p, dentro };
+      const c = cruza || pos[0];
+      return { p: seVe(c) ? c : null, dentro };
+    };
+    const tfHalo = (q) => {
+      const w = Math.max(30, q.w + 24), hh = Math.max(28, q.h + 16);
+      return "translate3d(" + (q.x + q.w / 2 - w / 2).toFixed(1) + "px," + (q.yh + q.h / 2 - hh / 2).toFixed(1) + "px,0) scale(" + (w / 40).toFixed(3) + "," + (hh / 40).toFixed(3) + ")";
     };
     const pintar = () => {
       raf = 0;
       if (!haloEl || !hojaEl || !hojaEl.isConnected) { desmontar(); return; }
-      if (conJuego() || document.hidden || document.documentElement.classList.contains("con-modal") || !pos.length) return ocultar();
       const y = scrollY, H = H0 || innerHeight;
-      const p = elegir(y, H);
-      if (!p || !p.w || p.arriba - y < T0 + 2 || p.abajo - y > H) return ocultar();
+      // la flecha se ve cuando la zona está sobre el texto del capítulo (con o sin sesión); nunca sobre la banda del libro ni el pie
+      verFlecha(!!pos.length && !document.hidden && txt[0] - y <= Z[1] && txt[1] - y >= Z[0]);
+      if (conJuego() || document.hidden || document.documentElement.classList.contains("con-modal") || !pos.length) return ocultar();
+      const sube = yAnt != null && y < yAnt; yAnt = y;
+      const { p, dentro } = decidir(y, sube, vAct, antesZ);
+      antesZ = dentro.map((q) => q.v);
+      if (!p || !p.w) {
+        if (vAct) { vAct = 0; if (esc.libro && esc.cap) document.dispatchEvent(new CustomEvent("biex:verso-activo", { detail: { c: esc.libro, cap: esc.cap, v: 0 } })); }
+        return ocultar();
+      }
       if (p.v !== vAct) {
         vAct = p.v;
         if (esc.libro && esc.cap) document.dispatchEvent(new CustomEvent("biex:verso-activo", { detail: { c: esc.libro, cap: esc.cap, v: vAct } }));
       }
-      const w = Math.max(30, p.w + 24), hh = Math.max(28, p.h + 16);
-      const tr = "translate3d(" + (p.x + p.w / 2 - w / 2).toFixed(1) + "px," + (p.yh + p.h / 2 - hh / 2).toFixed(1) + "px,0) scale(" + (w / 40).toFixed(3) + "," + (hh / 40).toFixed(3) + ")";
+      const ver = (q) => q.w && q.arriba - y >= T0 + 2 && q.abajo - y <= H;
+      // el principal en su halo; los demás números de la zona, cada uno en el suyo
+      const otros = dentro.some((q) => q.v === p.v) ? dentro.filter((q) => q.v !== p.v && ver(q)) : [];
+      // los halos de más llevan «biex-luz-x»: si la misma hoja se vuelve a montar (la sesión que vuelve del sitio oficial), montar los
+      // reconoce y el principal sigue siendo el último
+      while (halosX.length < otros.length) { const x = h("i", { class: "biex-luz-v biex-luz-x biex-luz-oc", "aria-hidden": "true" }); hojaEl.insertBefore(x, haloEl); halosX.push(x); }
+      for (let k = 0; k < halosX.length; k++) {
+        const x = halosX[k], q = otros[k];
+        if (!q) { if (ultX[k] !== "oc") { x.classList.add("biex-luz-oc"); ultX[k] = "oc"; } continue; }
+        const tr = tfHalo(q); if (ultX[k] === tr) continue;
+        if (ultX[k] === "oc" || ultX[k] == null) { x.classList.add("biex-luz-salta"); requestAnimationFrame(() => x.classList.remove("biex-luz-salta")); }
+        x.style.transform = tr; x.classList.remove("biex-luz-oc"); ultX[k] = tr;
+      }
+      if (!ver(p)) { if (ultimo !== "oc") { haloEl.classList.add("biex-luz-oc"); ultimo = "oc"; } return; }
+      const tr = tfHalo(p);
       if (ultimo === tr) return;
       haloEl.style.transform = tr;
       if (ultimo === "oc" || ultimo === "") haloEl.classList.remove("biex-luz-oc");
@@ -6943,6 +7015,7 @@
     const pedirScroll = () => { if (!on) return; clearTimeout(st); st = setTimeout(pedir, 160); };
     const remedir = () => {
       if (!on || medirRaf) return;
+      zOk = false;
       medirRaf = requestAnimationFrame(() => { medirRaf = 0; if (!on) return; medir(); pintar(); });
     };
     const desmontar = () => {
@@ -6955,40 +7028,55 @@
         window.removeEventListener("scroll", pedirScroll);
         window.removeEventListener("resize", remedir);
         document.removeEventListener("visibilitychange", pedir);
+        if (document.fonts && document.fonts.removeEventListener) document.fonts.removeEventListener("loadingdone", remedir);
       }
       if (haloEl && haloEl.isConnected) haloEl.classList.add("biex-luz-oc");
-      ultimo = "oc"; vAct = 0; pos = []; activos = [];
+      for (const x of halosX) x.classList.add("biex-luz-oc");
+      verFlecha(false);
+      ultimo = "oc"; ultX = []; vAct = 0; pos = []; activos = []; antesZ = []; yAnt = null; zOk = false;
     };
     const montar = (modo) => {
       if (modo === "a") { desmontar(); return; }
       const h0 = document.querySelector("#vista .hoja");
       if (!h0) { desmontar(); return; }
-      hojaEl = h0; vAct = 0; ultimo = "";
+      hojaEl = h0; vAct = 0; ultimo = ""; antesZ = []; yAnt = null; zOk = false;
       activos = [...h0.querySelectorAll("[id^='v']")].filter((el) => /^v\d+$/.test(el.id)).map((el) => {
         const num = el.querySelector(".vn, sup") || el;
         const tn = [...num.childNodes].reverse().find((x) => x.nodeType === 3) || num;
         return { v: +el.id.slice(1), el, num, tn };
       });
-      haloEl = h0.querySelector(":scope > .biex-luz-v");
+      haloEl = h0.querySelector(":scope > .biex-luz-v:not(.biex-luz-x)");
       if (!haloEl) { haloEl = h("i", { class: "biex-luz-v biex-luz-oc", "aria-hidden": "true" }); h0.append(haloEl); }
       else if (haloEl !== h0.lastElementChild) h0.append(haloEl);
+      halosX = [...h0.querySelectorAll(":scope > .biex-luz-x")]; ultX = [];
+      if (!flechaEl) {
+        flechaEl = h("span", { class: "biex-zona-f", "aria-hidden": "true" });
+        flechaEl.append(svg('<path d="M.6 .7 9.4 8 .6 15.3 3.1 8Z"/>', "0 0 10 16"));
+        document.body.append(flechaEl);
+      }
       if (typeof ResizeObserver === "function") { if (ro) ro.disconnect(); ro = new ResizeObserver(remedir); ro.observe(h0); }
       if (!on) {
         on = true;
         window.addEventListener("scroll", pedirScroll, { passive: true });
         window.addEventListener("resize", remedir, { passive: true });
         document.addEventListener("visibilitychange", pedir);
+        // L43: cada letra que termina de cargar (también las que llegan después de «fonts.ready», en tandas) puede mover los números
+        // de lado sin cambiar el alto de la hoja (ResizeObserver no lo ve): se vuelve a medir
+        if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", remedir);
       }
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (on && hojaEl === h0) remedir(); });
       remedir();
     };
     const verso = () => {
       if (!on || conJuego() || !hojaEl || !hojaEl.isConnected || !pos.length) return 0;
-      const p = elegir(scrollY, H0 || innerHeight);
-      return p ? p.v : vAct;
+      if (vAct) return vAct;
+      const r = decidir(scrollY, false, 0, []);
+      return r.p ? r.p.v : 0;
     };
     ILUM_VERSO = verso;
-    return { montar, pedir, verso };
+    // para las pruebas (.github/pruebas/zona.js): la zona medida, el verso activo y los números iluminados sin sesión
+    if (navigator.webdriver) window.__biexZona = { zona, tope: () => T0, verso: () => vAct, luz: () => (on && pos.length ? [haloEl, ...halosX].filter((x) => x && x.isConnected && !x.classList.contains("biex-luz-oc")).length : 0) };
+    return { montar, pedir, verso, zona };
   })();
 
   // Neon II · L2 (5-dic-2026): aparato de puntuación crítica con punto intermedio (·) sin nested-interactive

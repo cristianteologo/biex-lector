@@ -249,6 +249,30 @@ jobs:
           AUTOPRUEBA=1 node .github/pruebas/encabezado.js http://127.0.0.1:8766/index.html
           node .github/pruebas/encabezado.js http://127.0.0.1:8766/index.html
 
+  zona:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        ancho: [360, 412, 1280]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Zona de activación (la flecha centrada en la zona y cada número que la toca con su halo, en versos cortos; con y sin sesión)
+        # L43 (BiEx, 13-dic-2026): «Dejemos un ícono de flecha sutil y elegante indicando en la pantalla dónde se activa el verso … y
+        # aseguremos de que todo lo que quede dentro de esa zona se ilumine correctamente … no quiero comportamientos descuidados ni
+        # responsividades desalineadas». La sesión de Escudriña va simulada (nada va al servidor del juego). Primero la autoprueba
+        # (esconde a propósito los halos de más y corre la flecha, y comprueba que la prueba lo ve).
+        env:
+          ANCHOS: ${{ matrix.ancho }}
+        run: |
+          npm i --no-save --no-audit --no-fund playwright@1 > /dev/null 2>&1
+          npx playwright install --with-deps chromium > /dev/null 2>&1
+          (python3 -m http.server 8766 > /dev/null 2>&1 &)
+          sleep 1
+          AUTOPRUEBA=1 TAMS=5 node .github/pruebas/zona.js http://127.0.0.1:8766/index.html
+          node .github/pruebas/zona.js http://127.0.0.1:8766/index.html
+
   calidad:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -278,7 +302,7 @@ jobs:
           node .github/pruebas/peticiones_juego.js
 
   revision:
-    needs: [protegidos, base, atras, pantallas, proporciones, solapes, encabezado, calidad, traspaso]
+    needs: [protegidos, base, atras, pantallas, proporciones, solapes, encabezado, zona, calidad, traspaso]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

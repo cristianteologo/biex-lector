@@ -132,9 +132,15 @@ la pone solo cuando BiEx acordó ese cambio; un colaborador la pide.
   Lectura clara, Para dislexia y Tinta, usa el ancho (las cifras y el anillo grandes, que no cambian con el tamaño de lectura), ninguna
   palabra se parte entre renglones y nada se sale ni se encima; desde el capítulo 2 sigue plegada (puerto 8766; `ANCHOS=412`, `TAMS=1,9`,
   `LETRAS=dislexia` o `RUTAS='#/MAT/1'` repasan una parte; `AUTOPRUEBA=1` comprueba que ve la banda angosta del 12-dic).
+- `node .github/pruebas/zona.js`: la zona de activación del verso y su flecha (L43): en tramos de versos cortos (1 Tesalonicenses 5:13–24 y
+  YÔḥānā́n 11:33–37), recorridos de a pocos píxeles, de golpe y hacia arriba, en 360, 412 y 1280 px, con los tamaños 1 y 9 (y 5 en 412), en las
+  dos vistas y con y sin sesión simulada: la flecha se ve solo con la zona sobre el texto, centrada en ella, quieta y sin tocar el texto; cada
+  número que toca la zona tiene su halo y ninguno de más; el verso activo es el último que la tocó (AC10) y sigue mientras se ve; con sesión,
+  la misma zona y el «Leído» con todos sus versos (puerto 8766; `ANCHOS=412`, `TAMS=1,9`, `VISTAS=continuo`, `SESION=1` o
+  `RUTAS='1TH/5:13-24'` repasan una parte; `AUTOPRUEBA=1` comprueba que ve los halos que faltan y la flecha corrida).
 - `.github/workflows/revision.yml`: la revisión automática de cada propuesta (sintaxis, JSON, sello, prueba de humo, contrato de
-  datos, contrato de envío, lenguaje, archivos, nombres, CSS, Atrás, pantallas, proporciones, solapes, encabezado, calidad y archivos
-  protegidos).
+  datos, contrato de envío, lenguaje, archivos, nombres, CSS, Atrás, pantallas, proporciones, solapes, encabezado, zona, calidad y
+  archivos protegidos).
 - `node .github/pruebas/traspaso.js`: el avance guardado dentro del sitio oficial (las tres vías de antes y la copia headless) llega a la
   página propia sin perder nada, con el almacenamiento dividido de verdad (sirve sus propias páginas simuladas en 8766, 8768, 8769, 8770 y
   8791; necesita `playwright` y `python3`).

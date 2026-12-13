@@ -2269,6 +2269,9 @@ html.jg-sube .hoja:not(.jg-pies) .fin-leido.jg-fin.hecho{margin-top:14px}
 .jg-ah .fa,.jg-ah .na{opacity:0}
 .jg-ah.marcado .fa,.jg-ah.marcado .na{opacity:1}
 .jg-ah.marcado .fo,.jg-ah.marcado .no{opacity:0}
+.jg-ah .jg-nx.jg-n-marc:not(.oculto) .na,.jg-ah.marcado .jg-nx:not(.jg-n-marc):not(.oculto) .no{opacity:1}
+.jg-ah .jg-nx.jg-n-marc .no,.jg-ah.marcado .jg-nx:not(.jg-n-marc) .na{opacity:0}
+.jg-ah .jg-nx.jg-nx-salta{transition:none}
 .jg-ah .f,.jg-ah .n{animation:jg-ah 3.4s ease-in-out infinite}
 /* Neon (23-nov-2026): en la lectura por versos (.hoja.jg-pies) cada verso lleva UNA sola línea vertical limpia (.vn::after);
    se omite la línea duplicada del borde (.vl::before / .jg-ah .f), dejando el hilo únicamente en vista continua y el halo suave en el número */
@@ -10963,6 +10966,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   const LD = LB; // (nombre anterior)
   function limpiarVersoAct() {
     if (LB.actEl) { LB.actEl.classList.remove("jg-verso-act", "jg-verso-marc"); LB.actEl = null; }
+    if (LB.actX && LB.actX.length) { for (const x of LB.actX) x.classList.remove("jg-verso-act", "jg-verso-marc"); LB.actX = []; }
     if (LB.av && LB.avEl) { LB.av.classList.remove("jg-av-ver"); LB.avEl = null; }
   }
   const numeroDe = (el) => el && (el.querySelector(":scope > .vn") || el.querySelector(":scope > sup"));
@@ -11002,7 +11006,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       document.body.append(LB.el);
     }
     LB.el.classList.remove("en-pie");
-    if (!LB.ah || LB.ah.parentElement !== hoja) { if (LB.ah) LB.ah.remove(); LB.ah = h("div", { class: "jg-ah", hidden: true, "aria-hidden": "true" }, h("i", { class: "f" }, h("i", { class: "fo" }), h("i", { class: "fa" })), h("i", { class: "n" }, h("i", { class: "no" }), h("i", { class: "na" }))); hoja.append(LB.ah); }
+    if (!LB.ah || LB.ah.parentElement !== hoja) { if (LB.ah) LB.ah.remove(); LB.nx = []; LB.ah = h("div", { class: "jg-ah", hidden: true, "aria-hidden": "true" }, h("i", { class: "f" }, h("i", { class: "fo" }), h("i", { class: "fa" })), h("i", { class: "n" }, h("i", { class: "no" }), h("i", { class: "na" }))); hoja.append(LB.ah); }
     // (fluidez, 7-dic-2026, 2) la capa fija del verso activo, debajo del halo (ver .jg-av)
     if (!LB.av || LB.av.parentElement !== hoja) { if (LB.av) LB.av.remove(); LB.av = h("div", { class: "jg-av sin-t", "aria-hidden": "true" }, h("i", { class: "jg-av-o" }), h("i", { class: "jg-av-v" })); LB.avEl = null; LB.avW = LB.avH = LB.avT = ""; hoja.insertBefore(LB.av, LB.ah); }
     // X15 y X16 (BiEx, 13-nov-2026): en la vista por versos, «Leído» va discreto al pie del verso; al terminar una perícopa
@@ -11063,6 +11067,8 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   // estilo, y cambiar un texto con textContent reemplaza su nodo (un cambio de estructura); aquí se cambia el dato del mismo nodo
   function lbTab(el, n) { if (el.tabIndex !== n) el.tabIndex = n; }
   function lbEtiq(el, s) { if (el.getAttribute("aria-label") !== s) el.setAttribute("aria-label", s); }
+  // «16 y 17», «16, 17 y 18» (L43: con versos cortos juntos, la zona puede tocar tres números a la vez)
+  const listaY = (xs) => xs.length > 1 ? xs.slice(0, -1).join(", ") + " y " + xs[xs.length - 1] : String(xs[0] || "");
   function lbTexto(el, s) { const t = el.firstChild; if (t && t.nodeType === 3 && !t.nextSibling) { if (t.data !== s) t.data = s; } else if (el.textContent !== s) el.textContent = s; }
   // (fluidez, 7-dic-2026, 2) el pie oculto sigue en el diseño (ver .jg-pie[hidden]): inert lo saca del foco y de la lectura
   const SIN_INERT = !("inert" in HTMLElement.prototype);
@@ -11174,6 +11180,9 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     return t;
   }
   function zonaLectura() {
+    // L43 (13-dic-2026): la zona la mide el lector (app.js) y es la misma para la iluminación sin sesión y para su flecha; se mide al
+    // montar el capítulo, al cambiar la ventana o la letra (nunca al desplazar). Lo de abajo queda por si el lector no la presta.
+    if (A && A.zona) { const z = A.zona(); if (z && z[1] > z[0]) return z; }
     const vh = innerHeight, T = topeFijo() + 8;
     let a = vh * ZONA[0], b = vh * ZONA[1];
     const x = R.els && R.els[0], lh = x ? parseFloat(getComputedStyle(x).lineHeight) : NaN;
@@ -11215,22 +11224,31 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       if ((ru && ru.bottom <= T + 2) || (rp && rp.top >= innerHeight)) { LB.zona = []; LB.dos = null; R.vf = 0; return 0; }
     }
     const [a, b] = zonaLectura(), vis = LB.vis && LB.vis.size ? LB.vis : null, dentro = [];
-    let cruza = 0;
+    let cruza = 0, bajo = 0;
     for (const el of R.els) {
       const v = +el.id.slice(1); if (vis && !vis.has(v)) continue;
       const nr = rectNum(el); if (!nr.height) continue;
-      if (nr.top >= b) break;
+      if (nr.top >= b) { bajo = v; break; } // el primer número debajo de la zona
       cruza = v; // el último número que empieza antes del fin de la zona: su texto la atraviesa
       if (nr.bottom > a) dentro.push(v);
     }
-    const antes = LB.zona || [];
+    const antes = LB.zona || [], y = scrollY, sube = LB.yZona != null && y < LB.yZona;
+    LB.yZona = y;
     if (dentro.length) {
-      const llega = dentro.filter((x) => !antes.includes(x)); // el último en tocarla es el que acaba de llegar
-      R.vf = llega.length ? llega[llega.length - 1] : (dentro.includes(R.vf) ? R.vf : dentro[dentro.length - 1]);
+      // el último en tocarla es el que acaba de llegar; si llegan varios a la vez (un desplazamiento rápido), el último que la tocó:
+      // al bajar, el de más abajo; al subir, el de más arriba (L43, 13-dic-2026)
+      const llega = dentro.filter((x) => !antes.includes(x));
+      R.vf = llega.length ? llega[sube ? 0 : llega.length - 1] : (dentro.includes(R.vf) ? R.vf : dentro[sube ? 0 : dentro.length - 1]);
       LB.zona = dentro; LB.dos = dentro.length > 1 ? dentro.slice() : null;
       return R.vf;
     }
     LB.zona = []; LB.dos = null;
+    // AC10: mientras ningún número toca la zona, sigue el último que la tocó, el de justo arriba (al bajar) o el de justo abajo (al
+    // subir). Si entre una lectura y otra pasaron varios números (un desplazamiento rápido), el último que la tocó es el vecino de la
+    // zona por ese lado, nunca uno que quedó lejos (L43, BiEx, 13-dic-2026: «cuando están juntos o separados si acaso por 1 o 2
+    // renglones, suele generar problema»)
+    if (R.vf && bajo && R.vf > bajo) R.vf = bajo;
+    else if (R.vf && cruza && R.vf < cruza) R.vf = cruza;
     const sigue = R.vf && document.getElementById("v" + R.vf);
     if (sigue && (!vis || vis.has(R.vf))) { const r = sigue.getBoundingClientRect(); if (r.bottom > T + 2 && r.top < innerHeight) return R.vf; }
     const cand = cruza || +R.els[0].id.slice(1);
@@ -11294,8 +11312,13 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   function ponerLB(v, forzar, m, dos) {
     if (!LB.el) return;
     LB.modal = document.documentElement.classList.contains("con-modal");
-    if (!v || LB.modal) { const habia = LB.v; LB.v = 0; LB.m = 0; LB.mm = []; LB.clave = ""; LB.el.classList.add("fuera"); lbTab(LB.el, -1); if (LB.ah) LB.ah.hidden = true; if (LB.pie) pieVer(LB.pie, false); if (LB.pb) { LB.pb.classList.add("fuera"); lbTab(LB.pb, -1); } document.documentElement.classList.remove("jg-con-lb", "jg-con-lbp"); quitarMeta(); limpiarVersoAct(); if (habia && !LB.modal && R.lib) document.dispatchEvent(new CustomEvent("biex:verso-activo", { detail: { c: R.lib, cap: R.cap, v: 0 } })); return; }
+    if (!v || LB.modal) { const habia = LB.v; LB.v = 0; LB.m = 0; LB.mm = []; LB.clave = ""; LB.luz = []; LB.el.classList.add("fuera"); lbTab(LB.el, -1); if (LB.ah) LB.ah.hidden = true; if (LB.pie) pieVer(LB.pie, false); if (LB.pb) { LB.pb.classList.add("fuera"); lbTab(LB.pb, -1); } document.documentElement.classList.remove("jg-con-lb", "jg-con-lbp"); quitarMeta(); limpiarVersoAct(); if (habia && !LB.modal && R.lib) document.dispatchEvent(new CustomEvent("biex:verso-activo", { detail: { c: R.lib, cap: R.cap, v: 0 } })); return; }
     const el = document.getElementById("v" + v); if (!el) { limpiarVersoAct(); return; }
+    // L43 (BiEx, 13-dic-2026: «aseguremos de que todo lo que quede dentro de esa zona se ilumine correctamente»): si el verso está en
+    // la zona, se iluminan todos los que tienen su número en ella (versos cortos juntos: su fondo o su fila, su halo y el hilo que los
+    // abarca); si ningún número la toca (sigue el último que la tocó), solo él
+    const lit = LB.zona && LB.zona.length > 1 && LB.zona.includes(v) ? LB.zona.map((x) => x !== v && document.getElementById("v" + x)).filter(Boolean) : [];
+    LB.luz = [v].concat(lit.map((x) => +x.id.slice(1)));
     m = m || 0;
     // m: el verso al que va el «Leído» (0 = nada que marcar); dos: los dos versos que tocan la zona a la vez
     const mm = dos && dos.length > 1 ? dos : m ? [m] : [], elm = (m && document.getElementById("v" + (dos ? dos[dos.length - 1] : m))) || el;
@@ -11306,7 +11329,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     // ---- 1. medidas (nada se ha escrito aún en este cambio)
     const vw = innerWidth, vh = innerHeight, T = topeFijo(), hoja = LB.ah && LB.ah.parentElement, rh = hoja ? hoja.getBoundingClientRect() : null;
     const medPie = fila && mm.length ? medirPie(elm, z, T, vh) : null;
-    const medHalo = medirHalo(el, z, T, rh);
+    const medHalo = medirHalo(el, z, T, rh), medHx = lit.map((x) => medirHalo(x, z, T, rh));
     const sp = document.querySelector(".jg-sala-p"), alza = sp ? Math.round(sp.offsetHeight + 10) + "px" : "0px";
     const enCont = document.documentElement.classList.contains("contemplar");
     let verPb = false;
@@ -11319,8 +11342,11 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     let r = null, fx = 0, y0 = 0, y1 = 0, rAv = null;
     const num = numeroDe(el), enFila = fila;
     if (hoja) {
-      const r0 = el.getBoundingClientRect(); rAv = fila ? r0 : null; const e1 = dos && document.getElementById("v" + dos[0]), e2 = dos && document.getElementById("v" + dos[dos.length - 1]);
-      r = e1 && e2 ? { top: Math.min(e1.getBoundingClientRect().top, r0.top), bottom: Math.max(e2.getBoundingClientRect().bottom, r0.bottom) } : r0;
+      const r0 = el.getBoundingClientRect(), rs = [r0].concat(lit.map((x) => x.getBoundingClientRect()));
+      const e1 = dos && document.getElementById("v" + dos[0]), e2 = dos && document.getElementById("v" + dos[dos.length - 1]);
+      if (e1 && e2) rs.push(e1.getBoundingClientRect(), e2.getBoundingClientRect());
+      r = rs.length > 1 ? { top: Math.min(...rs.map((q) => q.top)), bottom: Math.max(...rs.map((q) => q.bottom)), left: Math.min(...rs.map((q) => q.left)), right: Math.max(...rs.map((q) => q.right)) } : r0;
+      rAv = fila ? (rs.length > 1 ? { left: r.left, top: r.top, width: r.right - r.left, height: r.bottom - r.top } : r0) : null;
       if (enFila && num) {
         const nr = num.getBoundingClientRect();
         if (!LB.vnMet) { const cs = getComputedStyle(num), ra = parseFloat(getComputedStyle(num, "::after").right); LB.vnMet = { ra: isNaN(ra) ? -8 : ra, fs: parseFloat(cs.fontSize) || 18 }; }
@@ -11334,11 +11360,12 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     // ---- 2. escrituras
     if (LB.actEl !== el) { limpiarVersoAct(); el.classList.add("jg-verso-act"); LB.actEl = el; }
     LB.actEl.classList.toggle("jg-verso-marc", !marcable(v));
+    actExtra(lit);
     escribirAv(el, rAv, rh, z, !marcable(v));
     if (LB.ah) LB.ah.classList.toggle("marcado", !marcable(v));
     const pieOk = medPie ? escribirPie(medPie, elm, m, pe, rep, dos, z, vw, vh) : false;
     if (!pieOk && LB.pie) pieVer(LB.pie, false);
-    if (!nuevo && !forzar && (!mm.length || (fila ? pieOk === LB.el.classList.contains("fuera") : !LB.el.classList.contains("fuera")))) { LB.el.classList.toggle("espera", !listo); if (LB.pie) LB.pie.classList.toggle("espera", !listo); escribirHalo(medHalo); pedirTopeLB(); return; }
+    if (!nuevo && !forzar && (!mm.length || (fila ? pieOk === LB.el.classList.contains("fuera") : !LB.el.classList.contains("fuera")))) { LB.el.classList.toggle("espera", !listo); if (LB.pie) LB.pie.classList.toggle("espera", !listo); escribirHalo(medHalo); escribirHalosX(medHx, lit); pedirTopeLB(); return; }
     if (LB.pb) {
       LB.pb.classList.toggle("fuera", !verPb); lbTab(LB.pb, verPb && !LB.enPie ? 0 : -1);
       if (verPb) { lbTexto(LB.pb.querySelector("small"), "versos " + pe.a + "–" + pe.b); lbEtiq(LB.pb, "Marcar como leída la perícopa, versos " + pe.a + " a " + pe.b); if (LB.pb.style.getPropertyValue("--jg-lb-alza") !== alza) LB.pb.style.setProperty("--jg-lb-alza", alza); }
@@ -11347,8 +11374,8 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       LB.v = v; LB.m = m; LB.mm = mm; LB.clave = clave; LB.el.classList.remove("hecho");
       const et = rep ? "Repasado" : "Leído";
       lbTexto(LB.el.querySelector("b"), et);
-      lbTexto(LB.el.querySelector("small"), dos ? "versos " + dos.join(" y ") : m ? "verso " + m : "");
-      lbEtiq(LB.el, et + ": marcar " + (dos ? "los versos " + dos.join(" y ") + " como leídos" : "el verso " + m + " como leído"));
+      lbTexto(LB.el.querySelector("small"), dos ? "versos " + listaY(dos) : m ? "verso " + m : "");
+      lbEtiq(LB.el, et + ": marcar " + (dos ? "los versos " + listaY(dos) + " como leídos" : "el verso " + m + " como leído"));
       if (cambioV && R.lib) document.dispatchEvent(new CustomEvent("biex:verso-activo", { detail: { c: R.lib, cap: R.cap, v } }));
     }
     LB.el.classList.toggle("espera", !listo);
@@ -11368,7 +11395,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     const tf = "translate3d(" + ((fx - rh.left) / z).toFixed(1) + "px," + ty.toFixed(1) + "px,0) scaleY(" + (Math.max(18, (y1 - y0) / z) / 100).toFixed(4) + ")";
     if (f.style.transform !== tf) f.style.transform = tf;
     if (LB.meta !== num) { quitarMeta(); if (num) { num.classList.add("jg-meta"); LB.meta = num; } }
-    escribirHalo(medHalo);
+    escribirHalo(medHalo); escribirHalosX(medHx, lit);
     if (antes) { LB.ah.hidden = false; if (LB.ah.animate && document.documentElement.getAttribute("data-mov") !== "no") LB.ah.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: "ease-out" }); }
   }
   // la capa del verso activo (vista por versos): se coloca con una transformación y toma el tamaño del verso solo si cambió;
@@ -11424,11 +11451,11 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     const bp = P.querySelector(".jg-pie-p"); if (bp.hidden === conPeri) bp.hidden = !conPeri;
     const tp = conPeri ? "Perícopa " + pe.a + "–" + pe.b : "";
     if (conPeri) { const bpt = bp.querySelector(".jg-pie-t"); lbTexto(bpt, tp); lbEtiq(bp, "Marcar como leída la perícopa, versos " + pe.a + " a " + pe.b); }
-    const bv = P.querySelector(".jg-pie-v"), et = rep ? "Repasado" : "Leído", nn = dos ? dos.join(" y ") : String(v);
+    const bv = P.querySelector(".jg-pie-v"), et = rep ? "Repasado" : "Leído", nn = dos ? listaY(dos) : String(v);
     const bvt = bv.querySelector(".jg-pie-t"), bvn = bv.querySelector(".jg-pie-n");
     lbTexto(bvt, et);
     lbTexto(bvn, nn);
-    lbEtiq(bv, et + ": marcar " + (dos ? "los versos " + dos.join(" y ") + " como leídos" : "el verso " + v + " como leído"));
+    lbEtiq(bv, et + ": marcar " + (dos ? "los versos " + listaY(dos) + " como leídos" : "el verso " + v + " como leído"));
     const espera = !(dos || [v]).every((x) => R.pend.has(x));
     P.classList.toggle("espera", espera); P.classList.remove("hecho-v", "hecho-p");
     const vuelve = P.hidden; if (vuelve) pieVer(P, true);
@@ -11476,6 +11503,39 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     if (md.oculto) { n.classList.add("oculto"); return; }
     if (n.style.transform !== md.t) n.style.transform = md.t;
     n.classList.remove("oculto");
+  }
+  // L43 (13-dic-2026): los demás versos con su número en la zona (versos cortos juntos) llevan su fondo o su fila y su propio halo,
+  // en su tono (dorado, o el del repaso si ya está marcado). Los halos de más viven en la misma capa, antes del principal (que sigue
+  // siendo el último hijo); uno que aparece se pone en su sitio sin deslizarse y late al compás del principal.
+  function actExtra(els) {
+    const antes = LB.actX || [];
+    for (const x of antes) if (!els.includes(x)) x.classList.remove("jg-verso-act", "jg-verso-marc");
+    for (const x of els) {
+      if (!x.classList.contains("jg-verso-act")) x.classList.add("jg-verso-act");
+      const mc = !marcable(+x.id.slice(1)); if (x.classList.contains("jg-verso-marc") !== mc) x.classList.toggle("jg-verso-marc", mc);
+    }
+    LB.actX = els.slice();
+  }
+  function escribirHalosX(meds, els) {
+    const ah = LB.ah; if (!ah) return;
+    const lista = LB.nx || (LB.nx = []), ppal = ah.lastChild;
+    while (lista.length < meds.length) { const n = h("i", { class: "n jg-nx oculto" }, h("i", { class: "no" }), h("i", { class: "na" })); ah.insertBefore(n, ppal); lista.push(n); }
+    let salta = false;
+    lista.forEach((n, k) => {
+      const md = meds[k];
+      if (!md || md.oculto) { if (!n.classList.contains("oculto")) n.classList.add("oculto"); return; }
+      const nueva = n.classList.contains("oculto");
+      if (nueva) { n.classList.add("jg-nx-salta"); salta = true; }
+      if (n.style.transform !== md.t) n.style.transform = md.t;
+      const mc = !marcable(+els[k].id.slice(1)); if (n.classList.contains("jg-n-marc") !== mc) n.classList.toggle("jg-n-marc", mc);
+      if (nueva) {
+        n.classList.remove("oculto");
+        // al compás del halo principal (mismo latido)
+        const a0 = ppal.getAnimations ? ppal.getAnimations()[0] : null, a1 = n.getAnimations ? n.getAnimations()[0] : null;
+        if (a0 && a1 && a0.currentTime != null) a1.currentTime = a0.currentTime;
+      }
+    });
+    if (salta) requestAnimationFrame(() => { for (const n of lista) n.classList.remove("jg-nx-salta"); });
   }
   function tocarLB(desde) {
     const vs = LB.mm && LB.mm.length ? LB.mm : LB.m ? [LB.m] : []; if (!vs.length || !R.lib) return;
@@ -14275,7 +14335,7 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
 
   // ------------------------------------------------------------------ interfaz pública del módulo
   // solo para las pruebas automáticas (navegador controlado): efectos a demanda
-  if (navigator.webdriver) window.__biexJg = { chispas, celebracion, fanfarria, celebrarReparto, verPiedra, verLauro, contarRapido, pulsoMedidor, recibir, abrirJugadorPublico, abrirPrueba, verCita, papiroSVG, abrirSala, entrarSala, resaltarZona, presenciaPill: (p, s) => pintarPildoraPresencia(p, s), ajedrez: { AJ_ENG, AJ_FIGURAS, AJ_ENIGMAS }, novedades: { NOVEDAD, textoNovedad, sincronizarNov3d }, lb: () => ({ v: LB.v, m: LB.m, pend: [...R.pend.keys()], vis: [...(LB.vis || [])], T: topeBarras(), Z: zonaLectura(), vf: R.vf, marc: [...(LB.vis || [])].map((x) => [x, marcable(x), Math.round(rectNum(document.getElementById("v" + x)).top)]) }) };
+  if (navigator.webdriver) window.__biexJg = { chispas, celebracion, fanfarria, celebrarReparto, verPiedra, verLauro, contarRapido, pulsoMedidor, recibir, abrirJugadorPublico, abrirPrueba, verCita, papiroSVG, abrirSala, entrarSala, resaltarZona, presenciaPill: (p, s) => pintarPildoraPresencia(p, s), ajedrez: { AJ_ENG, AJ_FIGURAS, AJ_ENIGMAS }, novedades: { NOVEDAD, textoNovedad, sincronizarNov3d }, lb: () => ({ v: LB.v, m: LB.m, zona: (LB.zona || []).slice(), luz: (LB.luz || []).slice(), dos: LB.dos ? LB.dos.slice() : null, pend: [...R.pend.keys()], vis: [...(LB.vis || [])], T: topeBarras(), Z: zonaLectura(), vf: R.vf, marc: [...(LB.vis || [])].map((x) => [x, marcable(x), Math.round(rectNum(document.getElementById("v" + x)).top)]) }) };
   window.BiExJuego = {
     iniciar(api) { A = api; if (!S.token) S.token = A.store.get("jg:t", null); if (!S.yo && S.token) S.yo = A.store.get("jg:yo", null); enPieJg = !!(A && A.enPieActual && A.enPieActual()); limpiarMarcasAuto(); iniciarPresencia(); if (S.token) setTimeout(() => { latirPresencia(false); vigilarPresencia(); }, 1800); },
     vista, capitulo, salir, franja, guardarInvitacion, visita, marcarVerso: marcarVersoDesdeLector, activo: () => !!S.token,
