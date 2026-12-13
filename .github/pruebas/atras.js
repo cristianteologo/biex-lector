@@ -9,6 +9,7 @@
 // incrustada del sitio oficial (?incrustado=1, sola y dentro de un marco). SOLO=texto repasa solo los casos que lo contienen y VISTA=móvil,escritorio,
 // «móvil incrustado», «móvil en un marco» o escudriña, solo esas vistas (la revisión las reparte en trabajos paralelos).
 // Uso: python3 -m http.server 8766 (en la raíz del repositorio) y node .github/pruebas/atras.js [url]
+require("./aislar"); // ninguna prueba llama al servidor real del juego ni al sitio publicado (aislar.js)
 const { chromium, devices } = require("playwright");
 const URL = process.argv[2] || "http://127.0.0.1:8766/index.html";
 (async () => {

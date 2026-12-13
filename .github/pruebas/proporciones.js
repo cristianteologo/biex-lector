@@ -6,6 +6,7 @@
 // Uso: python3 -m http.server 8766 (en la raíz del repositorio) y node .github/pruebas/proporciones.js [url]
 // Opcional: ANCHOS=412  TAMS=1,5,9  RUTAS='#/planes'  (repasar solo una parte) · EXPLORAR=1 (guarda cada medida, para calibrar) ·
 // AUTOPRUEBA=1 (pone a propósito lo desproporcionado y comprueba que la prueba lo ve)
+require("./aislar"); // ninguna prueba llama al servidor real del juego ni al sitio publicado (aislar.js)
 const { chromium } = require("playwright");
 const URL = process.argv[2] || "http://127.0.0.1:8766/index.html";
 const RUTAS = (process.env.RUTAS || "#/ #/libros #/MRK/1 #/MRK/1/a #/JHN/3/o #/cronologia #/datos #/fechas #/falacias #/planes #/planes/anual " +

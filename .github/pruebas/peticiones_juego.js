@@ -11,6 +11,7 @@
 // Si una propuesta gasta más, la revisión falla y dice cuánto y dónde. Las respuestas de /config y /yo vienen de peticiones_juego.json.
 // Uso: node .github/pruebas/peticiones_juego.js (sirve el repositorio en el puerto 8793; necesita playwright 1.48 o posterior).
 "use strict";
+require("./aislar"); // ninguna prueba llama al servidor real del juego ni al sitio publicado (aislar.js)
 const fs = require("fs"), path = require("path"), http = require("http");
 const { chromium, devices } = require("playwright");
 const RAIZ = path.resolve(__dirname, "..", ".."), PTO = 8793, U = "http://127.0.0.1:" + PTO, API = U + "/api/juego";

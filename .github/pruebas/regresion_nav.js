@@ -1,5 +1,6 @@
 // Regresión automática de navegación cálida (alTope), Pulso léxico + Atrás, visibilidad de «Leído» bajo zoom/tamaño,
 // flotantes laterales y tope de «Leído» multi-pantalla + iframe Wix cross-origin, Formas del lema (iluminación múltiple + Atrás) y Novedades.
+require("./aislar"); // ninguna prueba llama al servidor real del juego ni al sitio publicado (aislar.js)
 const http = require("http");
 const { URL: NodeURL } = require("url");
 const { chromium } = require("playwright");

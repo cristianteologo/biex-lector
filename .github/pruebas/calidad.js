@@ -3,6 +3,7 @@
 // WCAG 2.x A y AA que axe-core puede comprobar solo (etiquetas wcag2a, wcag2aa, wcag21a y wcag21aa).
 // Uso: python3 -m http.server 8766 (en la raíz del repositorio) y node .github/pruebas/calidad.js [url]
 // Necesita playwright y axe-core. Opcional: PASES="412 dark,1280 light"  RUTAS='#/planes'  (para repasar solo una parte)
+require("./aislar"); // ninguna prueba llama al servidor real del juego ni al sitio publicado (aislar.js)
 const { chromium } = require("playwright");
 const fs = require("fs");
 const AXE = fs.readFileSync(require.resolve("axe-core/axe.min.js"), "utf8"), AXE_V = require("axe-core/package.json").version;

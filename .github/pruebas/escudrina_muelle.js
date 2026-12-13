@@ -1,6 +1,7 @@
 // Prueba de regresión automática: cambiar entre las 6 pestañas del muelle inferior de Escudriña estando arriba (scrollY = 0)
 // debe ocurrir en un solo intercambio de panel, sin saltos en la cabecera ni en la primera tarjeta, sin desplazamiento
 // involuntario ni Layout Shift apreciable (móvil y escritorio, con latencia simulada de red).
+require("./aislar"); // ninguna prueba llama al servidor real del juego ni al sitio publicado (aislar.js)
 const { chromium } = require("playwright");
 
 const URL = process.argv[2] || "http://127.0.0.1:8766/index.html";
