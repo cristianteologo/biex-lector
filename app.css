@@ -2119,6 +2119,26 @@ body { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/
   .nota-obra p.nob-abierta { display: block; -webkit-line-clamp: unset; line-clamp: none; overflow: visible; cursor: auto; }
   .nota-obra .btn { align-self: center; }
 }
+/* L43 (BiEx, 13-dic-2026, por tarjeta: «A · Banda plegada»): en el teléfono, desde el capítulo 2, la banda del libro va en una fila (el
+   anillo chico, el nombre y las cifras en línea) y el primer verso sube de 648 a 441 px en 360 × 780 (de 725 a 518 los días en que sale la
+   nota de la obra), siempre por debajo de la franja de lectura. El capítulo 1 la conserva entera; el orden de lectura y el nombre largo del
+   anillo quedan para el lector de pantalla. Las etiquetas de las cifras siguen con el mínimo de la página (.74rem, «Armonización
+   tipográfica»). Todo con .banda.banda-plegada, que gana a la simetría de la cabecera en el teléfono (que centra el título). */
+@media (max-width: 600px) {
+  .banda.banda-plegada .in.banda-g { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "ani tit" "ani cif"; align-items: center; gap: 4px 12px; padding-top: 12px; padding-bottom: 12px; }
+  .banda.banda-plegada .banda-tit { justify-items: start; text-align: left; gap: 0; align-self: end; }
+  .banda.banda-plegada .banda-tit .eyebrow, .banda.banda-plegada .banda-ani p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .banda.banda-plegada .banda-fecha { display: none; }
+  .banda.banda-plegada .banda-lib { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-start; justify-items: start; gap: 0 10px; }
+  .banda.banda-plegada .banda-tit .tr { font-size: 25px; line-height: 1.1; }
+  .banda.banda-plegada .banda-tit .es { font-size: 11px; letter-spacing: .24em; }
+  .banda.banda-plegada .banda-ani { gap: 0; align-self: center; }
+  .banda.banda-plegada .banda-ani svg { width: 44px; height: 44px; }
+  .banda.banda-plegada .mini-cifras { grid-area: cif; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-start; gap: 2px 8px; align-self: start; }
+  .banda.banda-plegada .bc { display: inline-flex; align-items: baseline; justify-self: auto; align-self: auto; gap: 4px; text-align: left; letter-spacing: .03em; }
+  .banda.banda-plegada .bc b { font-size: 14px; }
+  .banda.banda-plegada .bc span { max-width: none; }
+}
 @media (min-width: 1024px) {
   /* escritorio: la disposición solo con su ícono (con su nombre al pasar el puntero) y el capítulo abreviado, para que todo quepa en una fila */
   .barra-hoja .seg-ico .txt { display: none; }
