@@ -59,10 +59,10 @@
     aperturas: ["iris", "puerta", "velo"],
     tonos: [146.83, 155.56, 130.81, 164.81, 174.61], // re, mi bemol, do, mi, fa
     paletas: {
-      alba: { fondo: ["#170c16", "#040205"], oro: "#f1c992", luz: "#fff1de", nucleo: "#fff8ee", tenue: "#c9a99b", chispas: ["#f6d4a8", "#f1b3a0", "#fff3e0"] },
-      dia: { fondo: ["#0e1322", "#020306"], oro: "#e8cf94", luz: "#fff5dc", nucleo: "#fffaf0", tenue: "#a7aec0", chispas: ["#e8cf94", "#fff1cf", "#cdb37a"] },
-      ocaso: { fondo: ["#1c0d07", "#040201"], oro: "#f0b469", luz: "#ffe2b2", nucleo: "#fff4e2", tenue: "#bf9f8a", chispas: ["#f2b062", "#ff9d70", "#ffe0a8"] },
-      noche: { fondo: ["#0a1230", "#010208"], oro: "#dfcb9f", luz: "#eef3ff", nucleo: "#ffffff", tenue: "#9aa4bf", chispas: ["#dfcb9f", "#bccbff", "#ffffff"] },
+      alba: { fondo: ["#170c16", "#050505"], oro: "#f1c992", luz: "#fff1de", nucleo: "#fff8ee", tenue: "#c9a99b", chispas: ["#f6d4a8", "#f1b3a0", "#fff3e0"] },
+      dia: { fondo: ["#0e1322", "#050505"], oro: "#e8cf94", luz: "#fff5dc", nucleo: "#fffaf0", tenue: "#a7aec0", chispas: ["#e8cf94", "#fff1cf", "#cdb37a"] },
+      ocaso: { fondo: ["#1c0d07", "#050505"], oro: "#f0b469", luz: "#ffe2b2", nucleo: "#fff4e2", tenue: "#bf9f8a", chispas: ["#f2b062", "#ff9d70", "#ffe0a8"] },
+      noche: { fondo: ["#0a1230", "#050505"], oro: "#dfcb9f", luz: "#eef3ff", nucleo: "#ffffff", tenue: "#9aa4bf", chispas: ["#dfcb9f", "#bccbff", "#ffffff"] },
     },
   };
   let CFG = CFG_BASE;
@@ -88,9 +88,20 @@
 
   // ------------------------------------------------------------------ escena
   const cortina = () => document.getElementById("biex-cortina");
+  // L44 (2): la escena aparece con un fundido sobre la cortina (que en la app instalada lleva el logo de la pantalla de arranque) y la
+  // cortina se quita cuando la escena ya la cubre. Después, sin transición: la salida la anima el código cuadro a cuadro (opacidad o
+  // máscara) y una transición encima la retrasaría
+  function entrar() {
+    host.style.opacity = "1";
+    setTimeout(() => {
+      host.style.transition = "none";
+      const c = cortina(); if (c) c.remove(); const est = document.getElementById("biex-arranque"); if (est) est.remove();
+    }, 480);
+  }
   const host = document.createElement("div");
   host.id = "biex-intro";
-  host.style.cssText = "position:fixed;inset:0;z-index:2147483601;pointer-events:auto;contain:layout style size;box-shadow:0 0 0 100vmax #020306";
+  // L44 (2): un solo negro (#050505, el de la app y su pantalla de arranque) y la escena entra con un fundido (entrar(), solo opacidad)
+  host.style.cssText = "position:fixed;inset:0;z-index:2147483601;pointer-events:auto;contain:layout style size;box-shadow:0 0 0 100vmax #050505;opacity:0;transition:opacity .45s ease";
   // en <html> y no en <body>: si el sitio transforma o desplaza <body>, la capa sigue fija a la ventana
   document.documentElement.appendChild(host);
   const raiz = host.attachShadow ? host.attachShadow({ mode: "open" }) : host;
@@ -98,7 +109,7 @@
   const ICO_SALTAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6l7 6-7 6zM13 6l7 6-7 6z"/></svg>';
   raiz.innerHTML = "<style>" +
     ":host{all:initial}" +
-    ".esc{position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:0 0;overflow:hidden;background:var(--fondo,#020306);color:#ece5d6;font:400 14px/1.4 'BiEx Rotulo',system-ui,sans-serif;-webkit-tap-highlight-color:transparent}" +
+    ".esc{position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:0 0;overflow:hidden;background:var(--fondo,#050505);color:#ece5d6;font:400 14px/1.4 'BiEx Rotulo',system-ui,sans-serif;-webkit-tap-highlight-color:transparent}" +
     "canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}" +
     ".sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:0}" +
     ".ui{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 max(18px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));opacity:0;transition:opacity .9s .5s}" +
@@ -106,7 +117,7 @@
     "button{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:9px;min-height:38px;padding:0 15px;border-radius:999px;border:1px solid rgba(232,207,148,.3);background:rgba(6,6,10,.42);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:rgba(236,229,214,.86);font:500 10.5px/1 'BiEx Rotulo',system-ui,sans-serif;letter-spacing:.24em;text-transform:uppercase;transition:border-color .2s,color .2s,box-shadow .3s}" +
     "button:hover{border-color:rgba(232,207,148,.75);color:#fff}button:focus-visible{outline:2px solid var(--oro,#e8cf94);outline-offset:3px}" +
     "button[hidden]{display:none}button svg{width:16px;height:16px;flex:none}.sal{margin-left:auto}" +
-    ".puerta{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(120% 80% at 50% 40%,rgba(232,207,148,.08),transparent 60%),var(--fondo,#020306);cursor:pointer;transition:opacity .6s ease}" +
+    ".puerta{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(120% 80% at 50% 40%,rgba(232,207,148,.08),transparent 60%),var(--fondo,#050505);cursor:pointer;transition:opacity .6s ease}" +
     ".puerta[hidden]{display:none}.puerta.fuera{opacity:0;pointer-events:none}" +
     ".pu-in{display:grid;justify-items:center;gap:18px;padding:24px;text-align:center}" +
     ".pu-sello{width:64px;height:64px;border:1px solid var(--oro,#e8cf94);border-radius:50%;display:grid;place-items:center;font:600 22px/1 'BiEx Titulo','Cormorant Garamond',Georgia,serif;color:var(--oro,#e8cf94)}" +
@@ -837,7 +848,7 @@
   function mostrarPuerta() {
     letrasPuerta();
     puerta.hidden = false;
-    listo = true; const c = cortina(); if (c) c.remove();
+    listo = true; entrar();
     GESTOS_PUERTA.forEach((t) => puerta.addEventListener(t, alEntrar, true));
     try { btnPuerta.focus({ preventScroll: true }); } catch (e) { /* nada */ }
     relojPuerta = setTimeout(() => { if (!empezada && !fin) { devolverTurno(); terminar(true, true); } }, 25000);
@@ -866,7 +877,7 @@
     fin = true;
     if (!empezada) { cerrarTodo(); return; }
     ui.classList.add("f");
-    host.style.pointerEvents = "none";
+    host.style.pointerEvents = "none"; host.style.opacity = "1"; host.style.transition = "none"; // la salida rápida la anima el código
     if (sonando && SON) { SON.callar(rapido ? 0.6 : 2.6); }
     if (inmediato) { cerrarTodo(); return; }
     if (rapido) { abrirDesde = { T, dur: 0.75 }; }
@@ -883,7 +894,7 @@
     window.removeEventListener("resize", alCambiarTam);
     clearTimeout(relojPuerta);
     soltarDesplazamiento();
-    const c = cortina(); if (c) c.remove();
+    const c = cortina(); if (c) c.remove(); const est = document.getElementById("biex-arranque"); if (est) est.remove();
     setTimeout(() => { if (SON) { try { SON.ctx.close(); } catch (e) { /* nada */ } } sesionAudio("auto"); }, sonando ? 2800 : 50);
     host.remove();
     try { window.dispatchEvent(new CustomEvent("biex:intro-fin")); } catch (e) { /* nada */ }
@@ -1105,7 +1116,7 @@
       cx.strokeStyle = P.luz; cx.lineWidth = 2; cx.beginPath(); cx.arc(cxm, cym, Math.max(1, R), 0, 6.283); cx.stroke();
       cx.globalCompositeOperation = "source-over"; cx.globalAlpha = 1;
     }
-    if (!listo) { listo = true; const c = cortina(); if (c) c.remove(); }
+    if (!listo) { listo = true; entrar(); }
   }
   let reloj = 0;
   function alCambiarTam() {

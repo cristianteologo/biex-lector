@@ -10896,7 +10896,11 @@
   // bloqueando la página: ni la cortina negra ni el desplazamiento detenido.
   const rescatar = () => {
     if (document.hidden || document.querySelector("#biex-intro")) return;
-    const c = document.getElementById("biex-cortina"); if (c) c.remove();
+    const c = document.getElementById("biex-cortina");
+    // L44 (2): la cortina de arranque de la app instalada se va sola, con su fundido, cuando la vista ya tiene algo (como mucho a los 4 s):
+    // antes este rescate la quitaba de golpe a 1,2 s de abrir; si aun así quedara puesta después de su plazo, se quita igual
+    if (c && +c.dataset.hasta > Date.now()) { setTimeout(rescatar, +c.dataset.hasta - Date.now() + 200); return; }
+    if (c) c.remove();
     for (const el of [document.documentElement, document.body]) if (el && el.style.getPropertyValue("overflow") === "hidden" && el.style.getPropertyPriority("overflow") === "important") el.style.removeProperty("overflow");
   };
   document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(rescatar, 1200); });
