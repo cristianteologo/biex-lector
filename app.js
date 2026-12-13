@@ -3271,8 +3271,12 @@
   // lo de debajo (capítulos, barra y texto) al entrar a otro capítulo o cuando llegan los datos
   function ponerLibro(nuevo) {
     const viejo = $(".libro", vista());
-    if (viejo && viejo.dataset.c === nuevo.dataset.c && viejo.children.length === 2 && nuevo.children.length === 2) viejo.replaceChild(nuevo.children[1], viejo.children[1]);
-    else vista().replaceChildren(nuevo);
+    if (viejo && viejo.dataset.c === nuevo.dataset.c && viejo.children.length === 2 && nuevo.children.length === 2) {
+      viejo.replaceChild(nuevo.children[1], viejo.children[1]);
+      // la misma banda sigue, plegada o entera según el capítulo (L43)
+      const bv = viejo.children[0], plegada = nuevo.children[0].classList.contains("banda-plegada");
+      if (bv.classList.contains("banda-plegada") !== plegada) bv.classList.toggle("banda-plegada", plegada);
+    } else vista().replaceChildren(nuevo);
     if (typeof observarPegada === "function") observarPegada();
     pausarFuera(vista());
   }
@@ -3297,7 +3301,7 @@
       // Precarga silenciosa del análisis griego del libro actual para abrir cualquier palabra tocada al instante y sin brinco
       if (!(navigator.connection && navigator.connection.saveData)) enCalma(() => { analisis(b.c).catch(() => {}); tablas().catch(() => {}); }, 600);
     }
-    return h("div", { class: "libro", "data-c": b.c }, bandaLibro(b),
+    return h("div", { class: "libro", "data-c": b.c }, bandaLibro(b, cap),
       h("div", { class: "in libro-grid" },
         h("aside", { class: "riel", "aria-label": "Capítulos y versos" }, navContenido(b, cap, versos)),
         hoja));
@@ -3343,13 +3347,14 @@
     if (!d) return null;
     return h("span", { class: "emb-lib", "aria-hidden": "true" }, svg('<g fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">' + d + '</g>', "0 0 24 24"));
   }
-  function bandaLibro(b) {
+  function bandaLibro(b, cap) {
     const p = Math.max(0, Math.min(100, b.palabras));
     const completos = b.total - b.conteo.base;
     // tres zonas: las cifras a la izquierda, el anillo del avance en el centro y el libro a la derecha; en teléfonos el libro
     // arriba y debajo las cifras repartidas a los dos lados del anillo (todo en rem: crece y se reduce con el tamaño elegido)
     const cifra = (k, n, t) => h("div", { class: "bc " + k }, h("b", { text: fmt(n) }), h("span", { text: t }));
-    return h("header", { class: "banda" }, h("div", { class: "in banda-g" },
+    // L43 (BiEx, 13-dic-2026, por tarjeta: «A · Banda plegada»): desde el capítulo 2, en el teléfono, en una fila (app.css)
+    return h("header", { class: "banda" + (cap > 1 ? " banda-plegada" : "") }, h("div", { class: "in banda-g" },
       h("div", { class: "banda-tit" },
         h("span", { class: "eyebrow", text: "Libro " + numLibro(b) + " de 27 de la Nueva Voluntad " + nombreOrden() }),
         h("h1", {}, h("a", { class: "banda-lib", href: (MEMLIB && MEMLIB.h) || "#/libros", title: "Volver a la lista de libros", onclick: irALista },
