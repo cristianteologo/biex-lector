@@ -651,6 +651,8 @@
 .jg-cifras div{text-align:center;padding:10px 6px;border-radius:12px;background:var(--hoja-2)}
 .jg-cifras b{display:block;font:500 1.45rem/1.1 var(--f-display);color:var(--oro-vivo)}
 .jg-cifras span{font:400 .74rem/1.3 var(--f-ui);color:var(--tinta-2)}
+/* L43: con letra 9 a 360 px, «confirmaron» se salía 1 px de su caja: en el teléfono, menos relleno a los lados y, si aun así no cabe, la palabra parte antes que salirse */
+.jg-cifras span{overflow-wrap:break-word}@media (max-width:420px){.jg-cifras{gap:6px}.jg-cifras div{padding:10px 3px}}
 .jg-misiones{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .jg-mision{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--hoja-2)}
 .jg-mision .jg-ok{width:26px;height:26px;border-radius:50%;border:1.5px solid var(--linea);display:grid;place-items:center;color:var(--sobre-oro)}
