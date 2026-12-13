@@ -1055,6 +1055,11 @@
   let pasoAdelante = () => {};
   let repintarAdelante = () => {};
   let puedeAdelanteHist = () => false;
+  // L43: la solapa de la derecha abre los saltos rápidos por un tiempo; y si el último gesto fue un toque (el «:hover» de un toque queda
+  // pegado en el teléfono y no debe retener lo que se recoge solo)
+  let saltosPor = () => {};
+  let toqueUlt = false;
+  document.addEventListener("pointerdown", (e) => { toqueUlt = e.pointerType === "touch"; }, { passive: true, capture: true });
   var MET = null; // var: la apariencia se aplica antes de esta línea (sin zona muerta)
   const RP = { inm: null, clave: null, objetivo: null, guardar: true, t: 0, ts: 0, tg: 0, forzar: null, previa: null, actual: null, ancla: null, anclaSig: null, enSitio: false, anclaEnSitio: null, ultLinea: null, inicioCap: null, irInicio: null, esVuelta: false, vueltaManual: false, tVuelta: 0 };
   // PR #22 · Caché LRU liviana de vistas DOM (máx. 6): al volver Atrás reutiliza los nodos ya pintados + su posición exacta sin re-animar ni flashear
@@ -6726,7 +6731,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "9294e7e88b", juego: "184ea671ff", paralelos: "f457cc105c", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "9294e7e88b", juego: "35967e93d1", paralelos: "f457cc105c", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -6796,6 +6801,8 @@
         giro: (r) => GIRO.valor(r), giroReiniciar: () => GIRO.reiniciar(), // L42: la misma lectura del giroscopio, sin saltos
 
         ubicarFaro: () => FARO.ubicar(),
+        // L43: con la pila en reposo el escudo no se ve (salvo mientras asoma por la experiencia): sus chispas al azar esperan
+        escudoRecogido: () => raizPila.classList.contains("pila-quieta") && !raizPila.classList.contains("pila-ver-izq"),
         versoFoco: () => esc.vFoco || null,
         enPieActual: () => !!enPieGlobal,
         guiaSeccion: (sec) => guiaSeccion(sec),
@@ -11844,7 +11851,10 @@
     const caja = h("div", { class: "saltos-rap", role: "group", "aria-label": "Ir rápido por la página" }, secLista, secBtn, mkPan, mkBtn,
       // (BiEx, 14-nov-2026) compartir, encima de la flecha de subir; aparece y se oculta con ellas
       h("button", { type: "button", class: "sr-btn sr-comp", "aria-label": "Compartir con tu enlace de invitación", title: "Compartir", onclick: () => { compartirPagina(); mostrar(); } }, svg(ICO.compartir)),
-      btn("sr-ini", "Ir al inicio de la página", ICO.subir, 0), btn("sr-med", "Ir a la mitad de la página", ICO.centro, 0.5, aro), btn("sr-fin", "Ir al final de la página", ICO.bajar, 1), mins);
+      btn("sr-ini", "Ir al inicio de la página", ICO.subir, 0), btn("sr-med", "Ir a la mitad de la página", ICO.centro, 0.5, aro), btn("sr-fin", "Ir al final de la página", ICO.bajar, 1), mins,
+      // L43: la solapa de la derecha, en el borde sobre Compartir; solo se ve con la pila en reposo, mientras esto queda solo en Compartir
+      h("button", { type: "button", class: "pila-sol pila-sol-der", "aria-label": "Mostrar los saltos rápidos", title: "Mostrar los saltos rápidos",
+        onclick: (e) => { const tecla = !e.detail; if (!tecla) e.currentTarget.blur(); saltosPor(10000, tecla); } }, svg(ICO.izq)));
     document.body.append(caja);
     const ATADO = !!(window.CSS && CSS.supports && CSS.supports("animation-timeline: scroll()"));
     if (ATADO) caja.classList.add("sr-atado");
@@ -11856,7 +11866,7 @@
     const enlazable = () => true;
     const ocultarQuieto = () => {
       if (!mkPan.hidden || caja.classList.contains("sr-solo-comp")) return;
-      if (!caja.matches(":hover") && !caja.contains(document.activeElement)) {
+      if (!(caja.matches(":hover") && !toqueUlt) && !caja.contains(document.activeElement)) {
         alternarSecs(false);
         if (enlazable() && !modal.open) { caja.classList.add("vis", "sr-solo-comp"); if (!secBtn.hidden) secBtn.hidden = true; }
         else caja.classList.remove("vis");
@@ -11878,6 +11888,14 @@
       // AL5 (BiEx, 22-nov-2026, 18:53): al final de la página (donde están los créditos) se apartan antes
       reloj = setTimeout(ocultarQuieto, !secLista.hidden ? 6000 : caja.classList.contains("en-fin") ? 800 : 2600);
     }
+    // L43: la solapa los muestra enteros por `ms` sin desplazar (con el teclado, el foco pasa al primero)
+    saltosPor = (ms, foco) => {
+      mostrar(false);
+      if (!caja.classList.contains("vis") || caja.classList.contains("sr-solo-comp")) return;
+      clearTimeout(reloj);
+      if (mkPan.hidden) reloj = setTimeout(ocultarQuieto, ms);
+      if (foco) { const b = caja.querySelector(".sr-btn:not([hidden]):not(.pila-sol)"); if (b) b.focus(); }
+    };
     const avance = () => { const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight); return Math.min(1, Math.max(0, window.scrollY / max)); };
     function girar() { pendiente = false; const g = avance() * 360; m1.style.transform = "rotate(" + Math.min(180, g).toFixed(1) + "deg)"; m2.style.transform = "rotate(" + Math.max(0, g - 180).toFixed(1) + "deg)"; }
     // palabras de la vista (sin forzar el diseño: textContent), una vez por ruta; unas 180 por minuto en un texto con ampliaciones
@@ -12087,7 +12105,7 @@
   // aparece, se oculta o cambia de lugar; al desplazar solo se compara window.scrollY con esos tramos: ninguna lectura de diseño
   // (#154 medía 10 cajas en cada cuadro) y el mismo resultado en la página y dentro del marco de Wix (?incrustado=1).
   var enPieGlobal = false;
-  const FLOT_IZQ = ["body > .adelante:not(.m-adelante)", ".faro-btn", ".jnm-fl", ".jg-med", ".jg-pres-pill"], FLOT_DER = [".saltos-rap"], FLOT_LIBRE = [".jg-sala-p"];
+  const FLOT_IZQ = ["body > .adelante:not(.m-adelante)", ".faro-btn", ".jnm-fl", ".jg-med", ".jg-pres-pill", ".pila-sol-izq"], FLOT_DER = [".saltos-rap"], FLOT_LIBRE = [".jg-sala-p"];
   const FIN_SEL = ".fin-leido, nav.fin-cap, .ps-cap, .jg-pres";
   let FL = { grupos: [], bh: null }, rafFl = 0, rafFlMed = 0, tFlMed = 0, flRO = null, flMO = null, enPieJgEstado = null, tFranja = 0, scrollEnPie = false;
   // la caja de un ícono en su lugar de reposo: sin la transformación que tenga ahora (.en-pie la baja 10 px y la achica, :hover la agranda)
@@ -12097,7 +12115,7 @@
   // animación de `translate` atada al desplazamiento (ScrollTimeline) que mueve el compositor, sin JavaScript en cada cuadro: sus
   // cuadros clave se calculan al medir. Sin ScrollTimeline, los íconos esperan al texto y se apartan al final como antes.
   const FL_SDA = (() => { try { return typeof ScrollTimeline === "function" && typeof Element.prototype.animate === "function" && CSS.supports("translate", "0 1px"); } catch (e) { return false; } })();
-  const FL_DESP = ".jg-med, .saltos-rap, .faro-btn, .jnm-fl, .adelante, .jg-pres-pill";
+  const FL_DESP = ".jg-med, .saltos-rap, .faro-btn, .jnm-fl, .adelante, .jg-pres-pill, .pila-sol-izq";
   let flTl = null;
   const flAcoplados = new Set();
   function flTimeline() {
@@ -12168,6 +12186,8 @@
     const vw = window.innerWidth, vh = window.innerHeight, sy = window.scrollY;
     const maxS = Math.max(0, document.documentElement.scrollHeight - vh);
     const cajas = [];
+    // L43: la solapa de la izquierda existe solo si a la izquierda hay algo que se recoge (el escudo, quién lee o el Faro)
+    if (pilaSolIzq) { const hay = !!document.querySelector(".jg-med, .jg-pres-pill:not([hidden]), .faro-btn:not([hidden])"); if (pilaSolIzq.hidden === hay) pilaSolIzq.hidden = !hay; }
     const tomar = (sel, lado) => {
       for (const e of document.querySelectorAll(sel)) {
         if (!e.isConnected || e.hidden) continue;
@@ -12215,6 +12235,9 @@
     // sobre la página vacía y luego bajaba de golpe al acoplarse (regresion_nav.js lo vio a 280 px)
     const vEl = document.getElementById("vista");
     const cargandoCap = document.documentElement.classList.contains("en-cap") && !!vEl && !vEl.classList.contains("pg-libro");
+    // L43: al abrir la página, nada flota hasta esta primera medida con la primera vista ya dibujada (el Faro se veía unos 60 ms sobre la
+    // página vacía, antes de su acople)
+    if (rutaVista !== null && !cargandoCap && !document.documentElement.classList.contains("fl-listo")) document.documentElement.classList.add("fl-listo");
     // un grupo por lado (y uno por cada ícono centrado); su franja es la unión de sus íconos, con 8 px de margen
     const grupos = [];
     for (const ld of ["izq", "der", "centro"]) {
@@ -12332,6 +12355,68 @@
     medirFl();
   }
   setTimeout(observarFinVista, 0);
+  // L43 · La pila en reposo. BiEx, 12-dic-2026, ante la auditoría (la pila de íconos de abajo tapaba palabras del capítulo en reposo),
+  // eligió por tarjeta que se recojan, con sus cambios: «no se ocultan al leer el texto bíblico, ni el botón de Jünemann ni el botón de
+  // compartir, son esenciales, y ten en cuenta que como vamos a ocultar el escudo, tiene que salir visible cada vez que reciba incrementos
+  // de nivel o sume puntos de experiencia … debe aparecer una solapa para los íconos de derecha e izquierda por si se necesitan invocar
+  // manualmente sin necesidad de mover la pantalla, y esa solapa al tocarse que deje los íconos visibles por 10 segundos antes de ocultarse
+  // de nuevo». En la tarjeta siguiente: Jünemann baja a la esquina, frente a Compartir; el Faro sale con un aviso nuevo, como el escudo; y
+  // «Adelante», siempre a la vista. Al leer un capítulo, a los 2,6 s sin desplazar (como los saltos rápidos de la derecha), el escudo, quién
+  // lee y el Faro se desvanecen en su lugar (solo opacidad; lo ambiental de los dos se pausa mientras no se ven) y Jünemann baja a la
+  // esquina (solo transform). Vuelven con el primer desplazamiento. La solapa de la izquierda muestra su columna 10 s; la de la derecha
+  // (en los saltos rápidos), los saltos enteros. El escudo sale solo al sumar experiencia o subir de nivel (juego.js, .jg-asoma).
+  const raizPila = document.documentElement;
+  const PILA_IZQ = ".jg-med, .jg-pres-pill, .faro-btn, .jnm-fl, .pila-sol-izq";
+  let pilaT = 0, pilaVerT = 0;
+  const pilaSolIzq = h("button", { type: "button", class: "pila-sol pila-sol-izq", hidden: true, "aria-label": "Mostrar los íconos de la izquierda", title: "Mostrar los íconos",
+    onclick: (e) => {
+      const tecla = !e.detail;
+      if (!tecla) e.currentTarget.blur();
+      pilaVerIzq(10000);
+      if (tecla) { const p = document.querySelector(".jg-med, .jg-pres-pill:not([hidden]), .faro-btn:not([hidden])"); if (p) p.focus(); }
+    } }, svg(ICO.der));
+  document.body.append(pilaSolIzq);
+  // lo que se está usando (el puntero encima, que no venga de un toque, o el foco del teclado) nunca se recoge
+  const pilaEnUso = (sinSolapa) => {
+    for (const e of document.querySelectorAll(PILA_IZQ)) {
+      if (sinSolapa && e === pilaSolIzq) continue;
+      if ((e.matches(":hover") && !toqueUlt) || e.contains(document.activeElement)) return true;
+    }
+    return false;
+  };
+  function pilaDespierta() {
+    if (raizPila.classList.contains("pila-quieta")) raizPila.classList.remove("pila-quieta");
+    clearTimeout(pilaT); pilaT = setTimeout(pilaReposa, 2600);
+  }
+  function pilaReposa() {
+    pilaT = 0;
+    if (!raizPila.classList.contains("en-cap")) return;
+    if (pilaEnUso(false)) { pilaT = setTimeout(pilaReposa, 2600); return; }
+    pilaBaja();
+    raizPila.classList.add("pila-quieta");
+  }
+  // cuánto baja Jünemann para quedar en la esquina, con su centro a la altura del de Compartir (35 px del borde). Si el acople al texto ya
+  // lo tiene más abajo (el primer verso aún no llega a la columna), baja solo lo que falta; si el final del capítulo lo empuja hacia arriba,
+  // queda encima de lo que sigue al último verso. Solo con la pila en reposo: despierta, Jünemann está en su lugar
+  function pilaBaja() {
+    if (typeof FARO === "undefined" || !FARO.jnm || !(FARO.jnmB > 0)) return;
+    const muelle = raizPila.classList.contains("jg-con-muelle"), piso = muelle ? 92 : 20.5, nB = muelle ? Math.max(92, FARO.jnmB) : FARO.jnmB;
+    const g = FL.grupos.find((x) => x.lado === "izq"), ac = g && g.vivo ? g.acople : null;
+    const abajo = ac && ac.yIni != null ? Math.max(0, ac.yIni - window.scrollY) : 0;
+    const v = Math.max(0, Math.round(nB - piso - abajo)) + "px";
+    if (FARO.jnm.style.getPropertyValue("--pila-baja") !== v) FARO.jnm.style.setProperty("--pila-baja", v);
+  }
+  function pilaVerIzq(ms) {
+    raizPila.classList.add("pila-ver-izq");
+    clearTimeout(pilaVerT);
+    const fin = () => { if (pilaEnUso(true)) { pilaVerT = setTimeout(fin, 2600); return; } raizPila.classList.remove("pila-ver-izq"); };
+    pilaVerT = setTimeout(fin, ms);
+  }
+  window.addEventListener("scroll", pilaDespierta, { passive: true });
+  window.addEventListener("hashchange", pilaDespierta);
+  // con el teclado, el foco en un ícono recogido lo muestra (Tab llega a ellos aunque no se vean)
+  document.addEventListener("focusin", (e) => { if (raizPila.classList.contains("pila-quieta") && e.target.closest && e.target.closest(".jg-med, .jg-pres-pill, .faro-btn")) pilaVerIzq(10000); });
+  setTimeout(pilaDespierta, 0);
   // B2 (29-nov-2026): vigila dentro de #vista y .hoja para medir de nuevo en cuanto se dibuja el final del capítulo
   let finMO = null;
   function vigilarFinVista() {
@@ -15455,12 +15540,18 @@
       const baseSels = [".jg-med", ".jg-bonos", ".jg-bonos > *", ".jg-muelle", ".jg-sala-p"];
       const baseTop = medirBase(baseSels);
       const ad = document.querySelector("body > .adelante:not(.m-adelante)");
+      // L43: la solapa de la izquierda va en el borde sobre Jünemann en la esquina y sobre el escudo cuando asoma (76 px, como la de la
+      // derecha sobre Compartir); con «Adelante» a la vista, sobre él
+      let solB = 76;
       if (ad && ad.classList.contains("vis")) {
         const adPx = Math.max(18, Math.min(vh - 130, Math.round(vh - baseTop + 10)));
         ad.style.bottom = "calc(" + adPx + "px + env(safe-area-inset-bottom, 0px))";
+        solB = Math.max(solB, adPx + Math.round(ad.offsetHeight || 32) + 12);
       } else if (ad && ad.style.bottom) {
         ad.style.removeProperty("bottom");
       }
+      const solV = solB === 76 ? "" : "calc(" + solB + "px + env(safe-area-inset-bottom, 0px))";
+      if (pilaSolIzq.style.getPropertyValue("--pila-sol-b") !== solV) { if (solV) pilaSolIzq.style.setProperty("--pila-sol-b", solV); else pilaSolIzq.style.removeProperty("--pila-sol-b"); }
       if (!this.btn || !this.btn.isConnected) { pedirEnPie(); return; }
       const bh = document.querySelector("#vista .barra-hoja");
       if (this.jnm) this.jnm.hidden = !(bh && bh.__jnm);
@@ -15469,7 +15560,9 @@
       const bPx = Math.max(piso, Math.min(vh - 96, Math.round(vh - minTop + 14)));
       this.btn.style.setProperty("--faro-b", "calc(" + bPx + "px + env(safe-area-inset-bottom, 0px))");
       // sin pendientes no hay Faro y el de Jünemann ocupa su lugar
-      if (this.jnm) this.jnm.style.setProperty("--faro-b", "calc(" + (bPx + (this.btn.hidden ? 0 : 41)) + "px + env(safe-area-inset-bottom, 0px))");
+      this.jnmB = bPx + (this.btn.hidden ? 0 : 41);
+      if (this.jnm) this.jnm.style.setProperty("--faro-b", "calc(" + this.jnmB + "px + env(safe-area-inset-bottom, 0px))");
+      if (raizPila.classList.contains("pila-quieta")) pilaBaja();
       // L42: la píldora de quién lee, arriba de todo lo de la izquierda (el Faro y Jünemann, si se ven)
       const pres = document.querySelector(".jg-pres-pill");
       if (pres) pres.style.setProperty("--pres-b", "calc(" + (bPx + (this.btn.hidden ? 0 : 41) + (this.jnm && !this.jnm.hidden ? 41 : 0)) + "px + env(safe-area-inset-bottom, 0px))");
@@ -15587,11 +15680,25 @@
       this.actualizar();
     },
     pronto() { if (this.cuadro) return; this.cuadro = requestAnimationFrame(() => { this.cuadro = 0; this.ubicar(); }); },
+    asomar(ms) {
+      if (!this.btn) return;
+      this.btn.classList.add("faro-asoma");
+      clearTimeout(this.asomaT);
+      this.asomaT = setTimeout(() => { if (this.btn) this.btn.classList.remove("faro-asoma"); }, ms);
+    },
     actualizar() {
       if (!this.btn) return;
       this.pronto();
       const lista = this.pendientes();
       this.btn.hidden = lista.length === 0;
+      // L43 (BiEx, 12-dic-2026, por tarjeta: «Sí, como el escudo»): con la pila en reposo el Faro se recoge; un aviso nuevo (uno que no
+      // estaba en esta visita) lo saca unos segundos en su lugar, con su onda, y se puede tocar mientras se ve. Los de los primeros 4 s no
+      // cuentan (los datos llegan por partes): al abrir la página la columna ya está a la vista
+      const ids = lista.map((x) => x.id || x.t).filter(Boolean);
+      if (!this.idsVistos) { this.idsVistos = new Set(); this.idsT0 = performance.now(); }
+      const nuevo = ids.some((k) => !this.idsVistos.has(k));
+      for (const k of ids) this.idsVistos.add(k);
+      if (nuevo && performance.now() - this.idsT0 > 4000) this.asomar(6000);
       if (lista.length) {
         this.cnt.textContent = String(lista.length);
         this.btn.setAttribute("aria-label", "Tu faro de hoy: " + (lista.length === 1 ? "1 paso pendiente" : lista.length + " pasos pendientes"));

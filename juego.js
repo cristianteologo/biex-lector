@@ -2131,6 +2131,8 @@ html[data-mov="no"] .jg-premio-fig{animation:none}
 .ap-vitrina li.raro.cerrado{grid-template-areas:"mu mn mn" "mu da da"}
 .ap-vitrina li.raro.cerrado .ap-mn{padding-right:52px}
 .ap-vitrina li .ap-da .ap-cita{font:inherit;font-weight:600;color:var(--oro-vivo);display:inline-flex;align-items:center;gap:.28em;padding:0;vertical-align:baseline}
+/* L43: con letra grande, la cita no partía de renglón y ensanchaba la descripción, que el borde de la tarjeta cortaba a la derecha */
+.ap-vitrina li .ap-da{max-width:100%;min-width:0}.ap-vitrina li .ap-da .ap-cita{flex-wrap:wrap;row-gap:0;max-width:100%;box-sizing:border-box;padding:1px 9px 1px 6px;border-radius:14px;text-align:left}
 .ap-cita-fl{font-size:.8em;opacity:.8;transition:transform .2s}.ap-cita[aria-expanded="true"] .ap-cita-fl{transform:rotate(180deg)}
 .ap-versos{margin:.45rem 0 .1rem;padding:.55rem .7rem;border-left:2px solid color-mix(in srgb,var(--oro) 55%,transparent);border-radius:0 10px 10px 0;background:color-mix(in srgb,var(--oro) 7%,transparent)}
 .ap-versos p{margin:0 0 .3rem;font:400 .86rem/1.5 var(--f-texto);color:var(--tinta)}.ap-versos p:last-child{margin-bottom:0}
@@ -11701,7 +11703,9 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     if (!vivas) capa.remove();
   }
   // el escudo está a la vista: en la página, sin una ventana abierta encima y sin ocultarse por el estilo
-  const escudoVisible = () => !!(MED.el && MED.el.isConnected && !document.querySelector("dialog[open]") && MED.el.getClientRects().length && getComputedStyle(MED.el).visibility !== "hidden");
+  // L43: con la pila en reposo del lector el escudo se recoge, salvo mientras asoma por la experiencia (.jg-asoma)
+  const escudoVisible = () => !!(MED.el && MED.el.isConnected && !document.querySelector("dialog[open]") && MED.el.getClientRects().length && getComputedStyle(MED.el).visibility !== "hidden" &&
+    !(A && A.escudoRecogido && A.escudoRecogido() && !MED.el.classList.contains("jg-asoma")));
   function chispasAzar() {
     clearTimeout(MED.tz);
     if (!MED.el) return;
@@ -11767,8 +11771,19 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     const paso = (t) => { const k = Math.min(1, (t - t0) / ms), n = Math.round(fin * (1 - Math.pow(1 - k, 2.2))); poner(n); el._cnt = k < 1 ? requestAnimationFrame(paso) : 0; };
     poner(0); el._cnt = requestAnimationFrame(paso);
   }
+  // L43 (BiEx, 12-dic-2026: «como vamos a ocultar el escudo, tiene que salir visible cada vez que reciba incrementos de nivel o sume puntos
+  // de experiencia, los que le salen encima a veces, de resto puede permanecer oculto»): con la pila en reposo del lector, el escudo sale
+  // en su lugar mientras dura su «+N» o su «¡Nivel N!» (y un poco más, para alcanzar a verlo) y vuelve a recogerse
+  function asomarEscudo(ms) {
+    if (!MED.el) return;
+    MED.el.classList.add("jg-asoma");
+    // en la raíz, para que Jünemann (que en reposo baja a la esquina del escudo) vuelva a su lugar mientras tanto
+    document.documentElement.classList.add("jg-med-asoma");
+    clearTimeout(MED.ta); MED.ta = setTimeout(() => { if (MED.el) MED.el.classList.remove("jg-asoma"); document.documentElement.classList.remove("jg-med-asoma"); }, ms);
+  }
   function pulsoMedidor(xp) {
     if (!MED.el) return;
+    if (xp > 0) asomarEscudo(3200);
     pintarMedidor();
     MED.el.classList.remove("pulso"); void MED.el.offsetWidth;
     if (xp > 0) { MED.mas.textContent = ""; contarRapido(MED.mas, xp, 1320, "+"); }
@@ -11781,7 +11796,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   function hitoNivel(n) {
     if (!MED.el) return;
     MED.el.classList.remove("sube"); void MED.el.offsetWidth;
-    MED.el.classList.add("sube"); vibrar([20, 40, 20]);
+    MED.el.classList.add("sube"); vibrar([20, 40, 20]); asomarEscudo(4800);
     clearTimeout(MED.t); MED.t = setTimeout(() => { if (MED.el) MED.el.classList.remove("sube"); }, 4200);
     if (MED.hitoSoltar) { const ant = MED.hitoSoltar; MED.hitoSoltar = null; ant(); }
     let carril = 0;
