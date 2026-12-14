@@ -940,7 +940,7 @@ html:not(.ed) .ley-ed { opacity: .45; }
 /* copiar en cada resultado del buscador: el botón queda en la esquina de la referencia, sin tapar el texto */
 .bq-fila { position: relative; display: grid; min-width: 0; }
 .bq-fila > .res-verso .rv-ref, .bq-fila > .rc-cita b { display: block; padding-right: 42px; min-height: 24px; line-height: 24px; }
-.bq-fila > .res-sec .rs-s { padding-right: 40px; }
+.bq-fila > .res-sec .rs-s, .bq-fila > .res-sec b { padding-right: 40px; }
 .bq-cop { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--linea-2); border-radius: 50%; background: var(--hoja-2); color: var(--oro); cursor: pointer; transition: border-color .18s; }
 .bq-cop:hover, .bq-cop:focus-visible { border-color: var(--oro); }
 .bq-cop svg { width: 18px; height: 18px; }
