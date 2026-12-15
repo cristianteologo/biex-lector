@@ -957,6 +957,45 @@ async function probarVariantesTextuales(browser) {
   console.log("✓ Bug A: variantes textuales •/•• activas en Lectura, Textual y Análisis, .ta preservada y apagable en Aa");
 }
 
+// L43 (3) · auditoría estética, hallazgo 3 («El encabezado desaparece al volver al inicio»): después de leer un capítulo en modo
+// inmersivo (la barra de arriba escondida al bajar), al ir al inicio sin desplazar la barra se ve; y lo mismo al volver con Atrás a una
+// página que estaba arriba. En 500 y 1280 px.
+async function probarEncabezadoAlVolver(browser) {
+  for (const [w, hgt] of [[500, 900], [1280, 800]]) {
+    const ctx = await browser.newContext({ viewport: { width: w, height: hgt }, bypassCSP: true, reducedMotion: "reduce" });
+    await silenciarJuego(ctx);
+    await ctx.addInitScript(() => { try { localStorage.setItem("biex:intro:visto", "1"); } catch (e) { /* nada */ } });
+    const p = await ctx.newPage();
+    const errores = [];
+    p.on("pageerror", (e) => errores.push(e.message));
+    await p.goto(URL + "#/", { waitUntil: "domcontentloaded" });
+    await p.waitForSelector("#vista > *", { timeout: 20000 });
+    await p.waitForTimeout(800);
+    const estado = () => p.evaluate(() => {
+      const b = document.querySelector("header.barra"), r = b ? b.getBoundingClientRect() : null;
+      return { y: Math.round(scrollY), inm: document.documentElement.classList.contains("inmersivo"), barra: r ? Math.round(r.bottom) : null };
+    });
+    for (const [nombre, volver] of [["al inicio", (q) => q.evaluate(() => { location.hash = "#/"; })], ["con Atrás", (q) => q.goBack()]]) {
+      await p.evaluate(() => { location.hash = "#/JHN/2"; });
+      await p.waitForSelector("#vista .vl, #vista .vs", { timeout: 20000 });
+      await p.waitForTimeout(1200);
+      // bajar leyendo hasta que la barra se esconda
+      for (let i = 0; i < 16; i++) { await p.mouse.wheel(0, 260); await p.waitForTimeout(120); }
+      await p.waitForTimeout(1300);
+      const antes = await estado();
+      if (!antes.inm) throw new Error("L43 (3) " + w + " px: la barra no se escondió al bajar leyendo (" + JSON.stringify(antes) + ")");
+      await volver(p);
+      await p.waitForSelector("#vista > *", { timeout: 20000 });
+      await p.waitForTimeout(1600); // pasa la espera de 900 ms tras el cambio de vista, sin desplazar
+      const e = await estado();
+      if (e.y < 160 && (e.inm || !(e.barra > 0))) throw new Error("L43 (3) " + w + " px, " + nombre + ": arriba de la página la barra de arriba no se ve (" + JSON.stringify(e) + ")");
+    }
+    await ctx.close();
+    if (errores.length) throw new Error("Errores JS L43 (3): " + errores.join("; "));
+  }
+  console.log("✓ L43 (3): al volver al inicio o con Atrás a una página arriba, la barra de arriba se ve (500 y 1280 px)");
+}
+
 
 (async () => {
   const b = await chromium.launch();
@@ -966,6 +1005,7 @@ async function probarVariantesTextuales(browser) {
     await probarLeidoYFlotantesMultiPantalla(b);
     await probarFormasDelLemaMultiYVolver(b);
     await probarVariantesTextuales(b);
+    await probarEncabezadoAlVolver(b);
   } finally {
     await b.close();
   }
