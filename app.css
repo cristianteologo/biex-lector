@@ -4865,7 +4865,7 @@ html.oculto .jnm-fl::before, html.contemplar .jnm-fl::before, html.con-modal .jn
    (html.pila-ver-izq) muestra su columna 10 s. Solo opacidad y transform. */
 html.pila-quieta:not(.pila-ver-izq) .jg-med:not(.jg-asoma),
 html.pila-quieta:not(.pila-ver-izq) .faro-btn:not(.faro-asoma) { opacity: 0; pointer-events: none; transition: opacity .42s ease, transform .2s ease; }
-html.pila-quieta:not(.pila-ver-izq) .jg-med:not(.jg-asoma) .barrido, html.pila-quieta:not(.pila-ver-izq) .faro-btn:not(.faro-asoma) .faro-onda { animation-play-state: paused; }
+html.pila-quieta:not(.pila-ver-izq) .faro-btn:not(.faro-asoma) .faro-onda { animation-play-state: paused; }
 .jnm-fl { transition: transform .34s cubic-bezier(.2, .8, .2, 1), opacity .2s ease; }
 html.pila-quieta:not(.pila-ver-izq) .jnm-fl { transform: translate3d(0, var(--pila-baja, 0px), 0); }
 html.pila-quieta:not(.pila-ver-izq) .jnm-fl:hover, html.pila-quieta:not(.pila-ver-izq) .jnm-fl:focus-visible { transform: translate3d(0, var(--pila-baja, 0px), 0) scale(1.09); }
