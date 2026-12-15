@@ -2155,11 +2155,11 @@
     for (const el of caja.children) if (el !== cuerpo) alto += el.offsetHeight;
     return alto <= window.innerHeight * 0.78;
   }
-  function pintarModal() {
+  function pintarModal(esNueva) {
     const fn = M.pila[M.pila.length - 1];
     if (!fn) return;
     M.nav = null; M.navV = null;
-    if (modal.open) guardarScrollM();
+    if (modal.open && !esNueva) guardarScrollM();
     const avisos = [...modal.querySelectorAll(":scope > .aviso-version, :scope > .aviso-flot, :scope > [data-capa-sup]")];
     modal.replaceChildren(fn());
     if (avisos.length) {
@@ -2172,12 +2172,24 @@
     // (11-dic-2026) los mensajes oficiales (mensajeOficial) flotan al centro con su propio marco
     const esOficial = !!modal.querySelector(":scope > .m-caja > .m-cuerpo > .of-msg");
     const flotPropia = esFaro || esOficial || !!modal.querySelector(":scope > .m-caja > .m-cuerpo > :is(.jg-cel, .flot-cel)");
-    modal.classList.toggle("flot", flotPropia || ventanaCorta());
     modal.classList.toggle("faro-flot", esFaro);
     modal.classList.toggle("of-flot", esOficial);
-    // «Adelante» dentro de la ventana: el mismo botón de abajo a la izquierda de las páginas, encima del pie de la ventana si lo hay
-    syncAdelanteModal();
-    const c = $(".m-cuerpo", modal); if (c) c.scrollTop = 0;
+    if (esNueva && !modal.open) {
+      // Monta el contenido antes de showModal() y mide ventanaCorta() antes de añadir html.con-modal, evitando reflujos en cascada
+      modal.classList.toggle("flot", flotPropia);
+      try { modal.showModal(); } catch (e) { modal.setAttribute("open", ""); }
+      M.abiertaEn = performance.now();
+      if (!flotPropia && ventanaCorta()) modal.classList.add("flot");
+      document.documentElement.classList.add("con-modal");
+      alzarAvisos();
+      try { document.dispatchEvent(new CustomEvent("biex:modal-abierto")); } catch (er) {}
+      syncAdelanteModal();
+    } else {
+      modal.classList.toggle("flot", flotPropia || ventanaCorta());
+      // «Adelante» dentro de la ventana: el mismo botón de abajo a la izquierda de las páginas, encima del pie de la ventana si lo hay
+      syncAdelanteModal();
+    }
+    if (!esNueva) { const c = $(".m-cuerpo", modal); if (c) c.scrollTop = 0; }
     restaurarScrollM();
     if (fn.alMostrar) fn.alMostrar();
   }
@@ -2206,13 +2218,8 @@
       const aF = document.querySelector("#vista .vl, #vista .vs, #vista .av, #vista .kp-fila, #vista .kp-obra-v > li, #vista .hoja .ps-cap") ? capturarAncla(true) : null;
       const psF = !!(document.querySelector("#vista .hoja .ps-cap[open]"));
       M.fondo = { clave: RP.clave, h: location.hash || "#/", y: Math.round(window.scrollY), a: aF && !aF.tope ? aF : null, i: document.documentElement.classList.contains("inmersivo") ? 1 : 0, psCap: psF ? 1 : 0 };
-      try { modal.showModal(); } catch (e) { modal.setAttribute("open", ""); }
-      M.abiertaEn = performance.now();
-      document.documentElement.classList.add("con-modal");
-      alzarAvisos();
-      try { document.dispatchEvent(new CustomEvent("biex:modal-abierto")); } catch (er) {}
     }
-    pintarModal();
+    pintarModal(abrir);
     if (abrir) {
       marcarPaso();
       repintarAdelante();
@@ -6757,7 +6764,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "9294e7e88b", juego: "725f3aeabb", paralelos: "f457cc105c", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "9294e7e88b", juego: "27a1f6d7f7", paralelos: "f457cc105c", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];

@@ -128,12 +128,14 @@ html[data-tit="uncial"] { --f-display: "BiEx Uncial", "BiEx Titular", Georgia, s
 .f-tangerine { font-family: "BiEx Tangerine", "BiEx Titular", cursive; font-size: 1.28em; }
 .f-uncial { font-family: "BiEx Uncial", "BiEx Titular", serif; }
 [lang="grc"] { font-family: var(--f-griego); }
+html[data-mov="no"] { scroll-behavior: auto; }
 html[data-mov="no"] *, html[data-mov="no"] *::before, html[data-mov="no"] *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 html.con-modal { overflow: hidden; }
 body { margin: 0; background: var(--bg) !important; color: var(--tinta); font-family: var(--f-texto); font-size: 1rem; line-height: calc(1.6 * var(--lh)); -webkit-font-smoothing: antialiased; font-variant-numeric: lining-nums; }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 a { color: var(--oro); text-underline-offset: 3px; }
+a, button, [role="button"], summary { touch-action: manipulation; }
 :focus-visible { outline: 2px solid var(--oro); outline-offset: 2px; border-radius: 4px; }
 .ui { font-family: var(--f-ui); }
 [hidden] { display: none !important; }
@@ -3920,8 +3922,8 @@ html[data-mov="no"] .faro-resaltar { animation: none; outline: 2px solid var(--o
 :root[data-theme="light"] .cuenta-m small { color: #595146; }
 :root[data-theme="light"] .creditos-det > .creditos-tit { color: #595146; opacity: 1; }
 .cn-caja, .jg-arbol-vivo { user-select: none; -webkit-user-select: none; }
-html.oculto .fondo-vivo *, html.oculto .fondo-vivo *::before, html.oculto .banda::before,
-html.con-modal .fondo-vivo *, html.con-modal .fondo-vivo *::before { animation-play-state: paused !important; }
+html.oculto .fondo-vivo > i, html.oculto .vivo-halo, html.oculto .vivo-motas i, html.oculto .banda::before,
+html.con-modal .fondo-vivo > i, html.con-modal .vivo-halo, html.con-modal .vivo-motas i { animation-play-state: paused !important; }
 
 /* PR #18 · Brochazos caligráficos lengua de gato (finales suaves y sedosos, levitación sutil y paralaje 2.5D sin cajas ni <filter> SVG) */
 .hero { overflow-x: clip; }
@@ -4863,7 +4865,8 @@ html.oculto .jnm-fl::before, html.contemplar .jnm-fl::before, html.con-modal .jn
    (html.pila-ver-izq) muestra su columna 10 s. Solo opacidad y transform. */
 html.pila-quieta:not(.pila-ver-izq) .jg-med:not(.jg-asoma),
 html.pila-quieta:not(.pila-ver-izq) .faro-btn:not(.faro-asoma) { opacity: 0; pointer-events: none; transition: opacity .42s ease, transform .2s ease; }
-html.pila-quieta:not(.pila-ver-izq) .jg-med:not(.jg-asoma) *, html.pila-quieta:not(.pila-ver-izq) .faro-btn:not(.faro-asoma) .faro-onda { animation-play-state: paused; }
+html.pila-quieta:not(.pila-ver-izq) .jg-med:not(.jg-asoma) rect,
+html.pila-quieta:not(.pila-ver-izq) .faro-btn:not(.faro-asoma) .faro-onda { animation-play-state: paused; }
 .jnm-fl { transition: transform .34s cubic-bezier(.2, .8, .2, 1), opacity .2s ease; }
 html.pila-quieta:not(.pila-ver-izq) .jnm-fl { transform: translate3d(0, var(--pila-baja, 0px), 0); }
 html.pila-quieta:not(.pila-ver-izq) .jnm-fl:hover, html.pila-quieta:not(.pila-ver-izq) .jnm-fl:focus-visible { transform: translate3d(0, var(--pila-baja, 0px), 0) scale(1.09); }
