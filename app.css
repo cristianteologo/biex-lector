@@ -886,6 +886,10 @@ html:not(.ed) .ley-ed { opacity: .45; }
 .filtro-niv .mm-btn { min-width: 0; display: inline-flex; align-items: center; }
 .filtro-niv .mm-btn .mm-tx { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .filtro-niv .mm-btn svg { flex: none; }
+/* L43 (2) · si «Todos · 878» no cabe, primero se quita la cuenta y, si tampoco cabe el nombre, queda solo el embudo (lo decide
+   ajustarFiltroEtiqueta en app.js al cambiar el ancho, la letra o el tamaño); el nombre completo sigue en su lista y en su aria-label */
+.filtro-niv .mm-btn.mm-sin-cuenta .mm-cuenta { display: none; }
+.filtro-niv .mm-btn.mm-sin-tx .mm-tx { display: none; }
 .filtro-niv select option { background: var(--hoja); color: var(--tinta); }
 .nota-filtro { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 6px clamp(14px, 3vw, 38px) 0; padding: 10px 14px; border: 1px dashed var(--oro-2); border-radius: 10px; font-family: var(--f-ui); font-size: .84rem; color: var(--tinta-2); }
 .nota-filtro svg { width: 16px; height: 16px; color: var(--oro); }
@@ -1827,20 +1831,29 @@ html.restaurando .barra, html.restaurando .barra-hoja { transition: none !import
 .bh-franja { order: 9; flex: 1 0 100%; min-width: 0; display: flex; align-items: stretch; justify-content: center; gap: 10px; margin: 0 calc(-1 * var(--bh-px, clamp(12px, 2.6vw, 24px))) -10px; padding: 4px 12px 5px; position: relative; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--oro) 7%, transparent) 28%, color-mix(in srgb, var(--oro) 7%, transparent) 72%, transparent); }
 .bh-franja::before { content: ""; position: absolute; left: 6%; right: 6%; top: 0; height: 1px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--oro) 40%, transparent), transparent); pointer-events: none; }
 .bh-franja .bh-fl { display: none; }
-.bh-tit { flex: 0 1 auto; min-width: 0; min-height: 30px; display: flex; align-items: center; justify-content: center; gap: .55em; padding: 3px 10px; border: 0; border-radius: 999px; background: none; color: inherit; cursor: pointer; text-align: center; line-height: 1.2; white-space: nowrap; -webkit-tap-highlight-color: transparent; transition: background-color .2s; }
+.bh-tit { flex: 0 1 auto; min-width: 0; min-height: 30px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .55em; row-gap: 2px; padding: 3px 10px; border: 0; border-radius: 999px; background: none; color: inherit; cursor: pointer; text-align: center; line-height: 1.2; white-space: nowrap; -webkit-tap-highlight-color: transparent; transition: background-color .2s; }
 .bh-tit:hover { background: color-mix(in srgb, var(--oro) 9%, transparent); }
-.bh-tit .bh-lib { display: inline-flex; align-items: baseline; gap: .55em; min-width: 0; }
-.bh-tit .tr { font-family: var(--f-display); font-size: .98rem; font-weight: 500; color: var(--oro); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; transition: color .25s; }
+.bh-tit .bh-lib { display: inline-flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: .55em; row-gap: 0; min-width: 0; }
+.bh-tit .tr { font-family: var(--f-display); font-size: .98rem; font-weight: 500; color: var(--oro); white-space: nowrap; flex: none; transition: color .25s; }
 /* Los signos apilados de algunos nombres («ʿIḇrî́m», «YÔḥānā́n», «Fιlιppḗsιοι») suben más que el renglón: la caja que recorta (por los
    puntos suspensivos) se amplía arriba y abajo sin mover nada, para que no se corten */
 .bh-tit .tr { padding-block: .5em; margin-block: -.5em; }
-.bh-tit .es { font-family: var(--f-ui); font-size: .58rem; letter-spacing: .22em; text-transform: uppercase; color: var(--tenue); white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.bh-tit .es { font-family: var(--f-ui); font-size: .58rem; letter-spacing: .22em; text-transform: uppercase; color: var(--tenue); white-space: normal; min-width: 0; }
 .bh-tit .bh-cap { display: inline-flex; align-items: baseline; gap: .45em; color: var(--tinta-2); white-space: nowrap; flex: none; }
 /* (7-nov-2026) sin el punto entre el libro y el capítulo: rompía la simetría (pedido de BiEx); el espacio los separa */
 .bh-tit .bh-cap [lang="he"] { font-family: var(--f-texto); font-size: .82rem; }
 .bh-tit .rom { font-family: var(--f-display); font-size: .78rem; letter-spacing: .12em; }
 .bh-tit:hover .tr, .bh-tit:focus-visible .tr { color: var(--oro-vivo); }
 .bh-tit:focus-visible { outline: 2px solid var(--oro); outline-offset: -2px; }
+/* L43 (2) · El título del libro nunca se corta ni se parte (antes, «1 Dsεssαlοnικεῖς «1 TESALONICENSES»» quedaba en puntos
+   suspensivos a 390 y 412 px desde el tamaño 4). Si no cabe en un renglón, sus piezas pasan enteras al siguiente, centradas: primero el
+   capítulo, luego el nombre en español (que solo se parte entre palabras). Y en pantallas muy angostas con letra grande, la
+   transliteración y la palabra más larga del nombre bajan lo justo para caber en el ancho (--bh-tr-em y --bh-es-em: el ancho de la más
+   larga, en «em», medido con las letras de BiEx; la de dislexia es más ancha) */
+:root { --bh-tr-em: 12; --bh-es-em: 15; }
+html[data-letra="dislexia"] { --bh-es-em: 18.5; }
+.bh-tit .bh-lib .tr { font-size: min(.98rem, calc((100vw - 52px) / var(--bh-tr-em))); }
+.bh-tit .bh-lib .es { font-size: min(.74rem, calc((100vw - 52px) / var(--bh-es-em))); overflow-wrap: normal; word-break: normal; }
 @media (min-width: 1024px) {
   /* escritorio: en una fila el modo, la disposición, el filtro y las opciones; debajo, la franja con el libro y las flechas */
   .barra-hoja > .seg-modo { order: 0; } .barra-hoja > .seg-ico { order: 1; } .barra-hoja > .filtro-niv { order: 2; } .barra-hoja > .btn-cont { order: 3; } .barra-hoja > .btn-amp { order: 4; } .barra-hoja > .btn-opc { order: 5; }
@@ -5494,10 +5507,9 @@ html.sin-var-ms .vm-ley { opacity: .48; }
 @media (max-width: 340px) {
   .filtro-niv { height: auto; min-height: 30px; padding-top: 3px; padding-bottom: 3px; }
   .mm-btn, .filtro-niv .mm-btn { height: auto; min-height: 28px; }
-  .mm-btn .mm-tx, .filtro-niv .mm-btn .mm-tx { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; line-height: 1.2; }
+  .mm-btn .mm-tx { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; line-height: 1.2; }
   .encab-cifras .cc-et { font-size: min(.68rem, 11.5px); letter-spacing: .04em; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; line-height: 1.2; }
-  .bh-tit, .bh-tit .bh-lib { flex-wrap: wrap; white-space: normal; row-gap: 2px; }
-  .bh-tit .tr, .bh-tit .es { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; }
+  /* (L43: el título del libro ya pasa de renglón en todos los anchos sin partir palabras; ver «L43 (2)» junto a .bh-tit) */
 }
 /* L24 (2) · al volver de la palabra tocada a la vista del verso, una luz dorada sobre ella (capas sueltas en el cuerpo de la página,
    sin tocar el texto; solo opacity y transform; con «Sin animaciones», quieta y se quita) */
