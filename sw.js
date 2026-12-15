@@ -404,21 +404,12 @@ async function revisarNotifSegundoPlano() {
   const cfg = await leerNotifConfig();
   if (!cfg || !cfg.on) return;
   const hoy = new Date().toISOString().slice(0, 10);
-  if (cfg.ultDia === hoy) return;
+  if (cfg.ultDia === hoy || !cfg.lectura) return;
   const v = await versoDelDia();
   const icono = new URL("icono/icon-192.png", ALCANCE).href;
-  let titulo = "BiEx · Tu lectura de hoy";
-  let cuerpo = v && v.texto ? "«" + v.texto.slice(0, 110) + "» — " + v.ref : "Continúa tu lectura diaria en Biblia Exacta.";
-  let rutaIr = (v && v.ruta) || "#/seguir";
-  const colosoMs = Date.UTC(2026, 10, 28, 18, 0, 0);
-  const faltaCol = colosoMs - Date.now();
-  if (cfg.coloso && faltaCol > 0 && faltaCol <= 36 * 36e5) {
-    titulo = "El Coloso de la Tradición se acerca";
-    cuerpo = "Prepárate en Escudriña: la incursión comunitaria abre muy pronto.";
-    rutaIr = "#/escudrina/mundo";
-  } else if (!cfg.lectura) {
-    return;
-  }
+  const titulo = "BiEx · Tu lectura de hoy";
+  const cuerpo = v && v.texto ? "«" + v.texto.slice(0, 110) + "» — " + v.ref : "Continúa tu lectura diaria en Biblia Exacta.";
+  const rutaIr = (v && v.ruta) || "#/seguir";
   await self.registration.showNotification(titulo, {
     body: cuerpo,
     icon: icono,
