@@ -6949,7 +6949,7 @@
   //  · se iluminan todos los números que tocan la zona, y el verso activo es el último que la tocó (AC10), también en un desplazamiento
   //    rápido y al subir (antes, con dos números en la zona se elegía uno u otro según la búsqueda).
   const ILUM_LOCAL = (() => {
-    let haloEl = null, hojaEl = null, flechaEl = null, raf = 0, ilumGen = 0, medirRaf = 0, st = 0, on = false, activos = [], pos = [], T0 = 0, H0 = 0, ro = null, ultimo = "", vAct = 0;
+    let haloEl = null, hojaEl = null, flechaEl = null, raf = 0, medirRaf = 0, st = 0, on = false, activos = [], pos = [], T0 = 0, H0 = 0, ro = null, ultimo = "", vAct = 0;
     let Z = [0, 0], zOk = false, antesZ = [], yAnt = null, txt = [0, 0], halosX = [], ultX = [], ultF = "", verF = null;
     const conJuego = () => !!(window.BiExJuego && store.get("jg:t", null));
     const tope = () => {
@@ -7028,11 +7028,10 @@
       const w = Math.max(30, q.w + 24), hh = Math.max(28, q.h + 16);
       return "translate3d(" + (q.x + q.w / 2 - w / 2).toFixed(1) + "px," + (q.yh + q.h / 2 - hh / 2).toFixed(1) + "px,0) scale(" + (w / 40).toFixed(3) + "," + (hh / 40).toFixed(3) + ")";
     };
-    // L21 (4): pedir() lee scrollY tras el cuadro (CUADRO) y pinta en el siguiente; medir y remedir lo pasan ya medido
-    const pintar = (yDado) => {
+    const pintar = () => {
       raf = 0;
       if (!haloEl || !hojaEl || !hojaEl.isConnected) { desmontar(); return; }
-      const y = yDado == null ? scrollY : yDado, H = H0 || innerHeight;
+      const y = scrollY, H = H0 || innerHeight;
       // la flecha se ve cuando la zona está sobre el texto del capítulo (con o sin sesión); nunca sobre la banda del libro ni el pie
       verFlecha(!!pos.length && !document.hidden && txt[0] - y <= Z[1] && txt[1] - y >= Z[0]);
       if (conJuego() || document.hidden || document.documentElement.classList.contains("con-modal") || !pos.length) return ocultar();
@@ -7067,24 +7066,18 @@
       if (ultimo === "oc" || ultimo === "") haloEl.classList.remove("biex-luz-oc");
       ultimo = tr;
     };
-    const pedir = () => {
-      if (raf || !on) return;
-      raf = 1;
-      // raf vuelve a 0 al medir: un pedido que llegue antes de pintar mide otra vez; ilumGen descarta lo medido si se desmontó entretanto
-      CUADRO.pedir("ilum", () => { raf = 0; if (!on) return null; const y = scrollY, g = ilumGen; return () => { if (on && g === ilumGen) pintar(y); }; });
-    };
+    const pedir = () => { if (!raf && on) raf = requestAnimationFrame(pintar); };
     // Durante un desplazamiento continuo (inercia o rueda), el halo espera 160 ms a que se asiente (como LB.st en juego.js):
     // evita recalcular capas (Layerize/PrePaint) en cada cuadro y desliza suavemente al verso al detenerse o leer despacio.
     const pedirScroll = () => { if (!on) return; clearTimeout(st); st = setTimeout(pedir, 160); };
     const remedir = () => {
       if (!on || medirRaf) return;
       zOk = false;
-      medirRaf = requestAnimationFrame(() => { medirRaf = 0; if (!on) return; const y = scrollY; medir(); pintar(y); });
+      medirRaf = requestAnimationFrame(() => { medirRaf = 0; if (!on) return; medir(); pintar(); });
     };
     const desmontar = () => {
       clearTimeout(st); st = 0;
-      if (raf) { CUADRO.quitar("ilum"); raf = 0; }
-      ilumGen++;
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
       if (medirRaf) { cancelAnimationFrame(medirRaf); medirRaf = 0; }
       if (ro) { ro.disconnect(); ro = null; }
       if (on) {
