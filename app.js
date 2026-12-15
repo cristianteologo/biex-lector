@@ -2206,12 +2206,15 @@
     modal.classList.toggle("faro-flot", esFaro);
     modal.classList.toggle("of-flot", esOficial);
     if (esNueva && !modal.open) {
-      // Monta el contenido antes de showModal() y mide ventanaCorta() antes de añadir html.con-modal, evitando reflujos en cascada
+      // Monta el contenido antes de showModal(). L21 (5): html.con-modal se pone también antes, para que el navegador calcule de una
+      // sola vez el estilo y el diseño de la ventana y de la página con la ventana abierta. Puesta después, cada medida posterior
+      // (ventanaCorta(), la palabra tocada que se centra, el destello) obligaba a una segunda pasada a mitad del toque. Nada cambia
+      // a la vista: no se pinta ningún cuadro entre las dos cosas
       modal.classList.toggle("flot", flotPropia);
+      document.documentElement.classList.add("con-modal");
       try { modal.showModal(); } catch (e) { modal.setAttribute("open", ""); }
       M.abiertaEn = performance.now();
       if (!flotPropia && ventanaCorta()) modal.classList.add("flot");
-      document.documentElement.classList.add("con-modal");
       alzarAvisos();
       try { document.dispatchEvent(new CustomEvent("biex:modal-abierto")); } catch (er) {}
       syncAdelanteModal();
@@ -4211,13 +4214,16 @@
   const corcheteAn = (A, lado) => (A && A.entero && (lado ? A.fin : A.ini) ? h("span", { class: "an-cor", "aria-hidden": "true", text: lado ? " ⟧" : "⟦ " }) : null);
   function abrirVerso(b, cap, v, conManuscritos, toque, enfocarNota) {
     const versos = esc.versos || [];
-    marcarVerso(v);
     historial(b.c, cap, v, "l");
     const ctx = { b, cap, v, versos, toque: toque == null ? null : toque, enfocarNota: !!enfocarNota };
     // L24 (2): al volver de la palabra tocada (Atrás, ×, Esc) a la vista del verso, esa palabra brilla un momento (al cerrarse la ventana;
     // el toque se toma antes de abrirla: la ficha lo consume al pintarse)
     const pvB = ctx.toque != null ? { c: b.c, cap, v, q: ctx.toque, ctx } : null;
+    // L21 (5): el verso se marca después de abrir la ventana. Al abrirla se mide la página (posición y ancla para volver) y, con la marca
+    // puesta antes, esa medida obligaba a recalcular estilo y diseño a mitad del toque; ahora se mide sobre lo que ya estaba calculado.
+    // Se ve igual: la marca está puesta antes de pintar, y su desvanecido solo corre sin ventana (html:not(.con-modal)), como antes
     abrirModal(vistaVerso(ctx), () => { ponerHash("#/" + b.c + "/" + cap + "/l/" + (esc.vMarcado || v)); });
+    marcarVerso(v);
     PV_BRILLO = pvB;
     ponerHash("#/" + b.c + "/" + cap + "/l/" + v);
     if (conManuscritos) empujar(vistaManuscritos(ctx));
@@ -5370,7 +5376,10 @@
     const grupo = (n) => h("span", { class: "chispas", "aria-hidden": "true" }, Array.from({ length: n }, (_, k) => h("i", { style: "--k:" + k })));
     for (const x of el.querySelectorAll(":scope > .chispas")) x.remove();
     const rs = [...el.getClientRects()].filter((r) => r.width > 2 && r.height > 2), capas = [];
-    el.classList.remove("destello"); void el.offsetWidth; el.classList.add("destello");
+    // L21 (5): reiniciar la animación (quitar la clase y forzar un cálculo) solo hace falta si ya la tenía; al abrir la ventana del verso
+    // la palabra es nueva y ese cálculo forzado se pagaba a mitad del toque
+    if (el.classList.contains("destello")) { el.classList.remove("destello"); void el.offsetWidth; }
+    el.classList.add("destello");
     if (rs.length <= 1) { const ch = grupo(7); el.append(ch); capas.push(ch); }
     else {
       const cb = el.offsetParent || document.body, libre = cb === document.body && getComputedStyle(cb).position === "static";
