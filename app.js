@@ -12441,12 +12441,12 @@
       // L46: se mide ya, en el mismo cuadro (el observador corre después de calcular el diseño y antes de pintar): con pedirEnPie quedaba un
       // cuadro con el acople viejo y el reloj de lectura, recién aparecido o crecido, se veía un instante sobre la cabecera del capítulo
       if ("ResizeObserver" in window) flRO = new ResizeObserver(() => medirYa());
-      // el juego pone y quita el escudo, la presencia y la sala
+      // el juego pone y quita el escudo, la presencia y la sala (la sala entra dentro de #app, antes de #pie-b)
       if (window.MutationObserver) {
         flMO = new MutationObserver((ms) => {
           for (const m of ms) for (const n of [...m.addedNodes, ...m.removedNodes]) if (n.nodeType === 1 && n.matches(".jg-med, .jg-pres-pill, .jg-sala-p, .faro-btn, .jnm-fl, .adelante, .saltos-rap")) { medirYa(); return; }
         });
-        flMO.observe(document.body, { childList: true });
+        for (const el of [document.body, document.getElementById("app")]) if (el) flMO.observe(el, { childList: true });
       }
     }
     if (flRO) {
@@ -13115,7 +13115,7 @@
     despertar();
     return { despertar, lanzar };
   }
-  function noEncontrado() { vista().replaceChildren(h("p", { class: "vacio" }, "Esa dirección no existe. ", h("a", { href: "#/", text: "Volver al inicio" }))); }
+  function noEncontrado() { esc.libro = null; vista().replaceChildren(h("p", { class: "vacio" }, "Esa dirección no existe. ", h("a", { href: "#/", text: "Volver al inicio" }))); }
 
   // ------------------------------------------------------------------ rutas
   // rutaVista: la última dirección pintada como página (las ventanas de búsqueda y de guía se abren encima de ella)
