@@ -2984,6 +2984,8 @@
           h("span", { class: "tt-ir", text: "Abrir" })) : null,
         h("div", { class: "leyenda" }, ["exacto", "casi", "revision", "borrador", "base"].map((k) => h("span", { class: "n-" + k }, h("i"), estadoEt(k)))))));
     const tp = tarjetaPlanHoy(); if (tp) { const hero = $("#vista .hero"); if (hero) hero.after(tp); }
+    // L43 (1): si el navegador ya ofreció instalar, la oferta vuelve a su sitio en el inicio
+    try { if (PWA.prompt) chipInstalar(); } catch (e) { /* aún sin preparar */ }
     if (restaurando()) intentarRestaurar();
     else if (irLibros) requestAnimationFrame(() => { const s = $("#libros"); if (s) s.scrollIntoView({ block: "start", behavior: "instant" }); });
     else saltarA(0);
@@ -11202,10 +11204,12 @@
   function chipInstalar() {
     if (EMBED || enApp() || PWA.instalada || $(".chip-instalar") || /^#\/app/.test(location.hash)) return;
     if (Date.now() - (store.get("instalarNo", 0) || 0) < 7 * 864e5) return;
+    // L43 (1): en su sitio, al pie del título del inicio (antes, fija sobre el contenido); en las demás vistas no sale
+    const dest = $("#vista .hero .hero-tit"); if (!dest) return;
     const chip = h("div", { class: "chip-instalar", role: "region", "aria-label": "Instalar BiEx" },
       h("button", { class: "ci-si", type: "button", onclick: instalarYa }, svg(ICO.descargar), h("span", { text: "Instalar BiEx" })),
       h("button", { class: "ci-no", type: "button", "aria-label": "Ahora no", onclick: () => { store.set("instalarNo", Date.now()); chip.remove(); } }, "×"));
-    document.body.append(chip); requestAnimationFrame(() => chip.classList.add("si"));
+    dest.append(chip); requestAnimationFrame(() => chip.classList.add("si"));
   }
   window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); PWA.prompt = e; document.documentElement.classList.add("app-instalable");
     for (const b of $$(".btn-instalar")) { b.disabled = false; const t = b.querySelector("span"); if (t) t.textContent = "Instalar BiEx"; }

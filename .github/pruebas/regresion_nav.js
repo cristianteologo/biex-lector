@@ -843,6 +843,53 @@ async function probarLeidoYFlotantesMultiPantalla(browser) {
   console.log("✓ Flotantes laterales (llegan con el texto, cada lado entero y empujado por el final, de 280 a 1280 px, sin ScrollTimeline y en el marco de Wix) y tope superior de «Leído»");
 }
 
+// L43 (1) · auditoría estética, hallazgo 1 («Instalar BiEx» fijo sobre el contenido a 1280 y 1440 px): cuando el navegador ofrece
+// instalar (se simula su aviso «beforeinstallprompt»), la oferta sale en su sitio, al pie del título del inicio, se desplaza con la página
+// y no tapa nada; en el capítulo no sale. En 412, 1280 y 1440 px.
+async function probarInstalarEnSuSitio(browser) {
+  for (const [w, hgt, movil] of [[412, 915, true], [1280, 800, false], [1440, 900, false]]) {
+    const ctx = await browser.newContext({ viewport: { width: w, height: hgt }, isMobile: movil, hasTouch: movil, bypassCSP: true, reducedMotion: "reduce" });
+    await silenciarJuego(ctx);
+    await ctx.addInitScript(() => { try { localStorage.setItem("biex:intro:visto", "1"); } catch (e) { /* nada */ } });
+    const p = await ctx.newPage();
+    const errores = [];
+    p.on("pageerror", (e) => errores.push(e.message));
+    await p.goto(URL + "#/", { waitUntil: "domcontentloaded" });
+    await p.waitForSelector("#vista .hero", { timeout: 20000 });
+    await p.evaluate(() => { const e = new Event("beforeinstallprompt", { cancelable: true }); e.prompt = () => {}; e.userChoice = Promise.resolve({ outcome: "dismissed" }); window.dispatchEvent(e); });
+    await p.waitForSelector(".chip-instalar.si", { timeout: 6000 }).catch(() => {});
+    const m = await p.evaluate(() => {
+      const c = document.querySelector(".chip-instalar");
+      if (!c) return { falta: true };
+      const pos = (e) => { for (let x = e; x && x !== document.body; x = x.parentElement) { const st = getComputedStyle(x).position; if (st === "fixed" || st === "sticky" || st === "absolute") return st; } return "static"; };
+      const r = c.getBoundingClientRect();
+      // nada se encima con la oferta: ningún otro texto del inicio ocupa su lugar
+      const encima = [];
+      for (const e of document.querySelectorAll("#vista .hero *")) {
+        if (c.contains(e) || e.contains(c) || e.ownerSVGElement || !e.textContent.trim()) continue;
+        const q = e.getBoundingClientRect();
+        if (q.width < 2 || q.height < 2) continue;
+        if (Math.min(q.right, r.right) - Math.max(q.left, r.left) > 1 && Math.min(q.bottom, r.bottom) - Math.max(q.top, r.top) > 1) encima.push(e.tagName.toLowerCase() + "." + [...e.classList].join("."));
+      }
+      return { dentro: !!c.closest("#vista .hero"), pos: pos(c), top: Math.round(r.top + scrollY), encima: encima.slice(0, 4) };
+    });
+    if (m.falta) throw new Error("L43 (1) " + w + " px: con la oferta del navegador no sale «Instalar BiEx» en el inicio");
+    if (!m.dentro || m.pos !== "static") throw new Error("L43 (1) " + w + " px: «Instalar BiEx» no está en su sitio del inicio (" + JSON.stringify(m) + ")");
+    if (m.encima.length) throw new Error("L43 (1) " + w + " px: «Instalar BiEx» se encima con " + m.encima.join(", "));
+    // se desplaza con la página: al bajar 400 px, sube 400 px
+    await p.evaluate(() => window.scrollTo(0, 400)); await p.waitForTimeout(300);
+    const top2 = await p.evaluate(() => { const c = document.querySelector(".chip-instalar"); return c ? Math.round(c.getBoundingClientRect().top + scrollY) : null; });
+    if (top2 !== m.top) throw new Error("L43 (1) " + w + " px: «Instalar BiEx» no se desplaza con la página (" + m.top + " → " + top2 + ")");
+    // en el capítulo no sale
+    await p.evaluate(() => { location.hash = "#/JHN/2"; });
+    await p.waitForSelector("#vista .vl, #vista .vs", { timeout: 20000 }); await p.waitForTimeout(800);
+    if (await p.$(".chip-instalar")) throw new Error("L43 (1) " + w + " px: «Instalar BiEx» sale en el capítulo");
+    await ctx.close();
+    if (errores.length) throw new Error("Errores JS L43 (1): " + errores.join("; "));
+  }
+  console.log("✓ L43 (1): «Instalar BiEx» en su sitio del inicio, sin encimarse y desplazándose con la página; no sale en el capítulo (412, 1280 y 1440 px)");
+}
+
 async function probarFormasDelLemaMultiYVolver(browser) {
   const errores = [];
   const ctx = await browser.newContext({
@@ -963,6 +1010,7 @@ async function probarVariantesTextuales(browser) {
   try {
     await probarNavegacionYAlTope(b);
     await probarLeidoTamZoomYNovedades(b);
+    await probarInstalarEnSuSitio(b);
     await probarLeidoYFlotantesMultiPantalla(b);
     await probarFormasDelLemaMultiYVolver(b);
     await probarVariantesTextuales(b);
