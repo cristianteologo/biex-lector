@@ -2848,7 +2848,7 @@ html.jg-col-inm header.barra,html.jg-col-inm .jg-muelle,html.jg-col-inm .faro-bt
 .jg-jp-ult i{width:8px;height:8px;border-radius:50%;background:var(--oro);opacity:.72;flex:none}
 .jg-jp-ult b{color:var(--tinta);font-weight:500}
 html.con-modal .jg-col-art,html.con-modal .jg-col-velo,html.con-modal .jg-col-hp-bar>i::after,html.con-modal .jg-col-hab.t3.listo::after,
-html.oculto .jg-jp-hero::before,html.oculto .jg-jp-hero::after,html.oculto .jg-jp-aro,html.oculto .jg-col-art,html.oculto .jg-col-velo,html.oculto .jg-col-prev img,html.oculto .jg-col-hp-bar>i::after,html.oculto .jg-col-hab.t3.listo::after,html.oculto .jg-med .barrido,html.pila-quieta:not(.pila-ver-izq) .jg-med:not(.jg-asoma) .barrido{animation-play-state:paused}
+html.oculto .jg-jp-hero::before,html.oculto .jg-jp-hero::after,html.oculto .jg-jp-aro,html.oculto .jg-col-art,html.oculto .jg-col-velo,html.oculto .jg-col-prev img,html.oculto .jg-col-hp-bar>i::after,html.oculto .jg-col-hab.t3.listo::after,html.oculto .jg-med .barrido{animation-play-state:paused}
 @media (prefers-reduced-motion:reduce){.jg-jp-hero::before,.jg-jp-hero::after,.jg-jp-aro,.jg-col-art,.jg-col-velo,.jg-col-prev img,.jg-col-hp-bar>i::after,.jg-col-hab.t3.listo::after{animation:none}}
 html[data-mov="no"] .jg-jp-hero::before,html[data-mov="no"] .jg-jp-hero::after,html[data-mov="no"] .jg-jp-aro,html[data-mov="no"] .jg-col-art,html[data-mov="no"] .jg-col-velo,html[data-mov="no"] .jg-col-prev img,html[data-mov="no"] .jg-col-hp-bar>i::after,html[data-mov="no"] .jg-col-hab.t3.listo::after{animation:none}
 .jg-nov-pie{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:6px;margin-top:2px;border-top:1px solid var(--linea-2)}
