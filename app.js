@@ -163,7 +163,7 @@
       // Caché de vistas: cualquier dato guardado la invalida (marcadores, leídos, ajustes, juego…), salvo los que no se ven en
       // ninguna vista guardada; «ultimo» solo refresca «Seguir leyendo» en su sitio
       if (k === "ultimo") ultimoVer++;
-      else if (!/^(vista|historial|nubeTs|nubeSucio|marcasSucio|revisionCopia|pushOk|vib|dsl2|obraVista|sinConexion|ajustesT|faroSilencio|guiaHist|jg:presVisto)$/.test(k)) cacheVVer++;
+      else if (!/^(vista|historial|nubeTs|nubeSucio|marcasSucio|revisionCopia|pushOk|vib|ligero|dsl2|obraVista|sinConexion|ajustesT|faroSilencio|guiaHist|jg:presVisto)$/.test(k)) cacheVVer++;
       // AO7: los ajustes de lectura que siguen a la cuenta avisan a la nube (AJ, más abajo)
       if ((k === "ap" || k === "tema" || k === "prefs") && store.alCambio) store.alCambio(k);
       if ((k === "leidos" || k === "jg:cf" || k === "jg:rp" || k === "jg:rep") && store.alLeer) store.alLeer();
@@ -536,6 +536,17 @@
   // La misma regla está en el guion de arranque de index.html.
   function semanaUTC() { const w = Math.floor((Date.now() - Date.UTC(2026, 11, 13, 0, 0, 0)) / 604800000); return w < 0 ? -1 : w; }
   function luzEfectiva() { const w = semanaUTC(); return w < 0 || ap.luzC === "sem:" + w ? (ap.luz || "") : "suave"; }
+  function leerLigero() {
+    try {
+      const raw = localStorage.getItem("biex:ligero");
+      if (!raw) return "no";
+      if (raw === "si" || raw === "true" || raw === "1") return "si";
+      const v = JSON.parse(raw);
+      return v === "si" || v === true || v === 1 ? "si" : "no";
+    } catch (e) { return "no"; }
+  }
+  const REDUCED_LIG = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
+  const esLigero = () => ap.mov !== "no" && !REDUCED_LIG.matches && document.documentElement.getAttribute("data-ligero") === "si";
   function aplicarAp() {
     const r = document.documentElement;
     r.setAttribute("data-tam", String(ap.tam));
@@ -545,6 +556,7 @@
     if (ap.tit && ap.tit !== "auto") r.setAttribute("data-tit", ap.tit); else r.removeAttribute("data-tit");
     r.setAttribute("data-inter", ap.inter);
     r.setAttribute("data-mov", ap.mov);
+    if (leerLigero() === "si") r.setAttribute("data-ligero", "si"); else r.removeAttribute("data-ligero");
     // visión del color (BiEx, 13-nov-2026): rv = protanopía y deuteranopía, az = tritanopía, mono = acromatopsia
     if (ap.dal) r.setAttribute("data-dal", ap.dal); else r.removeAttribute("data-dal");
     if (ap.guia === "si") r.setAttribute("data-guia", "si"); else r.removeAttribute("data-guia");
@@ -2470,7 +2482,7 @@
   function abrirApariencia() {
     abrirModal(() => {
       const ws = D && D.portada ? D.portada.p.slice(0, 5) : [];
-      const valor = { tam: () => ap.tam, letra: () => ap.letra, tit: () => ap.tit || "auto", inter: () => ap.inter, mov: () => ap.mov, dal: () => ap.dal || "", guia: () => ap.guia || "no", luz: () => luzEfectiva(), tema: temaActual, caja: () => prefs.caja, vib: () => store.get("vib", "normal"), cont: () => document.documentElement.classList.contains("contemplar") ? "si" : "no", son: () => AMBIENTE_B40.estado().on ? "si" : "no" };
+      const valor = { tam: () => ap.tam, letra: () => ap.letra, tit: () => ap.tit || "auto", inter: () => ap.inter, mov: () => ap.mov, ligero: leerLigero, dal: () => ap.dal || "", guia: () => ap.guia || "no", luz: () => luzEfectiva(), tema: temaActual, caja: () => prefs.caja, vib: () => store.get("vib", "normal"), cont: () => document.documentElement.classList.contains("contemplar") ? "si" : "no", son: () => AMBIENTE_B40.estado().on ? "si" : "no" };
       const muestraGs = ws.map((w) => h("span", { class: "g", lang: "grc", "data-gk": w.g }, gk(w.g)));
       const sonEst0 = AMBIENTE_B40.estado();
       const sonEstado = h("span", { text: sonEst0.on ? sonEst0.nombre + " · " + sonEst0.vol + " %" : "Apagado" });
@@ -2497,6 +2509,7 @@
         tema: (v) => ponerTema(v),
         luz: (v) => { const a = capturarAncla(); ap.luz = v; ap.luzC = "sem:" + semanaUTC(); store.set("ap", ap); aplicarAp(); volverAAncla(a); },
         caja: (v) => { prefs.caja = v; guardarPrefs(); aplicarCaja(); },
+        ligero: (v) => { store.set("ligero", v === "si" ? "si" : "no"); aplicarAp(); try { document.dispatchEvent(new CustomEvent("biex:ligero", { detail: v === "si" })); } catch (e) {} },
         vib: (v) => { store.set("vib", v); try { if (navigator.vibrate) { if (v === "normal") navigator.vibrate([14, 30, 18]); else if (v === "suave") navigator.vibrate(8); } } catch (e) { /* sin vibración */ } },
         son: (v) => { AMBIENTE_B40.activar(v === "si"); syncSon(); },
         cont: (v) => {
@@ -2554,6 +2567,9 @@
             ["no", op("Habitual", "Barras y herramientas de estudio visibles")],
             ["si", op("Contemplar", "Solo el texto sagrado, sin barras ni distracciones")]])),
           fila("Movimiento", grupo("mov", [["si", op("Con animaciones")], ["no", op("Sin animaciones", "Todo aparece al instante")]])),
+          fila("Gráficos ligeros (30 fps)", grupo("ligero", [
+            ["no", op("Apagado", "Fluidez completa con sombras detalladas")],
+            ["si", op("Encendido", "Baja a 30 fps y aligera sombras sin detener animaciones")]])),
           fila("Vibración (recompensas)", grupo("vib", [
             ["normal", op("Normal", "Vibración completa en premios y toques (también en Modo tranquilo)")],
             ["suave", op("Suave", "Pulsos más breves y delicados para momentos en calma")],
@@ -2580,8 +2596,8 @@
             ["si", op("Suave", "Resalta suavemente el verso activo al tocar o pasar sobre él")]])),
           h("div", { class: "ap-pie" },
             h("button", { class: "btn chico oro", type: "button", onclick: () => empujar(vistaOpciones()) }, svg(ICO.opciones), "Opciones del texto: colores, corchetes, paréntesis"),
-            h("button", { class: "btn chico", type: "button", onclick: () => { ap = Object.assign({}, AP0, { rst: 1, rtit: 1 }); store.set("ap", ap); store.set("vib", "normal"); AMBIENTE_B40.activar(false); aplicarAp(); pintarModal(); } }, "Restablecer lectura")),
-          NUBE.tok() ? h("p", { class: "nota-ui ap-cuenta", text: "La letra, el interlineado, la visión del color, el tema y las opciones del texto siguen a tu cuenta de Escudriña en todos tus aparatos; el tamaño, el brillo, «Sin animaciones», la vibración y los paisajes sonoros quedan en este." }) : null,
+            h("button", { class: "btn chico", type: "button", onclick: () => { ap = Object.assign({}, AP0, { rst: 1, rtit: 1 }); store.set("ap", ap); store.set("vib", "normal"); store.set("ligero", "no"); AMBIENTE_B40.activar(false); aplicarAp(); pintarModal(); } }, "Restablecer lectura")),
+          NUBE.tok() ? h("p", { class: "nota-ui ap-cuenta", text: "La letra, el interlineado, la visión del color, el tema y las opciones del texto siguen a tu cuenta de Escudriña en todos tus aparatos; el tamaño, el brillo, «Sin animaciones», «Gráficos ligeros (30 fps)», la vibración y los paisajes sonoros quedan en este." }) : null,
           h("p", { class: "nota-ui ap-acc", text: "Biblia Exacta está pensada para todas las personas: letra para dislexia, letra clara, nueve tamaños, interlineado amplio, modos para daltonismo, guía con voz y la opción sin animaciones. Y seguimos avanzando, paso a paso, hacia la máxima accesibilidad para las personas neurodivergentes (TDAH, dislexia, autismo…), ciegas o con baja visión, para que el Lόgος llegue sin barreras a todos los que hablan español." })));
     });
   }
@@ -6741,7 +6757,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "9294e7e88b", juego: "12ae2bfcce", paralelos: "f457cc105c", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "9294e7e88b", juego: "725f3aeabb", paralelos: "f457cc105c", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -6827,6 +6843,8 @@
         marcarLeido: (c, cap, vs) => { const n = vs.filter((v) => !LEI.es(c, cap, v)); if (!n.length) return; LEI.marcar(c, cap, n, true); marcarLeidoDom(c, cap, n, true); },
         apartarLeidos: (desde, hasta) => { const n = LEI.apartar(desde, hasta); if (n) for (const el of $$(".hoja .vl.leido, .hoja .vs.leido")) if (!LEI.es(esc.libro, esc.cap, +el.id.slice(1))) el.classList.remove("leido"); return n; },
         sinDescargas: () => SIN_DESCARGAS, sinAnimaciones: () => ap.mov === "no",
+        graficosLigeros: () => leerLigero() === "si", enModoLigero: () => esLigero(),
+        aplicarLigero: (v) => { store.set("ligero", v === "si" ? "si" : "no"); aplicarAp(); },
         cargar: (r) => cargar(r), leido: (c, cap, v) => LEI.es(c, cap, v),
         // Progreso local por libro (0 peticiones al servidor): combina marcas de Escudriña (cf) y del lector (LEI) para Tesoro y Misiones
         progresoLibros: (cf, K) => {
@@ -10844,6 +10862,7 @@
       barra.firstChild.style.width = "0%";
       hablar();
     }
+    let ultGuia = 0;
     const bucle = (ahora) => {
       raf = requestAnimationFrame(bucle);
       if (!modal.open) { cancelAnimationFrame(raf); raf = 0; audio.pause(); return; }
@@ -10861,10 +10880,13 @@
       transcurrido = Math.max(0, (ahora - t0) / 1000);
       // con la voz sonando, el reloj de la escena es el del propio audio (sincronía exacta aunque el teléfono vaya cargado)
       if (habla && sonando && !audio.paused && audio.currentTime > 0 && Math.abs(audio.currentTime - transcurrido) < 1.2 && !finVoz) { transcurrido = audio.currentTime; t0 = ahora - transcurrido * 1000; }
-      if (tick && !quieto()) tick(transcurrido);
       const listo = habla ? ((finVoz && ahora - finVoz >= 250 && transcurrido >= DUR_PASO * 0.5) || transcurrido >= durPaso + 5) : transcurrido >= DUR_PASO;
-      barra.firstChild.style.width = Math.min(100, transcurrido / (habla ? durPaso : DUR_PASO) * 100) + "%";
-      if (listo) { if (k < PASOS_GUIA.length - 1) ir(k + 1, true); else { pausa = true; terminado = true; barra.firstChild.style.width = "100%"; pintarBotones(); } }
+      if (!esLigero() || !ultGuia || ahora - ultGuia >= 33 || listo) {
+        ultGuia = ahora;
+        if (tick && !quieto()) tick(transcurrido);
+        barra.firstChild.style.width = Math.min(100, transcurrido / (habla ? durPaso : DUR_PASO) * 100) + "%";
+      }
+      if (listo) { ultGuia = 0; if (k < PASOS_GUIA.length - 1) ir(k + 1, true); else { pausa = true; terminado = true; barra.firstChild.style.width = "100%"; pintarBotones(); } }
     };
     btnPausa.onclick = () => {
       if (terminado) { ir(0); return; }
@@ -12441,12 +12463,12 @@
       // L46: se mide ya, en el mismo cuadro (el observador corre después de calcular el diseño y antes de pintar): con pedirEnPie quedaba un
       // cuadro con el acople viejo y el reloj de lectura, recién aparecido o crecido, se veía un instante sobre la cabecera del capítulo
       if ("ResizeObserver" in window) flRO = new ResizeObserver(() => medirYa());
-      // el juego pone y quita el escudo, la presencia y la sala
+      // el juego pone y quita el escudo, la presencia y la sala (la sala entra dentro de #app, antes de #pie-b)
       if (window.MutationObserver) {
         flMO = new MutationObserver((ms) => {
           for (const m of ms) for (const n of [...m.addedNodes, ...m.removedNodes]) if (n.nodeType === 1 && n.matches(".jg-med, .jg-pres-pill, .jg-sala-p, .faro-btn, .jnm-fl, .adelante, .saltos-rap")) { medirYa(); return; }
         });
-        flMO.observe(document.body, { childList: true });
+        for (const el of [document.body, document.getElementById("app")]) if (el) flMO.observe(el, { childList: true });
       }
     }
     if (flRO) {
@@ -13115,7 +13137,7 @@
     despertar();
     return { despertar, lanzar };
   }
-  function noEncontrado() { vista().replaceChildren(h("p", { class: "vacio" }, "Esa dirección no existe. ", h("a", { href: "#/", text: "Volver al inicio" }))); }
+  function noEncontrado() { esc.libro = null; vista().replaceChildren(h("p", { class: "vacio" }, "Esa dirección no existe. ", h("a", { href: "#/", text: "Volver al inicio" }))); }
 
   // ------------------------------------------------------------------ rutas
   // rutaVista: la última dirección pintada como página (las ventanas de búsqueda y de guía se abren encima de ella)
@@ -13556,6 +13578,7 @@
     const paso = (ahora) => {
       raf25 = 0;
       if (bloqueado()) { ultF = 0; return; }
+      if (esLigero() && ultF && ahora - ultF < 33) { raf25 = requestAnimationFrame(paso); return; }
       const dt = ultF ? Math.min(100, ahora - ultF) : 16; ultF = ahora;
       const k = 1 - Math.exp(-dt / 120);
       ax += (mx - ax) * k;
@@ -13582,7 +13605,7 @@
     window.addEventListener("pointermove", (e) => {
       if (tieneGiro || e.pointerType === "touch" || bloqueado()) return;
       const ahora = performance.now();
-      if (ahora - ultPtr < 44) return;
+      if (ahora - ultPtr < (esLigero() ? 50 : 44)) return;
       ultPtr = ahora;
       if (!subs.size && !escenaCss()) return;
       mx = Math.max(-0.85, Math.min(0.85, ((e.clientX / Math.max(1, window.innerWidth)) - 0.5) * 1.6));
@@ -13995,8 +14018,8 @@
       const tick = (ahora) => {
         camRaf = 0;
         if (!canvas.isConnected || panOn || orbOn || arrNodo || ptrs.size >= 2) return;
-        // el viaje de la cámara (metaCam) va a cuadro completo: a 25 cuadros por segundo se veía a saltos
-        const intMs = metaCam ? 0 : document.documentElement.classList.contains("desplazando") ? 72 : 40;
+        // el viaje de la cámara (metaCam) va a cuadro completo salvo en gráficos ligeros (30 fps)
+        const intMs = metaCam ? (esLigero() ? 33 : 0) : document.documentElement.classList.contains("desplazando") ? 72 : 40;
         if (ahora - ultCamMs < intMs) { camRaf = requestAnimationFrame(tick); return; }
         ultCamMs = ahora;
         let mov = false;
@@ -16346,6 +16369,17 @@
         vbIni = Object.assign({}, vb); arrastre = null;
       }
     });
+    let vbRaf = 0, vbUlt = 0;
+    const programarVb = () => {
+      if (!esLigero()) { aplicarVb(); return; }
+      if (vbRaf) return;
+      const pasoVb = (ahora) => {
+        if (vbUlt && ahora - vbUlt < 33) { vbRaf = requestAnimationFrame(pasoVb); return; }
+        vbRaf = 0; vbUlt = ahora;
+        aplicarVb();
+      };
+      vbRaf = requestAnimationFrame(pasoVb);
+    };
     svgEl.addEventListener("pointermove", (e) => {
       if (!ptrs.has(e.pointerId)) return;
       ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -16353,7 +16387,7 @@
       if (ptrs.size === 1 && arrastre && rect.width > 10) {
         vb.x = arrastre.vx - (e.clientX - arrastre.x) * (vb.w / rect.width);
         vb.y = arrastre.vy - (e.clientY - arrastre.y) * (vb.h / rect.height);
-        aplicarVb();
+        programarVb();
       } else if (ptrs.size === 2 && vbIni && distIni > 0) {
         const [a, b] = [...ptrs.values()];
         const d = Math.hypot(a.x - b.x, a.y - b.y) || distIni;
@@ -16363,10 +16397,10 @@
         const nh = nw * ar;
         const mx = vbIni.x + vbIni.w / 2, my = vbIni.y + vbIni.h / 2;
         vb.w = nw; vb.h = nh; vb.x = mx - nw / 2; vb.y = my - nh / 2;
-        aplicarVb();
+        programarVb();
       }
     });
-    const finPtr = (e) => { ptrs.delete(e.pointerId); if (ptrs.size < 2) vbIni = null; if (ptrs.size === 0) arrastre = null; };
+    const finPtr = (e) => { ptrs.delete(e.pointerId); if (vbRaf) { cancelAnimationFrame(vbRaf); vbRaf = 0; aplicarVb(); } if (ptrs.size < 2) vbIni = null; if (ptrs.size === 0) arrastre = null; };
     svgEl.addEventListener("pointerup", finPtr);
     svgEl.addEventListener("pointercancel", finPtr);
     svgEl.addEventListener("wheel", (e) => {
