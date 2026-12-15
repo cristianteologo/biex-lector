@@ -1106,7 +1106,7 @@ html[data-mov="no"] .ap-vp-luz,html[data-mov="no"] .ap-vp-gira,html[data-mov="no
 .ser-in.quieto .si-niebla,.ser-in.quieto .si-mo,
 html.con-modal #vista .ap-vida i,html.con-modal #vista .ap-gr-v::before,html.con-modal #vista .ap-gr-v::after,html.con-modal #vista .ap-bebe,
 html.con-modal #vista .si-niebla,html.con-modal #vista .si-mo,html.con-modal #vista .ap-pd-gema-luz,html.con-modal #vista .ap-pd-brillo,
-html.con-modal #vista .jg-yo *{animation-play-state:paused!important}
+html.con-modal #vista .jg-yo .jg-emb::before,html.con-modal #vista .jg-yo .jg-emb::after,html.con-modal #vista .jg-yo>.jg-mota,html.con-modal #vista .jg-yo .jg-barra>i::after{animation-play-state:paused!important}
 /* Cuenta atrás de El Coloso de la Tradición (sábado 28-nov-2026 · 18:00 UTC) con señal sutil de novedad (solo compositor) */
 .jg-coloso{position:relative;overflow:hidden;border:1px solid color-mix(in srgb,var(--oro) 58%,transparent);border-radius:18px;padding:15px 16px;display:grid;gap:10px;
   background:radial-gradient(125% 110% at 50% -25%,color-mix(in srgb,var(--oro) 20%,transparent),transparent 62%),linear-gradient(180deg,color-mix(in srgb,var(--hoja-2) 92%,transparent),color-mix(in srgb,var(--hoja) 96%,transparent));
@@ -11310,7 +11310,7 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
   }
   const primeroListo = () => listoArriba(0); // (nombre anterior)
   function elegirLB() {
-    if (!R.lib || !LB.vis) return ponerLB(0);
+    if (!R.lib || !LB.vis || document.documentElement.classList.contains("con-modal")) return ponerLB(0);
     let v = versoFranja();
     const esFocoCita = !!(R.focoCita && R.focoCita.lc === R.lib + "." + R.cap && R.focoCita.v === v);
     if (!esFocoCita && alFinalPag() && (!v || !marcable(v))) { const d = debajoFranja(marcable); if (d) v = d; }
