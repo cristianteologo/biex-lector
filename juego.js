@@ -42,6 +42,7 @@
     return "#" + c.map((x) => x.toString(16).padStart(2, "0")).join("");
   };
   const sinAnim = () => (A && A.sinAnimaciones && A.sinAnimaciones()) || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const modoLigero = () => !sinAnim() && ((A && A.enModoLigero && A.enModoLigero()) || (!(A && A.enModoLigero) && document.documentElement.getAttribute("data-ligero") === "si"));
   // Navegadores integrados de otras aplicaciones (Messenger, Facebook, Instagram, TikTok…): no guardan contraseñas ni llaves
   // de acceso y Google no deja iniciar sesión en ellos. Se detectan para ofrecer «Abrir en mi navegador» (BiEx, 9-nov-2026).
   const UA = navigator.userAgent || "";
@@ -725,7 +726,7 @@
 .ap-gr-b:focus-visible{outline:2px solid rgba(255,120,144,.8);outline-offset:3px}
 .co-c{display:grid;gap:12px;justify-items:center;text-align:center}
 .co-cesta-esc{position:relative;display:grid;place-items:center;padding:8px 0 4px}
-.co-cesta{position:relative;width:min(228px,60vw);aspect-ratio:200/160;isolation:isolate}
+.co-cesta{position:relative;width:min(182px,48vw);aspect-ratio:200/160;isolation:isolate}
 .co-cesta-aura{position:absolute;inset:-20% -14% -8%;z-index:-2;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,rgba(255,214,120,.34),rgba(232,164,64,.12) 56%,rgba(255,214,120,0));opacity:calc(.26 + var(--f,0) * .74);transform:scale(.94);will-change:transform,opacity;animation:co-aura-respira 9.6s ease-in-out infinite}
 .co-cesta.llena .co-cesta-aura{background:radial-gradient(closest-side,rgba(255,226,142,.48),rgba(232,148,58,.18) 54%,rgba(255,214,120,0));animation:co-aura-plena 7.8s cubic-bezier(.4,0,.3,1) infinite}
 .co-cesta-sombra{position:absolute;left:14%;right:14%;bottom:3%;height:14%;z-index:-1;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,rgba(0,0,0,.58),rgba(0,0,0,.18) 60%,transparent);will-change:transform,opacity;animation:co-sombra-flota 7.8s ease-in-out infinite}
@@ -753,7 +754,7 @@
 .co-med-aura{position:absolute;inset:-14% -10% -6%;z-index:-1;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,rgba(244,196,92,.24),rgba(214,52,79,.1) 52%,transparent 76%);opacity:.55;transform:scale(.92);transition:opacity .6s ease,transform .6s ease;will-change:transform,opacity}
 .co-med-esc.brilla .co-med-aura{opacity:.95;transform:scale(1.06)}
 .co-med-esc.plena .co-med-aura{background:radial-gradient(closest-side,rgba(255,222,126,.44),rgba(232,64,96,.24) 50%,transparent 78%);animation:co-aura-plena 6.4s ease-in-out infinite}
-.co-medidor{position:relative;width:min(316px,84vw);aspect-ratio:240/146;filter:drop-shadow(0 16px 26px rgba(0,0,0,.62))}
+.co-medidor{position:relative;width:min(252px,67vw);aspect-ratio:240/146;filter:drop-shadow(0 16px 26px rgba(0,0,0,.62))}
 .co-med-onda{position:absolute;left:50%;top:82.2%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;border:1.6px solid rgba(255,226,144,.82);pointer-events:none;opacity:0;transform:scale(.4);will-change:transform,opacity}
 .co-medidor.brilla .co-med-onda{animation:co-onda 1.15s cubic-bezier(.18,.78,.24,1) 1 both}
 .co-medidor.plena .co-med-onda{border-color:rgba(255,118,144,.92)}
@@ -909,7 +910,7 @@ html[data-mov="no"] .jg-rp-m{transition:none}
 @media (prefers-reduced-motion:reduce){.av-pozo i{animation:none}}
 html[data-mov="no"] .av-pozo i{animation:none}
 .fr-c{display:grid;gap:14px;justify-items:center}
-.fr-gr{position:relative;width:min(232px,60vw);aspect-ratio:1}
+.fr-gr{position:relative;width:min(186px,48vw);aspect-ratio:1}
 .fr-gr::before{content:"";position:absolute;inset:-14%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,70,100,.2),rgba(255,70,100,0));animation:ap-gr1 7.9s ease-in-out infinite alternate;pointer-events:none}
 .fr-gr svg{position:relative;display:block;width:100%;height:100%}
 .fr-gr .gr-cam{transition:opacity .35s ease}
@@ -926,7 +927,7 @@ html[data-mov="no"] .av-pozo i{animation:none}
 .fr-bar i{display:block;height:100%;width:var(--p,0%);background:linear-gradient(90deg,#b3132e,#ff6f86)}
 .fr-desc{max-width:660px;margin:0;text-align:center;font-size:.9rem;line-height:1.55}
 .fr-pie{margin:0;text-align:center;font-size:.8rem;color:var(--tinta-2)}
-@media (min-width:900px){.fr-c{grid-template-columns:auto minmax(0,1fr);align-items:center;justify-items:stretch;column-gap:28px}.fr-c .fr-gr{width:236px}.fr-c .fr-desc,.fr-c .fr-pie{grid-column:1/-1}}
+@media (min-width:900px){.fr-c{grid-template-columns:auto minmax(0,1fr);align-items:center;justify-items:stretch;column-gap:28px}.fr-c .fr-gr{width:188px}.fr-c .fr-desc,.fr-c .fr-pie{grid-column:1/-1}}
 .ap-datos{display:grid;gap:10px;padding:4px 16px 16px}
 .ap-ap{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:4px 12px;margin:0;text-align:center}
 .ap-ap b{font:500 1.5rem/1.15 var(--f-display);color:var(--tinta)}
@@ -1150,7 +1151,7 @@ html[data-mov="no"] .jg-coloso::after,html[data-mov="no"] .jg-coloso-dot::after{
 .ap-desc b{color:var(--oro-vivo);font-weight:600}
 .ap-arm{display:grid;grid-template-columns:minmax(112px,40%) minmax(0,1fr);gap:10px;align-items:center}
 .ap-fig{width:100%;display:grid;place-items:center;padding:0;background:none;perspective:680px}
-/* AC19 (15-nov-2026): antes «.si», que chocaba con la clase de estado «si» del lector (aviso «Actualizar», «Leído», «Repasado»): nunca una clase genérica sin prefijo */.ser-in{position:relative;width:100%;max-width:230px;aspect-ratio:300/420;margin:0 auto;isolation:isolate;transform:rotateY(calc(var(--px25,0)*8deg)) rotateX(calc(var(--py25,0)*-6deg))}
+/* AC19 (15-nov-2026): antes «.si», que chocaba con la clase de estado «si» del lector (aviso «Actualizar», «Leído», «Repasado»): nunca una clase genérica sin prefijo */.ser-in{position:relative;width:100%;max-width:184px;aspect-ratio:300/420;margin:0 auto;isolation:isolate;transform:rotateY(calc(var(--px25,0)*8deg)) rotateX(calc(var(--py25,0)*-6deg))}
 .ser-in .si-c,.ser-in .si-mueve{position:absolute;inset:0;width:100%;height:100%}
 .ser-in .si-mueve{will-change:transform}
 .ser-in .si-fig{position:absolute;inset:0;transform-origin:50% 94%;will-change:transform}
@@ -1178,7 +1179,7 @@ html[data-mov="no"] .jg-coloso::after,html[data-mov="no"] .jg-coloso-dot::after{
 @media (prefers-reduced-motion:reduce){.si-niebla,.si-mo{animation:none}.ser-in{transform:none!important}}
 html[data-mov="no"] .si-niebla,html[data-mov="no"] .si-mo{animation:none}
 html[data-mov="no"] .ser-in{transform:none!important}
-.av-fig{display:block;width:100%;max-width:210px;height:auto;margin:0 auto}
+.av-fig{display:block;width:100%;max-width:184px;height:auto;margin:0 auto}
 .ap-piezas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 .ap-piezas li{position:relative;display:grid}
 .ap-pz{all:unset;box-sizing:border-box;display:grid;gap:6px;align-content:center;min-height:54px;padding:9px 10px;border-radius:13px;cursor:pointer;border:1px solid var(--linea-2);background:linear-gradient(180deg,color-mix(in srgb,var(--tinta) 6.5%,transparent),color-mix(in srgb,var(--tinta) 1.5%,transparent));box-shadow:inset 0 1px 0 rgba(255,255,255,.07);transition:border-color .2s,box-shadow .2s}
@@ -3019,7 +3020,7 @@ html[data-mov="no"] .jg-jp-hero::before,html[data-mov="no"] .jg-jp-hero::after,h
 .jg-fila.jg-fila-jug.yo:hover{background:color-mix(in srgb,var(--oro) 18%,var(--hoja-2))}
 
 /* Cosecha post-recolección: instrumento semicircular de alta relojería en 2.5D limpio (sin caja rectangular gris) */
-.co-medidor{width:min(316px,84vw);aspect-ratio:240/146;border:0;border-radius:0;background:transparent;box-shadow:none;transform:perspective(660px) rotateY(calc(var(--px25,0)*7deg)) rotateX(calc(var(--py25,0)*-5.5deg));transform-style:preserve-3d;filter:drop-shadow(0 16px 24px rgba(0,0,0,.64));overflow:visible}
+.co-medidor{width:min(252px,67vw);aspect-ratio:240/146;border:0;border-radius:0;background:transparent;box-shadow:none;transform:perspective(660px) rotateY(calc(var(--px25,0)*7deg)) rotateX(calc(var(--py25,0)*-5.5deg));transform-style:preserve-3d;filter:drop-shadow(0 16px 24px rgba(0,0,0,.64));overflow:visible}
 :root[data-theme="light"] .co-medidor{filter:drop-shadow(0 14px 22px rgba(56,38,12,.34))}
 
 /* Fruto del espíritu holográfico nítido (cero velo lechoso) + profundidad + 3× giroscopio */
@@ -3193,6 +3194,8 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
 .ao7-nota{margin:0}
 .ao7-pieza.ao7-sinarte{border-radius:50%;background:radial-gradient(circle at 36% 30%,var(--ao7-c2),var(--ao7-c1) 72%)}
 .ao7-pieza.ao7-dormida,.ao7-pieza.ao7-dormida::before,.ao7-pieza.ao7-dormida>.ao7-luz::after{animation-play-state:paused}
+html[data-ligero="si"] .co-medidor,html[data-ligero="si"][data-theme="light"] .co-medidor,html[data-ligero="si"] .fr-gr svg,html[data-ligero="si"] .ap-gr-b svg,html[data-ligero="si"] .jg-med svg,html[data-ligero="si"] .jg-fan-g svg,html[data-ligero="si"] .aj-pz,html[data-ligero="si"] .aj-cas.sel .aj-pz,html[data-ligero="si"] .jg-rcp-m svg,html[data-ligero="si"] .jg-rp-ico svg,html[data-ligero="si"] .jg-premio-fig,html[data-ligero="si"] .jg-pp svg,html[data-ligero="si"] .jg-rec-sello,html[data-ligero="si"] .jg-arc-luz svg,html[data-ligero="si"] .jg-gema-viva,html[data-ligero="si"] .jg-pd-gema svg,html[data-ligero="si"] .jg-cel .arte.jg-pd-modal .jg-pd-gema svg,html[data-ligero="si"] .jg-lauro-gema svg,html[data-ligero="si"] .jg-cel .arte.jg-lauro-modal .jg-lauro-gema svg,html[data-ligero="si"] .jg-jp-emb,html[data-ligero="si"] .ap-rayos,html[data-ligero="si"] .jg-pd-titulo{filter:none}
+html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,html[data-ligero="si"].jg-con-muelle .jg-sala-p,html[data-ligero="si"] .jg-fan.epico .jg-fan-v{-webkit-backdrop-filter:none;backdrop-filter:none}
 `;
 
   // ------------------------------------------------------------------ vistas
@@ -3393,7 +3396,8 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     const de = Number(el.dataset.v || 0) || 0; n = Math.max(0, Math.round(Number(n) || 0)); el.dataset.v = String(n);
     if (de === n) return;
     if (sinAnim() || document.hidden || !el.animate) { el.textContent = fmt(n); return; }
-    const t0 = performance.now(), ms = 700, paso = (t) => { const k = Math.min(1, (t - t0) / ms); el.textContent = fmt(Math.round(de + (n - de) * (1 - Math.pow(1 - k, 2.4)))); if (k < 1) requestAnimationFrame(paso); };
+    const t0 = performance.now(), ms = 700; let ultT = 0;
+    const paso = (t) => { const k = Math.max(0, Math.min(1, (t - t0) / ms)); if (!modoLigero() || !ultT || t - ultT >= 33 || k >= 1) { ultT = t; el.textContent = fmt(Math.round(de + (n - de) * (1 - Math.pow(1 - k, 2.4)))); } if (k < 1) requestAnimationFrame(paso); };
     requestAnimationFrame(paso);
     el.animate([{ color: "var(--oro-vivo)", textShadow: "0 0 14px color-mix(in srgb,var(--oro) 70%,transparent)" }, { color: "", textShadow: "none" }], { duration: 1200, easing: "ease-out" });
   }
@@ -7374,8 +7378,8 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     if (!el) return; desde = Math.round(desde || 0); hasta = Math.round(hasta || 0);
     if (el._cnt) cancelAnimationFrame(el._cnt);
     if (sinAnim() || document.hidden || desde === hasta) { el.textContent = fmt(hasta); return; }
-    const t0 = performance.now(); let ult = null;
-    const paso = (t) => { const k = Math.min(1, (t - t0) / ms), x = Math.round(desde + (hasta - desde) * (1 - Math.pow(1 - k, 2.2))); if (x !== ult) { ult = x; el.textContent = fmt(x); } el._cnt = k < 1 ? requestAnimationFrame(paso) : 0; };
+    const t0 = performance.now(); let ult = null, ultT = 0;
+    const paso = (t) => { const k = Math.max(0, Math.min(1, (t - t0) / ms)), x = Math.round(desde + (hasta - desde) * (1 - Math.pow(1 - k, 2.2))); if ((!modoLigero() || !ultT || t - ultT >= 33 || k >= 1) && x !== ult) { ultT = t; ult = x; el.textContent = fmt(x); } el._cnt = k < 1 ? requestAnimationFrame(paso) : 0; };
     el._cnt = requestAnimationFrame(paso);
   }
   // Atributos (BiEx, 10-nov-2026: «más compacto, impactante y épico»): seis medallones en rejilla simétrica (3 × 2 en
@@ -9154,8 +9158,10 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
   // sin bucle en reposo: el cuadro siguiente se pide solo mientras la inclinación no ha llegado a su sitio
   function tick7() {
     G7.raf = 0;
-    if (document.hidden || sinAnim()) return;
-    const ahora = performance.now(), dt = G7.tU ? Math.min(100, ahora - G7.tU) : 16, k = 1 - Math.exp(-dt / 110); G7.tU = ahora; // L42: suavizado por tiempo
+    if (document.hidden || sinAnim()) { G7.tU = 0; return; }
+    const ahora = performance.now();
+    if (modoLigero() && G7.tU && ahora - G7.tU < 33) { G7.raf = requestAnimationFrame(tick7); return; }
+    const dt = G7.tU ? Math.min(100, ahora - G7.tU) : 16, k = 1 - Math.exp(-dt / 110); G7.tU = ahora; // L42: suavizado por tiempo
     G7.cx += (G7.tx - G7.cx) * k; G7.cy += (G7.ty - G7.cy) * k;
     for (const el of destinos7()) inclinar7(el, G7.cx, G7.cy, el === G7.abierta);
     if (Math.abs(G7.tx - G7.cx) > 0.004 || Math.abs(G7.ty - G7.cy) > 0.004) G7.raf = requestAnimationFrame(tick7); else G7.tU = 0;
@@ -9167,7 +9173,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       if (sinAnim() || (e.pointerType === "touch" && !ficha)) return;
       if (G7.rz !== zona || !G7.rect || !G7.rect.width) { G7.rz = zona; G7.rect = zona.getBoundingClientRect(); }
       const r = G7.rect, nx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1)), ny = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
-      if (G7.ptr !== el) { if (G7.ptr) quieta7(G7.ptr); G7.ptr = el; G7.pcx = G7.pcy = 0; }
+      if (G7.ptr !== el) { if (G7.ptr) quieta7(G7.ptr); G7.ptr = el; G7.pcx = G7.pcy = 0; G7.ptU = 0; }
       G7.px = nx; G7.py = ny;
       if (!G7.praf) G7.praf = requestAnimationFrame(tickPtr7);
     }, { passive: true });
@@ -9175,13 +9181,17 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     zona.addEventListener("pointerleave", soltar, { passive: true });
     zona.addEventListener("pointercancel", soltar, { passive: true });
   }
-  function tickPtr7() {
+  function tickPtr7(ahora) {
     G7.praf = 0;
-    const el = G7.ptr; if (!el || !el.isConnected || sinAnim()) { if (el) quieta7(el); return; }
-    G7.pcx += (G7.px - G7.pcx) * 0.28; G7.pcy += (G7.py - G7.pcy) * 0.28;
+    const el = G7.ptr; if (!el || !el.isConnected || sinAnim()) { G7.ptU = 0; if (el) quieta7(el); return; }
+    const t = ahora || performance.now();
+    if (modoLigero() && G7.ptU && t - G7.ptU < 33) { G7.praf = requestAnimationFrame(tickPtr7); return; }
+    const dt = G7.ptU ? Math.min(100, t - G7.ptU) : 16; G7.ptU = t;
+    const k = modoLigero() ? 1 - Math.exp(-dt / 50) : 0.28;
+    G7.pcx += (G7.px - G7.pcx) * k; G7.pcy += (G7.py - G7.pcy) * k;
     inclinar7(el, G7.pcx, G7.pcy, true);
     if (Math.abs(G7.px - G7.pcx) > 0.004 || Math.abs(G7.py - G7.pcy) > 0.004) G7.praf = requestAnimationFrame(tickPtr7);
-    else if (!G7.px && !G7.py) quieta7(el);
+    else { G7.ptU = 0; if (!G7.px && !G7.py) quieta7(el); }
   }
 
   // --- comprar y equipar (las mismas rutas de la tienda de siempre); al terminar, la vitrina, la colección y la ficha se ponen al día
@@ -10520,6 +10530,20 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
             h("span", { class: "jg-vib-tit", text: "Vibración en recompensas" }),
             segV,
             h("p", { class: "jg-mini", text: "Permanece activa incluso en Modo tranquilo. En Android, el modo «No molestar» del teléfono puede silenciar los navegadores por seguridad del sistema: si quieres sentirla también así, permite tu navegador en Ajustes › No molestar › Aplicaciones." }));
+        })(),
+        (() => {
+          let ligOn = !!(A && A.graficosLigeros && A.graficosLigeros());
+          const segL = h("div", { class: "jg-seg", role: "group", "aria-label": "Gráficos ligeros (30 fps)" },
+            [["no", "Apagado"], ["si", "Encendido"]].map(([k, t]) => h("button", { type: "button", "aria-pressed": String((k === "si") === ligOn), onclick: () => {
+              ligOn = k === "si";
+              if (A && A.aplicarLigero) A.aplicarLigero(k);
+              else { try { localStorage.setItem("biex:ligero", JSON.stringify(k)); } catch (er) {} if (ligOn) document.documentElement.setAttribute("data-ligero", "si"); else document.documentElement.removeAttribute("data-ligero"); }
+              for (let j = 0; j < segL.children.length; j++) segL.children[j].setAttribute("aria-pressed", String((j === 1) === ligOn));
+            } }, t)));
+          return h("div", { class: "jg-vib-pref" },
+            h("span", { class: "jg-vib-tit", text: "Gráficos ligeros (30 fps)" }),
+            segL,
+            h("p", { class: "jg-mini", text: "Tope de 30 cuadros por segundo en efectos 2.5D y sombras simplificadas, sin detener animaciones. Si eliges «Sin animaciones» en Apariencia, ese modo manda por encima." }));
         })()),
       tarjeta("Sesiones", null, h("div", { class: "jg-acciones" },
         h("button", { class: "btn", type: "button", onclick: async () => { if (await confirmar("¿Salir de Escudriña en este dispositivo?", "Para volver necesitarás tu código, tu llave o tu cuenta.", "Salir")) { olvidarSesion(false); A.irA("#/escudrina"); } } }, h("span", { text: "Salir en este dispositivo" })),
@@ -11894,7 +11918,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
       el.animate(cuadros, op).finished.then(fin, fin);
       return el;
     };
-    const rad = Math.max(r.width, r.height) * 0.5, cuantas = Math.max(4, Math.min(28, n | 0));
+    const rad = Math.max(r.width, r.height) * 0.5, rawN = Math.max(4, Math.min(28, n | 0)), cuantas = modoLigero() ? Math.max(4, Math.round(rawN * 0.6)) : rawN;
     for (const est of l) {
       const k = l.length > 1 ? Math.ceil(cuantas * 0.6) : cuantas;
       if (est === "polvo") for (let i = 0; i < k; i++) {
@@ -11993,10 +12017,10 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     if (el._cnt) cancelAnimationFrame(el._cnt);
     // M2: las dracmas llevan un decimal: una cifra con décimas cuenta en décimas
     const v0 = Math.max(0, Number(hasta) || 0), dq = Math.round(v0 * 10) % 10 ? 10 : 1;
-    const fin = Math.round(v0 * dq), t0 = performance.now(); let ult = -1; // M1: una cifra en 0 se muestra 0 (antes contaba hasta 1)
+    const fin = Math.round(v0 * dq), t0 = performance.now(); let ult = -1, ultT = 0; // M1: una cifra en 0 se muestra 0 (antes contaba hasta 1)
     const poner = (n) => { if (n !== ult) { ult = n; const tx = (pre || "") + fmt(n / dq) + (pos || ""); el.firstChild && el.firstChild.nodeType === 3 ? (el.firstChild.nodeValue = tx) : el.prepend(tx); } };
     if (sinAnim() || document.hidden) { poner(fin); return; }
-    const paso = (t) => { const k = Math.min(1, (t - t0) / ms), n = Math.round(fin * (1 - Math.pow(1 - k, 2.2))); poner(n); el._cnt = k < 1 ? requestAnimationFrame(paso) : 0; };
+    const paso = (t) => { const k = Math.max(0, Math.min(1, (t - t0) / ms)), n = Math.round(fin * (1 - Math.pow(1 - k, 2.2))); if (!modoLigero() || !ultT || t - ultT >= 33 || k >= 1) { ultT = t; poner(n); } el._cnt = k < 1 ? requestAnimationFrame(paso) : 0; };
     poner(0); el._cnt = requestAnimationFrame(paso);
   }
   // L43 (BiEx, 12-dic-2026: «como vamos a ocultar el escudo, tiene que salir visible cada vez que reciba incrementos de nivel o sume puntos
@@ -12714,22 +12738,28 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     const tilt = h("div", { class: "cf-tilt" }, esc);
     const caja = h("div", { class: "cf cf-n" + k, style: "--cf:" + D.col }, aura2, halo, col, tilt, brillo, onda, onda2);
     // Inclinación local para el modal del cofre (el motor global pausa en modales): giroscopio calibrado + puntero, 0 % CPU en reposo
-    let tx = 0, ty = 0, cx = 0, cy = 0, raf = 0, baseB = null, baseG = null, vivo = false;
+    let tx = 0, ty = 0, cx = 0, cy = 0, raf = 0, ultP = 0, baseB = null, baseG = null, vivo = false;
     const tope = (v) => Math.max(-1, Math.min(1, v));
     const soltar = () => {
       if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      ultP = 0;
       window.removeEventListener("deviceorientation", onOrient);
       caja.removeEventListener("pointermove", onMove);
       caja.removeEventListener("pointerleave", onLeave);
     };
-    const pintar = () => {
+    const pintar = (ahora) => {
       raf = 0;
       if (caja.isConnected) vivo = true;
       else if (vivo) { soltar(); return; }
-      cx += (tx - cx) * 0.18; cy += (ty - cy) * 0.18;
+      const t = ahora || performance.now();
+      if (modoLigero() && ultP && t - ultP < 33) { raf = requestAnimationFrame(pintar); return; }
+      const dt = ultP ? Math.min(100, t - ultP) : 16; ultP = t;
+      const k = modoLigero() ? 1 - Math.exp(-dt / 80) : 0.18;
+      cx += (tx - cx) * k; cy += (ty - cy) * k;
       caja.style.setProperty("--cfx", cx.toFixed(3));
       caja.style.setProperty("--cfy", cy.toFixed(3));
       if (Math.abs(tx - cx) > 0.004 || Math.abs(ty - cy) > 0.004) raf = requestAnimationFrame(pintar);
+      else ultP = 0;
     };
     const impulsar = () => { if (!raf && !sinAnim() && !document.hidden) raf = requestAnimationFrame(pintar); };
     const onOrient = (e) => {
@@ -12840,9 +12870,9 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
     for (const el of raiz.querySelectorAll("[data-cifra]")) {
       if (animados.has(el)) continue; animados.add(el);
       const fin = Number(el.getAttribute("data-cifra")); if (!(fin > 0)) continue;
-      const t0 = performance.now() + 160, dur = Math.min(1700, 650 + 260 * Math.log10(fin + 1));
+      const t0 = performance.now() + 160, dur = Math.min(1700, 650 + 260 * Math.log10(fin + 1)); let ultT = 0;
       el.textContent = fmt(0);
-      const paso = (t) => { const p = Math.max(0, Math.min(1, (t - t0) / dur)), e = 1 - Math.pow(1 - p, 3); el.textContent = fmt(Math.round(fin * e)); if (p < 1) requestAnimationFrame(paso); else el.classList.add("jg-brillo"); };
+      const paso = (t) => { const p = Math.max(0, Math.min(1, (t - t0) / dur)), e = 1 - Math.pow(1 - p, 3); if (!modoLigero() || !ultT || t - ultT >= 33 || p >= 1) { ultT = t; el.textContent = fmt(Math.round(fin * e)); } if (p < 1) requestAnimationFrame(paso); else el.classList.add("jg-brillo"); };
       requestAnimationFrame(paso);
     }
     for (const g of raiz.querySelectorAll(".jg-gema-viva")) {
@@ -12915,8 +12945,8 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
     const contar = () => {
       if (!num) return; const fin = Number(y.n) || 0;
       if (quieto) { num.textContent = String(fin).padStart(4, "0"); return; }
-      const t0 = performance.now(), dur = 1500;
-      const paso = (t) => { const p = Math.min(1, (t - t0) / dur), k = 1 - Math.pow(1 - p, 4); num.textContent = String(Math.round(fin * k)).padStart(4, "0"); if (p < 1 && !terminado) requestAnimationFrame(paso); else num.textContent = String(fin).padStart(4, "0"); };
+      const t0 = performance.now(), dur = 1500; let ultT = 0;
+      const paso = (t) => { const p = Math.max(0, Math.min(1, (t - t0) / dur)), k = 1 - Math.pow(1 - p, 4); if (!modoLigero() || !ultT || t - ultT >= 33 || p >= 1) { ultT = t; num.textContent = String(Math.round(fin * k)).padStart(4, "0"); } if (p < 1 && !terminado) requestAnimationFrame(paso); else num.textContent = String(fin).padStart(4, "0"); };
       requestAnimationFrame(paso);
     };
     const final = () => { for (const a of anims) { try { a.finish(); } catch (er) { /* ignorar */ } } if (num) num.textContent = String(Number(y.n) || 0).padStart(4, "0"); $(".btn").focus({ preventScroll: true }); };
