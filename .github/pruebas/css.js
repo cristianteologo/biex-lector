@@ -89,6 +89,29 @@ for (const k of Object.keys(CONOCIDAS)) if (![...avisos].some((a) => a.startsWit
 // ninguna animación de las hojas se queda sin leer
 const escritas = ["app.css", "juego.js", "intro.js"].reduce((s, f) => s + (leer(f).match(/@keyframes\s+[\w-]+\s*\{/g) || []).length, 0);
 if (animaciones < escritas) fallos.push(`✗ se leyeron ${animaciones} animaciones y hay ${escritas} escritas: revisa la prueba`);
+// Regla 6 (L43, 15-dic-2026, auditoría estética, hallazgo 6: «halos de sombra grandes y borrosos en los botones»): nada borroso
+// alrededor de los botones. En las reglas de .btn, cada sombra exterior (box-shadow sin inset) desenfoca 18 px como mucho.
+function sombrasBoton(hs, fs) {
+  const partes = (v) => { const out = []; let d = 0, cur = ""; for (const ch of v) { if (ch === "(") d++; if (ch === ")") d--; if (ch === "," && !d) { out.push(cur); cur = ""; } else cur += ch; } out.push(cur); return out.map((x) => x.trim()); };
+  for (const h of hs) {
+    csstree.walk(csstree.parse(h.css, { positions: true }), { visit: "Rule", enter(r) {
+      const sel = csstree.generate(r.prelude); if (!/\.btn(?![\w-])/.test(sel)) return;
+      r.block.children.forEach((d) => {
+        if (d.type !== "Declaration" || d.property !== "box-shadow") return;
+        for (const s of partes(csstree.generate(d.value))) {
+          if (/inset/.test(s)) continue;
+          const n = s.replace(/[\w-]+\((?:[^()]|\([^()]*\))*\)/g, "C").match(/-?[\d.]+px|(?<![\w.])0(?![\w.])/g) || [];
+          if (n[2] && parseFloat(n[2]) > 18) fs.push(`✗ ${h.archivo}:${h.linea + d.loc.start.line - 1}: «${sel.slice(0, 60)}» tiene una sombra de ${n[2]} de desenfoque (${s.slice(0, 70)}); nada borroso alrededor de los botones: 18 px como mucho`);
+        }
+      });
+    } });
+  }
+}
+{
+  const f = []; sombrasBoton([{ archivo: "muestra", linea: 1, css: ".btn{box-shadow:inset 0 -14px 22px -16px red,0 16px 30px -18px color-mix(in srgb,red 85%,transparent)} .x .btn.oro{box-shadow:0 6px 16px -9px rgba(0,0,0,.7)}" }], f);
+  if (f.length !== 1 || !f[0].includes("30px")) { console.log("✗ la regla 6 de css.js no ve su muestra:\n" + f.join("\n")); process.exit(1); }
+}
+sombrasBoton(hojas, fallos);
 for (const a of avisos) console.log(a);
 if (fallos.length) { console.log(fallos.join("\n") + `\n✗ CSS: ${fallos.length} problema(s)`); process.exit(1); }
 console.log(`✓ CSS: ${animaciones} animaciones, ${cruce.length} clases compartidas ya acordadas, ningún :has() sobre la raíz`);
