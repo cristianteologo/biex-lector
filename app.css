@@ -364,6 +364,17 @@ html[data-mov="no"] .kp-destacada .kp-tira, html[data-mov="no"] .kp-destacada::a
 .ro-fila { display: grid; gap: 6px; margin: 10px 0 8px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--oro) 18%, transparent); }
 .ro-fila .cc-m { width: 100%; }
 .ro-fila .cc-et { white-space: normal; }
+/* L43 (2) · las cifras del capítulo nunca cortan su nombre («REORDENAMIENTO…» con la letra Para dislexia): si el nombre y la cifra no
+   caben en una fila, la cifra baja a la siguiente, a la derecha; y con Para dislexia las dos cifras se apilan antes. Sin medir nada. */
+.encab-cifras .cc-m { display: flex; flex-wrap: wrap; align-items: baseline; }
+.encab-cifras .cc-et { flex: 1 1 auto; }
+.encab-cifras .cc-m b { flex: none; margin-left: auto; }
+.encab-cifras .cc-info, .encab-cifras .cc-i-res { flex: none; }
+.encab-cifras .cc-b { flex: 0 0 100%; }
+html[data-letra="dislexia"] .encab-cifras.dos { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); width: min(100%, 32rem); }
+html[data-letra="dislexia"] .encab-cifras.dos .cc-m { max-width: 20rem; }
+html[data-letra="dislexia"] .encab-cifras { width: min(100%, 20rem); }
+@media (max-width: 340px) { .encab-cifras .cc-et { min-width: 0; } }
 .ro-nota { font-size: .78rem; line-height: 1.45; color: var(--tenue); }
 .cap:hover { border-color: var(--linea); color: var(--oro); }
 .cap[aria-current="true"] { border-color: var(--oro); color: var(--sobre-oro); background: var(--oro); }
