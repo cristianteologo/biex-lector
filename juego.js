@@ -10986,7 +10986,7 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
   // el que ocupa la franja fija de lectura (versoFranja). Solo cuenta como leído lo marcado a mano: «Leído»,
   // el capítulo marcado con su tiempo de seguridad (0,85 s por palabra griega) o la prueba bien respondida. La
   // experiencia sigue llegando con el tiempo de lectura (30 %) y al marcar (70 %).
-  const LB = { el: null, ah: null, actEl: null, v: 0, io: null, ioB: null, zona: [], bajo: new Set(), ok: new Set(), t: 0 };
+  const LB = { el: null, ah: null, actEl: null, v: 0, io: null, ioB: null, zona: [], bajo: new Set(), ok: new Set(), t: 0, sq: 0, sqTope: 0 };
   const LD = LB; // (nombre anterior)
   function limpiarVersoAct() {
     if (LB.actEl) { LB.actEl.classList.remove("jg-verso-act", "jg-verso-marc"); LB.actEl = null; }
@@ -11097,8 +11097,16 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
   // (fluidez, 7-dic-2026, 2) el pie oculto sigue en el diseño (ver .jg-pie[hidden]): inert lo saca del foco y de la lectura
   const SIN_INERT = !("inert" in HTMLElement.prototype);
   function pieVer(P, ver) { if (P.hidden === !ver) return; P.hidden = !ver; P.inert = !ver; if (SIN_INERT) for (const b of P.querySelectorAll("button")) b.tabIndex = ver ? 0 : -1; }
-  function pedirLB() { if (LB.raf) return; LB.raf = requestAnimationFrame(() => { LB.raf = 0; elegirLB(); }); }
-  function pedirTopeLB() { if (LB.rafTope) return; LB.rafTope = requestAnimationFrame(() => { LB.rafTope = 0; actualizarTopeLB(); }); }
+  // L21 (4) (15-dic-2026): con sesión, cada cuadro del desplazamiento medía los botones de «Leído» y su tope en mitad del cuadro, con el
+  // estilo ya sucio por las animaciones ambientales (un recálculo forzado en cada medida). Ahora se mide después de pintar el cuadro
+  // (A.cuadro, del lector) y lo medido se escribe en el siguiente; las llamadas directas (tocar, montar el capítulo) siguen midiendo y
+  // escribiendo en el acto. Si entre la medida y la escritura hubo otra llamada (LB.sq, LB.sqTope), la escritura vieja no se aplica.
+  function enCuadro(clave, leer) {
+    if (A && A.cuadro) { A.cuadro.pedir(clave, leer); return; }
+    requestAnimationFrame(() => { const w = leer(); if (typeof w === "function") w(); });
+  }
+  function pedirLB() { if (LB.raf) return; LB.raf = 1; enCuadro("lb", () => { LB.raf = 0; return leerElegirLB(); }); }
+  function pedirTopeLB() { if (LB.rafTope) return; LB.rafTope = 1; enCuadro("lbTope", () => { LB.rafTope = 0; return leerTopeLB(); }); }
   // (fluidez, 7-dic-2026, 2) el final del capítulo, vigilado sin medir: mientras está por debajo de la pantalla y los dos botones
   // fijos están fuera, ninguno puede ir «en el pie» y actualizarTopeLB no mide nada (cada medida en mitad del cuadro recalculaba
   // el estilo de la página, ya sucio por las animaciones ambientales)
@@ -11110,15 +11118,24 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
     LB.finIO = new IntersectionObserver((ents) => { const e = ents[ents.length - 1], ab = !e.isIntersecting && e.boundingClientRect.top > 0; if (ab !== LB.finAbajo) { LB.finAbajo = ab; pedirTopeLB(); } }, { threshold: 0 });
     LB.finIO.observe(LB.finEl);
   }
-  function actualizarTopeLB() {
-    if (!LB.el) return;
+  function actualizarTopeLB() { const w = leerTopeLB(); if (w) w(); }
+  // mide y devuelve la escritura (o null si no hay nada que escribir)
+  function leerTopeLB() {
+    if (!LB.el) return null;
     vigilarFin();
-    if (LB.finAbajo && LB.el.classList.contains("fuera") && (!LB.pb || LB.pb.classList.contains("fuera"))) {
-      LB.enPie = false;
-      if (LB.el.classList.contains("en-pie")) LB.el.classList.remove("en-pie");
-      lbTab(LB.el, -1);
-      if (LB.pb) { if (LB.pb.classList.contains("en-pie")) LB.pb.classList.remove("en-pie"); lbTab(LB.pb, -1); }
-      return;
+    const sq = ++LB.sqTope, el = LB.el, pb = LB.pb;
+    // si entre medir y escribir hubo otra medida, cambió el capítulo o un botón apareció o se apartó, no se escribe lo viejo
+    const vivo = () => sq === LB.sqTope && LB.el === el && LB.pb === pb;
+    const fueraAhora = () => [el.classList.contains("fuera"), !pb || pb.classList.contains("fuera")];
+    if (LB.finAbajo && el.classList.contains("fuera") && (!pb || pb.classList.contains("fuera"))) {
+      return () => {
+        if (!vivo()) return;
+        const [f1, f2] = fueraAhora(); if (!f1 || !f2) { pedirTopeLB(); return; }
+        LB.enPie = false;
+        if (el.classList.contains("en-pie")) el.classList.remove("en-pie");
+        lbTab(el, -1);
+        if (pb) { if (pb.classList.contains("en-pie")) pb.classList.remove("en-pie"); lbTab(pb, -1); }
+      };
     }
     // todas las lecturas antes de cualquier escritura (cero reflujo en scroll)
     const T = topeBarras();
@@ -11143,13 +11160,17 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
       epEl = finAlto || pieCerca || (!elFuera && topEl < T + 8);
       epPb = epEl || !!(rFin && rFin.top < T + 86) || (!pbFuera && topPb < T + 8);
     }
-    LB.enPie = epEl;
-    if (LB.el.classList.contains("en-pie") !== epEl) LB.el.classList.toggle("en-pie", epEl);
-    lbTab(LB.el, epEl || elFuera ? -1 : 0);
-    if (LB.pb) {
-      if (LB.pb.classList.contains("en-pie") !== epPb) LB.pb.classList.toggle("en-pie", epPb);
-      lbTab(LB.pb, epPb || pbFuera ? -1 : 0);
-    }
+    return () => {
+      if (!vivo()) return;
+      const [f1, f2] = fueraAhora(); if (f1 !== elFuera || f2 !== pbFuera) { pedirTopeLB(); return; }
+      LB.enPie = epEl;
+      if (el.classList.contains("en-pie") !== epEl) el.classList.toggle("en-pie", epEl);
+      lbTab(el, epEl || elFuera ? -1 : 0);
+      if (pb) {
+        if (pb.classList.contains("en-pie") !== epPb) pb.classList.toggle("en-pie", epPb);
+        lbTab(pb, epPb || pbFuera ? -1 : 0);
+      }
+    };
   }
   // borde inferior de las barras de arriba (la superior y la del capítulo cuando está pegada): lo que queda debajo no se ve
   function topeBarras() {
@@ -11309,8 +11330,10 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
     return 0;
   }
   const primeroListo = () => listoArriba(0); // (nombre anterior)
-  function elegirLB() {
-    if (!R.lib || !LB.vis || document.documentElement.classList.contains("con-modal")) return ponerLB(0);
+  function elegirLB() { const w = leerElegirLB(); if (w) w(); }
+  // elige el verso midiendo (versoFranja, listoArriba…) y devuelve la escritura de ponerLB
+  function leerElegirLB() {
+    if (!R.lib || !LB.vis || document.documentElement.classList.contains("con-modal")) return prepLB(0);
     let v = versoFranja();
     const esFocoCita = !!(R.focoCita && R.focoCita.lc === R.lib + "." + R.cap && R.focoCita.v === v);
     if (!esFocoCita && alFinalPag() && (!v || !marcable(v))) { const d = debajoFranja(marcable); if (d) v = d; }
@@ -11319,7 +11342,7 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
     const dos = LB.dos && LB.dos.includes(v) ? LB.dos.filter((x) => marcable(x)) : null;
     const f = !!LB.forzar; LB.forzar = false;
     // AC10: el resplandor no desaparece en un verso ya marcado: se queda, en otro tono (.jg-ah.marcado)
-    ponerLB(v, f, m, dos && dos.length > 1 ? dos : null);
+    return prepLB(v, f, m, dos && dos.length > 1 ? dos : null);
   }
   function numeroVisible(v, T, B) { const el = document.getElementById("v" + v); if (!el) return false; const nr = rectNum(el); return nr.height > 0 && nr.top >= T && nr.bottom <= B; }
   // la caja de las cifras del número (la celda del número ocupa todo el alto del verso en la vista por fila)
@@ -11333,16 +11356,19 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
   // el resplandor, el halo y las barras): cada medida tras una escritura obligaba a recalcular estilo y diseño a mitad del cuadro,
   // 3 o 4 veces (~11 ms por llamada a CPU ×4, los cuadros largos al desplazar). Ahora todo se mide primero (medirPie, medirHalo,
   // el resplandor, la ventana) y después se escribe; el tope de las barras se ajusta al cuadro siguiente (pedirTopeLB), ya medido.
-  function ponerLB(v, forzar, m, dos) {
-    if (!LB.el) return;
-    LB.modal = document.documentElement.classList.contains("con-modal");
-    if (!v || LB.modal) { const habia = LB.v; LB.v = 0; LB.m = 0; LB.mm = []; LB.clave = ""; LB.luz = []; LB.el.classList.add("fuera"); lbTab(LB.el, -1); if (LB.ah) LB.ah.hidden = true; if (LB.pie) pieVer(LB.pie, false); if (LB.pb) { LB.pb.classList.add("fuera"); lbTab(LB.pb, -1); } document.documentElement.classList.remove("jg-con-lb", "jg-con-lbp"); quitarMeta(); limpiarVersoAct(); if (habia && !LB.modal && R.lib) document.dispatchEvent(new CustomEvent("biex:verso-activo", { detail: { c: R.lib, cap: R.cap, v: 0 } })); return; }
-    const el = document.getElementById("v" + v); if (!el) { limpiarVersoAct(); return; }
+  function ponerLB(v, forzar, m, dos) { const w = prepLB(v, forzar, m, dos); if (w) w(); }
+  // la parte 1 (medidas) de ponerLB; devuelve la parte 2 (escrituras), que puede ir en el cuadro siguiente (L21 (4))
+  function prepLB(v, forzar, m, dos) {
+    if (!LB.el) return null;
+    const sq = ++LB.sq, lbEl = LB.el;
+    const modal = document.documentElement.classList.contains("con-modal");
+    if (!v || modal) return () => { if (sq !== LB.sq || LB.el !== lbEl) return; LB.modal = modal; const habia = LB.v; LB.v = 0; LB.m = 0; LB.mm = []; LB.clave = ""; LB.luz = []; LB.el.classList.add("fuera"); lbTab(LB.el, -1); if (LB.ah) LB.ah.hidden = true; if (LB.pie) pieVer(LB.pie, false); if (LB.pb) { LB.pb.classList.add("fuera"); lbTab(LB.pb, -1); } document.documentElement.classList.remove("jg-con-lb", "jg-con-lbp"); quitarMeta(); limpiarVersoAct(); if (habia && !LB.modal && R.lib) document.dispatchEvent(new CustomEvent("biex:verso-activo", { detail: { c: R.lib, cap: R.cap, v: 0 } })); };
+    const el = document.getElementById("v" + v); if (!el) return () => { if (sq !== LB.sq || LB.el !== lbEl) return; LB.modal = modal; limpiarVersoAct(); };
     // L43 (BiEx, 13-dic-2026: «aseguremos de que todo lo que quede dentro de esa zona se ilumine correctamente»): si el verso está en
     // la zona, se iluminan todos los que tienen su número en ella (versos cortos juntos: su fondo o su fila, su halo y el hilo que los
     // abarca); si ningún número la toca (sigue el último que la tocó), solo él
     const lit = LB.zona && LB.zona.length > 1 && LB.zona.includes(v) ? LB.zona.map((x) => x !== v && document.getElementById("v" + x)).filter(Boolean) : [];
-    LB.luz = [v].concat(lit.map((x) => +x.id.slice(1)));
+    const luz = [v].concat(lit.map((x) => +x.id.slice(1)));
     m = m || 0;
     // m: el verso al que va el «Leído» (0 = nada que marcar); dos: los dos versos que tocan la zona a la vez
     const mm = dos && dos.length > 1 ? dos : m ? [m] : [], elm = (m && document.getElementById("v" + (dos ? dos[dos.length - 1] : m))) || el;
@@ -11382,45 +11408,51 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
       }
     }
     // ---- 2. escrituras
-    if (LB.actEl !== el) { limpiarVersoAct(); el.classList.add("jg-verso-act"); LB.actEl = el; }
-    LB.actEl.classList.toggle("jg-verso-marc", !marcable(v));
-    actExtra(lit);
-    escribirAv(el, rAv, rh, z, !marcable(v));
-    if (LB.ah) LB.ah.classList.toggle("marcado", !marcable(v));
-    const pieOk = medPie ? escribirPie(medPie, elm, m, pe, rep, dos, z, vw, vh) : false;
-    if (!pieOk && LB.pie) pieVer(LB.pie, false);
-    if (!nuevo && !forzar && (!mm.length || (fila ? pieOk === LB.el.classList.contains("fuera") : !LB.el.classList.contains("fuera")))) { LB.el.classList.toggle("espera", !listo); if (LB.pie) LB.pie.classList.toggle("espera", !listo); escribirHalo(medHalo); escribirHalosX(medHx, lit); pedirTopeLB(); return; }
-    if (LB.pb) {
-      LB.pb.classList.toggle("fuera", !verPb); lbTab(LB.pb, verPb && !LB.enPie ? 0 : -1);
-      if (verPb) { lbTexto(LB.pb.querySelector("small"), "versos " + pe.a + "–" + pe.b); lbEtiq(LB.pb, "Marcar como leída la perícopa, versos " + pe.a + " a " + pe.b); if (LB.pb.style.getPropertyValue("--jg-lb-alza") !== alza) LB.pb.style.setProperty("--jg-lb-alza", alza); }
-    }
-    if (nuevo || forzar) {
-      LB.v = v; LB.m = m; LB.mm = mm; LB.clave = clave; LB.el.classList.remove("hecho");
-      const et = rep ? "Repasado" : "Leído";
-      lbTexto(LB.el.querySelector("b"), et);
-      lbTexto(LB.el.querySelector("small"), dos ? "versos " + listaY(dos) : m ? "verso " + m : "");
-      lbEtiq(LB.el, et + ": marcar " + (dos ? "los versos " + listaY(dos) + " como leídos" : "el verso " + m + " como leído"));
-      if (cambioV && R.lib) document.dispatchEvent(new CustomEvent("biex:verso-activo", { detail: { c: R.lib, cap: R.cap, v } }));
-    }
-    LB.el.classList.toggle("espera", !listo);
-    if (LB.el.style.getPropertyValue("--jg-lb-alza") !== alza) LB.el.style.setProperty("--jg-lb-alza", alza);
-    if (pieOk || !mm.length) { LB.el.classList.add("fuera"); lbTab(LB.el, -1); }
-    else if (LB.el.classList.contains("fuera")) { LB.el.classList.remove("fuera"); lbTab(LB.el, LB.enPie ? -1 : 0); }
-    const conLb = !LB.el.classList.contains("fuera") || !!(LB.pb && !LB.pb.classList.contains("fuera"));
-    const conLbp = !!(LB.pb && !LB.pb.classList.contains("fuera"));
-    if (document.documentElement.classList.contains("jg-con-lb") !== conLb) document.documentElement.classList.toggle("jg-con-lb", conLb);
-    if (document.documentElement.classList.contains("jg-con-lbp") !== conLbp) document.documentElement.classList.toggle("jg-con-lbp", conLbp);
-    pedirTopeLB();
-    if (!hoja) return;
-    const f = LB.ah.firstChild, antes = LB.ah.hidden, ty = (y0 - rh.top) / z;
-    const salto = antes || LB.y0 == null || Math.abs(ty - LB.y0) > (vh / z) * 0.9;
-    LB.y0 = ty;
-    LB.ah.classList.toggle("sin-t", salto);
-    const tf = "translate3d(" + ((fx - rh.left) / z).toFixed(1) + "px," + ty.toFixed(1) + "px,0) scaleY(" + (Math.max(18, (y1 - y0) / z) / 100).toFixed(4) + ")";
-    if (f.style.transform !== tf) f.style.transform = tf;
-    if (LB.meta !== num) { quitarMeta(); if (num) { num.classList.add("jg-meta"); LB.meta = num; } }
-    escribirHalo(medHalo); escribirHalosX(medHx, lit);
-    if (antes) { LB.ah.hidden = false; if (LB.ah.animate && document.documentElement.getAttribute("data-mov") !== "no") LB.ah.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: "ease-out" }); }
+    return () => {
+      // otra llamada después de esta medida, un capítulo nuevo o una ventana abierta mientras tanto: lo medido ya no vale
+      if (sq !== LB.sq || LB.el !== lbEl || !el.isConnected || (hoja && LB.ah && LB.ah.parentElement !== hoja)) { if (forzar && sq !== LB.sq) { LB.forzar = true; pedirLB(); } return; }
+      if (document.documentElement.classList.contains("con-modal")) { ponerLB(0); return; }
+      LB.modal = modal; LB.luz = luz;
+      if (LB.actEl !== el) { limpiarVersoAct(); el.classList.add("jg-verso-act"); LB.actEl = el; }
+      LB.actEl.classList.toggle("jg-verso-marc", !marcable(v));
+      actExtra(lit);
+      escribirAv(el, rAv, rh, z, !marcable(v));
+      if (LB.ah) LB.ah.classList.toggle("marcado", !marcable(v));
+      const pieOk = medPie ? escribirPie(medPie, elm, m, pe, rep, dos, z, vw, vh) : false;
+      if (!pieOk && LB.pie) pieVer(LB.pie, false);
+      if (!nuevo && !forzar && (!mm.length || (fila ? pieOk === LB.el.classList.contains("fuera") : !LB.el.classList.contains("fuera")))) { LB.el.classList.toggle("espera", !listo); if (LB.pie) LB.pie.classList.toggle("espera", !listo); escribirHalo(medHalo); escribirHalosX(medHx, lit); pedirTopeLB(); return; }
+      if (LB.pb) {
+        LB.pb.classList.toggle("fuera", !verPb); lbTab(LB.pb, verPb && !LB.enPie ? 0 : -1);
+        if (verPb) { lbTexto(LB.pb.querySelector("small"), "versos " + pe.a + "–" + pe.b); lbEtiq(LB.pb, "Marcar como leída la perícopa, versos " + pe.a + " a " + pe.b); if (LB.pb.style.getPropertyValue("--jg-lb-alza") !== alza) LB.pb.style.setProperty("--jg-lb-alza", alza); }
+      }
+      if (nuevo || forzar) {
+        LB.v = v; LB.m = m; LB.mm = mm; LB.clave = clave; LB.el.classList.remove("hecho");
+        const et = rep ? "Repasado" : "Leído";
+        lbTexto(LB.el.querySelector("b"), et);
+        lbTexto(LB.el.querySelector("small"), dos ? "versos " + listaY(dos) : m ? "verso " + m : "");
+        lbEtiq(LB.el, et + ": marcar " + (dos ? "los versos " + listaY(dos) + " como leídos" : "el verso " + m + " como leído"));
+        if (cambioV && R.lib) document.dispatchEvent(new CustomEvent("biex:verso-activo", { detail: { c: R.lib, cap: R.cap, v } }));
+      }
+      LB.el.classList.toggle("espera", !listo);
+      if (LB.el.style.getPropertyValue("--jg-lb-alza") !== alza) LB.el.style.setProperty("--jg-lb-alza", alza);
+      if (pieOk || !mm.length) { LB.el.classList.add("fuera"); lbTab(LB.el, -1); }
+      else if (LB.el.classList.contains("fuera")) { LB.el.classList.remove("fuera"); lbTab(LB.el, LB.enPie ? -1 : 0); }
+      const conLb = !LB.el.classList.contains("fuera") || !!(LB.pb && !LB.pb.classList.contains("fuera"));
+      const conLbp = !!(LB.pb && !LB.pb.classList.contains("fuera"));
+      if (document.documentElement.classList.contains("jg-con-lb") !== conLb) document.documentElement.classList.toggle("jg-con-lb", conLb);
+      if (document.documentElement.classList.contains("jg-con-lbp") !== conLbp) document.documentElement.classList.toggle("jg-con-lbp", conLbp);
+      pedirTopeLB();
+      if (!hoja) return;
+      const f = LB.ah.firstChild, antes = LB.ah.hidden, ty = (y0 - rh.top) / z;
+      const salto = antes || LB.y0 == null || Math.abs(ty - LB.y0) > (vh / z) * 0.9;
+      LB.y0 = ty;
+      LB.ah.classList.toggle("sin-t", salto);
+      const tf = "translate3d(" + ((fx - rh.left) / z).toFixed(1) + "px," + ty.toFixed(1) + "px,0) scaleY(" + (Math.max(18, (y1 - y0) / z) / 100).toFixed(4) + ")";
+      if (f.style.transform !== tf) f.style.transform = tf;
+      if (LB.meta !== num) { quitarMeta(); if (num) { num.classList.add("jg-meta"); LB.meta = num; } }
+      escribirHalo(medHalo); escribirHalosX(medHx, lit);
+      if (antes) { LB.ah.hidden = false; if (LB.ah.animate && document.documentElement.getAttribute("data-mov") !== "no") LB.ah.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: "ease-out" }); }
+    };
   }
   // la capa del verso activo (vista por versos): se coloca con una transformación y toma el tamaño del verso solo si cambió;
   // un verso nuevo entra con el fundido de la capa entera (.22 s); el paso del dorado al verde se funde solo al marcarlo

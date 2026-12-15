@@ -23,6 +23,33 @@
   // Rescate del avance (11-dic-2026): este almacenamiento es el de la página de arriba (traspaso/?exportar=1&de=pages no trae nada de aquí)
   if (!EMBED && window.top === window) try { localStorage.setItem("biex:primerNivel", "1"); } catch (e) { /* sin almacenamiento */ }
   const alPadre = (msg) => { if (!EMBED) return; try { window.parent.postMessage(msg, "*"); } catch (e) { /* ignorar */ } };
+  // L21 (4) (15-dic-2026): medir tras el cuadro y escribir en el siguiente. Las animaciones ambientales avanzan al empezar cada cuadro y
+  // dejan el estilo por recalcular; cada medida dentro de requestAnimationFrame (getBoundingClientRect, scrollY, innerHeight) obligaba a
+  // recalcularlo en ese momento, y otra vez si otra función ya había escrito en el mismo cuadro (el «Leído», sus botones, los íconos
+  // flotantes y la zona sin sesión, cada uno en su propio requestAnimationFrame). Aquí esas lecturas van juntas en una tarea justo
+  // después de que el cuadro se pintó (el estilo y el diseño están limpios: medir no recalcula nada) y sus escrituras, juntas, en el
+  // cuadro siguiente. Nada se pausa ni se hace más lento: solo cambia cuándo se mide. pedir(clave, leer): una lectura pendiente por clave
+  // (la última manda); leer solo lee y devuelve, si hay algo que cambiar, la función que escribe.
+  const CUADRO = (() => {
+    const lecturas = new Map(), escrituras = [];
+    let rafL = 0, msj = false, rafE = 0;
+    const canal = typeof MessageChannel === "function" ? new MessageChannel() : null;
+    const fallo = (e) => setTimeout(() => { throw e; }, 0);
+    const escribir = () => { rafE = 0; for (const w of escrituras.splice(0)) { try { w(); } catch (e) { fallo(e); } } };
+    const leer = () => {
+      msj = false;
+      const fs = [...lecturas.values()]; lecturas.clear();
+      for (const f of fs) { let w = null; try { w = f(); } catch (e) { fallo(e); } if (typeof w === "function") escrituras.push(w); }
+      if (escrituras.length && !rafE) rafE = requestAnimationFrame(escribir);
+    };
+    // la tarea enviada desde el cuadro corre cuando este ya se pintó (y antes de que las animaciones vuelvan a avanzar)
+    const trasPintar = () => { rafL = 0; if (msj) return; msj = true; if (canal) canal.port2.postMessage(0); else setTimeout(leer, 0); };
+    if (canal) canal.port1.onmessage = leer;
+    return {
+      pedir(clave, f) { lecturas.set(clave, f); if (!rafL && !msj) rafL = requestAnimationFrame(trasPintar); },
+      quitar(clave) { lecturas.delete(clave); },
+    };
+  })();
   if (EMBED) {
     window.addEventListener("error", (e) => alPadre({ biex: "error", m: String(e.message || "error") + " " + (e.filename || "") + ":" + (e.lineno || "") }));
     window.addEventListener("message", (e) => { if (e.source === window.parent && e.data && e.data.biex === "ir" && typeof e.data.hash === "string" && /^#\/[\w\/.:?=%+\-]{0,160}$/.test(e.data.hash)) location.hash = e.data.hash; });
@@ -577,27 +604,31 @@
     guiaActEl = el && el.isConnected ? el : null;
     if (guiaActEl) guiaActEl.classList.add("guia-act");
   }
-  function actualizarGuiaLectura() {
-    if (ap.guia !== "si") { marcarGuiaEl(null); return; }
+  // el verso de la guía (solo lee); actualizarGuiaLectura lo marca en el acto y, al desplazar, pedirGuiaLectura lo mide tras el cuadro
+  // (L21 (4): cada verso medido en requestAnimationFrame recalculaba el estilo de la página)
+  function elegirGuia() {
+    if (ap.guia !== "si") return null;
     const vTrack = ILUM_VERSO ? ILUM_VERSO() : 0;
-    if (vTrack) { marcarGuiaEl(document.getElementById("v" + vTrack)); return; }
+    if (vTrack) return document.getElementById("v" + vTrack);
     const els = document.querySelectorAll("#vista .lectura .vl, #vista .continuo .vs");
-    if (!els.length) { marcarGuiaEl(null); return; }
-    const obj = window.innerHeight * 0.4;
+    if (!els.length) return null;
+    const vh = window.innerHeight, obj = vh * 0.4;
     let mejor = null, dist = 1e9;
     for (const el of els) {
       const r = el.getBoundingClientRect();
-      if (r.bottom < 0 || r.top > window.innerHeight) continue;
+      if (r.bottom < 0 || r.top > vh) continue;
       const d = obj >= r.top && obj <= r.bottom ? 0 : Math.min(Math.abs(r.top - obj), Math.abs(r.bottom - obj));
       if (d < dist) { dist = d; mejor = el; if (d === 0) break; }
     }
-    marcarGuiaEl(mejor);
+    return mejor;
   }
+  function actualizarGuiaLectura() { marcarGuiaEl(elegirGuia()); }
   const pedirGuiaLectura = () => {
     if (ap.guia !== "si" || guiaRaf) return;
     if (ILUM_VERSO && ILUM_VERSO()) return;
     if (window.BiExJuego && typeof BiExJuego.versoActivo === "function" && BiExJuego.versoActivo()) return;
-    guiaRaf = requestAnimationFrame(() => { guiaRaf = 0; actualizarGuiaLectura(); });
+    guiaRaf = 1;
+    CUADRO.pedir("guia", () => { guiaRaf = 0; const el = elegirGuia(); return () => marcarGuiaEl(el); });
   };
   document.addEventListener("biex:verso-activo", (e) => {
     if (ap.guia !== "si") return;
@@ -6764,7 +6795,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "9294e7e88b", juego: "27a1f6d7f7", paralelos: "f457cc105c", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "9294e7e88b", juego: "d742e7c7e0", paralelos: "f457cc105c", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -6838,6 +6869,7 @@
         escudoRecogido: () => raizPila.classList.contains("pila-quieta") && !raizPila.classList.contains("pila-ver-izq"),
         versoFoco: () => esc.vFoco || null,
         zona: () => ILUM_LOCAL.zona(), // L43: la zona de activación del verso, la misma para las dos iluminaciones y para su flecha
+        cuadro: CUADRO, // L21 (4): medir tras el cuadro y escribir en el siguiente, junto con las lecturas del lector
         enPieActual: () => !!enPieGlobal,
         guiaSeccion: (sec) => guiaSeccion(sec),
         nombreLibro: (c) => { const b = D && libroDe(c); return b ? nombreLibro(b) : c; },
@@ -12238,7 +12270,7 @@
   var enPieGlobal = false;
   const FLOT_IZQ = ["body > .adelante:not(.m-adelante)", ".faro-btn", ".jnm-fl", ".jg-med", ".jg-pres-pill", ".pila-sol-izq"], FLOT_DER = [".saltos-rap"], FLOT_LIBRE = [".jg-sala-p"];
   const FIN_SEL = ".fin-leido, nav.fin-cap, .ps-cap, .jg-pres";
-  let FL = { grupos: [], bh: null }, rafFl = 0, rafFlMed = 0, tFlMed = 0, flRO = null, flMO = null, enPieJgEstado = null, tFranja = 0, scrollEnPie = false;
+  let FL = { grupos: [], bh: null }, rafFl = 0, flSeq = 0, rafFlMed = 0, tFlMed = 0, flRO = null, flMO = null, enPieJgEstado = null, tFranja = 0, scrollEnPie = false;
   // la caja de un ícono en su lugar de reposo: sin la transformación que tenga ahora (.en-pie la baja 10 px y la achica, :hover la agranda)
   // Acople al texto (BiEx, 7-dic-2026: «aparecen muy rápido al principio de la página y se solapan, y desaparecen muy rápido al final
   // de la página»): cada lado llega con el primer verso (nunca se pone sobre la cabecera del capítulo) y, al final, lo que sigue al
@@ -12264,7 +12296,7 @@
     return [p[0] || 0, p[1] || 0];
   }
   // cuadros clave del acople de un grupo: abajo del primer verso mientras no llega (yIni) y encima de lo que sigue al último (aFin)
-  function acoplar(e, ac, maxS) {
+  function acoplar(e, ac, maxS, y0) {
     const f = (y) => (ac.yIni != null ? Math.max(0, ac.yIni - y) : 0) - (ac.aFin != null ? Math.max(0, y - ac.aFin) : 0);
     const ys = [0, maxS];
     if (ac.yIni != null && ac.yIni > 0 && ac.yIni < maxS) ys.push(ac.yIni);
@@ -12276,7 +12308,7 @@
     e.__flFirma = firma;
     if (e.__flAn) { e.__flAn.effect.setKeyframes(kf); return; }
     // una animación nueva empieza en el cuadro siguiente: este cuadro ya va en su lugar con el mismo valor puesto en línea
-    e.style.translate = "0 " + Math.round(f(window.scrollY)) + "px";
+    e.style.translate = "0 " + Math.round(f(y0 == null ? window.scrollY : y0)) + "px";
     const an = e.animate(kf, { timeline: flTimeline(), fill: "both", easing: "linear" });
     e.__flAn = an; flAcoplados.add(e);
     an.ready.then(() => { if (e.__flAn === an) e.style.removeProperty("translate"); }, () => {});
@@ -12295,7 +12327,7 @@
       const on = !!ac && ((ac.yIni != null && y < ac.yIni + FL.M) || (ac.aFin != null && y > ac.aFin - FL.M));
       if (on === g.vivo && !forzar) continue;
       g.vivo = on;
-      for (const { e } of g.els) { if (on) acoplar(e, ac, FL.maxS); else soltar(e); }
+      for (const { e } of g.els) { if (on) acoplar(e, ac, FL.maxS, y); else soltar(e); }
     }
     if (forzar) for (const e of [...flAcoplados]) if (!FL.grupos.some((g) => g.vivo && g.els.some((x) => x.e === e))) soltar(e);
   }
@@ -12423,10 +12455,11 @@
       ocultosMO.observe(e, { attributes: true, attributeFilter: ["hidden"], attributeOldValue: true });
     }
   }
-  // al desplazar: solo window.scrollY contra los tramos ya medidos, y las escrituras solo si algo cambia
-  function aplicarFl() {
-    rafFl = 0;
-    const y = window.scrollY;
+  // al desplazar: solo window.scrollY contra los tramos ya medidos, y las escrituras solo si algo cambia. L21 (4): al desplazar, scrollY
+  // se lee tras el cuadro (CUADRO) y llega aquí como yDado; leerlo en requestAnimationFrame recalculaba el estilo de toda la página
+  function aplicarFl(yDado) {
+    rafFl = 0; flSeq++;
+    const y = yDado == null ? window.scrollY : yDado;
     if (flAcoplados.size || FL.grupos.some((g) => g.acople)) acoplesVivos(y, false);
     if (pegY != null && FL.bh && FL.bh.isConnected) { const peg = y >= pegY; if (peg !== FL.bh.classList.contains("bh-pegada")) FL.bh.classList.toggle("bh-pegada", peg); }
     let izq = false;
@@ -12448,7 +12481,13 @@
       try { if (window.BiExJuego && window.BiExJuego.enPie) BiExJuego.enPie(sig); } catch (e) { /* sin juego */ }
     }
   }
-  const pedirAplicarFl = () => { if (!rafFl) rafFl = requestAnimationFrame(aplicarFl); };
+  // si entretanto se aplicó con una medida más nueva (medirFl), la escritura pendiente ya no vale
+  const pedirAplicarFl = () => {
+    if (rafFl) return;
+    rafFl = 1;
+    // rafFl vuelve a 0 al medir: un desplazamiento que llegue antes de escribir se mide otra vez (el último cuadro nunca se pierde)
+    CUADRO.pedir("fl", () => { rafFl = 0; const y = window.scrollY, n = flSeq; return () => { if (n === flSeq) aplicarFl(y); }; });
+  };
   // volver a medir (un cuadro después; y otra vez al terminar de moverse lo que acaba de cambiar de lugar)
   function pedirEnPie() {
     if (!rafFlMed) rafFlMed = requestAnimationFrame(medirFl);
