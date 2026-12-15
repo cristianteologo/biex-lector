@@ -257,6 +257,11 @@ self.addEventListener("message", (e) => {
     } else if (d.tipo === "notifConfig") {
       await guardarNotifConfig(d);
       responder({ ok: true });
+    } else if (d.tipo === "notifCupo") { // L45: ¿cabe un aviso más hoy en este aparato? (si cabe, queda contado)
+      responder({ ok: await tomarCupoNotif(false) });
+    } else if (d.tipo === "notifDevolver") { // el aviso contado no llegó a mostrarse
+      await devolverCupoNotif();
+      responder({ ok: true });
     }
   })().catch(() => responder(null)));
 });
@@ -372,18 +377,58 @@ async function leerNotifConfig() {
     return r ? await r.json() : null;
   } catch (e) { return null; }
 }
-async function guardarNotifConfig(d) {
-  const cur = (await leerNotifConfig()) || {};
-  const limpio = {
-    on: !!d.on,
-    coloso: d.coloso !== false,
-    lectura: d.lectura !== false,
-    cosecha: d.cosecha !== false,
-    ultDia: cur.ultDia || "",
-    t: Date.now(),
-  };
-  await (await caches.open(CACHE)).put(claveDe(NOTIF_DATOS), new Response(JSON.stringify(limpio), { headers: { "content-type": "application/json" } }));
-  return limpio;
+async function escribirNotifConfig(cfg) {
+  await (await caches.open(CACHE)).put(claveDe(NOTIF_DATOS), new Response(JSON.stringify(cfg), { headers: { "content-type": "application/json" } }));
+}
+// L45 (BiEx, 15-dic-2026, «haz el tope de 2»): los avisos que salen del propio aparato (la cosecha, la sala, el evento en vivo y la
+// lectura de hoy) son como mucho 2 al día por aparato, contados hasta su medianoche; mientras la lectura de hoy no haya salido, los
+// demás le dejan el último lugar. Los avisos del servidor tienen su propio tope (biex-juego). Todo lo que escribe este registro pasa
+// por una cola, para que dos pestañas no tomen el mismo lugar ni se borren la cuenta.
+const NOTIF_TOPE_DIA = 2;
+const diaLocal = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+let colaNotif = Promise.resolve();
+const enColaNotif = (f) => { const p = colaNotif.then(f, f); colaNotif = p.catch(() => {}); return p; };
+async function lecturaPendiente(cfg, hoy) {
+  if (!cfg || !cfg.on || !cfg.lectura || cfg.ultDia === hoy) return false;
+  try {
+    const ps = self.registration && self.registration.periodicSync;
+    return !!ps && (await ps.getTags()).includes("biex-actualizar");
+  } catch (e) { return false; }
+}
+function tomarCupoNotif(lectura) {
+  return enColaNotif(async () => {
+    const cfg = (await leerNotifConfig()) || {};
+    const hoy = diaLocal();
+    const n = cfg.loc && cfg.loc.d === hoy ? cfg.loc.n | 0 : 0;
+    const reservado = !lectura && (await lecturaPendiente(cfg, hoy)) ? 1 : 0;
+    if (n + reservado >= NOTIF_TOPE_DIA) return false;
+    await escribirNotifConfig(Object.assign(cfg, { loc: { d: hoy, n: n + 1 } }));
+    return true;
+  });
+}
+function devolverCupoNotif() {
+  return enColaNotif(async () => {
+    const cfg = await leerNotifConfig();
+    if (!cfg || !cfg.loc || cfg.loc.d !== diaLocal() || !(cfg.loc.n > 0)) return;
+    cfg.loc.n -= 1;
+    await escribirNotifConfig(cfg);
+  });
+}
+function guardarNotifConfig(d) {
+  return enColaNotif(async () => {
+    const cur = (await leerNotifConfig()) || {};
+    const limpio = {
+      on: !!d.on,
+      coloso: d.coloso !== false,
+      lectura: d.lectura !== false,
+      cosecha: d.cosecha !== false,
+      ultDia: cur.ultDia || "",
+      loc: cur.loc || null,
+      t: Date.now(),
+    };
+    await escribirNotifConfig(limpio);
+    return limpio;
+  });
 }
 async function abrirRutaCliente(rutaDestino) {
   const rutaOk = typeof rutaDestino === "string" && /^#\/[A-Za-z0-9/_?.=&-]{0,120}$/.test(rutaDestino) ? rutaDestino : "#/";
@@ -403,22 +448,26 @@ async function revisarNotifSegundoPlano() {
   if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
   const cfg = await leerNotifConfig();
   if (!cfg || !cfg.on) return;
-  const hoy = new Date().toISOString().slice(0, 10);
+  const hoy = diaLocal();
   if (cfg.ultDia === hoy || !cfg.lectura) return;
-  const v = await versoDelDia();
+  if (!(await tomarCupoNotif(true))) return;
+  let v = null;
+  try { v = await versoDelDia(); } catch (e) { v = null; }
   const icono = new URL("icono/icon-192.png", ALCANCE).href;
   const titulo = "BiEx · Tu lectura de hoy";
   const cuerpo = v && v.texto ? "«" + v.texto.slice(0, 110) + "» — " + v.ref : "Continúa tu lectura diaria en Biblia Exacta.";
   const rutaIr = (v && v.ruta) || "#/seguir";
-  await self.registration.showNotification(titulo, {
-    body: cuerpo,
-    icon: icono,
-    badge: icono,
-    tag: "biex-dia-" + hoy,
-    renotify: false,
-    data: { ruta: rutaIr },
-  });
-  await (await caches.open(CACHE)).put(claveDe(NOTIF_DATOS), new Response(JSON.stringify(Object.assign({}, cfg, { ultDia: hoy })), { headers: { "content-type": "application/json" } }));
+  try {
+    await self.registration.showNotification(titulo, {
+      body: cuerpo,
+      icon: icono,
+      badge: icono,
+      tag: "biex-dia-" + hoy,
+      renotify: false,
+      data: { ruta: rutaIr },
+    });
+  } catch (e) { await devolverCupoNotif(); throw e; }
+  await enColaNotif(async () => { await escribirNotifConfig(Object.assign((await leerNotifConfig()) || cfg, { ultDia: hoy })); });
 }
 // PR #16 · Web Push real en segundo plano (muestra avisos de El Coloso o salas incluso con la app cerrada)
 self.addEventListener("push", (e) => {
