@@ -82,6 +82,18 @@ for (const f of lista("datos/estudios.json", "datos/cronologia.json", "datos/ava
 // de la ayuda del buscador se muestra la respuesta («r»); «k» son las palabras que el lector puede escribir
 recorrer(JSON.parse(leer("datos/busqueda/ayuda.json")), "datos/busqueda/ayuda.json", "", ["r", "t"]);
 
+// 4) L43 (15-dic-2026): Escudriña dice lo mismo que el lector y que su propio menú
+{
+  const jg = leer("juego.js"), ap = leer("app.js");
+  const secc = (jg.match(/const SECC = (\[\[[^\n]+\]\]);/) || [])[1];
+  const nombres = secc ? JSON.parse(secc).map((x) => x[1]) : [];
+  const guia = (jg.match(/"El menú del juego", "([^"]+)"/) || [])[1] || "";
+  const orden = nombres.map((n) => guia.indexOf(n + " ("));
+  if (!nombres.length || !guia) fallos.push("juego.js: no se halló el menú (SECC) o la guía «El menú del juego»: revisa la prueba");
+  else if (orden.some((i) => i < 0) || orden.some((i, k) => k && i < orden[k - 1])) fallos.push("juego.js: la guía «El menú del juego» no nombra las secciones en el orden del menú (" + nombres.join(", ") + ")");
+  const aviso = (t) => (t.match(/se construye semana a semana\. " \}\),\s*"([^"]+)"/) || [])[1];
+  if (!aviso(ap) || aviso(ap) !== aviso(jg)) fallos.push("juego.js: el aviso «Biblia Exacta se construye semana a semana» de Escudriña no dice lo mismo que el del lector (app.js)");
+}
 EXCEPCIONES.forEach((e, i) => { if (!usadas.has(i)) console.log(`aviso: la excepción de ${e.en} («${e.texto}») ya no hace falta; quítala`); });
 if (textos < 1000) fallos.push("se revisaron muy pocos textos (" + textos + "): la lista de archivos está mal");
 if (fallos.length) { console.error("Lenguaje público: " + fallos.length + " falla(s)\n" + fallos.join("\n")); process.exit(1); }
