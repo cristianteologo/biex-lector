@@ -930,6 +930,43 @@ async function probarFormasDelLemaMultiYVolver(browser) {
 }
 
 
+// L43 (5, auditoría estética): el aviso de versión nueva tapaba el texto del capítulo. Al bajar leyendo se aparta (opacity 0, sin
+// recibir toques), vuelve al subir y se va solo a los 12 s si nadie lo toca. La consulta de la publicación vigente se responde con
+// otra huella de app.js para que el aviso salga.
+async function probarAvisoVersion(browser) {
+  const errores = [];
+  const ctx = await browser.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, bypassCSP: true });
+  await silenciarJuego(ctx);
+  await ctx.addInitScript(() => { try { localStorage.setItem("biex:intro:visto", "1"); } catch (e) { /* nada */ } });
+  await ctx.route(/biex-consulta=/, async (route) => {
+    const r = await route.fetch(); const html = (await r.text()).replace(/app\.js\?v=[0-9a-f]+/, "app.js?v=abcdef0123");
+    await route.fulfill({ response: r, body: html });
+  });
+  const p = await ctx.newPage(); p.on("pageerror", (e) => errores.push(e.message));
+  await p.goto(URL + "#/JHN/3", { waitUntil: "domcontentloaded" });
+  await p.waitForSelector("#vista .hoja .fin-leido", { state: "attached", timeout: 15000 });
+  await p.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await p.waitForSelector(".aviso-version.av-vis", { timeout: 15000 });
+  const t0 = Date.now();
+  const opac = () => p.evaluate(() => { const e = document.querySelector(".aviso-version"); return e ? +getComputedStyle(e).opacity : -1; });
+  await p.waitForTimeout(400);
+  if ((await opac()) < 0.9) throw new Error("Aviso de versión: no se ve al salir (opacidad " + (await opac()) + ")");
+  for (let i = 0; i < 14; i++) { await p.mouse.wheel(0, 260); await p.waitForTimeout(60); }
+  await p.waitForFunction(() => document.documentElement.classList.contains("inmersivo"), null, { timeout: 4000 }).catch(() => {});
+  await p.waitForTimeout(450);
+  const enLectura = await p.evaluate(() => { const e = document.querySelector(".aviso-version"); return e && { o: +getComputedStyle(e).opacity, pe: getComputedStyle(e).pointerEvents, inm: document.documentElement.classList.contains("inmersivo") }; });
+  if (!enLectura || !enLectura.inm) throw new Error("Aviso de versión: la prueba no llegó a leer bajando (sin html.inmersivo)");
+  if (enLectura.o > 0.05 || enLectura.pe !== "none") throw new Error("Aviso de versión: sigue sobre el texto al leer bajando (opacidad " + enLectura.o + ", toques " + enLectura.pe + ")");
+  for (let i = 0; i < 4; i++) { await p.mouse.wheel(0, -200); await p.waitForTimeout(80); }
+  await p.waitForTimeout(500);
+  if (!(await p.evaluate(() => document.documentElement.classList.contains("inmersivo"))) && (await opac()) < 0.9) throw new Error("Aviso de versión: no vuelve al subir");
+  await p.waitForTimeout(Math.max(0, 13500 - (Date.now() - t0)));
+  if (await p.evaluate(() => !!document.querySelector(".aviso-version"))) throw new Error("Aviso de versión: sigue en pantalla pasados 13 s sin tocarlo");
+  await ctx.close();
+  if (errores.length) throw new Error("Errores JS en el aviso de versión: " + errores.join("; "));
+  console.log("✓ Aviso de versión nueva: se aparta al leer bajando, vuelve al subir y se va solo a los 12 s");
+}
+
 async function probarVariantesTextuales(browser) {
   const errores = [];
   const ctx = await browser.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, bypassCSP: true });
@@ -964,6 +1001,7 @@ async function probarVariantesTextuales(browser) {
     await probarNavegacionYAlTope(b);
     await probarLeidoTamZoomYNovedades(b);
     await probarLeidoYFlotantesMultiPantalla(b);
+    await probarAvisoVersion(b);
     await probarFormasDelLemaMultiYVolver(b);
     await probarVariantesTextuales(b);
   } finally {
