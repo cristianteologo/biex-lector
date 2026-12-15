@@ -2043,9 +2043,9 @@ html[data-mov="no"] .ap-fig .fa-luz.on{animation:none;opacity:.85}html[data-mov=
 @keyframes jg-med-p{0%{transform:scale(1)}40%{transform:scale(1.1)}100%{transform:scale(1)}}
 .jg-med.pulso i{animation:jg-med-mas 1.4s ease-out both}
 @keyframes jg-med-mas{0%{opacity:0;transform:translate3d(-50%,6px,0)}18%{opacity:1;transform:translate3d(-50%,-3px,0)}75%{opacity:1}100%{opacity:0;transform:translate3d(-50%,-16px,0)}}
-.jg-med .rayos{position:absolute;left:50%;top:52%;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:repeating-conic-gradient(from 0deg,var(--mg) 0 5deg,transparent 5deg 20deg);-webkit-mask:radial-gradient(circle,transparent 17%,#000 30%,transparent 70%);mask:radial-gradient(circle,transparent 17%,#000 30%,transparent 70%);opacity:0;pointer-events:none;transform:scale(.5)}
-.jg-med.sube .rayos{animation:jg-med-rayos 2.6s ease-out both}
-@keyframes jg-med-rayos{0%{opacity:0;transform:scale(.4) rotate(0deg)}18%{opacity:1}100%{opacity:0;transform:scale(1.4) rotate(48deg)}}
+.jg-med .ondas{position:absolute;left:50%;top:52%;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:radial-gradient(circle,transparent 30%,var(--mg) 33%,transparent 37%,transparent 52%,var(--mg) 55%,transparent 59%,transparent 66%);opacity:0;pointer-events:none;transform:scale(.5)}
+.jg-med.sube .ondas{animation:jg-med-ondas 2.6s ease-out both}
+@keyframes jg-med-ondas{0%{opacity:0;transform:scale(.4)}18%{opacity:1}100%{opacity:0;transform:scale(1.4)}}
 .jg-hito{position:fixed;z-index:84;left:50%;bottom:calc(204px + var(--i,0) * 86px + env(safe-area-inset-bottom,0px));transform:translate3d(-50%,0,0);display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:7px 16px 7px 12px;border-radius:999px;box-sizing:border-box;white-space:nowrap;pointer-events:none;opacity:0;--m1:#fbe7a6;--m2:#d1a640;--m3:#6f5016;--mg:rgba(209,166,64,.55);background:linear-gradient(180deg,color-mix(in srgb,var(--m2) 22%,#261d11),#151009);color:var(--m1);border:1px solid color-mix(in srgb,var(--m2) 58%,transparent);font:600 15px/1 "BiEx Titular","Cormorant Garamond",Georgia,serif;letter-spacing:.05em;box-shadow:inset 0 1px 0 rgba(255,248,220,.12),0 12px 28px -10px rgba(0,0,0,.9),0 0 22px -6px var(--mg)}
 html.jg-con-muelle .jg-hito{bottom:calc(250px + var(--i,0) * 86px + env(safe-area-inset-bottom,0px))}
 .jg-hito[data-r="0"]{--m1:#f6d2ad;--m2:#bd844c;--m3:#5a381a;--mg:rgba(189,132,76,.5)}
@@ -2072,8 +2072,8 @@ html.jg-con-muelle .jg-hito{bottom:calc(250px + var(--i,0) * 86px + env(safe-are
 .jg-lauro-p-t{display:flex;justify-content:space-between;gap:10px;align-items:baseline;font:500 .86rem/1.3 var(--f-ui)}
 .jg-lauro-p-t b{color:var(--oro-vivo);font-weight:600;font-variant-numeric:tabular-nums}
 .jg-med:focus-visible{outline:2px solid var(--m1);outline-offset:3px;border-radius:12px}
-@media (prefers-reduced-motion:reduce){.jg-med .barrido,.jg-med.sube .rayos,.jg-med.pulso{animation:none}.jg-med .arco{transition:none}}
-html[data-mov="no"] .jg-med .barrido,html[data-mov="no"] .jg-med.sube .rayos,html[data-mov="no"] .jg-med.pulso{animation:none}
+@media (prefers-reduced-motion:reduce){.jg-med .barrido,.jg-med.sube .ondas,.jg-med.pulso{animation:none}.jg-med .arco{transition:none}}
+html[data-mov="no"] .jg-med .barrido,html[data-mov="no"] .jg-med.sube .ondas,html[data-mov="no"] .jg-med.pulso{animation:none}
 html.con-modal .jg-med{opacity:0;pointer-events:none}
 .jg-med.en-pie,.jg-sala-p.en-pie{opacity:0!important;pointer-events:none!important;transform:translate3d(0,10px,0) scale(.94)!important;transition:opacity .14s ease,transform .16s ease!important}
 html.jg-con-med .adelante{bottom:calc(122px + env(safe-area-inset-bottom,0px))}
@@ -11909,13 +11909,14 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
     }
     if (!MED.el) {
       // Escudo de nivel (BiEx, 10-nov-2026: «vuélvelo épico»): vectorial, con el metal del rango (bronce, plata, oro,
-      // esmeralda y oro radiante), anillo de avance con su punta de luz, laureles, barrido de luz y rayos al subir de nivel
+      // esmeralda y oro radiante), anillo de avance con su punta de luz, laureles, barrido de luz y ondas de luz al subir de nivel
+      // (L43, 15-dic-2026: anillos concéntricos que se abren; nunca rayos, por la regla del arte)
       MED.firma = "";
       MED.nv = h("b", {}); MED.mas = h("i", { "aria-hidden": "true" });
       const esc = A.svg(SVG_MED, "0 0 58 68"); esc.setAttribute("aria-hidden", "true");
       MED.arco = esc.querySelector(".arco"); MED.punta = esc.querySelector(".punta");
       MED.bonos = h("span", { class: "jg-bonos" });
-      MED.el = h("a", { class: "jg-med", href: "#/escudrina" }, h("span", { class: "rayos", "aria-hidden": "true" }), esc, h("span", { class: "nvk", "aria-hidden": "true", text: "NIVEL" }), MED.nv, MED.mas, MED.bonos);
+      MED.el = h("a", { class: "jg-med", href: "#/escudrina" }, h("span", { class: "ondas", "aria-hidden": "true" }), esc, h("span", { class: "nvk", "aria-hidden": "true", text: "NIVEL" }), MED.nv, MED.mas, MED.bonos);
       document.body.append(MED.el);
       chispasAzar();
     }
@@ -12930,8 +12931,8 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
 :host{all:initial;position:fixed;inset:0;z-index:2147483000;display:block;font-family:var(--f-ui,'BiEx Interfaz',system-ui,sans-serif);color:#efe6d2}
 .fondo{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 46%,#16120b 0%,#070607 55%,#020203 100%)}
 .halo{position:absolute;left:50%;top:44%;width:${(R0 * 3.2).toFixed(0)}px;height:${(R0 * 3.2).toFixed(0)}px;margin:-${(R0 * 1.6).toFixed(0)}px 0 0 -${(R0 * 1.6).toFixed(0)}px;border-radius:50%;background:radial-gradient(circle,rgba(232,207,148,.22) 0%,rgba(232,207,148,.08) 35%,transparent 68%);opacity:0}
-.rayos{position:absolute;left:50%;top:44%;width:0;height:0;opacity:0}
-.rayos i{position:absolute;left:-1px;top:-${(R0 * 1.6).toFixed(0)}px;width:2px;height:${(R0 * 1.6).toFixed(0)}px;transform-origin:50% 100%;background:linear-gradient(to top,rgba(232,207,148,.34),transparent 92%);border-radius:2px}
+.ondas{position:absolute;left:50%;top:44%;width:0;height:0;opacity:0}
+.ondas i{position:absolute;border-radius:50%;border:1px solid rgba(232,207,148,.3);box-sizing:border-box}
 .letra{position:absolute;left:50%;top:44%;font-size:${Math.round(Math.min(W, H) * 0.06)}px;line-height:1;font-family:'Frank Ruhl Libre','BiEx Texto','Gentium Book Plus',serif;background:linear-gradient(135deg,#fff6dc 0%,#e8cf94 38%,#b8913f 62%,#fff1c9 100%);-webkit-background-clip:text;background-clip:text;color:transparent;opacity:0;will-change:transform,opacity}
 .anillo{position:absolute;left:50%;top:44%;width:${(R0 * 2).toFixed(0)}px;height:${(R0 * 2).toFixed(0)}px;margin:-${R0.toFixed(0)}px 0 0 -${R0.toFixed(0)}px;opacity:0}
 .anillo svg{width:100%;height:100%;display:block;overflow:visible}
@@ -12955,7 +12956,7 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
 .saltar::after{content:"";position:absolute;inset:-8px}
 @media (prefers-reduced-motion:reduce){.btn::after{animation:none}}
 </style>
-<div class="fondo"></div><div class="halo"></div><div class="rayos">${Array.from({ length: 16 }, (_, i) => '<i style="transform:rotate(' + (i * 22.5) + 'deg)"></i>').join("")}</div>
+<div class="fondo"></div><div class="halo"></div><div class="ondas">${[1.25, 1.5, 1.8].map((k, i) => { const r = (R0 * k).toFixed(0); return '<i style="left:-' + r + 'px;top:-' + r + 'px;width:' + (r * 2) + 'px;height:' + (r * 2) + 'px;opacity:' + (0.9 - i * 0.25).toFixed(2) + '"></i>'; }).join("")}</div>
 ${letras.map((l) => '<span class="letra" aria-hidden="true">' + esc(l) + "</span>").join("")}
 <div class="anillo" aria-hidden="true"><svg viewBox="0 0 200 200"><defs><linearGradient id="oro" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff2cc"/><stop offset=".45" stop-color="#d9b56a"/><stop offset="1" stop-color="#9c7a35"/></linearGradient></defs>
 <circle cx="100" cy="100" r="97" fill="none" stroke="url(#oro)" stroke-width="1.6"/><circle cx="100" cy="100" r="91" fill="none" stroke="#c9a865" stroke-width=".6" stroke-dasharray="1.2 4.6"/>
@@ -12995,8 +12996,10 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
     // coreografía (unos 6,5 s): fondo → letras que llegan y orbitan → anillo → destello → emblema → textos
     an($(".fondo"), [{ opacity: 0 }, { opacity: 1 }], { duration: 700, easing: "ease-out" });
     an($(".halo"), [{ opacity: 0, transform: "scale(.6)" }, { opacity: 1, transform: "scale(1)" }], { duration: 2200, delay: 900 });
-    an($(".rayos"), [{ opacity: 0, transform: "rotate(-30deg) scale(.7)" }, { opacity: 1, transform: "rotate(0deg) scale(1)" }], { duration: 2600, delay: 1500 });
-    an($(".rayos"), [{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }], { duration: 90000, delay: 4100, iterations: Infinity, easing: "linear", fill: "none", composite: "add" });
+    // L43 (15-dic-2026): anillos finos concéntricos que se abren y respiran despacio, en lugar de los 16 rayos de antes
+    // (regla del arte: nunca soles con rayos); solo transform y opacity
+    an($(".ondas"), [{ opacity: 0, transform: "scale(.7)" }, { opacity: 1, transform: "scale(1)" }], { duration: 2600, delay: 1500 });
+    an($(".ondas"), [{ transform: "scale(1)" }, { transform: "scale(1.04)" }, { transform: "scale(1)" }], { duration: 7000, delay: 4100, iterations: Infinity, easing: "ease-in-out", fill: "none" });
     $$(".letra").forEach((el, i, todas) => {
       // la órbita final cubre los lados y la parte de arriba (abajo van los textos) y no se sale de la pantalla
       const ang = Math.PI * 0.9 + (i / Math.max(1, todas.length - 1)) * Math.PI * 1.2, lejos = Math.max(W, H) * 0.75, k = 1.16 + (i % 3) * 0.11;
@@ -13011,7 +13014,7 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
     an($(".flash"), [{ opacity: 0, transform: "scale(.3)" }, { opacity: 1, transform: "scale(1)", offset: 0.35 }, { opacity: 0, transform: "scale(1.5)" }], { duration: 1300, delay: 2650, easing: "ease-out" });
     an($(".emb"), [{ opacity: 0, transform: "scale(.2)" }, { opacity: 1, transform: "scale(1.12)", offset: 0.6 }, { opacity: 1, transform: "scale(1)" }], { duration: 1100, delay: 2750 });
     $$(".textos>*").forEach((el, i) => an(el, [{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }], { duration: 800, delay: 3500 + i * 420 }));
-    if (quieto) { for (const el of $$(".textos>*, .anillo, .emb, .halo, .rayos")) el.style.opacity = "1"; contar(); }
+    if (quieto) { for (const el of $$(".textos>*, .anillo, .emb, .halo, .ondas")) el.style.opacity = "1"; contar(); }
     else { setTimeout(() => { if (!terminado) contar(); }, 4700); setTimeout(() => { if (!terminado) sonar("bienvenida"); }, 2700); }
     setTimeout(() => { try { $(".btn").focus({ preventScroll: true }); } catch (er) { /* ignorar */ } }, quieto ? 50 : 6200);
     return capa;

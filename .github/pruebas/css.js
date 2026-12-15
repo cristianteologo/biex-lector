@@ -2,7 +2,9 @@
 //   1) ninguna clase nueva compartida entre app.css y el CSS de juego.js (un nombre repetido cambia las dos partes);
 //   2) nunca :has() sobre html, body, :root o #vista (obliga a repasar la página entera en cada cambio);
 //   3) las animaciones (@keyframes) mueven solo transform y opacity (translate, rotate y scale son transform), que no repintan;
-//   4) ningún nombre de animación definido dos veces (la última pisa a la anterior en toda la página).
+//   4) ningún nombre de animación definido dos veces (la última pisa a la anterior en toda la página);
+//   5) regla del arte (BiEx: nunca soles con rayos; L43, 15-dic-2026): ningún repeating-conic-gradient, que dibuja un abanico de rayos
+//      alrededor de un centro (los barridos de luz con un solo conic-gradient sí valen).
 // Uso: node .github/pruebas/css.js          (necesita css-tree@3, acorn y acorn-walk)
 const fs = require("fs"), path = require("path"), cp = require("child_process"), acorn = require("acorn"), walk = require("acorn-walk"), csstree = require("css-tree");
 const RAIZ = path.resolve(__dirname, "..", "..");
@@ -43,6 +45,7 @@ function revisar(hojas, fallos, avisos) {
           else fallos.push(`✗ ${donde(n)}: la animación «${nombre}» cambia ${[...otras].join(", ")}; solo transform y opacity`);
         }
       }
+      if (n.type === "Declaration" && /repeating-conic-gradient/i.test(csstree.generate(n.value))) fallos.push(`✗ ${donde(n)}: «${n.property}» dibuja rayos con repeating-conic-gradient (regla del arte: nunca soles con rayos); usa anillos o un barrido`);
       if (n.type === "Selector") {
         // cada compuesto (entre combinadores) que nombra la raíz de la página no puede llevar :has()
         let comp = [];
@@ -61,8 +64,8 @@ function revisar(hojas, fallos, avisos) {
 // Muestra propia: si una regla deja de ver sus casos, la revisión lo dice antes de mirar la página
 {
   const f = [];
-  revisar([{ archivo: "muestra", linea: 1, css: "html.a:has(.b){color:red} body:not(.x):has(i) p{top:0} #vista:has(b){top:0} :root:has(b){top:0} @keyframes m{to{width:2px}} @keyframes m{to{opacity:0}} .c:has(> d){top:0} .cuerpo:has(b){top:0}" }], f, new Set());
-  if (f.filter((x) => x.includes(":has()")).length !== 4 || !f.some((x) => x.includes("cambia width")) || !f.some((x) => x.includes("definida 2 veces"))) { console.log("✗ la prueba de CSS no ve sus muestras:\n" + f.join("\n")); process.exit(1); }
+  revisar([{ archivo: "muestra", linea: 1, css: "html.a:has(.b){color:red} body:not(.x):has(i) p{top:0} #vista:has(b){top:0} :root:has(b){top:0} @keyframes m{to{width:2px}} @keyframes m{to{opacity:0}} .c:has(> d){top:0} .cuerpo:has(b){top:0} .r{background:repeating-conic-gradient(red 0 5deg,transparent 5deg 20deg)}" }], f, new Set());
+  if (f.filter((x) => x.includes(":has()")).length !== 4 || !f.some((x) => x.includes("cambia width")) || !f.some((x) => x.includes("definida 2 veces")) || !f.some((x) => x.includes("dibuja rayos"))) { console.log("✗ la prueba de CSS no ve sus muestras:\n" + f.join("\n")); process.exit(1); }
 }
 // Las hojas: los .css del repositorio y las que los scripts escriben como texto
 const hojas = cp.execFileSync("git", ["ls-files", "-z", "*.css"], { cwd: RAIZ, encoding: "utf8" }).split("\0").filter(Boolean).map((f) => ({ archivo: f, linea: 1, css: leer(f) }));
@@ -80,6 +83,10 @@ for (const f of ["app.js", "juego.js", "busqueda.js", "paralelos.js", "intro.js"
 if (!juego) fallos.push("✗ no se halló la hoja de estilos de juego.js (const CSS): revisa la prueba");
 else hojas.push(juego);
 const { clases, animaciones } = revisar(hojas, fallos, avisos);
+// regla 5 también en estilos escritos dentro de los scripts (atributos style, hojas sin @keyframes)
+for (const f of ["app.js", "juego.js", "busqueda.js", "paralelos.js", "intro.js", "intro-cargador.js", "index.html"]) {
+  leer(f).split("\n").forEach((l, i) => { if (/repeating-conic-gradient/i.test(l) && !/^\s*\/\//.test(l)) fallos.push(`✗ ${f}:${i + 1}: repeating-conic-gradient dibuja rayos (regla del arte)`); });
+}
 const app = clases["app.css"] || new Set(), jg = clases["juego.js"] || new Set();
 const cruce = [...jg].filter((c) => app.has(c));
 for (const c of cruce) if (!COMPARTIDAS.has(c)) fallos.push(`✗ la clase «.${c}» ahora está en app.css y en el CSS de juego.js: usa un nombre con prefijo propio`);
