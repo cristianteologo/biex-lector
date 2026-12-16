@@ -1650,10 +1650,10 @@ html.oculto .jg-sala-p i.on::after{animation-play-state:paused}
 .jg-reloj>span{display:grid;justify-items:center;min-width:64px;padding:6px 8px;border-radius:10px;border:1px solid var(--linea-2);background:color-mix(in srgb,var(--hoja-2) 80%,transparent)}
 .jg-reloj b{font:600 1.5rem/1.1 var(--f-ui);color:var(--oro-vivo);font-variant-numeric:tabular-nums}
 .jg-reloj small{font:500 .7rem/1.2 var(--f-ui);letter-spacing:.08em;text-transform:uppercase;color:var(--tenue)}
-.jg-enlace{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:center}
-.jg-enlace code{grid-column:1/-1}
-.jg-enlace .btn{min-width:0}
-.jg-enlace code{flex:1 1 220px;min-width:0;overflow-wrap:anywhere;font:500 .98rem/1.3 var(--f-ui);padding:10px 12px;border-radius:10px;border:1px dashed color-mix(in srgb,var(--oro) 60%,transparent);color:var(--oro-vivo);background:color-mix(in srgb,var(--hoja-2) 70%,transparent)}
+.jg-enlace{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.jg-enlace .btn{flex:1 1 0;min-width:max-content}
+.jg-enlace .btn svg{flex:none}
+.jg-enlace code{flex:1 1 100%;min-width:0;overflow-wrap:anywhere;font:500 .98rem/1.3 var(--f-ui);padding:10px 12px;border-radius:10px;border:1px dashed color-mix(in srgb,var(--oro) 60%,transparent);color:var(--oro-vivo);background:color-mix(in srgb,var(--hoja-2) 70%,transparent)}
 .jg-redes{--jg-rmin:calc(3.9rem + 42px);display:grid;grid-template-columns:repeat(auto-fit,minmax(max(calc((100% - 12px)/3 - 1px),min(calc((100% - 6px)/2 - 1px),calc((var(--jg-rmin) - ((100% - 12px)/3 - 1px))*999)),min(100%,calc((var(--jg-rmin) - ((100% - 6px)/2 - 1px))*999))),1fr));gap:6px}
 html[data-letra="dislexia"] .jg-redes{--jg-rmin:calc(6.1rem + 42px)}
 .jg .jg-redes .btn.chico{min-width:0;padding-left:8px;padding-right:8px;white-space:normal;text-align:center}
