@@ -1531,13 +1531,15 @@
     return mejor ? fija(mejor, mejorEl) : capturarAncla(true);
   }
   function capturarAnclaNum() { return capturarAnclaLinea(); }
-  // L21 (5): los versos de la lectura usan content-visibility: auto (app.css, junto a .av). En la vista continua el verso es un span
-  // dentro de su párrafo (.peri): para que el ancla mida alturas reales, se marcan visibles ese párrafo, los anteriores y el siguiente.
+  // L21 (5): los versos de la lectura (.vl) y los párrafos de la vista continua (.peri) usan content-visibility: auto (app.css, junto
+  // a .av). Para que el ancla mida alturas reales, se marcan visibles todos los que van antes del elemento (o lo contienen: en la vista
+  // continua el verso es un span dentro de su párrafo) y el siguiente. Vale también para lo que va después del texto (el Pulso).
   function revelarParrafos(el) {
-    const blq = el && el.classList && el.classList.contains("vs") ? el.closest(".continuo > .peri") : null;
-    if (!blq) return;
-    for (let n = blq; n; n = n.previousElementSibling) n.classList.add("cv-vis");
-    if (blq.nextElementSibling) blq.nextElementSibling.classList.add("cv-vis");
+    if (!el || !el.isConnected) return;
+    for (const x of document.querySelectorAll("#vista .lectura > .vl, #vista .continuo > .peri")) {
+      if (x === el || x.contains(el) || (x.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) x.classList.add("cv-vis");
+      else { x.classList.add("cv-vis"); break; }
+    }
   }
   function yDeAncla(a) {
     if (a && a.kp != null) {
