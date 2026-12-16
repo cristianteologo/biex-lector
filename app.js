@@ -1637,7 +1637,8 @@
     saltarA(Math.max(0, Math.round(window.scrollY + hoja.getBoundingClientRect().top - (parseFloat(getComputedStyle(bh).top) || 0))));
   }
   // RP.espera: una ventana reabierta por Atrás tiene la vista de fondo en espera; la vuelta no caduca ni se cancela hasta que se cierra
-  function terminarRestauracion() { if (RP.espera) return; if (RP.inm != null && fijarInmersivo) fijarInmersivo(RP.inm); RP.inm = null; RP.psCap = false; velar(false); RP.fin = performance.now(); RP.ancla = null; RP.objetivo = null; RP.guardar = true; clearTimeout(RP.t); clearTimeout(RP.ts); document.documentElement.classList.remove("restaurando"); }
+  // L43 (3): arriba de la página (menos de 160 px) la barra siempre se ve, también al volver a una página guardada en modo inmersivo
+  function terminarRestauracion() { if (RP.espera) return; if (RP.inm != null && fijarInmersivo) fijarInmersivo(RP.inm && window.scrollY >= 160); RP.inm = null; RP.psCap = false; velar(false); RP.fin = performance.now(); RP.ancla = null; RP.objetivo = null; RP.guardar = true; clearTimeout(RP.t); clearTimeout(RP.ts); document.documentElement.classList.remove("restaurando"); }
   // se aplica la posición y se sostiene mientras la página siga acomodándose (datos, letras, imágenes); termina cuando lleva
   // un momento quieta, cuando la persona toca o desplaza, o a los pocos segundos
   function intentarRestaurar() {
@@ -1649,7 +1650,7 @@
       RP.objetivo = ya;
     }
     const y = RP.objetivo, max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-    if (RP.inm != null && fijarInmersivo) fijarInmersivo(RP.inm);
+    if (RP.inm != null && fijarInmersivo) fijarInmersivo(RP.inm && Math.min(y, max) >= 160);
     saltarA(Math.min(y, max));
     if (RP.ancla || max >= y - 2) requestAnimationFrame(() => velar(false));
     if (max >= y - 2) { clearTimeout(RP.ts); RP.ts = setTimeout(() => { if (RP.ancla) { const yb = yDeAncla(RP.ancla); if (yb != null) saltarA(yb); terminarRestauracion(); } else if (RP.objetivo === y) { saltarA(y); terminarRestauracion(); } }, 650); }
@@ -12628,6 +12629,10 @@
     requestAnimationFrame(observarFinVista);
   }
   window.addEventListener("hashchange", () => requestAnimationFrame(observarFinVista));
+  // L43 (3): la vista nueva que empieza arriba no hereda el modo inmersivo de la anterior (sin esperar a que la persona desplace)
+  window.addEventListener("hashchange", () => requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (RP.objetivo == null && window.scrollY < 160 && !modal.open && !document.documentElement.classList.contains("contemplar")) { clearTimeout(tInm); inmersivo(false); }
+  })));
 
   fijarInmersivo = inmersivo;
   // al leer, la barra del capítulo deja a la vista solo la fila del capítulo y sus flechas (sube lo demás bajo el borde)
@@ -12639,6 +12644,9 @@
   }
   window.addEventListener("scroll", () => {
     const y = window.scrollY, dy = y - yInm; yInm = y;
+    // L43 (3, auditoría: «El encabezado desaparece al volver al inicio»): arriba de la página la barra vuelve siempre, también en los
+    // 900 ms que siguen a un cambio de vista (antes esa espera dejaba puesto el modo inmersivo de la página anterior)
+    if (y < 160 && RP.objetivo == null && !modal.open && !document.documentElement.classList.contains("contemplar")) { clearTimeout(tInm); inmersivo(false); return; }
     // los saltos del propio lector (restaurar una posición, abrir un verso) no cuentan como lectura
     if (RP.objetivo != null || modal.open || document.documentElement.classList.contains("contemplar") || performance.now() - (RP.fin || 0) < 900) { clearTimeout(tInm); return; }
     if (y < 160 || menuAbierto) { clearTimeout(tInm); inmersivo(false); return; }
