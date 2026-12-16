@@ -227,6 +227,13 @@
  "/tienda/comprar": [
   "item"
  ],
+ "/tienda/habilitar": [
+  "id"
+ ],
+ "/tienda/seguir": [
+  "id",
+  "quitar"
+ ],
  "/visita": [
   "a",
   "c",
