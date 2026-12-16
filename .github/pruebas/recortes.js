@@ -67,6 +67,10 @@ const SALIDA = process.env.SALIDA || "";     // archivo JSON con los hallazgos, 
 const HECHO = process.env.HECHO || "";       // archivo con lo ya recorrido: si la corrida se corta, la siguiente sigue de ahí
 // Casos conocidos que no bloquean (⚠), con su motivo y, si lo tienen, dónde se aceptan (en).
 const CONOCIDOS = [];
+// PREVIO=hallazgos-de-main.json: la misma prueba corrida sobre main (la revisión lo hace en cada propuesta). Solo bloquea lo que la
+// propuesta trae de nuevo (un hallazgo en una vista y un estado donde main no lo tiene); lo que ya estaba en main sale como aviso (⚠),
+// para arreglarlo en su propia propuesta. Los píxeles no cuentan al comparar (cambian un poco de una versión a otra).
+const PREVIO = process.env.PREVIO || "";
 
 // ---------------------------------------------------------------- Escudriña simulada, con los nombres más largos que acepta
 const LARGOS = [["KristianZalgado", "Maximilianoalejandro"], ["Lectura en familia", "Lectura de los evangelios en familia Ruiz"],
@@ -171,7 +175,7 @@ function medir(raizSel, marcar) {
     textos.push(n);
     const c = caja(pe, true); if (!c || descartado(c)) continue;
     const r = document.createRange(); r.selectNodeContents(n);
-    const cr = c.getBoundingClientRect(), rec = est(c).overflowY !== "visible";
+    const cr = c.getBoundingClientRect(), rec = est(c).overflowY !== "visible" && est(c).webkitLineClamp === "none" && est(pe).webkitLineClamp === "none";
     for (const q of r.getClientRects()) {
       if (q.width < 0.5 || q.height < 0.5) continue;
       const d = partido(q, cr, rec);
@@ -194,10 +198,23 @@ function medir(raizSel, marcar) {
     if (d) anotar("control asomado fuera de su caja" + (d > 0 ? " (" + d + " px)" : "") + " · " + cadena(b) + " en " + nombre(c), c);
   }
   // 2) botones con su contenido más ancho que ellos
+  const sobra = (b) => {
+    // lo que sobra ha de ser contenido en su sitio: una insignia o un aro que flota (absoluto, fijo) suma al ancho de desplazamiento sin cortar nada
+    const r = b.getBoundingClientRect(), sb = est(b);
+    const izq = r.left + parseFloat(sb.borderLeftWidth), der = r.right - parseFloat(sb.borderRightWidth);
+    const fuera = (q) => q.width > 0.5 && (q.right > der + 1 || q.left < izq - 1);
+    const flota = (e) => { for (let x = e; x && x !== b; x = x.parentElement) { const s = est(x); if (s.position === "absolute" || s.position === "fixed") return true; } return false; };
+    const w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) {
+      if (n.nodeType === 3) { if (!n.textContent.trim() || flota(n.parentElement)) continue; const g = document.createRange(); g.selectNodeContents(n); if ([...g.getClientRects()].some(fuera)) return true; }
+      else if (!flota(n) && n.children.length === 0 && n.tagName !== "BR" && fuera(n.getBoundingClientRect())) return true;
+    }
+    return false;
+  };
   for (const b of raiz.querySelectorAll("button, .btn, [role=button]")) {
     if (descartado(b) || !b.clientWidth) continue;
     if (/(auto|scroll)/.test(est(b).overflowX)) continue;
-    if (b.scrollWidth > b.clientWidth + 1) anotar("botón cortado · " + cadena(b) + " · «" + b.textContent.trim().slice(0, 30) + "» (" + b.scrollWidth + " de " + b.clientWidth + " px)", b);
+    if (b.scrollWidth > b.clientWidth + 1 && sobra(b)) anotar("botón cortado · " + cadena(b) + " · «" + b.textContent.trim().slice(0, 30) + "» (" + b.scrollWidth + " de " + b.clientWidth + " px)", b);
   }
   // 3) palabras partidas en dos renglones
   const linea = Math.min(W - 32, 640) * 0.8;
@@ -205,9 +222,9 @@ function medir(raizSel, marcar) {
     const pe = n.parentElement, s = est(pe);
     if (s.whiteSpace === "nowrap" || s.whiteSpace === "pre") continue;
     const guion = s.hyphens === "auto" || s.webkitHyphens === "auto";
-    for (const m of n.textContent.matchAll(/[^\s·—–]+/g)) {
+    for (const m of n.textContent.matchAll(/[^\s·—–\-‐‑]+/g)) { // el guion es un corte de renglón legítimo: cada parte se mira sola
       const pal = m[0].replace(/^[«»"“”‘’'(¿¡\[]+|[«»"“”‘’')?!\],.:;…]+$/g, "");
-      if (pal.length < 2 || !/^[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N}.,'’-]*$/u.test(pal)) continue; // enlaces, correos, códigos
+      if (pal.length < 2 || !/^[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N}.,'’]*$/u.test(pal)) continue; // enlaces, correos, códigos
       const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length);
       const qs = [...r.getClientRects()].filter((q) => q.width > 0.5);
       const filas = new Set(qs.map((q) => Math.round(q.top)));
@@ -360,12 +377,23 @@ else (async () => {
   await b.close();
   guardar("");
   let fallos = 0;
-  for (const [k, en] of hallazgos) {
-    const c = CONOCIDOS.find((c) => c.que.test(k) && (!c.en || en.every((x) => /^foto /.test(x) || c.en.test(x))));
-    if (!c) fallos++;
-    console.log((c ? "⚠ " : "✗ ") + k + " — " + en.length + " vez(ces), p. ej. " + en.slice(0, 3).join("; ") + (c ? " [conocido: " + c.motivo + "]" : ""));
+  const sinPx = (k) => k.replace(/ \((\d+ px(, pide \d+)?|\d+ de \d+ px)\)/g, "");
+  const enMain = new Set();
+  if (PREVIO) for (const [k, en] of Object.entries(JSON.parse(fs.readFileSync(PREVIO, "utf8")))) for (const x of en) enMain.add(sinPx(k) + "|" + x);
+  const previos = [];
+  for (const [k, en0] of hallazgos) {
+    const en = en0.filter((x) => !/^foto /.test(x));
+    const c = CONOCIDOS.find((c) => c.que.test(k) && (!c.en || en.every((x) => c.en.test(x))));
+    const nuevos = PREVIO ? en.filter((x) => !enMain.has(sinPx(k) + "|" + x)) : en;
+    if (!c && nuevos.length) { fallos++; console.log("✗ " + k + " — " + nuevos.length + " vez(ces)" + (PREVIO ? " que main no tiene" : "") + ", p. ej. " + nuevos.slice(0, 3).join("; ")); }
+    else previos.push((c ? "⚠ " : "⚠ ya en main · ") + k + " — " + en.length + " vez(ces), p. ej. " + en.slice(0, 2).join("; ") + (c ? " [conocido: " + c.motivo + "]" : ""));
+  }
+  if (previos.length) {
+    console.log("· " + previos.length + " hallazgo(s) que ya estaban (no bloquean; van a su propia propuesta):");
+    for (const l of previos.slice(0, 60)) console.log(l);
+    if (previos.length > 60) console.log("  … y " + (previos.length - 60) + " más (SALIDA los guarda todos)");
   }
   if (!vistas && !hecho.size) { console.log("✗ recortes: no se midió ninguna vista"); process.exit(1); }
-  console.log(fallos ? "✗ recortes: " + fallos + " problema(s) en " + vistas + " vistas" : "✓ recortes: " + vistas + " vistas sin textos ni íconos fuera de su caja, botones cortados ni palabras partidas");
+  console.log(fallos ? "✗ recortes: " + fallos + " problema(s) nuevo(s) en " + vistas + " vistas" : "✓ recortes: " + vistas + " vistas sin " + (PREVIO ? "recortes nuevos respecto de main" : "textos ni íconos fuera de su caja, botones cortados ni palabras partidas"));
   process.exit(fallos ? 1 : 0);
 })().catch((e) => { console.log("✗ " + e.message); process.exit(1); });

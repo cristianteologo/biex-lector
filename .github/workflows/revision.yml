@@ -259,6 +259,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
+          BASE_REF: ${{ github.base_ref }}
         run: |
           ENFOQUE=""
           if [ -n "$PR" ]; then
@@ -270,10 +271,18 @@ jobs:
           npm i --no-save --no-audit --no-fund playwright@1 > /dev/null 2>&1
           npx playwright install --with-deps chromium > /dev/null 2>&1
           (python3 -m http.server 8773 > /dev/null 2>&1 &)
+          # main, para comparar: solo bloquea lo que la propuesta trae de nuevo; lo que ya estaba en main sale como aviso
+          git fetch -q --depth=1 origin "${BASE_REF:-main}" && git worktree add -q --detach _main FETCH_HEAD
+          (cd _main && python3 -m http.server 8774 > /dev/null 2>&1 &)
           sleep 1
           AUTOPRUEBA=1 node .github/pruebas/recortes.js http://127.0.0.1:8773/index.html
-          if [ "$PANTALLA" = barrido ]; then BARRIDO=1 node .github/pruebas/recortes.js http://127.0.0.1:8773/index.html
-          else ANCHOS="$PANTALLA" node .github/pruebas/recortes.js http://127.0.0.1:8773/index.html; fi
+          if [ "$PANTALLA" = barrido ]; then export BARRIDO=1; else export ANCHOS="$PANTALLA"; fi
+          echo "· primero main (referencia):"
+          SALIDA=/tmp/main.json node .github/pruebas/recortes.js http://127.0.0.1:8774/index.html > /tmp/main.txt 2>&1 || true
+          tail -n 1 /tmp/main.txt
+          [ -s /tmp/main.json ] || { echo "✗ no se pudo medir main para comparar"; cat /tmp/main.txt | tail -n 20; exit 1; }
+          echo "· esta propuesta:"
+          PREVIO=/tmp/main.json node .github/pruebas/recortes.js http://127.0.0.1:8773/index.html
 
   encabezado:
     runs-on: ubuntu-latest
