@@ -843,10 +843,23 @@ async function probarLeidoYFlotantesMultiPantalla(browser) {
   console.log("✓ Flotantes laterales (llegan con el texto, cada lado entero y empujado por el final, de 280 a 1280 px, sin ScrollTimeline y en el marco de Wix) y tope superior de «Leído»");
 }
 
-// L43 (1) · auditoría estética, hallazgo 1 («Instalar BiEx» fijo sobre el contenido a 1280 y 1440 px): cuando el navegador ofrece
-// instalar (se simula su aviso «beforeinstallprompt»), la oferta sale en su sitio, al pie del título del inicio, se desplaza con la página
-// y no tapa nada; en el capítulo no sale. En 412, 1280 y 1440 px.
+// L43 (1) · auditoría estética, hallazgo 1 («Instalar BiEx» fijo sobre el contenido a 1280 y 1440 px), alternativa B: cuando el navegador
+// ofrece instalar (se simula su aviso «beforeinstallprompt»), la invitación sale en su sitio, al pie del título del inicio, se desplaza
+// con la página y no se encima con nada; en el capítulo sale al final, después de los capítulos vecinos, y nada flota encima de ella
+// (ni los íconos de los lados ni «Leído»). En 412, 1280 y 1440 px.
 async function probarInstalarEnSuSitio(browser) {
+  // nada se pinta encima de la caja: en 9 puntos de su interior, lo que el navegador ve arriba es la misma caja
+  const tapada = (sel) => {
+    const c = document.querySelector(sel); if (!c) return ["falta"];
+    const r = c.getBoundingClientRect(), mal = [];
+    for (const fx of [0.08, 0.5, 0.92]) for (const fy of [0.12, 0.5, 0.88]) {
+      const x = r.left + r.width * fx, y = r.top + r.height * fy;
+      if (y < 0 || y > innerHeight) continue;
+      const e = document.elementFromPoint(x, y);
+      if (e && !c.contains(e)) mal.push(e.tagName.toLowerCase() + "." + [...e.classList].join("."));
+    }
+    return mal;
+  };
   for (const [w, hgt, movil] of [[412, 915, true], [1280, 800, false], [1440, 900, false]]) {
     const ctx = await browser.newContext({ viewport: { width: w, height: hgt }, isMobile: movil, hasTouch: movil, bypassCSP: true, reducedMotion: "reduce" });
     await silenciarJuego(ctx);
@@ -857,13 +870,13 @@ async function probarInstalarEnSuSitio(browser) {
     await p.goto(URL + "#/", { waitUntil: "domcontentloaded" });
     await p.waitForSelector("#vista .hero", { timeout: 20000 });
     await p.evaluate(() => { const e = new Event("beforeinstallprompt", { cancelable: true }); e.prompt = () => {}; e.userChoice = Promise.resolve({ outcome: "dismissed" }); window.dispatchEvent(e); });
-    await p.waitForSelector(".chip-instalar.si", { timeout: 6000 }).catch(() => {});
+    await p.waitForSelector(".inst-inv.inst-ve", { timeout: 6000 }).catch(() => {});
     const m = await p.evaluate(() => {
-      const c = document.querySelector(".chip-instalar");
+      const c = document.querySelector(".inst-inv");
       if (!c) return { falta: true };
       const pos = (e) => { for (let x = e; x && x !== document.body; x = x.parentElement) { const st = getComputedStyle(x).position; if (st === "fixed" || st === "sticky" || st === "absolute") return st; } return "static"; };
       const r = c.getBoundingClientRect();
-      // nada se encima con la oferta: ningún otro texto del inicio ocupa su lugar
+      // nada se encima con la invitación: ningún otro texto del inicio ocupa su lugar
       const encima = [];
       for (const e of document.querySelectorAll("#vista .hero *")) {
         if (c.contains(e) || e.contains(c) || e.ownerSVGElement || !e.textContent.trim()) continue;
@@ -873,21 +886,36 @@ async function probarInstalarEnSuSitio(browser) {
       }
       return { dentro: !!c.closest("#vista .hero"), pos: pos(c), top: Math.round(r.top + scrollY), encima: encima.slice(0, 4) };
     });
-    if (m.falta) throw new Error("L43 (1) " + w + " px: con la oferta del navegador no sale «Instalar BiEx» en el inicio");
-    if (!m.dentro || m.pos !== "static") throw new Error("L43 (1) " + w + " px: «Instalar BiEx» no está en su sitio del inicio (" + JSON.stringify(m) + ")");
-    if (m.encima.length) throw new Error("L43 (1) " + w + " px: «Instalar BiEx» se encima con " + m.encima.join(", "));
+    if (m.falta) throw new Error("L43 (1) " + w + " px: con la oferta del navegador no sale la invitación a instalar en el inicio");
+    if (!m.dentro || m.pos !== "static") throw new Error("L43 (1) " + w + " px: la invitación a instalar no está en su sitio del inicio (" + JSON.stringify(m) + ")");
+    if (m.encima.length) throw new Error("L43 (1) " + w + " px: la invitación a instalar se encima con " + m.encima.join(", "));
     // se desplaza con la página: al bajar 400 px, sube 400 px
     await p.evaluate(() => window.scrollTo(0, 400)); await p.waitForTimeout(300);
-    const top2 = await p.evaluate(() => { const c = document.querySelector(".chip-instalar"); return c ? Math.round(c.getBoundingClientRect().top + scrollY) : null; });
-    if (top2 !== m.top) throw new Error("L43 (1) " + w + " px: «Instalar BiEx» no se desplaza con la página (" + m.top + " → " + top2 + ")");
-    // en el capítulo no sale
+    const top2 = await p.evaluate(() => { const c = document.querySelector(".inst-inv"); return c ? Math.round(c.getBoundingClientRect().top + scrollY) : null; });
+    if (top2 !== m.top) throw new Error("L43 (1) " + w + " px: la invitación a instalar no se desplaza con la página (" + m.top + " → " + top2 + ")");
+    await p.evaluate(() => document.querySelector(".inst-inv").scrollIntoView({ block: "center" }));
+    await p.waitForTimeout(300);
+    const mi = await p.evaluate(`(${tapada.toString()})(".inst-ini")`);
+    if (mi.length) throw new Error("L43 (1) " + w + " px: en el inicio, algo flota encima de la invitación a instalar: " + mi.join(", "));
+    // en el capítulo: al final, después de los capítulos vecinos, y nada encima ni al pasar
     await p.evaluate(() => { location.hash = "#/JHN/2"; });
     await p.waitForSelector("#vista .vl, #vista .vs", { timeout: 20000 }); await p.waitForTimeout(800);
-    if (await p.$(".chip-instalar")) throw new Error("L43 (1) " + w + " px: «Instalar BiEx» sale en el capítulo");
+    const cap = await p.evaluate(() => { const c = document.querySelector("#vista .inst-cap"), f = document.querySelector("#vista nav.fin-cap"); return { hay: !!c, tras: !!(c && f && (f.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING)) }; });
+    if (!cap.hay || !cap.tras) throw new Error("L43 (1) " + w + " px: en el capítulo la invitación a instalar no está al final, después de los capítulos vecinos (" + JSON.stringify(cap) + ")");
+    for (const bloque of ["end", "center", "start"]) {
+      await p.evaluate((b) => document.querySelector("#vista .inst-cap").scrollIntoView({ block: b }), bloque); await p.waitForTimeout(700);
+      const mc = await p.evaluate(`(${tapada.toString()})("#vista .inst-cap")`);
+      if (mc.length) throw new Error("L43 (1) " + w + " px: en el capítulo (" + bloque + "), algo flota encima de la invitación a instalar: " + mc.join(", "));
+    }
+    // «Ahora no» la quita de la vista y no vuelve en una semana
+    await p.click("#vista .inst-cap .inst-no");
+    await p.evaluate(() => { location.hash = "#/JHN/3"; });
+    await p.waitForSelector("#vista .vl, #vista .vs", { timeout: 20000 }); await p.waitForTimeout(800);
+    if (await p.$(".inst-inv")) throw new Error("L43 (1) " + w + " px: tras «Ahora no», la invitación a instalar vuelve en el capítulo siguiente");
     await ctx.close();
     if (errores.length) throw new Error("Errores JS L43 (1): " + errores.join("; "));
   }
-  console.log("✓ L43 (1): «Instalar BiEx» en su sitio del inicio, sin encimarse y desplazándose con la página; no sale en el capítulo (412, 1280 y 1440 px)");
+  console.log("✓ L43 (1): la invitación a instalar va en su sitio del inicio y al final del capítulo, sin encimarse y desplazándose con la página; «Ahora no» la aparta (412, 1280 y 1440 px)");
 }
 
 async function probarFormasDelLemaMultiYVolver(browser) {

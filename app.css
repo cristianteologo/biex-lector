@@ -2605,14 +2605,27 @@ html.lupa-ajuste, html.lupa-ajuste body { scroll-behavior: auto !important; over
 /* (12-dic-2026) en el teléfono, la nota va en fila y en dos renglones: ver «Auditoría estética» junto a .banda-ani */
 .ap-acc{margin-top:12px}
 /* Instalar en un toque (10-nov-2026) */
-/* L43 (1) · auditoría, hallazgo 1 («Instalar BiEx» fijo sobre el contenido a 1280 y 1440 px): la oferta va en su sitio, al pie del título
-   del inicio, y se desplaza con la página; nunca flota sobre el texto ni sobre los botones (en el capítulo no sale: queda en «App») */
-.chip-instalar { display: inline-flex; align-items: center; gap: 2px; padding: 4px; border-radius: 999px; background: color-mix(in srgb, var(--hoja) 88%, transparent); border: 1px solid color-mix(in srgb, var(--oro) 55%, transparent); opacity: 0; transition: opacity .35s; }
-.chip-instalar.si { opacity: 1; }
-.chip-instalar button { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 999px; font: 600 .86rem/1 var(--f-ui); letter-spacing: .04em; color: var(--sobre-oro, #16120b); background: var(--oro-vivo, #e8cf94); }
-.chip-instalar button svg { width: 18px; height: 18px; }
-.chip-instalar .ci-no { background: transparent; color: var(--tinta-2); padding: 0 12px; font-size: 1.1rem; }
-@media (prefers-reduced-motion: reduce) { .chip-instalar { transition: none; } }
+/* L43 (1) · auditoría, hallazgo 1 («Instalar BiEx» fijo sobre el contenido a 1280 y 1440 px). Alternativa B (16-dic-2026: BiEx valoraba
+   que el aviso fijo invitaba a instalar): una invitación que dice por qué, en su sitio y sin tapar nada: al pie del título del inicio y
+   al final de cada capítulo, después de los capítulos vecinos. Placa de la casa con el filete de oro; en lo angosto, los botones abajo. */
+.inst-inv { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px 14px; box-sizing: border-box; width: min(100%, 560px);
+  margin: 22px auto 4px; padding: 14px 16px; border-radius: 18px; text-align: left; font-family: var(--f-ui);
+  border: 1px solid color-mix(in srgb, var(--oro) 42%, transparent);
+  background: linear-gradient(90deg, transparent 8%, color-mix(in srgb, var(--oro-vivo) 70%, transparent) 50%, transparent 92%) top / 100% 1px no-repeat,
+    linear-gradient(180deg, color-mix(in srgb, var(--oro) 10%, var(--hoja)), var(--hoja));
+  opacity: 0; transition: opacity .35s; }
+.inst-inv.inst-ve { opacity: 1; }
+.inst-ico { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--oro-vivo);
+  border: 1px solid color-mix(in srgb, var(--oro) 45%, transparent); background: color-mix(in srgb, var(--oro) 9%, transparent); }
+.inst-ico svg { width: 24px; height: 24px; }
+.inst-txt { display: grid; gap: 3px; min-width: 0; }
+.inst-txt b { font-weight: 600; font-size: .98rem; line-height: 1.3; color: var(--tinta); }
+.inst-txt > span { font-size: .84rem; line-height: 1.45; color: var(--tinta-2); }
+.inst-acc { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.inst-acc .btn { min-height: 44px; justify-content: center; white-space: normal; text-align: center; }
+@media (min-width: 640px) { .inst-inv { grid-template-columns: auto minmax(0, 1fr) auto; } .inst-acc { grid-column: auto; grid-template-columns: auto auto; } }
+.inst-cap { margin: 18px auto 8px; }
+@media (prefers-reduced-motion: reduce) { .inst-inv { transition: none; } }
 
 /* ================================================================== K (10-nov-2026, noche)
    Cristal líquido (BiEx: «algo más épico que no se vea tan simple»): cuerpo translúcido, filo de luz que refracta (borde en
