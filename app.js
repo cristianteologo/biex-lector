@@ -1531,6 +1531,14 @@
     return mejor ? fija(mejor, mejorEl) : capturarAncla(true);
   }
   function capturarAnclaNum() { return capturarAnclaLinea(); }
+  // L21 (5): los versos de la lectura usan content-visibility: auto (app.css, junto a .av). En la vista continua el verso es un span
+  // dentro de su párrafo (.peri): para que el ancla mida alturas reales, se marcan visibles ese párrafo, los anteriores y el siguiente.
+  function revelarParrafos(el) {
+    const blq = el && el.classList && el.classList.contains("vs") ? el.closest(".continuo > .peri") : null;
+    if (!blq) return;
+    for (let n = blq; n; n = n.previousElementSibling) n.classList.add("cv-vis");
+    if (blq.nextElementSibling) blq.nextElementSibling.classList.add("cv-vis");
+  }
   function yDeAncla(a) {
     if (a && a.kp != null) {
       const el = document.getElementById("kp-v" + a.kp);
@@ -1549,6 +1557,7 @@
       // las alturas recordadas de content-visibility: auto y cualquier interacción posterior en un verso anterior desplaza la lectura
       for (let n = el; n; n = n.previousElementSibling) n.classList.add("cv-vis");
       if (el.nextElementSibling) el.nextElementSibling.classList.add("cv-vis");
+      revelarParrafos(el);
     };
     if (RP.psCap || (a && a.ps)) {
       const psEl = document.querySelector("#vista .hoja .ps-cap");
@@ -5315,6 +5324,7 @@
         const obj = prev && prev.classList.contains("aviso-anadido") ? prev : el;
         altoBarraHoja(); el.classList.add("cv-vis");
         for (let x = el.previousElementSibling; x; x = x.previousElementSibling) x.classList.add("cv-vis");
+        revelarParrafos(el);
         asentar(obj, el);
       }
     }
