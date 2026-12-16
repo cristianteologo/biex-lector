@@ -3441,12 +3441,13 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
     const franjaGrupo = (pc && pc.c) || (ps && ps.c) ? h("div", { class: "jg-aviso tenue" }, pc && pc.c ? "Te invitaron a una compañía de Escudriña. " : "Te invitaron a leer en compañía. ", "Empieza aquí y te llevamos.") : null;
     if (inv) pedir("/invitacion?c=" + encodeURIComponent(inv) + (abrirInvitacion(inv) ? "&a=1" : ""), { sin: true }).then((r) => { if (r.apodo && franjaInv) franjaInv.replaceChildren(h("b", { text: r.apodo }), " te invitó: tus primeras 3 horas de lectura cuentan doble (no vencen)."); });
     // empezar con un apodo
-    const entrada = h("input", { type: "text", maxlength: "20", autocomplete: "nickname", placeholder: "Tu apodo (3 a 20 letras)", "aria-label": "Tu apodo", spellcheck: "false" });
-    const pista = h("p", { class: "jg-pista", role: "status" });
+    const entrada = h("input", { type: "text", maxlength: "20", autocomplete: "nickname", placeholder: "Tu apodo", "aria-label": "Tu apodo", spellcheck: "false" });
+    // L43: el placeholder corto (con «(3 a 20 letras)» se cortaba en la caja); la regla va debajo, en la pista
+    const pista = h("p", { class: "jg-pista", role: "status", text: PISTA_APODO });
     const btn = h("button", { class: "btn oro", type: "button" }, h("span", { text: "Comenzar" }));
     let tc = null, ultimo = "";
     entrada.addEventListener("input", () => {
-      clearTimeout(tc); const a = entrada.value.trim(); pista.textContent = ""; pista.className = "jg-pista";
+      clearTimeout(tc); const a = entrada.value.trim(); pista.textContent = a.length < 3 ? PISTA_APODO : ""; pista.className = "jg-pista";
       if (a.length < 3) return;
       tc = setTimeout(async () => {
         ultimo = a; const r = await pedir("/apodo-libre?a=" + encodeURIComponent(a), { sin: true });
@@ -4522,7 +4523,7 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
     ["Nunca a solas", "Entra en la liga de la semana, aporta a la misión mundial, forma una compañía de 2 a 24 personas o abre una sala para leer en compañía.", "juntos"],
     ["Tu siembra", "Comparte tu enlace. Quien llega contigo empieza con 3 horas de experiencia doble, y tu árbol de la siembra crece generación tras generación.", "siembra"],
     // BiEx (10-nov-2026): el menú cambió (seis botones, con el Árbol): el paso 7 lo dice tal como es
-    ["El menú del juego", "Abajo tienes seis botones: Hoy (tu lectura y tus misiones), Mundo (la liga, la misión mundial y las clasificaciones), Tesoro (lo que hallas leyendo), Juntos (tu compañía y las salas), Árbol (tu ser interior: atributos, armadura y tienda) y Más (tu cuenta). Con ellos llegas a todo. Y guarda bien tu acceso: es tu llave.", "menu"]];
+    ["El menú del juego", "Abajo tienes seis botones: Hoy (tu lectura y tus misiones), Mundo (la liga, la misión mundial y las clasificaciones), Tesoro (lo que hallas leyendo), Árbol (tu ser interior: atributos, armadura y tienda), Juntos (tu compañía y las salas) y Más (tu cuenta). Con ellos llegas a todo. Y guarda bien tu acceso: es tu llave.", "menu"]];
   function escenaGuia(k) {
     const giro = (el, grados) => { el.style.transform = "rotate(" + grados + "deg) translate3d(0,-84px,0)"; return el; };
     if (k === "versos") return h("div", { class: "g-versos" }, h("i"), h("i"), h("i"), h("i"), h("b", { class: "g-xp", text: "+12" }));
@@ -4570,14 +4571,16 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
   }
   // BiEx (9-nov-2026): que nadie confunda el proceso semana a semana con el resultado final
   // Sale como mucho un par de veces por semana (cada 84 h); en la misma visita se mantiene para que no desaparezca al repintar
+  // L43 (12): el mismo aviso que el del lector, con las palabras de hoy (vista Lectura, traducción Textual), para que no se lean dos distintos
   const notaConstruccion = () => {
     if (!S.obraVisita) { if (Date.now() - (Number(A.store.get("jg:obra", 0)) || 0) < 84 * 36e5) return null; S.obraVisita = true; A.store.set("jg:obra", Date.now()); }
     return h("div", { class: "jg-aviso tenue" }, h("b", { text: "Biblia Exacta se construye semana a semana. " }),
-      "Con el paso de los días, la vista Orden del lector reflejará de manera cada vez más precisa e inteligible el mensaje de la traducción literal. Te invitamos a ingresar varias veces por semana, e incluso a diario, para escudriñar el texto y ver las novedades y los avances del texto y del proyecto.");
+      "Con el paso de los días, la vista Lectura reflejará de manera precisa e inteligible el mensaje de la traducción Textual. Te invitamos a ingresar varias veces por semana, e incluso a diario, para escudriñar el texto y ver las novedades y los avances en la edición del texto y del proyecto.");
   };
+  const PISTA_APODO = "De 3 a 20 letras.";
   function tarjetaApodo(provisional) {
-    const entrada = h("input", { type: "text", maxlength: "20", value: provisional ? "" : (S.yo && S.yo.apodo) || "", placeholder: "Tu apodo (3 a 20 letras)", "aria-label": "Tu apodo", spellcheck: "false" });
-    const pista = h("p", { class: "jg-pista", role: "status" });
+    const entrada = h("input", { type: "text", maxlength: "20", value: provisional ? "" : (S.yo && S.yo.apodo) || "", placeholder: "Tu apodo", "aria-label": "Tu apodo", spellcheck: "false" });
+    const pista = h("p", { class: "jg-pista", role: "status", text: PISTA_APODO });
     // BiEx (10-nov-2026): el apodo se cambia una vez cada 3 semanas y cuesta dracmas (el primero, el del invitado, es gratis)
     const ac = (!provisional && S.yo && S.yo.apodoCambio) || null, espera = ac && ac.desde > Date.now(), precio = ac ? ac.precio || 0 : 0;
     const guardar = async () => {
