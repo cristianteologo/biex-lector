@@ -87,8 +87,12 @@ async function preparar(ctx, [tam, letra, inter, tit], tema) {
   await ctx.addInitScript(([tam, letra, inter, tit, tema, yo]) => {
     try {
       localStorage.setItem("biex:intro:visto", "1");
-      localStorage.setItem("biex:ap", JSON.stringify({ tam, v: 9, rst: 1, letra, inter, tit, mov: "no" }));
+      // rst y rtit: los restablecimientos únicos de app.js ya pasaron (si no, cambian la letra y los títulos al arrancar)
+      localStorage.setItem("biex:ap", JSON.stringify({ tam, v: 9, rst: 1, rtit: 1, letra, inter, tit, mov: "no" }));
+      // el tema elegido vale solo en la semana de su elección (rotación semanal de index.html y app.js)
+      const w = Math.floor((Date.now() - Date.UTC(2026, 11, 13, 0, 0, 0)) / 604800000);
       localStorage.setItem("biex:tema", JSON.stringify(tema));
+      localStorage.setItem("biex:temaCiclo", JSON.stringify("sem:" + (w < 0 ? -1 : w)));
       localStorage.setItem("biex:jg:t", JSON.stringify("tok-prueba"));
       localStorage.setItem("biex:jg:yo", JSON.stringify(yo));
       localStorage.setItem("biex:jg:guia", "1");
@@ -319,8 +323,8 @@ async function recorrer(b, [w, h, movil], e, i, rutas, ventanas) {
   const p = await ctx.newPage();
   p.on("pageerror", (x) => { const k = "error de la página · " + x.message; if (!hallazgos.has(k)) hallazgos.set(k, []); hallazgos.get(k).push(et); });
   await p.goto(URL + rutas[0]); await p.waitForSelector("#vista > *");
-  const puesto = await p.evaluate(() => { const d = document.documentElement.dataset; return [d.tam, d.letra, d.inter, d.tit || "auto"].join(" "); });
-  if (puesto !== e.join(" ")) throw new Error("la preferencia no se aplicó: " + puesto + " en " + et);
+  const puesto = await p.evaluate(() => { const d = document.documentElement.dataset; return [d.tam, d.letra, d.inter, d.tit || "auto", d.theme].join(" "); });
+  if (puesto !== [...e, tema].join(" ")) throw new Error("la preferencia no se aplicó: " + puesto + " en " + et);
   for (const r of rutas) {
     await p.evaluate((r) => { location.hash = r; }, r); await asentar(p);
     await medirYAnotar(p, et + " " + r);
