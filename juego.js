@@ -11427,6 +11427,10 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
     // ---- 1. medidas (nada se ha escrito aún en este cambio)
     const vw = innerWidth, vh = innerHeight, T = topeFijo(), hoja = LB.ah && LB.ah.parentElement, rh = hoja ? hoja.getBoundingClientRect() : null;
     const medPie = fila && mm.length ? medirPie(elm, z, T, vh) : null;
+    // L43 (tarjeta 5, BiEx, 16-dic-2026: «Sobre dónde va el leído: 1 b»): en la pantalla baja (el teléfono acostado), el «Leído»
+    // espera escondido hasta que el final del verso se ve; antes flotaba sobre el texto de un verso más alto que la pantalla
+    let finVisto = true;
+    if (vh < 500 && mm.length) { if (fila) finVisto = !!medPie; else { const fb = elm.getBoundingClientRect().bottom; finVisto = fb <= vh - 8 && fb >= T + 18; } }
     const medHalo = medirHalo(el, z, T, rh), medHx = lit.map((x) => medirHalo(x, z, T, rh));
     const sp = document.querySelector(".jg-sala-p"), alza = sp ? Math.round(sp.offsetHeight + 10) + "px" : "0px";
     const enCont = document.documentElement.classList.contains("contemplar");
@@ -11468,7 +11472,7 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
       if (LB.ah) LB.ah.classList.toggle("marcado", !marcable(v));
       const pieOk = medPie ? escribirPie(medPie, elm, m, pe, rep, dos, z, vw, vh) : false;
       if (!pieOk && LB.pie) pieVer(LB.pie, false);
-      if (!nuevo && !forzar && (!mm.length || (fila ? pieOk === LB.el.classList.contains("fuera") : !LB.el.classList.contains("fuera")))) { LB.el.classList.toggle("espera", !listo); if (LB.pie) LB.pie.classList.toggle("espera", !listo); escribirHalo(medHalo); escribirHalosX(medHx, lit); pedirTopeLB(); return; }
+      if (!nuevo && !forzar && (!mm.length || (pieOk || !finVisto) === LB.el.classList.contains("fuera"))) { LB.el.classList.toggle("espera", !listo); if (LB.pie) LB.pie.classList.toggle("espera", !listo); escribirHalo(medHalo); escribirHalosX(medHx, lit); pedirTopeLB(); return; }
       if (LB.pb) {
         LB.pb.classList.toggle("fuera", !verPb); lbTab(LB.pb, verPb && !LB.enPie ? 0 : -1);
         if (verPb) { lbTexto(LB.pb.querySelector("small"), "versos " + pe.a + "–" + pe.b); lbEtiq(LB.pb, "Marcar como leída la perícopa, versos " + pe.a + " a " + pe.b); if (LB.pb.style.getPropertyValue("--jg-lb-alza") !== alza) LB.pb.style.setProperty("--jg-lb-alza", alza); }
@@ -11483,7 +11487,7 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
       }
       LB.el.classList.toggle("espera", !listo);
       if (LB.el.style.getPropertyValue("--jg-lb-alza") !== alza) LB.el.style.setProperty("--jg-lb-alza", alza);
-      if (pieOk || !mm.length) { LB.el.classList.add("fuera"); lbTab(LB.el, -1); }
+      if (pieOk || !mm.length || !finVisto) { LB.el.classList.add("fuera"); lbTab(LB.el, -1); }
       else if (LB.el.classList.contains("fuera")) { LB.el.classList.remove("fuera"); lbTab(LB.el, LB.enPie ? -1 : 0); }
       const conLb = !LB.el.classList.contains("fuera") || !!(LB.pb && !LB.pb.classList.contains("fuera"));
       const conLbp = !!(LB.pb && !LB.pb.classList.contains("fuera"));
