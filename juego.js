@@ -660,6 +660,9 @@
 .jg-cifras span{font:400 .74rem/1.3 var(--f-ui);color:var(--tinta-2)}
 /* L43: con letra 9 a 360 px, «confirmaron» se salía 1 px de su caja: en el teléfono, menos relleno a los lados y, si aun así no cabe, la palabra parte antes que salirse */
 .jg-cifras span{overflow-wrap:break-word}@media (max-width:420px){.jg-cifras{gap:6px}.jg-cifras div{padding:10px 3px}}
+.jg-cifras:not(.cuatro){--jg-cg:10px;--jg-cmin:calc(4.3rem + 12px);gap:var(--jg-cg);grid-template-columns:repeat(auto-fit,minmax(max(calc((100% - 2*var(--jg-cg))/3 - 1px),min(100%,calc((var(--jg-cmin) - ((100% - 2*var(--jg-cg))/3 - 1px))*999))),1fr))}
+@media (max-width:420px){.jg-cifras:not(.cuatro){--jg-cg:6px}}
+html[data-letra="dislexia"] .jg-cifras:not(.cuatro){--jg-cmin:calc(6.5rem + 12px)}
 .jg-misiones{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .jg-mision{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--hoja-2)}
 .jg-mision .jg-ok{width:26px;height:26px;border-radius:50%;border:1.5px solid var(--linea);display:grid;place-items:center;color:var(--sobre-oro)}
@@ -1264,6 +1267,8 @@ html[data-mov="no"] .ap-vida{display:none}
 @media (min-width:700px){.jg-lugar .jg-acciones .btn{flex:0 1 auto;min-width:15rem}.jg-lugar .lg-panel{max-width:40rem}}
 @media (max-width:360px){.jg-lugar .lg-actual{grid-template-columns:auto minmax(0,1fr)}.jg-lugar .lg-hora{grid-column:2}.jg-lugar .lg-op{grid-template-columns:1fr}}
 .jg-form>.btn{justify-content:center;min-width:0}
+.jg-form:not(.col)>input{width:0}
+.jg-form:not(.col)>.btn{margin-left:auto}
 .jg-form textarea{grid-column:1/-1}
 .jg-form:has(textarea)>.btn,.jg-form:has(textarea)>*{grid-column:1/-1}
 @media (max-width:340px){.jg-form{grid-template-columns:1fr}}
@@ -1303,13 +1308,15 @@ html.jg-con-muelle .jg-pop{bottom:calc(196px + env(safe-area-inset-bottom,0px))!
 .jg-dg p{margin:0}
 .jg-dg-yo{color:var(--tinta)}
 .jg-salas-l{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
-.jg-salas-l li{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--linea);border-radius:14px;background:color-mix(in srgb,var(--hoja-2) 70%,transparent)}
+.jg-salas-l li{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 12px;border:1px solid var(--linea);border-radius:14px;background:color-mix(in srgb,var(--hoja-2) 70%,transparent)}
 .jg-salas-l li.yo{border-color:color-mix(in srgb,var(--oro) 60%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--oro) 12%,transparent)}
 .jg-salas-l li>svg,.jg-salas-l li>.emb{width:38px;height:38px}
-.jg-salas-l .n{display:grid;gap:2px;min-width:0}
-.jg-salas-l .n b{font:600 .95rem/1.25 var(--f-ui);color:var(--tinta);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jg-salas-l li>:not(.n){flex:none}
+.jg-salas-l li>.btn{margin-left:auto}
+.jg-salas-l .n{display:grid;gap:2px;min-width:0;flex:1 1 calc(var(--jg-fx,1)*6rem)}
+.jg-salas-l .n b{font:600 .95rem/1.25 var(--f-ui);color:var(--tinta);overflow-wrap:anywhere}
 .jg-salas-l .n small{font:400 .78rem/1.3 var(--f-ui);color:var(--tinta-2)}
-.jg-salas-l:not(.quien) li:not(:has(svg)){grid-template-columns:1fr auto}
+html[data-letra="dislexia"]{--jg-fx:1.6}
 .jg-luces{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:12px 0}
 .jg-lz{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:5px;flex:1 0 auto;min-height:42px;max-width:100%;border-radius:12px;border:1px solid var(--linea);background:var(--hoja-2);color:var(--tenue);font:500 .74rem/1.15 var(--f-ui);letter-spacing:.01em;cursor:pointer;overflow:hidden;padding:7px 11px;text-align:center;white-space:nowrap;overflow-wrap:normal;word-break:normal}
 .jg-lz>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1647,10 +1654,13 @@ html.oculto .jg-sala-p i.on::after{animation-play-state:paused}
 .jg-enlace code{grid-column:1/-1}
 .jg-enlace .btn{min-width:0}
 .jg-enlace code{flex:1 1 220px;min-width:0;overflow-wrap:anywhere;font:500 .98rem/1.3 var(--f-ui);padding:10px 12px;border-radius:10px;border:1px dashed color-mix(in srgb,var(--oro) 60%,transparent);color:var(--oro-vivo);background:color-mix(in srgb,var(--hoja-2) 70%,transparent)}
-.jg-redes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.jg-redes .btn{min-width:0;padding-left:8px;padding-right:8px;white-space:normal;text-align:center}
+.jg-redes{--jg-rmin:calc(3.9rem + 42px);display:grid;grid-template-columns:repeat(auto-fit,minmax(max(calc((100% - 12px)/3 - 1px),min(calc((100% - 6px)/2 - 1px),calc((var(--jg-rmin) - ((100% - 12px)/3 - 1px))*999)),min(100%,calc((var(--jg-rmin) - ((100% - 6px)/2 - 1px))*999))),1fr));gap:6px}
+html[data-letra="dislexia"] .jg-redes{--jg-rmin:calc(6.1rem + 42px)}
+.jg .jg-redes .btn.chico{min-width:0;padding-left:8px;padding-right:8px;white-space:normal;text-align:center}
 .jg-redes .btn svg,.jg-enlace .btn svg{width:16px;height:16px}
-.jg-escalera{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.jg-escalera{--jg-emin:calc(2.55rem + 10px);list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(max(calc((100% - 24px)/5 - 1px),min(calc((100% - 6px)/2 - 1px),calc((var(--jg-emin) - ((100% - 24px)/5 - 1px))*999)),min(100%,calc((var(--jg-emin) - ((100% - 6px)/2 - 1px))*999))),1fr));gap:6px}
+html[data-letra="dislexia"] .jg-escalera{--jg-emin:calc(6.1rem + 10px)}
+html[data-letra="dislexia"] .jg-escalera li span{hyphens:manual}
 .jg-escalera li{display:grid;justify-items:center;gap:1px;padding:7px 4px;border-radius:10px;border:1px solid var(--linea-2);text-align:center;opacity:.62}
 .jg-escalera li b{font:600 1.05rem/1.1 var(--f-ui);color:var(--tinta)}
 .jg-escalera li span{font:500 .66rem/1.18 var(--f-ui);color:var(--tenue);overflow-wrap:anywhere;hyphens:auto}
