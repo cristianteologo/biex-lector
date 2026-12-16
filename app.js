@@ -16350,7 +16350,33 @@
     for (const r of ATLAS_GEO.regiones) gLabels.append(sEl("text", { class: "mp-reg-l", x: r.x, y: r.y, "text-anchor": "middle" }, r.t));
     const gRutas = sEl("g", {});
     const gPins = sEl("g", {});
-    svgEl.append(defs, gGrat, gCosta, gTierra, gRelieve, gHidro, gLabels, gRutas, gPins);
+    // L55 · Atlas en alta definición (BiEx, 16-dic-2026): el relieve real del Mediterráneo y el Levante (WebP de 2160 px, uno para Oscuro y
+    // otro para Pergamino, con la misma proyección del mapa y los bordes desvanecidos) va debajo de todo y se ve solo mientras no se amplía:
+    // tiene 2 puntos por unidad del mapa (en el teléfono, con el mapa entero; en escritorio, hasta acercarse cerca del doble) y solo si cubre
+    // casi todo lo que muestra el marco (a pantalla completa en un teléfono vertical, el mapa es mucho más alto que la imagen). Mientras se
+    // ve, las costas, los lagos, los montes y el relieve en vectores se apartan (son trazos aproximados que no calzan con el relieve real);
+    // quedan los ríos, la gratícula, los nombres, las rutas y los lugares. Fuera de eso vuelve el mapa vectorial, que nunca pierde nitidez.
+    // Los lugares cuyos versos ya se leyeron llevan su luz (fija: dentro del SVG nada se anima).
+    const rutaHd = () => BASE + "img/atlas/atlas_" + (document.documentElement.dataset.theme === "light" ? "pergamino" : "oscuro") + "_2160.webp";
+    const imgHd = sEl("image", { class: "mp-hd", x: "0", y: "-40", width: "1080", height: "660", preserveAspectRatio: "none", href: rutaHd(), "aria-hidden": "true" });
+    let hdListo = false;
+    imgHd.addEventListener("load", () => { hdListo = true; pintarEscala(); });
+    imgHd.addEventListener("error", () => { hdListo = false; svgEl.classList.remove("mp-hd-on"); });
+    defs.append(sEl("radialGradient", { id: "mpLuzLeido" },
+      sEl("stop", { class: "mp-luz-c", offset: "0%", "stop-opacity": ".9" }),
+      sEl("stop", { class: "mp-luz-c", offset: "45%", "stop-opacity": ".5" }),
+      sEl("stop", { class: "mp-luz-c", offset: "72%", "stop-opacity": ".16" }),
+      sEl("stop", { class: "mp-luz-c", offset: "100%", "stop-opacity": "0" })));
+    svgEl.append(defs, imgHd, gGrat, gCosta, gTierra, gRelieve, gHidro, gLabels, gRutas, gPins);
+    // con el tema cambia el relieve (mientras el Atlas está abierto)
+    const obsTema = new MutationObserver(() => {
+      if (!svgEl.isConnected) { obsTema.disconnect(); return; }
+      const r = rutaHd(); if (imgHd.getAttribute("href") !== r) { hdListo = false; svgEl.classList.remove("mp-hd-on"); imgHd.setAttribute("href", r); }
+    });
+    obsTema.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    // si el marco cambia de tamaño (girar el teléfono, otra ventana), se vuelve a decidir: la imagen nunca se muestra ampliada
+    const obsTam = typeof ResizeObserver === "function" ? new ResizeObserver(() => { if (!svgEl.isConnected) { obsTam.disconnect(); return; } pintarEscala(); }) : null;
+    if (obsTam) obsTam.observe(svgEl);
 
     const escalaTx = h("span", { text: "250 km" });
     const escalaHud = h("div", { class: "mp-escala", "aria-hidden": "true" }, h("i", { class: "mp-escala-b" }), escalaTx);
@@ -16506,6 +16532,11 @@
       const pxH = rect.height > 40 ? rect.height : pxW * ratioMarco();
       const sc = Math.max(0.14, Math.min(1, vb.w / 996));
       const upp = vb.w / pxW; // unidades SVG por cada píxel CSS real
+      // L55: el relieve en alta definición, solo mientras no se amplía (2 puntos de la imagen por unidad del mapa) y si cubre al menos el 85 %
+      // de lo que se ve (la imagen va de 0 a 1080 y de -40 a 620)
+      const cubre = (Math.max(0, Math.min(vb.x + vb.w, 1080) - Math.max(vb.x, 0)) * Math.max(0, Math.min(vb.y + vb.h, 620) - Math.max(vb.y, -40))) / (vb.w * vb.h);
+      const hdOk = hdListo && cubre >= 0.85 && (pxW / vb.w) * (window.devicePixelRatio || 1) <= 2;
+      if (hdOk !== svgEl.classList.contains("mp-hd-on")) svgEl.classList.toggle("mp-hd-on", hdOk);
       const esMov = pxW <= 560;
       const cerca = vb.w <= 520 || capa === "yeshua" || capa === "apokalypsis";
       // PR #19 · Tamaño real en píxeles CSS (doble de legibilidad en teléfono: ~11.4 px reales, ~12.4 px en escritorio) con anti-colisión
@@ -16672,6 +16703,7 @@
           "data-x": String(l.x),
           "data-y": String(l.y),
         },
+          leido ? sEl("circle", { class: "mp-luz", r: "17" }) : null,
           sEl("circle", { class: "halo", r: "8" }),
           esSel ? sEl("circle", { class: "aro", r: "8.8" }) : null,
           sEl("circle", { class: "dot", r: "4.0" }),
