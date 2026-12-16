@@ -11721,7 +11721,13 @@
     const el = h("div", { class: "aviso-version", role: "status" },
       h("span", { text: "Hay una versión nueva" }),
       h("button", { type: "button", class: "av-si", text: "Actualizar", onclick: (e) => { const b = e.currentTarget; b.disabled = true; b.textContent = "Actualizando…"; requestAnimationFrame(() => setTimeout(() => location.reload(), 60)); } }),
-      h("button", { type: "button", class: "av-no", "aria-label": "Ahora no", title: "Ahora no", onclick: () => { versionCerrada = Date.now(); el.classList.remove("av-vis"); setTimeout(() => { try { if (el.hidePopover) el.hidePopover(); } catch (e) { /* ignorar */ } el.remove(); }, 300); } }, svg(ICO.cerrar)));
+      h("button", { type: "button", class: "av-no", "aria-label": "Ahora no", title: "Ahora no", onclick: () => cerrarAviso() }, svg(ICO.cerrar)));
+    // L43 (5, auditoría estética): el aviso tapaba el texto del capítulo. Se aparta solo a los 12 s si nadie lo toca (como «Ahora no»:
+    // vuelve a ofrecerse pasados 20 min) y, mientras se lee bajando (html.inmersivo), se esconde (en app.css)
+    let tCerrar = 0;
+    const cerrarAviso = () => { clearTimeout(tCerrar); if (!el.isConnected) return; versionCerrada = Date.now(); el.classList.remove("av-vis"); setTimeout(() => { try { if (el.hidePopover) el.hidePopover(); } catch (e) { /* ignorar */ } el.remove(); }, 300); };
+    const apartar = () => { if (!el.isConnected) return; if (el.matches(":hover, :focus-within")) { tCerrar = setTimeout(apartar, 4000); return; } cerrarAviso(); };
+    tCerrar = setTimeout(apartar, 12000);
     const capa = typeof el.showPopover === "function";
     if (capa) el.setAttribute("popover", "manual");
     (document.querySelector("dialog.modal[open]") || document.body).append(el);

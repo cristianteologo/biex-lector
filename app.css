@@ -797,6 +797,8 @@ html.en-cap .aviso-flot[popover] { inset: calc(var(--alto) + 60px + env(safe-are
 :root[data-theme="light"] .aviso-version { background: linear-gradient(180deg, #fffdf8, #f5ecdc); border-color: color-mix(in srgb, var(--oro) 48%, var(--linea-2)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .92), 0 14px 30px -14px rgba(45, 32, 10, .28); }
 .aviso-version.av-vis { opacity: 1; transform: none; }
 .aviso-version[popover] { inset: auto 0 calc(18px + env(safe-area-inset-bottom, 0px)); margin: 0 auto; height: auto; overflow: visible; }
+/* L43 (5): mientras se lee bajando, el aviso de versión nueva se aparta del texto; vuelve al subir (solo transform y opacity) */
+html.inmersivo .aviso-version.av-vis:not(:focus-within) { opacity: 0; transform: translate3d(0, 14px, 0); pointer-events: none; }
 html.jg-con-muelle .aviso-version { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 .aviso-version .av-si { font: inherit; font-weight: 500; color: var(--sobre-oro); background: var(--oro); border: 0; border-radius: 999px; padding: 7px 15px; min-height: 34px; cursor: pointer; white-space: nowrap; }
 .aviso-version .av-no { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--tenue); cursor: pointer; flex: none; }
