@@ -474,9 +474,10 @@ html[data-paso="ant"] #vista .hoja > :not(.barra-hoja) { animation: entraIzq .32
    una ventana, showModal() recalcula el estilo de toda la página; así recalcula la mitad de los elementos (Neon II, equipo #190: toque
    -10 %, cálculo forzado -16 %). El ancla manda: revelarHasta() y enfocar() marcan .cv-vis el verso y todo lo anterior (en la vista
    continua, su párrafo). El párrafo de la capitular queda fuera: su letra flota y no debe cambiar de caja. overflow-clip-margin deja
-   pintar los brillos del número (10 px) que pasan del borde del verso. */
+   pintar los brillos del número (10 px) que pasan del borde del verso. .cv-medir dibuja un solo cuadro los versos de arriba que un salto
+   dejó sin medir, para que recuerden su alto real (app.js, cvMedirArriba). */
 #vista .lectura > .vl, #vista .continuo > .peri:not(.cod-p1) { content-visibility: auto; contain-intrinsic-block-size: auto 6em; overflow-clip-margin: 12px; }
-#vista .lectura > .vl.cv-vis, #vista .continuo > .peri.cv-vis { content-visibility: visible; }
+#vista .lectura > .vl.cv-vis, #vista .continuo > .peri.cv-vis, #vista .lectura > .vl.cv-medir, #vista .continuo > .peri.cv-medir { content-visibility: visible; }
 @media print { #vista .lectura > .vl, #vista .continuo > .peri { content-visibility: visible; } }
 .av:first-child { border-top: 0; }
 .av-cab { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr); gap: 12px; align-items: baseline; margin-bottom: 10px; }

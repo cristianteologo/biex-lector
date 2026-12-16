@@ -1541,6 +1541,27 @@
       else { x.classList.add("cv-vis"); break; }
     }
   }
+  // L21 (5): un salto (barra de desplazamiento, scrollIntoView, Fin, buscar en la página) pasa por encima de versos que nunca se
+  // dibujaron, y esos quedan con su alto estimado (6em) arriba de la pantalla: la página mide más de lo real y la posición absoluta deja
+  // de coincidir con la del regreso, que revela el texto anterior al ancla (regresion_nav.js: «Atrás desde Pulso .ps-raices perdió
+  // posición», 3307 contra 3073). Cuando el desplazamiento se asienta, los versos de arriba que aún no se midieron se dibujan un solo
+  // cuadro (.cv-medir) para que el navegador recuerde su alto real (contain-intrinsic-block-size: auto) y vuelven a no calcularse. El
+  // anclaje del desplazamiento del navegador mantiene quieto lo que se ve. No corre con una ventana abierta ni mientras se restaura
+  let tCvMedir = 0;
+  const cvMedirArriba = () => {
+    tCvMedir = 0;
+    const de = document.documentElement;
+    if (de.classList.contains("con-modal") || de.classList.contains("restaurando") || document.hidden) return;
+    const xs = [];
+    for (const x of document.querySelectorAll("#vista .lectura > .vl:not(.cv-vis):not([data-cvm]), #vista .continuo > .peri:not(.cod-p1):not(.cv-vis):not([data-cvm])")) {
+      if (x.getBoundingClientRect().bottom > 0) break;
+      xs.push(x);
+    }
+    if (!xs.length) return;
+    for (const x of xs) x.classList.add("cv-medir");
+    requestAnimationFrame(() => requestAnimationFrame(() => { for (const x of xs) { x.classList.remove("cv-medir"); x.dataset.cvm = ""; } }));
+  };
+  window.addEventListener("scroll", () => { clearTimeout(tCvMedir); tCvMedir = setTimeout(cvMedirArriba, 90); }, { passive: true });
   function yDeAncla(a) {
     if (a && a.kp != null) {
       const el = document.getElementById("kp-v" + a.kp);
