@@ -9013,7 +9013,7 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
     const ix = {}; g.campos.forEach((k, i) => { ix[k] = i; });
     const lista = g.piezas.map((f) => ({ id: String(f[ix.id]), ranura: String(f[ix.ranura]), rareza: RAR7[f[ix.rareza]] ? String(f[ix.rareza]) : "comun", nivel: f[ix.nivel] | 0, precio: f[ix.precio] | 0,
       familia: String(f[ix.familia] || ""), nombre: String(f[ix.nombre] || ""), cita: String(f[ix.cita] || ""), ensenanza: String(f[ix.ensenanza] || ""), poder_base: (f[ix.poder] | 0) || 25,
-      bonoTipo: String(f[ix.bonoTipo] || ""), bonoPct: Number(f[ix.bonoPct]) || 0,
+      bonoTipo: String(f[ix.bonoTipo] || ""), bonoPct: Number(f[ix.bonoPct]) || 0, img: f[ix.imgVer] | 0,
       svg_params: { motivo: String(f[ix.motivo] || ""), color: hex7(f[ix.color], "#c9a865"), color2: hex7(f[ix.color2], "#ffe8a6") } })).filter((p) => p.id && RAN7[p.ranura]);
     const ranuras = (Array.isArray(g.ranuras) ? g.ranuras : []).filter((r) => RAN7[r]);
     return { lista, por: new Map(lista.map((p) => [p.id, p])), ranuras: ranuras.length ? ranuras : Object.keys(RAN7).filter((r) => lista.some((p) => p.ranura === r)), rarezas: Array.isArray(g.rarezas) ? g.rarezas : Object.keys(RAR7) };
@@ -9100,6 +9100,16 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
       } else el.innerHTML = '<div class="ao7-escena">' + ART7.arteOla7(m.p, { tam: m.tam }) + "</div>" + luz;
       m.escena = el.firstElementChild; const l = m.escena.nextElementSibling; m.brillo = l ? l.firstElementChild : null;
     } catch (e) { el.classList.add("ao7-sinarte"); }
+    // L28 (BiEx, 13-dic-2026, L28-4 B): la pieza con arte publicado (imgVer 1) lo muestra en 256, 512 o 1024 px según el tamaño en pantalla y la
+    // densidad (nunca ampliado); el dibujo vectorial queda debajo de respaldo mientras llega o si no llega
+    if (m.p.img && m.escena) {
+      const raiz = BASE_JG + "img/ola7/" + encodeURIComponent(m.p.id) + "_", im = document.createElement("img");
+      im.className = "ao7-img"; im.alt = ""; im.width = im.height = m.tam; im.decoding = "async"; im.loading = "lazy";
+      im.sizes = m.tam + "px"; im.srcset = raiz + "256.webp 256w, " + raiz + "512.webp 512w, " + raiz + "1024.webp 1024w"; im.src = raiz + "256.webp";
+      im.addEventListener("load", () => el.classList.add("ao7-conimg"), { once: true });
+      im.addEventListener("error", () => { im.remove(); el.classList.remove("ao7-conimg"); }, { once: true });
+      m.escena.append(im);
+    }
   }
   function observar7(el) {
     if (!G7.io) {

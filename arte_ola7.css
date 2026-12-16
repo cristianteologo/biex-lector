@@ -84,6 +84,23 @@
   );
 }
 
+/* L28 · arte WebP (256/512/1024): encima del dibujo, que queda de respaldo mientras llega o si no llega; al llegar, el dibujo se oculta */
+.ao7-img {
+  position: absolute;
+  inset: 4%;
+  width: 92%;
+  height: 92%;
+  object-fit: cover;
+  border-radius: 24%;
+  opacity: 0;
+  transition: opacity .32s ease-out;
+  pointer-events: none;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ao7-c2, #ffe8a6) 34%, transparent);
+}
+.ao7-conimg > .ao7-escena > .ao7-img { opacity: 1; }
+.ao7-conimg > .ao7-escena > .ao7-svg,
+.ao7-conimg > .ao7-escena > .ao7-capa { visibility: hidden; }
+
 /* Respaldo directo si se inserta un único <svg> de arteOla7() sin .ao7-escena */
 .ao7-pieza > .ao7-svg {
   position: relative;
@@ -405,6 +422,7 @@ html[data-mov="no"] .ao7-pieza > .ao7-luz::after {
 html[data-mov="no"] .ao7-pieza > .ao7-luz {
   display: none !important;
 }
+html[data-mov="no"] .ao7-img { transition: none !important; }
 
 @media (prefers-reduced-motion: reduce) {
   .ao7-pieza.ao7-abierta,
