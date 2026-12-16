@@ -25,6 +25,8 @@
 // Los casos conocidos van abajo con su motivo, como en solapes.js: quien corrija uno lo quita de aquí.
 // Uso: python3 -m http.server 8773 (en la raíz del repositorio) y node .github/pruebas/recortes.js [url]
 // Opcional: ANCHOS=360  RUTAS='#/planes'  ESTADOS=1,9  SIN_VENTANAS=1  BARRIDO=1  AUTOPRUEBA=1 (estropea a propósito y comprueba que se ve)
+//   NIVEL=completo (ver «Dos niveles», abajo)  ENFOQUE='#/escudrina #/escudrina/juntos' (vistas que reciben además los 45 estados de dos
+//   en dos)  PARALELO=3 (páginas a la vez)  CAPTURAS=carpeta (una foto de cada hallazgo)  SALIDA=hallazgos.json  HECHO=hecho.txt (reanuda)
 require("./aislar"); // ninguna prueba llama al servidor real del juego ni al sitio publicado (aislar.js)
 const { chromium } = require("playwright");
 const { JUEGO_YO, juego } = require("./solapes");
@@ -42,7 +44,27 @@ const TODOS = [
   [9, "clara", "amplio", "cinzel-dec"], [9, "calamo", "amplio", "uncial"], [9, "calamo-suave", "amplio", "casa"], [9, "tinta", "amplio", "tangerine"],
   [9, "clara", "normal", "auto"], [4, "clara", "normal", "auto"], [1, "clara", "normal", "auto"],
 ];
-const ESTADOS = process.env.ESTADOS ? process.env.ESTADOS.split(",").map((i) => TODOS[+i - 1]) : TODOS;
+// Dos niveles (BiEx, 16-dic-2026: «no interesa que se haga lenta, la podemos usar de vez en cuando y podría hacerla Neon II … también podría
+// ser que la completa se haga de 2 en 2 como estándar tras determinados cambios en la página según los lugares en los que hicimos cambios»):
+//   - estándar (la revisión de cada propuesta): los 16 estados de arriba en todas las vistas, y en las vistas que la propuesta toca
+//     (ENFOQUE, lo calcula la revisión por los archivos cambiados) los 45 de PARES: cada tamaño con cada letra, con el interlineado, el
+//     tema y la letra de los títulos repartidos para que también se crucen de dos en dos;
+//   - completo (NIVEL=completo, Neon II en Colab, de vez en cuando): las 90 combinaciones que cambian medidas (9 tamaños × 5 letras × 2
+//     interlineados) en todas las vistas y ventanas, con el tema y la letra de los títulos rotando, y el barrido de 10 en 10 px.
+const LETRAS = ["clara", "calamo", "calamo-suave", "tinta", "dislexia"];
+const TITS = ["auto", "cinzel-dec", "uncial", "casa", "tangerine", "calamo", "calamo-suave", "tinta"];
+const PARES = [];
+for (let t = 1; t <= 9; t++) LETRAS.forEach((l, i) => PARES.push([t, l, (t + i) % 2 ? "amplio" : "normal", TITS[(t * 5 + i) % TITS.length]]));
+const COMPLETO = [];
+for (const l of LETRAS) for (const inter of ["normal", "amplio"]) for (let t = 1; t <= 9; t++) COMPLETO.push([t, l, inter, TITS[(t + COMPLETO.length) % TITS.length]]);
+const NIVEL = process.env.NIVEL === "completo" ? "completo" : "estándar";
+const BASE = NIVEL === "completo" ? COMPLETO : TODOS;
+const ESTADOS = process.env.ESTADOS ? process.env.ESTADOS.split(",").map((i) => BASE[+i - 1]) : BASE;
+const ENFOQUE = NIVEL === "completo" ? [] : (process.env.ENFOQUE || "").split(" ").filter(Boolean);
+const PARALELO = Math.max(1, +process.env.PARALELO || 1);
+const CAPTURAS = process.env.CAPTURAS || ""; // carpeta: una foto de cada hallazgo, la primera vez que aparece
+const SALIDA = process.env.SALIDA || "";     // archivo JSON con los hallazgos, que se reescribe tras cada estado
+const HECHO = process.env.HECHO || "";       // archivo con lo ya recorrido: si la corrida se corta, la siguiente sigue de ahí
 // Casos conocidos que no bloquean (⚠), con su motivo y, si lo tienen, dónde se aceptan (en).
 const CONOCIDOS = [];
 
@@ -75,7 +97,8 @@ async function preparar(ctx, [tam, letra, inter, tit], tema) {
 }
 
 // ---------------------------------------------------------------- la medida, en la página (detector general)
-function medir(raizSel) {
+function medir(raizSel, marcar) {
+  for (const e of document.querySelectorAll("[data-recorte]")) e.removeAttribute("data-recorte");
   const out = [], W = document.documentElement.clientWidth;
   const raiz = raizSel ? document.querySelector(raizSel) : document.body;
   if (!raiz) return out;
@@ -126,7 +149,7 @@ function medir(raizSel) {
     return h ? (q.right > c.right + t ? Math.round(q.right - c.right) : Math.round(c.left - q.left)) : v ? -1 : 0;
   };
   const vistos = new Set();
-  const anotar = (s) => { if (!vistos.has(s)) { vistos.add(s); out.push(s); } };
+  const anotar = (s, el) => { if (!vistos.has(s)) { vistos.add(s); out.push(s); if (marcar && el && el.setAttribute) el.setAttribute("data-recorte", String(out.length - 1)); } };
   // 1) textos e íconos asomados fuera de su caja
   const w = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);
   const textos = [];
@@ -140,7 +163,7 @@ function medir(raizSel) {
     for (const q of r.getClientRects()) {
       if (q.width < 0.5 || q.height < 0.5) continue;
       const d = partido(q, cr, rec);
-      if (d) { anotar((d > 0 ? "texto asomado por un lado (" + d + " px) · " : "texto cortado por arriba o por abajo · ") + cadena(pe) + " en " + nombre(c) + " · «" + n.textContent.trim().slice(0, 30) + "»"); break; }
+      if (d) { anotar((d > 0 ? "texto asomado por un lado (" + d + " px) · " : "texto cortado por arriba o por abajo · ") + cadena(pe) + " en " + nombre(c) + " · «" + n.textContent.trim().slice(0, 30) + "»", c); break; }
     }
   }
   for (const s of raiz.querySelectorAll("svg, img")) {
@@ -148,13 +171,13 @@ function medir(raizSel) {
     const q = s.getBoundingClientRect(); if (q.width < 4 || q.height < 4) continue;
     const c = caja(s, false); if (!c || descartado(c)) continue;
     const d = partido(q, c.getBoundingClientRect(), est(c).overflowY !== "visible");
-    if (d) anotar("ícono asomado fuera de su caja · " + cadena(s) + " en " + nombre(c));
+    if (d) anotar("ícono asomado fuera de su caja · " + cadena(s) + " en " + nombre(c), c);
   }
   // 2) botones con su contenido más ancho que ellos
   for (const b of raiz.querySelectorAll("button, .btn, [role=button]")) {
     if (descartado(b) || !b.clientWidth) continue;
     if (/(auto|scroll)/.test(est(b).overflowX)) continue;
-    if (b.scrollWidth > b.clientWidth + 1) anotar("botón cortado · " + cadena(b) + " · «" + b.textContent.trim().slice(0, 30) + "» (" + b.scrollWidth + " de " + b.clientWidth + " px)");
+    if (b.scrollWidth > b.clientWidth + 1) anotar("botón cortado · " + cadena(b) + " · «" + b.textContent.trim().slice(0, 30) + "» (" + b.scrollWidth + " de " + b.clientWidth + " px)", b);
   }
   // 3) palabras partidas en dos renglones
   const linea = Math.min(W - 32, 640) * 0.8;
@@ -172,7 +195,7 @@ function medir(raizSel) {
       if (guion && pal.replace(/[^\p{L}]/gu, "").length >= 8) continue; // separación en sílabas, con guion
       const ancho = qs.reduce((a, q) => a + q.width, 0);
       if (ancho > linea) continue; // no cabría ni en un renglón de teléfono (un apodo largo con letra grande)
-      anotar("palabra partida · " + cadena(pe) + " · «" + pal + "»");
+      anotar("palabra partida · " + cadena(pe) + " · «" + pal + "»", pe);
     }
   }
   // 4) filas de quién lee y de las salas: el nombre con su ancho mínimo
@@ -180,7 +203,7 @@ function medir(raizSel) {
     const n = li.querySelector(":scope > .n"); if (!n || descartado(n)) continue;
     const sl = est(li), dentro = li.clientWidth - parseFloat(sl.paddingLeft) - parseFloat(sl.paddingRight);
     const quiere = Math.min(dentro - 50, (dis ? 1.6 : 1) * 6 * rem) - 1;
-    if (n.getBoundingClientRect().width < quiere) anotar("nombre apretado en la fila · " + cadena(li) + " (" + Math.round(n.getBoundingClientRect().width) + " px, pide " + Math.round(quiere) + ")");
+    if (n.getBoundingClientRect().width < quiere) anotar("nombre apretado en la fila · " + cadena(li) + " (" + Math.round(n.getBoundingClientRect().width) + " px, pide " + Math.round(quiere) + ")", li);
   }
   return out;
 }
@@ -219,68 +242,110 @@ async function autoprueba() {
   console.log("✓ autoprueba: la prueba ve un botón cortado, contenido fuera de su botón, una palabra partida, un nombre apretado y un formulario fuera de su tarjeta");
 }
 
-async function barrido(b, hallazgos, cuenta) {
-  // de 280 a 1440 px, de 20 en 20, sin recargar: el peor caso y el de siempre (cubre los anchos intermedios y el zoom del navegador)
-  for (const [i, e] of [[9, TODOS[8]], [16, TODOS[14]]]) {
+// ---------------------------------------------------------------- registro de hallazgos (y, si se pide, fotos, salida y reanudar)
+const fs = require("fs"), path = require("path");
+const hallazgos = new Map(); let vistas = 0;
+const hecho = new Set(HECHO && fs.existsSync(HECHO) ? fs.readFileSync(HECHO, "utf8").split("\n").filter(Boolean) : []);
+if (SALIDA && fs.existsSync(SALIDA) && hecho.size) for (const [k, v] of Object.entries(JSON.parse(fs.readFileSync(SALIDA, "utf8")))) hallazgos.set(k, v);
+const guardar = (clave) => {
+  if (HECHO && clave) fs.appendFileSync(HECHO, clave + "\n");
+  if (SALIDA) fs.writeFileSync(SALIDA, JSON.stringify(Object.fromEntries(hallazgos), null, 1));
+};
+if (CAPTURAS) fs.mkdirSync(CAPTURAS, { recursive: true });
+async function medirYAnotar(p, et, raiz, sufijo) {
+  const out = await p.evaluate(CODIGO + "(" + JSON.stringify(raiz || null) + ", " + !!CAPTURAS + ")");
+  vistas++;
+  for (const [i, k0] of out.entries()) {
+    const k = k0 + (sufijo || "");
+    const nuevo = !hallazgos.has(k);
+    if (nuevo) hallazgos.set(k, []);
+    hallazgos.get(k).push(et);
+    if (nuevo && CAPTURAS) {
+      const n = hallazgos.size, arch = path.join(CAPTURAS, String(n).padStart(4, "0") + ".png");
+      try { const l = p.locator('[data-recorte="' + i + '"]').first(); await l.scrollIntoViewIfNeeded({ timeout: 2000 }); await l.screenshot({ path: arch, timeout: 4000 }); hallazgos.get(k).unshift("foto " + path.basename(arch)); }
+      catch (e) { /* sin foto: el elemento se movió */ }
+    }
+  }
+}
+
+async function barrido(b) {
+  // sin recargar, el ancho baja de 1440 a 280 px: el peor caso y el de siempre (de 20 en 20); en el nivel completo, de 10 en 10 y además
+  // tamaño 9 con Lectura clara amplio y tamaño 1 con dislexia (cubre los anchos intermedios y el zoom del navegador)
+  const paso = NIVEL === "completo" ? 10 : 20;
+  const estados = NIVEL === "completo" ? [TODOS[8], TODOS[14], [9, "clara", "amplio", "auto"], TODOS[0]] : [TODOS[8], TODOS[14]];
+  for (const e of estados) {
+    const clave = "barrido|" + e.join(" ");
+    if (hecho.has(clave)) continue;
     const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce", bypassCSP: true });
     await preparar(ctx, e, "dark");
-    const p = await ctx.newPage(); p.on("pageerror", (x) => cuenta("error de la página · " + x.message, "barrido"));
+    const p = await ctx.newPage(); p.on("pageerror", (x) => { const k = "error de la página · " + x.message; if (!hallazgos.has(k)) hallazgos.set(k, []); hallazgos.get(k).push("barrido"); });
     await p.goto(URL + RUTAS[0]); await p.waitForSelector("#vista > *");
     for (const r of RUTAS) {
       await p.setViewportSize({ width: 1440, height: 900 });
       await p.evaluate((r) => { location.hash = r; }, r); await asentar(p);
-      for (let w = 1440; w >= 280; w -= 20) {
+      for (let w = 1440; w >= 280; w -= paso) {
         await p.setViewportSize({ width: w, height: 900 });
         await p.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
-        for (const k of await p.evaluate(CODIGO + "()")) cuenta(k, "barrido " + w + " px · estado " + i + " " + r);
-        hallazgos.vistas++;
+        await medirYAnotar(p, "barrido " + w + " px · " + e.slice(0, 3).join(" · ") + " " + r);
       }
     }
-    await ctx.close();
+    await ctx.close(); guardar(clave);
   }
+}
+
+async function recorrer(b, [w, h, movil], e, i, rutas, ventanas) {
+  const tema = TEMAS[i % TEMAS.length];
+  const et = w + "×" + h + " · tamaño " + e[0] + " · " + e[1] + " · " + e[2] + (e[3] !== "auto" ? " · títulos " + e[3] : "") + " · " + tema;
+  const clave = w + "×" + h + "|" + e.join(" ") + "|" + tema + "|" + rutas.length;
+  if (hecho.has(clave)) return;
+  const ctx = await b.newContext({ viewport: { width: w, height: h }, isMobile: movil, hasTouch: movil, reducedMotion: "reduce", bypassCSP: true });
+  await preparar(ctx, e, tema);
+  const p = await ctx.newPage();
+  p.on("pageerror", (x) => { const k = "error de la página · " + x.message; if (!hallazgos.has(k)) hallazgos.set(k, []); hallazgos.get(k).push(et); });
+  await p.goto(URL + rutas[0]); await p.waitForSelector("#vista > *");
+  const puesto = await p.evaluate(() => { const d = document.documentElement.dataset; return [d.tam, d.letra, d.inter, d.tit || "auto"].join(" "); });
+  if (puesto !== e.join(" ")) throw new Error("la preferencia no se aplicó: " + puesto + " en " + et);
+  for (const r of rutas) {
+    await p.evaluate((r) => { location.hash = r; }, r); await asentar(p);
+    await medirYAnotar(p, et + " " + r);
+  }
+  if (ventanas) for (const [nom, ruta, abrir] of VENTANAS) {
+    await p.evaluate((r) => { location.hash = r; }, ruta); await asentar(p);
+    const no = () => { const k = "no se pudo abrir la ventana · " + nom; if (!hallazgos.has(k)) hallazgos.set(k, []); hallazgos.get(k).push(et); };
+    if (!(await p.evaluate(abrir))) { no(); continue; }
+    await p.waitForSelector("dialog.modal[open]", { timeout: 4000 }).catch(() => {}); await p.waitForTimeout(600);
+    if (!(await p.$("dialog.modal[open]"))) { no(); continue; }
+    await medirYAnotar(p, et, "dialog.modal[open]", " (ventana " + nom + ")");
+    await p.keyboard.press("Escape"); await p.waitForTimeout(350);
+  }
+  await ctx.close(); guardar(clave);
 }
 
 if (process.env.AUTOPRUEBA) autoprueba().catch((e) => { console.log("✗ " + e.message); process.exit(1); });
 else (async () => {
-  const b = await chromium.launch(); const hallazgos = new Map(); hallazgos.vistas = 0;
-  const cuenta = (k, et) => { if (!hallazgos.has(k)) hallazgos.set(k, []); hallazgos.get(k).push(et); };
-  if (process.env.BARRIDO) await barrido(b, hallazgos, cuenta);
-  else await Promise.all(VISTAS.map(async ([w, h, movil]) => {
-    for (const [i, e] of ESTADOS.entries()) {
-      const tema = TEMAS[i % TEMAS.length];
-      const ctx = await b.newContext({ viewport: { width: w, height: h }, isMobile: movil, hasTouch: movil, reducedMotion: "reduce", bypassCSP: true });
-      await preparar(ctx, e, tema);
-      const p = await ctx.newPage(); const et = w + "×" + h + " · tamaño " + e[0] + " · " + e[1] + " · " + e[2] + (e[3] !== "auto" ? " · títulos " + e[3] : "") + " · " + tema;
-      p.on("pageerror", (x) => cuenta("error de la página · " + x.message, et));
-      await p.goto(URL + RUTAS[0]); await p.waitForSelector("#vista > *");
-      const puesto = await p.evaluate(() => { const d = document.documentElement.dataset; return [d.tam, d.letra, d.inter, d.tit || "auto"].join(" "); });
-      if (puesto !== e.join(" ")) throw new Error("la preferencia no se aplicó: " + puesto + " en " + et);
-      for (const r of RUTAS) {
-        await p.evaluate((r) => { location.hash = r; }, r); await asentar(p);
-        for (const k of await p.evaluate(CODIGO + "()")) cuenta(k, et + " " + r);
-        hallazgos.vistas++;
-      }
-      if (!process.env.SIN_VENTANAS) for (const [nom, ruta, abrir] of VENTANAS) {
-        await p.evaluate((r) => { location.hash = r; }, ruta); await asentar(p);
-        if (!(await p.evaluate(abrir))) { cuenta("no se pudo abrir la ventana · " + nom, et); continue; }
-        await p.waitForSelector("dialog.modal[open]", { timeout: 4000 }).catch(() => {}); await p.waitForTimeout(600);
-        if (!(await p.$("dialog.modal[open]"))) { cuenta("no se pudo abrir la ventana · " + nom, et); continue; }
-        for (const k of await p.evaluate(CODIGO + "('dialog.modal[open]')")) cuenta(k + " (ventana " + nom + ")", et);
-        hallazgos.vistas++;
-        await p.keyboard.press("Escape"); await p.waitForTimeout(350);
-      }
-      await ctx.close();
+  const b = await chromium.launch();
+  if (process.env.BARRIDO) await barrido(b);
+  else {
+    const tareas = [];
+    for (const v of VISTAS) {
+      ESTADOS.forEach((e, i) => tareas.push([v, e, i, RUTAS, !process.env.SIN_VENTANAS]));
+      if (ENFOQUE.length) PARES.forEach((e, i) => tareas.push([v, e, i, ENFOQUE, false]));
     }
-    console.log("· " + w + "×" + h + " repasado");
-  }));
+    let sig = 0;
+    const obrero = async () => { while (sig < tareas.length) { const t = tareas[sig++]; await recorrer(b, ...t); } };
+    await Promise.all(Array.from({ length: Math.max(PARALELO, VISTAS.length > 1 && PARALELO === 1 ? VISTAS.length : PARALELO) }, obrero));
+    console.log("· nivel " + NIVEL + ": " + VISTAS.map((v) => v[0] + "×" + v[1]).join(", ") + " · " + ESTADOS.length + " estados en " + RUTAS.length + " vistas" +
+      (ENFOQUE.length ? " y " + PARES.length + " (de dos en dos) en " + ENFOQUE.join(" ") : ""));
+  }
   await b.close();
+  guardar("");
   let fallos = 0;
   for (const [k, en] of hallazgos) {
-    const c = CONOCIDOS.find((c) => c.que.test(k) && (!c.en || en.every((x) => c.en.test(x))));
+    const c = CONOCIDOS.find((c) => c.que.test(k) && (!c.en || en.every((x) => /^foto /.test(x) || c.en.test(x))));
     if (!c) fallos++;
     console.log((c ? "⚠ " : "✗ ") + k + " — " + en.length + " vez(ces), p. ej. " + en.slice(0, 3).join("; ") + (c ? " [conocido: " + c.motivo + "]" : ""));
   }
-  if (!hallazgos.vistas) { console.log("✗ recortes: no se midió ninguna vista"); process.exit(1); }
-  console.log(fallos ? "✗ recortes: " + fallos + " problema(s) en " + hallazgos.vistas + " vistas" : "✓ recortes: " + hallazgos.vistas + " vistas sin textos ni íconos fuera de su caja, botones cortados ni palabras partidas");
+  if (!vistas && !hecho.size) { console.log("✗ recortes: no se midió ninguna vista"); process.exit(1); }
+  console.log(fallos ? "✗ recortes: " + fallos + " problema(s) en " + vistas + " vistas" : "✓ recortes: " + vistas + " vistas sin textos ni íconos fuera de su caja, botones cortados ni palabras partidas");
   process.exit(fallos ? 1 : 0);
 })().catch((e) => { console.log("✗ " + e.message); process.exit(1); });

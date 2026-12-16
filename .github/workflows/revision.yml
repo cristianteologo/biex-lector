@@ -237,7 +237,7 @@ jobs:
 
   recortes:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -251,9 +251,22 @@ jobs:
         # teléfono en horizontal, tableta y escritorio, y un barrido de anchos de 20 en 20 px (cubre el zoom del navegador). Con sesión
         # simulada y los nombres más largos que acepta el juego (nada va al servidor). Primero la autoprueba (estropea a propósito y
         # comprueba que la prueba lo ve).
+        # Enfoque: las vistas que la propuesta toca reciben además los 45 estados de dos en dos (cada tamaño con cada letra). juego.js:
+        # Escudriña; app.js o app.css: inicio, libros y el capítulo en sus tres modos. La prueba completa (las 90 combinaciones en todo)
+        # la corre Neon II de vez en cuando, en Colab.
         env:
           PANTALLA: ${{ matrix.pantalla }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
         run: |
+          ENFOQUE=""
+          if [ -n "$PR" ]; then
+            cambios=$(gh api "repos/$REPO/pulls/$PR/files?per_page=100" --paginate --jq '.[].filename' 2>/dev/null || true)
+            if echo "$cambios" | grep -qx 'juego.js'; then ENFOQUE="$ENFOQUE #/escudrina #/escudrina/mundo #/escudrina/tesoro #/escudrina/arbol #/escudrina/juntos #/escudrina/mas #/escudrina/ajedrez #/ranking"; fi
+            if echo "$cambios" | grep -qxE 'app\.(js|css)'; then ENFOQUE="$ENFOQUE #/ #/libros #/MRK/1 #/MRK/1/a #/JHN/3/o"; fi
+          fi
+          export ENFOQUE PARALELO=2; echo "enfoque:${ENFOQUE:- ninguno}"
           npm i --no-save --no-audit --no-fund playwright@1 > /dev/null 2>&1
           npx playwright install --with-deps chromium > /dev/null 2>&1
           (python3 -m http.server 8773 > /dev/null 2>&1 &)
