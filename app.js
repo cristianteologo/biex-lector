@@ -6795,7 +6795,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "9294e7e88b", juego: "d742e7c7e0", paralelos: "f457cc105c", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "9294e7e88b", juego: "949cbf7843", paralelos: "f457cc105c", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -11432,6 +11432,25 @@
       this.desuscribirPush().catch(() => {});
       avisar("Avisos del dispositivo pausados.");
     },
+    // El día de este aparato (hasta su medianoche), el mismo con que el trabajador de servicio cuenta los avisos
+    dia() { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); },
+    // L45 (BiEx, 15-dic-2026, «haz el tope de 2»): como mucho 2 avisos del aparato al día. La cuenta la lleva el trabajador de servicio,
+    // que la comparte con el aviso de la lectura y le deja el último lugar mientras no haya salido; sin trabajador, la lleva este navegador.
+    // Devuelve por dónde se contó («sw» o «local») o "" si hoy ya no cabe.
+    async tomarCupo() {
+      const r = await alSW({ tipo: "notifCupo" }, 2500);
+      if (r && typeof r.ok === "boolean") return r.ok ? "sw" : "";
+      const hoy = this.dia(), c = store.get("notifCupo", null) || {};
+      const n = c.d === hoy ? c.n | 0 : 0;
+      if (n >= 2) return "";
+      store.set("notifCupo", { d: hoy, n: n + 1 });
+      return "local";
+    },
+    devolverCupo(via) {
+      if (via === "sw") { alSW({ tipo: "notifDevolver" }, 2500); return; }
+      const c = store.get("notifCupo", null) || {};
+      if (c.d === this.dia() && c.n > 0) store.set("notifCupo", { d: c.d, n: c.n - 1 });
+    },
     async enviar(tag, titulo, cuerpo, ruta, categoria, forzar) {
       if (typeof Notification === "undefined" || Notification.permission !== "granted") return false;
       const cfg = this.leer();
@@ -11439,10 +11458,12 @@
         if (!cfg.on) return false;
         if (categoria && categoria !== "sistema" && cfg[categoria] === false) return false;
       }
-      const hoy = new Date().toISOString().slice(0, 10);
+      const hoy = this.dia();
       const log = store.get("notifLog", null) || {};
       const clave = String(tag || titulo);
       if (!forzar && log[clave] === hoy) return false;
+      const cupo = forzar ? "" : await this.tomarCupo();
+      if (!forzar && !cupo) return false;
       const icoUrl = new URL("icono/icon-192.png", location.href).href;
       const opts = { body: String(cuerpo || ""), icon: icoUrl, badge: icoUrl, tag: clave, renotify: !!forzar, data: { ruta: ruta || "#/" } };
       let ok = false;
@@ -11458,6 +11479,7 @@
           ok = true;
         } catch (e) {}
       }
+      if (!ok && cupo) this.devolverCupo(cupo);
       if (ok && !forzar) {
         const ks = Object.keys(log);
         if (ks.length > 40) for (const k of ks.slice(0, ks.length - 30)) delete log[k];
@@ -17441,25 +17463,7 @@
     setTimeout(() => revisarVersion(0), 5000);
     setTimeout(() => { MET = meteoros($(".meteoros")); window.__biexMet = MET; }, 1500); // __biexMet: para las pruebas
     window.__biexDsl = { mostrar: async () => dslMostrar(await dslMensaje()), estado: dslEst, espera: () => dslEspera(dslEst()) }; // para las pruebas
-    // Aviso de lanzamiento de El Coloso de la Tradición (BiEx, 23-nov-2026): sábado 28-nov-2026 18:00 UTC, como máximo 2 veces al día (separadas >= 6 h)
-    const COLOSO_MS = Date.UTC(2026, 10, 28, 18, 0, 0);
-    function avisoColoso() {
-      const falta = COLOSO_MS - Date.now();
-      if (falta <= 0 || !dslLibre()) return;
-      const hoy = dslHoy(), st = store.get("colosoAv", null) || {};
-      const n = st.d === hoy ? (st.n | 0) : 0, ult = st.d === hoy ? (+st.t || 0) : 0;
-      if (n >= 2 || (ult && Date.now() - ult < 6 * 36e5)) return;
-      const d = Math.floor(falta / 864e5), hh = Math.floor((falta % 864e5) / 36e5), mm = Math.floor((falta % 36e5) / 6e4);
-      const tTxt = d > 0 ? (d === 1 ? "1 día" : d + " días") + (hh ? " y " + (hh === 1 ? "1 hora" : hh + " horas") : "") : (hh > 0 ? (hh === 1 ? "1 hora" : hh + " horas") + (mm ? " y " + mm + " min" : "") : Math.max(1, mm) + " min");
-      const horaLoc = new Intl.DateTimeFormat("es", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }).format(new Date(COLOSO_MS));
-      if (dslMostrar(["coloso:" + hoy + ":" + (n + 1), [h("b", { text: "El Coloso de la Tradición" }), " llega en ", h("b", { text: tTxt }), " (" + horaLoc + "). Prepara tu ser interior en Escudriña."], "Ver cuenta atrás", "#/escudrina/mundo", ICO.juego])) {
-        store.set("colosoAv", { d: hoy, n: n + 1, t: Date.now() });
-        BIEX_NOTIF.enviar("coloso-" + hoy, "El Coloso de la Tradición · " + tTxt, "Llega el " + horaLoc + ". Prepara tu ser interior en Escudriña.", "#/escudrina/mundo", "coloso");
-      }
-    }
-    if (!navigator.webdriver && !/[?&]sin-avisos/.test(location.search)) {
-      dslCiclo(DSL_CALMA); // nunca en navegadores automatizados
-      setTimeout(avisoColoso, 4500);
-    }
+    // (L45, 15-dic-2026) se quitó el aviso de lanzamiento de El Coloso del 28-nov-2026: esa fecha ya pasó y no volvía a salir
+    if (!navigator.webdriver && !/[?&]sin-avisos/.test(location.search)) dslCiclo(DSL_CALMA); // nunca en navegadores automatizados
   }).catch((er) => { console.error(er); vista().replaceChildren(fallo("No se pudo cargar el avance.")); });
 })();
