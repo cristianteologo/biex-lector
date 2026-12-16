@@ -4253,6 +4253,15 @@ html.con-modal .hero .acciones > .btn,
 .mp-pin circle.dot { fill: var(--oro-vivo); stroke: #0c0a08; transition: fill .18s; }
 :root[data-theme="light"] .mp-pin circle.dot { fill: #7c5816; stroke: #fffdf8; }
 .mp-pin.leido circle.dot { fill: #6fc08f; }
+/* L55: la luz de los lugares leídos (fija) y el relieve en alta definición, que solo se ve sin ampliar (la clase la pone app.js) */
+.mp-pin circle.mp-luz { fill: url(#mpLuzLeido); pointer-events: none; }
+.mp-luz-c { stop-color: #8fe8b0; }
+:root[data-theme="light"] .mp-luz-c { stop-color: #1f8f52; }
+.mp-pin.leido circle.halo { fill: color-mix(in srgb, #6fc08f 34%, transparent); }
+:root[data-theme="light"] .mp-pin.leido circle.halo { fill: color-mix(in srgb, #257347 24%, transparent); }
+.mp-hd { visibility: hidden; pointer-events: none; }
+.mp-svg.mp-hd-on .mp-hd { visibility: visible; }
+.mp-svg.mp-hd-on :is(.mp-tierra, .mp-costa-halo, .mp-rel-wrap, .mp-agua-in, .mp-monte) { visibility: hidden; }
 :root[data-theme="light"] .mp-pin.leido circle.dot { fill: #257347; }
 .mp-pin.sel circle.dot { fill: #fff5ce; stroke: #8a6418; }
 :root[data-theme="light"] .mp-pin.sel circle.dot { fill: #4f3308; stroke: #fffdf8; }
