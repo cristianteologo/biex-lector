@@ -181,6 +181,14 @@ function medir(raizSel, marcar) {
     const d = partido(q, c.getBoundingClientRect(), est(c).overflowY !== "visible");
     if (d) anotar("ícono asomado fuera de su caja · " + cadena(s) + " en " + nombre(c), c);
   }
+  // 1b) botones y campos que asoman fuera de la caja que los contiene (un formulario más ancho que su tarjeta)
+  for (const b of raiz.querySelectorAll("button, .btn, [role=button], input:not([type=hidden]), select, textarea")) {
+    if (b.matches("input, select, textarea") ? (descartado(b.parentElement) || est(b).display === "none" || est(b).visibility === "hidden" || +est(b).opacity === 0) : descartado(b)) continue;
+    const q = b.getBoundingClientRect(); if (q.width < 4 || q.height < 4) continue;
+    const c = caja(b, false); if (!c || descartado(c)) continue;
+    const d = partido(q, c.getBoundingClientRect(), est(c).overflowY !== "visible");
+    if (d) anotar("control asomado fuera de su caja" + (d > 0 ? " (" + d + " px)" : "") + " · " + cadena(b) + " en " + nombre(c), c);
+  }
   // 2) botones con su contenido más ancho que ellos
   for (const b of raiz.querySelectorAll("button, .btn, [role=button]")) {
     if (descartado(b) || !b.clientWidth) continue;
@@ -244,10 +252,10 @@ async function autoprueba() {
   if (!out.some((x) => /^botón cortado · .*jg-(redes|enlace)/.test(x))) faltan.push("el botón cortado");
   if (!out.some((x) => /^palabra partida · .*jg-cifras/.test(x))) faltan.push("la palabra partida");
   if (!out.some((x) => /^nombre apretado/.test(x))) faltan.push("el nombre apretado");
-  if (!out.some((x) => /^(texto asomado|ícono asomado).*jg-form/.test(x))) faltan.push("el formulario fuera de su tarjeta");
+  if (!out.some((x) => /^(texto asomado|ícono asomado|control asomado|botón cortado).*jg-form/.test(x))) faltan.push("el formulario que no cabe en su tarjeta");
   if (!out.some((x) => /^(texto|ícono) asomado.*\.btn/.test(x))) faltan.push("el texto o el ícono fuera de su botón");
   if (faltan.length) throw new Error("autoprueba: la prueba no ve " + faltan.join(", ") + "\n" + out.join("\n"));
-  console.log("✓ autoprueba: la prueba ve un botón cortado, contenido fuera de su botón, una palabra partida, un nombre apretado y un formulario fuera de su tarjeta");
+  console.log("✓ autoprueba: la prueba ve un botón cortado, contenido fuera de su botón, una palabra partida, un nombre apretado y un formulario que no cabe en su tarjeta");
 }
 
 // ---------------------------------------------------------------- registro de hallazgos (y, si se pide, fotos, salida y reanudar)
