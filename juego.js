@@ -4471,8 +4471,8 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
     const salaInv = (() => { const ps = A.store.get("jg:salaInv", null); return ps && ps.c && !SL.cod ? h("div", { class: "jg-aviso" }, "Te invitaron a la sala de lectura ", h("b", { text: ps.c }), ". ", h("a", { href: "#/escudrina/sala/" + ps.c, text: "Entrar" })) : null; })();
     let partes;
     if (sec === "tesoro") partes = [tarjetaPapiros(y), tarjetaVitrina7(y), tarjetaHallazgos(y), tarjetaLecturas(y), tarjetaPotencias(y)].filter(Boolean);
-    else if (sec === "mundo") partes = [tarjetaColoso(false), h("div", { class: "jg-dos" }, tarjetaLiga(y), tarjetaMision(y)), tarjetaQuienLee(), tarjetaClasificacion(y), tarjetaAjedrez(false)];
-    else if (sec === "juntos") partes = [A.guiaSeccion ? A.guiaSeccion("juntos") : null, salaInv, tarjetaSalasAbiertas(), h("div", { class: "jg-dos" }, tarjetaSala(y), tarjetaCompania(y)), tarjetaCampana(y)];
+    else if (sec === "mundo") partes = [tarjetaColoso(false), h("div", { class: "jg-dos" }, tarjetaLiga(y), tarjetaMision(y)), tarjetaClasificacion(y), tarjetaAjedrez(false)];
+    else if (sec === "juntos") partes = [A.guiaSeccion ? A.guiaSeccion("juntos") : null, salaInv, tarjetaSalasAbiertas(), h("div", { class: "jg-dos" }, tarjetaSala(y), tarjetaCompania(y)), tarjetaQuienLee(), tarjetaCampana(y)];
     else if (sec === "mas") partes = [y.asegurado ? null : tarjetaAsegurar(false),
       tarjeta("Tu cuenta", ico("persona"), h("p", { text: "Tu emblema, tu apodo, tus formas de entrar y tus preferencias." }),
         h("div", { class: "jg-acciones" }, h("a", { class: "btn chico", href: "#/escudrina/cuenta" }, ico("persona"), h("span", { text: "Cuenta, emblema y preferencias" })))),
@@ -14313,7 +14313,7 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
     if (!salasO.length && !caps.length) bloques.push(h("p", { class: "jg-mini jg-pres-mod-vacio", text: "Cuando alguien abra un capítulo, aparecerá aquí en el acto." }));
     // L46: el diamante con aviso abre esta ventana; desde aquí se sigue a Escudriña
     bloques.push(h("div", { class: "jg-pres-mod-pie" },
-      h("a", { class: "btn chico", href: "#/escudrina/mundo", onclick: irCitaModal("#/escudrina/mundo") }, ico("mundo"), h("span", { text: "Ver comunidad en Mundo" })),
+      h("a", { class: "btn chico", href: "#/escudrina/juntos", onclick: irCitaModal("#/escudrina/juntos") }, ico("compania"), h("span", { text: "Ver comunidad en Juntos" })),
       h("a", { class: "btn chico", href: "#/escudrina", onclick: irCitaModal("#/escudrina") }, A.svg(A.ICO.juego), h("span", { text: "Ir a Escudriña" }))));
     return A.cajaModal(A.cabModal("Leyendo en este momento", "En vivo"), h("div", { class: "jg-pres-mod flot-cel" }, ...bloques));
   }
