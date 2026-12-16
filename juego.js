@@ -3179,7 +3179,7 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
 .ao7-cuenta{font:500 .74rem/1.2 var(--f-ui);color:var(--tenue)}
 .ao7-todos{display:grid;gap:12px}
 @media (min-width:640px){.ao7-pest button{grid-column:auto}}
-.ao7-ficha{display:grid;gap:12px;justify-items:center;text-align:center}
+.ao7-ficha{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;justify-items:center;text-align:center}
 /* L32 (BiEx, 11-dic-2026: «a esa tarjeta hay que adaptarla para que quede centrada en la pantalla y no deje espacio vacío»): el
    cuerpo de la ventana es una columna y la ficha se centra en ella con márgenes automáticos (si no cabe, se desplaza como siempre) */
 .ao7-caja-ficha>.m-cuerpo{display:flex;flex-direction:column}
@@ -3187,11 +3187,22 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
 .ao7-escenario{display:grid;place-items:center;width:min(calc(var(--ao7-t,200px) + 32px),100%);padding:16px 0;touch-action:pan-y;-webkit-tap-highlight-color:transparent}
 .ao7-ficha .ao7-chips{justify-content:center}
 .ao7-ens{margin:0;max-width:34em;font:400 .98rem/1.55 var(--f-texto);color:var(--tinta)}
-.ao7-cita{display:grid;justify-items:center;gap:4px;width:100%}
+.ao7-cita{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:4px;width:100%}
 .ao7-cita .ap-cita{font:600 .86rem/1.3 var(--f-ui);color:var(--oro-vivo);display:inline-flex;align-items:center;gap:.3em;min-height:28px;padding:2px 12px;border-radius:999px;border:1px solid color-mix(in srgb,var(--oro) 30%,transparent);background:color-mix(in srgb,var(--oro) 8%,transparent);cursor:pointer}
 .ao7-cita .ap-versos{width:100%;box-sizing:border-box;text-align:left}
+/* con letra grande en lo angosto, la cita se parte en renglones en vez de ensanchar la ficha (360 px, tamaño 9, «Para dislexia») */
+.ao7-cita .ap-cita{max-width:100%;box-sizing:border-box;text-align:center;flex-wrap:wrap;justify-content:center;row-gap:0}
 .ao7-ficha .jg-acciones{justify-content:center}
 .ao7-nota{margin:0}
+/* L28: lo que da la pieza, en dos columnas que se apilan en lo angosto */
+.ao7-datos{margin:0;width:100%;max-width:34em;display:grid;gap:6px;text-align:left;padding:10px 12px;box-sizing:border-box;border-radius:12px;border:1px solid color-mix(in srgb,var(--ao7-rc) 26%,var(--linea-2));background:color-mix(in srgb,var(--ao7-rc) 6%,transparent)}
+.ao7-dato{display:grid;grid-template-columns:minmax(0,1fr);gap:1px}
+@media (min-width:420px){.ao7-dato{grid-template-columns:6.4em minmax(0,1fr);gap:10px;align-items:baseline}}
+.ao7-dato dt{margin:0;font:600 .7rem/1.35 var(--f-ui);letter-spacing:.04em;text-transform:uppercase;color:color-mix(in srgb,var(--ao7-rc) 50%,var(--tenue))}
+.ao7-dato dd{margin:0;font:400 .84rem/1.45 var(--f-ui);color:var(--tinta-2);overflow-wrap:break-word}
+.ao7-dato dd b{font-weight:700;color:var(--tinta);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ao7-pz{white-space:nowrap}
+.ao7-dato dd a{color:var(--oro-vivo);text-decoration:underline;text-underline-offset:2px}
 .ao7-pieza.ao7-sinarte{border-radius:50%;background:radial-gradient(circle at 36% 30%,var(--ao7-c2),var(--ao7-c1) 72%)}
 .ao7-pieza.ao7-dormida,.ao7-pieza.ao7-dormida::before,.ao7-pieza.ao7-dormida>.ao7-luz::after{animation-play-state:paused}
 html[data-ligero="si"] .co-medidor,html[data-ligero="si"][data-theme="light"] .co-medidor,html[data-ligero="si"] .fr-gr svg,html[data-ligero="si"] .ap-gr-b svg,html[data-ligero="si"] .jg-med svg,html[data-ligero="si"] .jg-fan-g svg,html[data-ligero="si"] .aj-pz,html[data-ligero="si"] .aj-cas.sel .aj-pz,html[data-ligero="si"] .jg-rcp-m svg,html[data-ligero="si"] .jg-rp-ico svg,html[data-ligero="si"] .jg-premio-fig,html[data-ligero="si"] .jg-pp svg,html[data-ligero="si"] .jg-rec-sello,html[data-ligero="si"] .jg-arc-luz svg,html[data-ligero="si"] .jg-gema-viva,html[data-ligero="si"] .jg-pd-gema svg,html[data-ligero="si"] .jg-cel .arte.jg-pd-modal .jg-pd-gema svg,html[data-ligero="si"] .jg-lauro-gema svg,html[data-ligero="si"] .jg-cel .arte.jg-lauro-modal .jg-lauro-gema svg,html[data-ligero="si"] .jg-jp-emb,html[data-ligero="si"] .ap-rayos,html[data-ligero="si"] .jg-pd-titulo{filter:none}
@@ -7782,7 +7793,7 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
     if (window.BiEx25D && window.BiEx25D.refrescar) window.BiEx25D.refrescar();
     const prox = sig ? h("div", { class: "jg-pp-prox" },
       h("span", { class: "jg-pp-prox-ico", "aria-hidden": "true" }, A.svg(muestraAcc(sig[0], sig[1]), "0 0 48 48")),
-      h("div", { class: "jg-pp-prox-t" }, h("small", { text: "Próximo accesorio raro · +25 poder" }), h("b", { text: sig[2] })),
+      h("div", { class: "jg-pp-prox-t" }, h("small", { text: "Próximo accesorio raro · +" + ((def7() && def7().poderRaro) || 55) + " de poder" }), h("b", { text: sig[2] })),
       h("span", { class: "jg-pp-prox-n", text: faltan ? "Faltan " + fmt(faltan) : "¡Listo!" })) : null;
     return tarjeta("Tus fragmentos de papiro", ico("liga"), escena,
       h("p", { class: "jg-pp-c" }, h("b", { text: fmt(c) }), h("span", { text: " de " + meta }), h("small", { text: "fragmentos en este rollo" + (f.n > c ? " · " + fmt(f.n) + " en total" : "") })),
@@ -8012,7 +8023,13 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
     const nEqAcc = Object.values(av.acc || {}).filter(Boolean).length;
     const cantos = (P && Array.isArray(P.piedras) ? P.piedras : yy.piedras || []).reduce((a, x) => a + (x | 0), 0);
     const dr = P && P.dr != null ? P.dr : yy.dr | 0;
-    const pAt = sumAt * 10, pNv = niv * 15, pFr = sumFr * 6, pAc = nInv * 25;
+    // L28: el desglose que da el servidor (poderDet); la cuenta de antes queda solo para una respuesta que no lo traiga
+    const pd = av.poderDet && typeof av.poderDet === "object" ? av.poderDet : null;
+    const pAt = pd ? pd.atr | 0 : sumAt * 10, pNv = pd ? pd.niv | 0 : niv * 15, pFr = pd ? pd.fru | 0 : sumFr * 6, pAc = pd ? (pd.invEf | 0) + (pd.eqExtra | 0) + (pd.sinExtra | 0) : nInv * 25;
+    const famV = pd && av.bonos && av.bonos.sinergia && av.bonos.sinergia.fam ? ((O7.cat && O7.cat.familias && O7.cat.familias[av.bonos.sinergia.fam]) || "") : "";
+    const detAc = pd ? plural(nInv, "accesorio", "accesorios") + " en tu tesoro: lo guardado suma +" + fmt(pd.invEf | 0) + (pd.invBruto > pd.invEf ? " (de " + fmt(pd.invBruto) + ": cuanto más se junta, cada pieza nueva rinde un poco menos)" : "") +
+      "; " + plural(nEqAcc, "puesto suma", "puestos suman") + " además +" + fmt(pd.eqExtra | 0) + " (la mitad del poder de lo puesto)" + ((pd.sinExtra | 0) > 0 ? " y la sinergia de su familia" + (famV ? " (" + famV + ", " + ((av.bonos.sinergia.n) | 0) + " puestas)" : "") + ", +" + fmt(pd.sinExtra) : "") + ". El poder de cada pieza depende de su rareza, su quilate y si salió iluminada."
+      : plural(nInv, "accesorio", "accesorios") + " en tu vitrina (" + plural(nEqAcc, "equipado", "equipados") + " en el ser interior). Cada accesorio obtenido suma +25 de poder.";
     const totP = Math.max(1, pAt + pNv + pFr + pAc);
     const pct = (v) => ((100 * v) / totP).toFixed(1).replace(".", ",") + " %";
     const u = "vp" + (++VP_N) + "-", C1 = 2 * Math.PI * 119, C2 = 2 * Math.PI * 130;
@@ -8024,8 +8041,8 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
           : "Nivel " + fmt(niv) + " (" + fmt(yy.xpNivel) + " de " + fmt(yy.xpSig) + " hacia el nivel " + fmt(niv + 1) + "). Cada nivel suma +15 de poder y " + ((P && P.def && P.def.ptsNivel) || 3) + " puntos libres." },
       { k: "fr", n: "Fruto", v: pFr, col: "var(--vp-c3)", luz: "#f05c78", g: [u + "g3", "#ffa4b4", "#b81d3b"], fm: fmt(sumFr) + " niv. × 6",
         det: "Las nueve cámaras del fruto del espíritu suman " + plural(sumFr, "nivel", "niveles") + " (Gαlάται 5:22-23). Crece leyendo con constancia, acompañando y sembrando; lo ganado nunca se pierde." },
-      { k: "ac", n: "Accesorios", v: pAc, col: "var(--vp-c4)", luz: "#55ccb9", g: [u + "g4", "#b0f5e8", "#2b877d"], fm: fmt(nInv) + " × 25",
-        det: plural(nInv, "accesorio", "accesorios") + " en tu vitrina (" + plural(nEqAcc, "equipado", "equipados") + " en el ser interior). Cada accesorio obtenido suma +25 de poder." },
+      { k: "ac", n: "Accesorios", v: pAc, col: "var(--vp-c4)", luz: "#55ccb9", g: [u + "g4", "#b0f5e8", "#2b877d"], fm: pd ? "guardado y puesto" : fmt(nInv) + " × 25",
+        det: detAc },
     ];
     // 3 planos orbitales consolidados en SVG estáticos (filamentos excéntricos de oro + elipses + 60 marcas vernier; cero animaciones dentro del SVG)
     const arco = (cx, cy, r, a1, a2) => {
@@ -8184,7 +8201,7 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
     if (fg && sigRaro) {
       const mF = fg.meta || 70, cF = Math.min(mF, fg.c || 0), rF = cF / Math.max(1, mF);
       rutas.push({ ord: rF, cerca: rF >= 0.72, tit: "Rollo de papiro · «" + sigRaro[2] + "»",
-        sub: fmt(cF) + " de " + mF + " fragmentos · faltan " + fmt(Math.max(0, mF - cF)) + " marcando «Leído»", gan: "+25" });
+        sub: fmt(cF) + " de " + mF + " fragmentos · faltan " + fmt(Math.max(0, mF - cF)) + " marcando «Leído»", gan: "+" + ((P && P.def && P.def.poderRaro) || 55) });
     }
     rutas.sort((a, b) => b.ord - a.ord);
     if (rutas.length && !rutas.some((r) => r.cerca)) rutas[0].cerca = true;
@@ -8231,7 +8248,7 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
       { k: "fr", sc: "var(--vp-c3)", val: fmt(sumFr), cnt: sumFr, nom: "Fruto", sub: "en 9 cámaras",
         nota: "Las nueve cámaras del fruto del espíritu (Gαlάται 5:22-23) suman " + fmt(sumFr) + " niveles y aportan +" + fmt(pFr) + " al poder total." },
       { k: "ac", sc: "var(--vp-c4)", val: fmt(nInv), cnt: nInv, nom: "Accesorios", sub: plural(nEqAcc, "equipado", "equipados"),
-        nota: "Cada aura, manto, lauro o sello que guardas en tu tesoro suma +25 de poder aunque no lo lleves equipado en este momento." },
+        nota: pd ? "Cada pieza de tu tesoro suma poder aunque no la lleves puesta (según su rareza, su quilate y si salió iluminada); las que llevas puestas suman además la mitad del poder de cada una." : "Cada aura, manto, lauro o sello que guardas en tu tesoro suma +25 de poder aunque no lo lleves equipado en este momento." },
       { k: "vc", sc: "var(--vp-c5)", val: fmt(yy.vc || 0), cnt: yy.vc || 0, nom: "Versos leídos", sub: yy.lk && yy.lk.k ? plural(yy.lk.k, "lectura plena", "lecturas plenas") : fmt(yy.xp || 0) + " XP total",
         nota: "Solo cuentan los versos confirmados en BiEx («Leído», capítulo marcado o prueba respondida): lectura real, sin atajos." },
       { k: "cn", sc: "var(--vp-c6)", val: fmt(cantos), cnt: cantos, nom: "Cantos", sub: fmt(dr) + " dr.",
@@ -8913,7 +8930,7 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
     const uso = h("ul", { class: "ap-uso" }, d.uso.map(([id, n, pr, ds]) => fila(id, n, conPieza(id) ? ds + " · con tu pieza de Renuevo, sin dracmas" : ds, h("button", { class: "btn chico " + (P.dr >= pr || conPieza(id) ? "dr-ok" : "dr-falta"), type: "button", onclick: (e) => comprar(e, "uso:" + id, n + ": listo") }, h("span", { text: conPieza(id) ? "Pieza" : pr + " dr." })))),
       fila("apodo", "Cambio de apodo", "Una vez cada 3 semanas", h("a", { class: "btn chico " + (P.dr >= prAp ? "dr-ok" : "dr-falta"), href: "#/escudrina/cuenta" }, h("span", { text: prAp + " dr." }))));
     const NOM = { aura: "Auras", manto: "Mantos", corona: "Lauros", sello: "Sellos" };
-    // Qué da cada accesorio (BiEx, 12-nov-2026): +25 de poder al tenerlo (cifra de tu ser interior), se luce en el emblema y en
+    // Qué da cada accesorio (BiEx, 12-nov-2026): el poder al tenerlo (25; los raros de papiro, 55 desde L28: def.poderAcc y def.poderRaro), se luce en el emblema y en
     // el Árbol, y cada uno con su enseñanza (tema en palabras de Claude, con la cita para leerla en BiEx)
     // [enseñanza, libro, capítulo:versos]; los raros llevan su cita propia (RAROS_C)
     const DA = { "aura-oro": ["La luz que desciende de lo alto", "JAS", "1:17"], "aura-zafiro": ["El zafiro, segundo fundamento", "REV", "21:19"], "aura-esmeralda": ["El arco alrededor del trono, como de esmeralda", "REV", "4:3"],
@@ -8922,11 +8939,13 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
       "corona-olivo": ["El lauro incorruptible", "1CO", "9:25"], "corona-laurel": ["El mirto en lugar de la ortiga", "ISA", "55:13"],
       "sello-lampara": ["La lámpara sobre el candelero", "MAT", "5:15"], "sello-estrella": ["La estrella resplandeciente de la mañana", "REV", "22:16"],
       "aura-columna": ["", "EXO", "13:21"], "aura-nube": ["", "EXO", "13:21"], "corona-palmas": ["", "REV", "7:9"], "manto-purpura": ["", "ACT", "16:14"], "sello-rollo": ["", "REV", "5:1"], "sello-candelero": ["", "REV", "1:12"] };
+    // L28: los raros de papiro dan 55 de poder; los demás accesorios de antes, 25 (los números del servidor, def de GET /poder)
+    const poderAcc7 = (id) => (RAROS_C.some((x) => x[0] === id) ? d.poderRaro || 55 : d.poderAcc || 25);
     const AV_COD = new Set(["GEN", "EXO", "LEV", "NUM", "DEU", "JOS", "JDG", "RUT", "1SA", "2SA", "1KI", "2KI", "1CH", "2CH", "EZR", "NEH", "EST", "JOB", "PSA", "PRO", "ECC", "SNG", "ISA", "JER", "LAM", "EZK", "DAN", "HOS", "JOL", "AMO", "OBA", "JON", "MIC", "NAM", "HAB", "ZEP", "HAG", "ZEC", "MAL"]);
     const refAcc = (x) => (AV_COD.has(x[1]) && A.nombreAV ? A.nombreAV(x[1]) : A.nombreLibro(x[1])) + " " + x[2];
     // (BiEx, 14-nov-2026) el verso de cada accesorio se despliega ahí mismo al tocarlo (sin salir de la tienda)
     const daAcc = (id, cita) => {
-      const x = DA[id], base = "Da +25 de poder y se luce en tu emblema y en tu ser interior.";
+      const x = DA[id], base = "Da +" + poderAcc7(id) + " de poder y se luce en tu emblema y en tu ser interior.";
       if (!x || !x[1]) return [base + (cita ? " Enseñanza: " + cita + "." : "")];
       const panel = h("div", { class: "ap-versos", hidden: true }), ref = refAcc(x);
       const bt = h("button", { class: "ap-cita", type: "button", "aria-expanded": "false", title: "Ver lo que dice", onclick: async (ev) => {
@@ -8941,7 +8960,7 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
       } }, h("i", { class: "ap-lumbre", "aria-hidden": "true" }), ref, h("span", { class: "ap-cita-fl", "aria-hidden": "true", text: "▾" }));
       return [base + (x[0] ? " " + x[0] + ": " : " Enseñanza: "), bt, panel];
     };
-    const tituloAcc = (id, cita) => { const x = DA[id]; return x && x[1] ? "Da +25 de poder. " + (x[0] ? x[0] + " (" + refAcc(x) + ")." : refAcc(x)) : "Da +25 de poder." + (cita ? " " + cita : ""); };
+    const tituloAcc = (id, cita) => { const x = DA[id], dp = "Da +" + poderAcc7(id) + " de poder."; return x && x[1] ? dp + " " + (x[0] ? x[0] + " (" + refAcc(x) + ")." : refAcc(x)) : dp + (cita ? " " + cita : ""); };
     let ran = A.store.get("jg:tiendaRan", "aura"); if (!d.ranuras.includes(ran)) ran = d.ranuras[0];
     const vitrina = h("ul", { class: "ap-vitrina", "aria-live": "polite" });
     const pestanas = h("div", { class: "jg-seg fila", role: "group", "aria-label": "Accesorios" }, d.ranuras.map((r) => h("button", { type: "button", "aria-pressed": String(r === ran), onclick: (e) => {
@@ -8984,8 +9003,8 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
   // (BiEx, 2-dic-2026: «Tienda de dracmas viva y rotatoria»; 7-dic-2026: «no de golpe, tienen que ir rotando».) El servidor manda
   // la vitrina del día, cuándo cambia y, una sola vez por versión, el catálogo completo: se guarda con su versión y después solo llega
   // la vitrina. Se compra con dracmas si la pieza está hoy en la vitrina y se tiene su nivel (la misma condición que usa el servidor);
-  // lo comprado queda para siempre y suma 25 de poder. El arte (arte_ola7.js y arte_ola7.css) se carga solo al abrir Tesoro.
-  const O7 = { cat: null, c: null, vit: null, t: 0, carga: null, av: null, alto: 0 };
+  // lo comprado queda para siempre y suma poder (L28: según su rareza, su quilate y si salió iluminada). El arte (arte_ola7.js y arte_ola7.css) se carga solo al abrir Tesoro.
+  const O7 = { cat: null, c: null, vit: null, t: 0, carga: null, av: null, alto: 0, def: null };
   const RAN7 = { reliquia: ["Reliquia", "Reliquias"], sello: ["Sello", "Sellos"], aura: ["Aura", "Auras"], manto: ["Manto", "Mantos"], corona: ["Lauro", "Lauros"], codice: ["Códice", "Códices"] };
   const RAR7 = { comun: ["Común", "#a69c89"], fino: ["Fino", "#6f9fd4"], selecto: ["Selecto", "#a57ce0"], excepcional: ["Excepcional", "#e0b044"], incorruptible: ["Incorruptible", "#49ccb2"] };
   const ORD7 = { comun: 1, fino: 2, selecto: 3, excepcional: 4, incorruptible: 5 };
@@ -8993,7 +9012,8 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
   function catalogo7(g) {
     const ix = {}; g.campos.forEach((k, i) => { ix[k] = i; });
     const lista = g.piezas.map((f) => ({ id: String(f[ix.id]), ranura: String(f[ix.ranura]), rareza: RAR7[f[ix.rareza]] ? String(f[ix.rareza]) : "comun", nivel: f[ix.nivel] | 0, precio: f[ix.precio] | 0,
-      familia: String(f[ix.familia] || ""), nombre: String(f[ix.nombre] || ""), cita: String(f[ix.cita] || ""), ensenanza: String(f[ix.ensenanza] || ""), poder_base: 25,
+      familia: String(f[ix.familia] || ""), nombre: String(f[ix.nombre] || ""), cita: String(f[ix.cita] || ""), ensenanza: String(f[ix.ensenanza] || ""), poder_base: (f[ix.poder] | 0) || 25,
+      bonoTipo: String(f[ix.bonoTipo] || ""), bonoPct: Number(f[ix.bonoPct]) || 0,
       svg_params: { motivo: String(f[ix.motivo] || ""), color: hex7(f[ix.color], "#c9a865"), color2: hex7(f[ix.color2], "#ffe8a6") } })).filter((p) => p.id && RAN7[p.ranura]);
     const ranuras = (Array.isArray(g.ranuras) ? g.ranuras : []).filter((r) => RAN7[r]);
     return { lista, por: new Map(lista.map((p) => [p.id, p])), ranuras: ranuras.length ? ranuras : Object.keys(RAN7).filter((r) => lista.some((p) => p.ranura === r)), rarezas: Array.isArray(g.rarezas) ? g.rarezas : Object.keys(RAR7) };
@@ -9005,12 +9025,12 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
     O7.carga = (async () => {
       if (!O7.c) { const g = A.store.get("jg:ola7", null); if (g && g.ver && Array.isArray(g.campos) && Array.isArray(g.piezas)) { O7.cat = g; O7.c = catalogo7(g); } }
       const pide = (ver) => pedir("/tienda/ola7" + (ver ? "?ver=" + encodeURIComponent(ver) : ""), { sin: true });
-      let r = await pide(O7.cat && O7.cat.ver);
+      let r = await pide(O7.cat && O7.cat.familias ? O7.cat.ver : "");
       // otra versión del catálogo sin el catálogo (no debería pasar): se pide entero
       if (r && !r.error && !Array.isArray(r.piezas) && O7.cat && r.ver !== O7.cat.ver) r = await pide("");
       if (!r || r.error) return { error: (r && r.error) || "red" };
       if (Array.isArray(r.piezas) && Array.isArray(r.campos)) {
-        O7.cat = { ver: String(r.ver || ""), campos: r.campos, piezas: r.piezas, ranuras: r.ranuras || [], rarezas: r.rarezas || [] }; O7.c = catalogo7(O7.cat); A.store.set("jg:ola7", O7.cat);
+        O7.cat = { ver: String(r.ver || ""), campos: r.campos, piezas: r.piezas, ranuras: r.ranuras || [], rarezas: r.rarezas || [], familias: r.familias && typeof r.familias === "object" ? r.familias : {} }; O7.c = catalogo7(O7.cat); A.store.set("jg:ola7", O7.cat);
       }
       if (!O7.c || !O7.c.lista.length || !Array.isArray(r.vitrina)) return { error: "datos" };
       O7.vit = { vitrina: r.vitrina.map(String).filter((id) => O7.c.por.has(id)), dia: String(r.dia || ""), prox: Number(r.prox) || 0, n: r.n | 0, ciclo: r.ciclo | 0 };
@@ -9020,10 +9040,24 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
     return O7.carga;
   }
   // lo que la cuenta tiene y lleva puesto: lo último que dijo el servidor (/poder, o la respuesta de comprar o equipar)
-  const av7 = () => { const p = PODER && !PODER.error && PODER.av; if (O7.av && (!p || O7.av.t >= PODER.t)) return O7.av; return p ? { inv: p.inv || [], acc: p.acc || {}, t: PODER.t } : null; };
+  const av7 = () => { const p = PODER && !PODER.error && PODER.av; def7(); if (O7.av && (!p || O7.av.t >= PODER.t)) return O7.av; return p ? Object.assign({}, p, { inv: p.inv || [], acc: p.acc || {}, t: PODER.t }) : null; };
   const enCuanto7 = (ms) => { const m = Math.max(1, Math.ceil(ms / MIN)); if (m < 60) return m + " min"; const hh = Math.floor(m / 60), mm = m % 60; return hh + " h" + (hh < 3 && mm ? " " + mm + " min" : ""); };
   const enVitrina7 = (id) => !!(O7.vit && O7.vit.vitrina.includes(id));
   const citaDe7 = (s) => { const m = /^([1-3]?[A-Z]{2,3}) (\d+):(\d+)(?:-(\d+))?$/.exec(String(s || "").trim()); return m ? { c: m[1], cap: +m[2], v1: +m[3], v2: +(m[4] || m[3]) } : null; };
+  // L28 (BiEx, 13-dic-2026, decisiones 53 a 57; el servidor, en vivo desde el 14-dic): el poder de cada pieza, su quilate, su pulido, las
+  // iluminadas, su bono y su familia. Los números son los del servidor (def de GET /poder) y se guardan aparte, porque tras comprar o
+  // equipar PODER queda vacío hasta volver a pedirlo; sin ellos (sin sesión) solo se dice lo que trae el catálogo
+  const def7 = () => { if (PODER && !PODER.error && PODER.def && PODER.def.poderRar) O7.def = PODER.def; return O7.def; };
+  const pct7 = (x) => String(Math.round(Number(x) * 100) / 100).replace(".", ",");
+  const o7 = (l) => (l.length > 1 ? l.slice(0, -1).join(", ") + " o " + l[l.length - 1] : l.join(""));
+  const pz7 = (av, p) => (av && av.pzs && av.pzs[p.id]) || null;
+  const base7 = (p) => { const d = def7(); return (d && d.poderRar && d.poderRar[p.rareza]) || p.poder_base; };
+  const q7 = (pz) => { const d = def7(); return d ? Math.max(d.qMin, Math.min(d.qPul, (pz && pz.q) || 100)) : (pz && pz.q) || 100; };
+  // poder de una pieza que se tiene: la misma cuenta que poderPieza() del servidor (src/poder.js): la base de su rareza × su quilate ×
+  // (1 + iluminada), nunca menos que el piso de lo que se tenía antes del cambio
+  const poderPieza7 = (p, pz) => Math.max((pz && pz.p0) | 0, Math.round(base7(p) * (q7(pz) / 100) * (1 + ((pz && pz.il) | 0) / 100)));
+  // lo que da al comprarla: de la base con el quilate menor a la base con el mayor (sin contar si sale iluminada)
+  const rango7 = (p) => { const d = def7(), b = base7(p); return d ? Math.round((b * d.qMin) / 100) + "–" + Math.round((b * d.qMax) / 100) : String(b); };
 
   // --- el arte: se carga una vez, al abrir Tesoro, desde la misma carpeta que juego.js
   let ART7 = null, ART7P = null;
@@ -9197,7 +9231,7 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
   // --- comprar y equipar (las mismas rutas de la tienda de siempre); al terminar, la vitrina, la colección y la ficha se ponen al día
   const O7_VISTAS = new Set();
   function alCambiar7(r) {
-    if (r && r.av) O7.av = { inv: r.av.inv || [], acc: r.av.acc || {}, t: Date.now() };
+    if (r && r.av) O7.av = Object.assign({}, r.av, { inv: r.av.inv || [], acc: r.av.acc || {}, t: Date.now() });
     for (const f of [...O7_VISTAS]) { try { f(); } catch (e) { O7_VISTAS.delete(f); } }
   }
   async function comprar7(e, p) {
@@ -9236,7 +9270,7 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
     return h("li", { class: "ao7-fila" + (puesta ? " ao7-puesta" : "") + (!enLaVitrina && enVitrina7(p.id) ? " ao7-hoy" : ""), style: "--ao7-rc:" + RAR7[p.rareza][1] }, fig,
       h("div", { class: "ao7-txt" },
         h("button", { class: "ao7-nom", type: "button", onclick: abrir, text: p.nombre }),
-        h("small", { class: "ao7-meta" }, h("b", { text: RAR7[p.rareza][0] }), " · " + RAN7[p.ranura][0] + " · nivel " + p.nivel + (enLaVitrina ? "" : " · " + fmt(p.precio) + " dr."))),
+        h("small", { class: "ao7-meta" }, h("b", { text: RAR7[p.rareza][0] }), " · " + RAN7[p.ranura][0] + " · nivel " + p.nivel + " · ", h("span", { class: "ao7-pz", text: "poder " + (av.inv.includes(p.id) && def7() ? fmt(poderPieza7(p, pz7(av, p))) : rango7(p)) }), enLaVitrina ? "" : " · " + fmt(p.precio) + " dr.")),
       h("div", { class: "ao7-acc" }, estados7(p, av, nivel, enLaVitrina), boton7(p, av, nivel, dr, false)));
   }
   // «Nueva vitrina en X h» (dato del servidor: prox); el texto cambia en su sitio, solo cuando cambia lo que dice
@@ -9262,7 +9296,7 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
       const vit = v.vitrina.map((id) => c.por.get(id)).filter(Boolean), puestas = c.ranuras.map((r) => c.por.get(av.acc[r])).filter(Boolean);
       const mias = c.lista.filter((p) => av.inv.includes(p.id)).length;
       zona.replaceChildren(
-        h("p", { class: "jg-mini", text: "Cada día se abren " + (v.n || vit.length) + " de los " + c.lista.length + " accesorios de la colección" + (v.ciclo ? " y cada uno vuelve una vez cada " + v.ciclo + " días" : "") + ". Se compran con las dracmas que ganas leyendo; lo que compras queda para siempre y da 25 de poder." }),
+        h("p", { class: "jg-mini", text: "Cada día se abren " + (v.n || vit.length) + " de los " + c.lista.length + " accesorios de la colección" + (v.ciclo ? " y cada uno vuelve una vez cada " + v.ciclo + " días" : "") + ". Se compran con las dracmas que ganas leyendo y lo que compras queda para siempre: el poder que da cada pieza depende de su rareza y de su quilate, que sube leyendo el capítulo de su cita." }),
         h("div", { class: "ao7-cab" }, h("span", { class: "ap-saldo", "aria-label": "Tienes " + fmt(dr) + " dracmas" }, ico("dracma"), h("b", { text: fmt(dr) }), " dr."), reloj7(() => cargarOla7(true).then(pintar).catch(() => {}))),
         puestas.length ? h("div", { class: "ao7-puestas" }, h("small", { text: "Llevas puesto" }), puestas.map((p) => {
           const b = h("button", { class: "ao7-puesta-b", type: "button", "aria-label": p.nombre + " (equipado)", title: p.nombre, onclick: () => { pedirGiro7(); ficha7(p); } }, pieza7(p, 34, "ao7-equipada"));
@@ -9340,17 +9374,31 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
           if (panel.animate && !sinAnim()) panel.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: "ease-out" });
         } catch (e) { panel.replaceChildren(h("p", { class: "jg-mini", text: "No se pudo cargar el texto. Revisa tu conexión." })); }
       } }, h("i", { class: "ap-lumbre", "aria-hidden": "true" }), ref, h("span", { class: "ap-cita-fl", "aria-hidden": "true", text: "▾" })) : null;
-      const nota = tiene ? "Este accesorio queda en tu tesoro para siempre y da 25 de poder, aunque no lo lleves puesto."
+      const nota = tiene ? "Este accesorio queda en tu tesoro para siempre y suma poder aunque no lo lleves puesto."
         : nivel < p.nivel ? "Se abre en el nivel " + p.nivel + " (tu nivel: " + nivel + ")."
-          : hoy ? "Este accesorio está hoy en la vitrina por " + fmt(p.precio) + " dracmas y da 25 de poder."
+          : hoy ? "Este accesorio está hoy en la vitrina por " + fmt(p.precio) + " dracmas."
             : "Hoy no está en la vitrina" + (O7.vit && O7.vit.ciclo ? ": cada pieza vuelve una vez cada " + O7.vit.ciclo + " días" : "") + ".";
       const accion = boton7(p, av, nivel, dr, true);
+      const d = def7(), pz = pz7(av, p), fam = (O7.cat && O7.cat.familias && O7.cat.familias[p.familia]) || "", datos = [];
+      const dato = (t, ...v) => datos.push(h("div", { class: "ao7-dato" }, h("dt", { text: t }), h("dd", {}, ...v)));
+      if (tiene && d) {
+        const q = q7(pz), il = (pz && pz.il) | 0, lc = ct ? "#/" + ct.c + "/" + ct.cap : "";
+        dato("Poder", h("b", { text: fmt(poderPieza7(p, pz)) }), " · quilate " + q + " %" + (il ? " · iluminada +" + il + " %" : ""));
+        if (ct) dato("Pulir", q >= d.qPul ? "Quilate pleno (" + d.qPul + " %)."
+          : h("span", {}, "Marca como leído ", h("a", { href: lc, onclick: irCitaModal(lc), text: nombreLibro(ct.c) + " " + ct.cap }), " o aprueba su prueba: +" + d.qPaso + " % al día, hasta " + d.qPul + " %."));
+      } else {
+        dato("Poder", h("b", { text: rango7(p) }), d ? " · base " + base7(p) + " de su rareza, con un quilate de " + d.qMin + " a " + d.qMax + " % al comprarla" : " de base");
+        if (d && d.ilumRar) dato("Iluminada", pct7(100 * (d.ilumRar[p.rareza] || 0)) + " % de que salga así (+" + d.ilumBonoMin + " a +" + d.ilumBonoMax + " % de poder); la " + d.ilumGar + ".ª compra seguida sin pieza iluminada lo es con certeza" + (S.token && av.sinIlum != null ? " (llevas " + (av.sinIlum | 0) + ")" : "") + ".");
+      }
+      if (p.bonoPct > 0) dato("Puesta", "+" + pct7(p.bonoPct) + " %" + (d && d.dondeBono && d.dondeBono[p.bonoTipo] ? ": " + d.dondeBono[p.bonoTipo].charAt(0).toLowerCase() + d.dondeBono[p.bonoTipo].slice(1) : "") + (d ? "; además suma el " + Math.round(100 * d.eqExtra) + " % del poder de la pieza" : "") + ".");
+      if (fam) { const sn = d && Array.isArray(d.sinergia) ? d.sinergia.slice().sort((a, b) => a[0] - b[0]) : []; dato("Familia", fam + (sn.length ? " · " + o7(sn.map((x) => String(x[0]))) + " puestas de una familia suman +" + o7(sn.map((x) => String(x[1]))) + " % al poder de lo puesto." : ".")); }
       const caja = A.cajaModal(A.cabModal(p.nombre, RAR7[p.rareza][0] + " · " + RAN7[p.ranura][0]),
         h("div", { class: "ao7-ficha", style: "--ao7-rc:" + RAR7[p.rareza][1] },
           escenario,
           estados7(p, av, nivel, false),
           p.ensenanza ? h("p", { class: "ao7-ens", text: p.ensenanza }) : null,
           bt ? h("div", { class: "ao7-cita" }, bt, panel) : null,
+          datos.length ? h("dl", { class: "ao7-datos" }, datos) : null,
           h("p", { class: "jg-mini", text: nota }),
           accion ? h("div", { class: "jg-acciones" }, accion) : null,
           !tiene && O7.vit && O7.vit.prox > Date.now() ? h("p", { class: "jg-mini ao7-nota", text: "Nueva vitrina en " + enCuanto7(O7.vit.prox - Date.now()) + "." }) : null));
