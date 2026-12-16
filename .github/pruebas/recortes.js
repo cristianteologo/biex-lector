@@ -108,6 +108,14 @@ function medir(raizSel, marcar) {
   const nombre = (e) => e.tagName.toLowerCase() + [...e.classList].filter((c) => !/^(vis|on|activo|abierta|sel|fuera|en-pie|jg-asoma)$/.test(c)).slice(0, 2).map((c) => "." + c).join("");
   const cadena = (e) => { const a = [nombre(e)]; for (let p = e.parentElement; p && p !== document.body && a.length < 3; p = p.parentElement) a.unshift(nombre(p)); return a.join(" > "); };
   const transp = (c) => !c || c === "transparent" || /rgba?\([^)]*[,/]\s*0(\.0+)?\s*\)$/.test(c);
+  // qué es una caja: un botón o pastilla, algo que recorta, o algo con fondo o borde visibles (donde un texto que asoma se nota)
+  const esCaja = (e) => {
+    if (e.matches("button, .btn, [role=button], summary, .chip, .pildora")) return true;
+    const s = est(e);
+    if (s.overflowX !== "visible" || s.overflowY !== "visible") return true;
+    if (!transp(s.backgroundColor) || (s.backgroundImage && s.backgroundImage !== "none")) return true;
+    return ["Top", "Right", "Bottom", "Left"].some((l) => parseFloat(s["border" + l + "Width"]) > 0 && s["border" + l + "Style"] !== "none" && !transp(s["border" + l + "Color"]));
+  };
   // lo que no cuenta: oculto, para lectores de pantalla (recortado a 1 px), o en algo que se desplaza a propósito
   const fuera = new Map();
   const descartado = (e) => {
