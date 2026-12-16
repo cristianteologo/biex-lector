@@ -7009,10 +7009,11 @@
       const rh = hojaEl.getBoundingClientRect(), y = scrollY;
       T0 = tope(); H0 = innerHeight;
       const rg = document.createRange();
-      for (const x of activos) {
+      for (let k = 0; k < activos.length; k++) {
+        const x = activos[k];
         rg.selectNodeContents(x.tn || x.num);
         const r = rg.getBoundingClientRect(), re = x.el.getBoundingClientRect();
-        pos.push({ v: x.v, arriba: r.top + y, abajo: r.bottom + y, x: r.left - rh.left, yh: r.top - rh.top, w: r.width, h: r.height, et: re.top + y, eb: re.bottom + y });
+        pos.push({ k, v: x.v, arriba: r.top + y, abajo: r.bottom + y, x: r.left - rh.left, yh: r.top - rh.top, w: r.width, h: r.height, et: re.top + y, eb: re.bottom + y });
       }
       const ult = activos[activos.length - 1];
       txt = [pos.length ? pos[0].arriba : 0, ult ? ult.el.getBoundingClientRect().bottom + y : 0];
@@ -7049,9 +7050,24 @@
       const w = Math.max(30, q.w + 24), hh = Math.max(28, q.h + 16);
       return "translate3d(" + (q.x + q.w / 2 - w / 2).toFixed(1) + "px," + (q.yh + q.h / 2 - hh / 2).toFixed(1) + "px,0) scale(" + (w / 40).toFixed(3) + "," + (hh / 40).toFixed(3) + ")";
     };
+    // L21 (5): los versos usan content-visibility: auto (app.css). Uno que entra o sale de la pantalla puede cambiar de alto, y el aviso
+    // de la hoja (ResizeObserver) puede llegar después de que el desplazamiento se asentó (zona.js, 1280 px, subiendo: el número 23 seguía
+    // iluminado ya fuera de la zona). Antes de decidir se comprueban, sobre el diseño ya calculado, solo los números cerca de la zona; si
+    // alguno se movió, se vuelve a medir todo
+    const vigente = (y) => {
+      const { dentro, cruza, bajo } = enZona(y), rg = document.createRange();
+      for (const q of [cruza, ...dentro, bajo]) {
+        if (!q) continue;
+        const x = activos[q.k]; if (!x || !x.el.isConnected) return false;
+        rg.selectNodeContents(x.tn || x.num);
+        if (Math.abs(rg.getBoundingClientRect().top + y - q.arriba) > 1) return false;
+      }
+      return true;
+    };
     const pintar = () => {
       raf = 0;
       if (!haloEl || !hojaEl || !hojaEl.isConnected) { desmontar(); return; }
+      if (pos.length && !vigente(scrollY)) medir();
       const y = scrollY, H = H0 || innerHeight;
       // la flecha se ve cuando la zona está sobre el texto del capítulo (con o sin sesión); nunca sobre la banda del libro ni el pie
       verFlecha(!!pos.length && !document.hidden && txt[0] - y <= Z[1] && txt[1] - y >= Z[0]);
