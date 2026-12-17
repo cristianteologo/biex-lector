@@ -65,7 +65,7 @@ jobs:
         run: node .github/pruebas/puerta.mjs
       - name: Tope de avisos del aparato (2 al día, la lectura primero, hasta su medianoche)
         run: TZ=America/Bogota node .github/pruebas/avisos_aparato.mjs
-      - name: Guarda de acceso de Wix (orden de vías y espera tras load >= 4,5 s)
+      - name: Guarda de acceso de Wix (siempre a la página propia con el avance, sin marco; Wix no se instala como app)
         run: node .github/pruebas/wix_acceso.js
       - name: Datos JSON válidos
         run: |
