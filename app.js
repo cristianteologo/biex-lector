@@ -4953,13 +4953,25 @@
       catch (e) { r = { error: "red", txt: "No se pudo enviar: revisa la conexión y vuelve a intentarlo." }; }
       if (!r || r.error) { enviar.disabled = false; return decir((r && r.txt) || "No se pudo enviar: vuelve a intentarlo.", true); }
       est.enviada = true; ck.disabled = true;
-      decir("Enviada a revisión. El equipo la revisa antes de publicarla; la ves en «Mis aportes» y puedes retirarla cuando quieras.");
+      if (r.estado === "aprobada") decir((r.txt || "Publicada en el Muro.") + " La ves en «Mis aportes» y puedes retirarla cuando quieras.");
+      else decir("Enviada a revisión. El equipo la revisa antes de publicarla; la ves en «Mis aportes» y puedes retirarla cuando quieras.");
     } }, "Enviar a revisión");
+    // L29 (2) · decisión 91: si la cuenta publica sin revisión, el aviso y el botón lo dicen antes de enviar (se pregunta al marcar la casilla)
+    const avisoRev = h("p", { class: "nota-ui", text: "Se envía solo la cita y lo que escribiste aquí: nunca tu correo, tu clave ni datos personales. El equipo lo revisa antes de que se vea en el Muro, y puedes retirarlo cuando quieras desde «Mis aportes»." });
+    let preguntada = false;
+    const verSinRevision = () => {
+      if (preguntada || !store.get("jg:t", null)) return; preguntada = true;
+      cargarJuego().then((J) => (J && J.muroSinRevision ? J.muroSinRevision() : false)).then((si) => {
+        if (!si || est.enviada) return;
+        avisoRev.textContent = "Se envía solo la cita y lo que escribiste aquí: nunca tu correo, tu clave ni datos personales. Tu cuenta publica sin revisión: se verá en el Muro enseguida, y puedes retirarlo cuando quieras desde «Mis aportes».";
+        enviar.textContent = "Publicar en el Muro";
+      }).catch(() => {});
+    };
     const mas = h("div", { class: "mk-muro-mas", hidden: true },
-      h("p", { class: "nota-ui", text: "Se envía solo la cita y lo que escribiste aquí: nunca tu correo, tu clave ni datos personales. El equipo lo revisa antes de que se vea en el Muro, y puedes retirarlo cuando quieras desde «Mis aportes»." }),
+      avisoRev,
       h("p", { class: "mk-muro-et", text: "Cómo aparece tu firma" }), firma,
       h("p", { class: "nota-ui", text: "Al publicarse ganas dracmas y experiencia; el premio es el mismo con tu apodo o anónimo." }), h("div", { class: "mk-muro-acc" }, enviar, h("a", { class: "mk-ir", href: "#/escudrina/muro/mios", onclick: (e) => { e.preventDefault(); irDesdeModal("#/escudrina/muro/mios", { reabrir: true }); }, text: "Mis aportes" })), estado);
-    ck.addEventListener("change", () => { mas.hidden = !ck.checked; if (!ck.checked && !est.enviada) estado.textContent = ""; });
+    ck.addEventListener("change", () => { mas.hidden = !ck.checked; if (ck.checked) verSinRevision(); if (!ck.checked && !est.enviada) estado.textContent = ""; });
     return h("div", { class: "mk-muro" },
       h("label", { class: "mk-muro-l", for: ck.id }, ck, h("span", {}, h("b", { text: "Enviar también al Muro público de reflexiones" }),
         h("small", { text: "Siempre viene desmarcada. Ninguna nota anterior se comparte: tus notas siguen siendo solo tuyas." }))),
@@ -6857,7 +6869,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "9294e7e88b", juego: "524d037959", paralelos: "f457cc105c", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "9294e7e88b", juego: "fa6065277b", paralelos: "f457cc105c", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
