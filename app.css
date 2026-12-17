@@ -469,6 +469,16 @@ html[data-paso="ant"] #vista .hoja > :not(.barra-hoja) { animation: entraIzq .32
 .av { content-visibility: auto; contain-intrinsic-block-size: auto 600px; }
 .av.cv-vis { content-visibility: visible; }
 @media print { .av { content-visibility: visible; } }
+/* L21 (5) (BiEx, 15-dic-2026: «revisar si se están usando óptimamente las cargas de todo y poniendo en pausa correctamente todo lo que no
+   está en la vista actual de la página»): los versos de la lectura, como .av, no se calculan mientras están fuera de la pantalla. Al abrir
+   una ventana, showModal() recalcula el estilo de toda la página; así recalcula la mitad de los elementos (Neon II, equipo #190: toque
+   -10 %, cálculo forzado -16 %). El ancla manda: revelarHasta() y enfocar() marcan .cv-vis el verso y todo lo anterior (en la vista
+   continua, su párrafo). El párrafo de la capitular queda fuera: su letra flota y no debe cambiar de caja. overflow-clip-margin deja
+   pintar los brillos del número (10 px) que pasan del borde del verso. .cv-medir dibuja un solo cuadro los versos de arriba que un salto
+   dejó sin medir, para que recuerden su alto real (app.js, cvMedirArriba). */
+#vista .lectura > .vl, #vista .continuo > .peri:not(.cod-p1) { content-visibility: auto; contain-intrinsic-block-size: auto 6em; overflow-clip-margin: 12px; }
+#vista .lectura > .vl.cv-vis, #vista .continuo > .peri.cv-vis, #vista .lectura > .vl.cv-medir, #vista .continuo > .peri.cv-medir { content-visibility: visible; }
+@media print { #vista .lectura > .vl, #vista .continuo > .peri { content-visibility: visible; } }
 .av:first-child { border-top: 0; }
 .av-cab { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr); gap: 12px; align-items: baseline; margin-bottom: 10px; }
 .av-cab b { font-family: var(--f-display); color: var(--oro); font-size: 1.24rem; text-align: right; font-weight: 400; line-height: 1; }

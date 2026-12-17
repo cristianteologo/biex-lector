@@ -1531,6 +1531,37 @@
     return mejor ? fija(mejor, mejorEl) : capturarAncla(true);
   }
   function capturarAnclaNum() { return capturarAnclaLinea(); }
+  // L21 (5): los versos de la lectura (.vl) y los párrafos de la vista continua (.peri) usan content-visibility: auto (app.css, junto
+  // a .av). Para que el ancla mida alturas reales, se marcan visibles todos los que van antes del elemento (o lo contienen: en la vista
+  // continua el verso es un span dentro de su párrafo) y el siguiente. Vale también para lo que va después del texto (el Pulso).
+  function revelarParrafos(el) {
+    if (!el || !el.isConnected) return;
+    for (const x of document.querySelectorAll("#vista .lectura > .vl, #vista .continuo > .peri")) {
+      if (x === el || x.contains(el) || (x.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) x.classList.add("cv-vis");
+      else { x.classList.add("cv-vis"); break; }
+    }
+  }
+  // L21 (5): un salto (barra de desplazamiento, scrollIntoView, Fin, buscar en la página) pasa por encima de versos que nunca se
+  // dibujaron, y esos quedan con su alto estimado (6em) arriba de la pantalla: la página mide más de lo real y la posición absoluta deja
+  // de coincidir con la del regreso, que revela el texto anterior al ancla (regresion_nav.js: «Atrás desde Pulso .ps-raices perdió
+  // posición», 3307 contra 3073). Cuando el desplazamiento se asienta, los versos de arriba que aún no se midieron se dibujan un solo
+  // cuadro (.cv-medir) para que el navegador recuerde su alto real (contain-intrinsic-block-size: auto) y vuelven a no calcularse. El
+  // anclaje del desplazamiento del navegador mantiene quieto lo que se ve. No corre con una ventana abierta ni mientras se restaura
+  let tCvMedir = 0;
+  const cvMedirArriba = () => {
+    tCvMedir = 0;
+    const de = document.documentElement;
+    if (de.classList.contains("con-modal") || de.classList.contains("restaurando") || document.hidden) return;
+    const xs = [];
+    for (const x of document.querySelectorAll("#vista .lectura > .vl:not(.cv-vis):not([data-cvm]), #vista .continuo > .peri:not(.cod-p1):not(.cv-vis):not([data-cvm])")) {
+      if (x.getBoundingClientRect().bottom > 0) break;
+      xs.push(x);
+    }
+    if (!xs.length) return;
+    for (const x of xs) x.classList.add("cv-medir");
+    requestAnimationFrame(() => requestAnimationFrame(() => { for (const x of xs) { x.classList.remove("cv-medir"); x.dataset.cvm = ""; } }));
+  };
+  window.addEventListener("scroll", () => { clearTimeout(tCvMedir); tCvMedir = setTimeout(cvMedirArriba, 90); }, { passive: true });
   function yDeAncla(a) {
     if (a && a.kp != null) {
       const el = document.getElementById("kp-v" + a.kp);
@@ -1549,6 +1580,7 @@
       // las alturas recordadas de content-visibility: auto y cualquier interacción posterior en un verso anterior desplaza la lectura
       for (let n = el; n; n = n.previousElementSibling) n.classList.add("cv-vis");
       if (el.nextElementSibling) el.nextElementSibling.classList.add("cv-vis");
+      revelarParrafos(el);
     };
     if (RP.psCap || (a && a.ps)) {
       const psEl = document.querySelector("#vista .hoja .ps-cap");
@@ -2206,12 +2238,15 @@
     modal.classList.toggle("faro-flot", esFaro);
     modal.classList.toggle("of-flot", esOficial);
     if (esNueva && !modal.open) {
-      // Monta el contenido antes de showModal() y mide ventanaCorta() antes de añadir html.con-modal, evitando reflujos en cascada
+      // Monta el contenido antes de showModal(). L21 (5): html.con-modal se pone también antes, para que el navegador calcule de una
+      // sola vez el estilo y el diseño de la ventana y de la página con la ventana abierta. Puesta después, cada medida posterior
+      // (ventanaCorta(), la palabra tocada que se centra, el destello) obligaba a una segunda pasada a mitad del toque. Nada cambia
+      // a la vista: no se pinta ningún cuadro entre las dos cosas
       modal.classList.toggle("flot", flotPropia);
+      document.documentElement.classList.add("con-modal");
       try { modal.showModal(); } catch (e) { modal.setAttribute("open", ""); }
       M.abiertaEn = performance.now();
       if (!flotPropia && ventanaCorta()) modal.classList.add("flot");
-      document.documentElement.classList.add("con-modal");
       alzarAvisos();
       try { document.dispatchEvent(new CustomEvent("biex:modal-abierto")); } catch (er) {}
       syncAdelanteModal();
@@ -4213,13 +4248,16 @@
   const corcheteAn = (A, lado) => (A && A.entero && (lado ? A.fin : A.ini) ? h("span", { class: "an-cor", "aria-hidden": "true", text: lado ? " ⟧" : "⟦ " }) : null);
   function abrirVerso(b, cap, v, conManuscritos, toque, enfocarNota) {
     const versos = esc.versos || [];
-    marcarVerso(v);
     historial(b.c, cap, v, "l");
     const ctx = { b, cap, v, versos, toque: toque == null ? null : toque, enfocarNota: !!enfocarNota };
     // L24 (2): al volver de la palabra tocada (Atrás, ×, Esc) a la vista del verso, esa palabra brilla un momento (al cerrarse la ventana;
     // el toque se toma antes de abrirla: la ficha lo consume al pintarse)
     const pvB = ctx.toque != null ? { c: b.c, cap, v, q: ctx.toque, ctx } : null;
+    // L21 (5): el verso se marca después de abrir la ventana. Al abrirla se mide la página (posición y ancla para volver) y, con la marca
+    // puesta antes, esa medida obligaba a recalcular estilo y diseño a mitad del toque; ahora se mide sobre lo que ya estaba calculado.
+    // Se ve igual: la marca está puesta antes de pintar, y su desvanecido solo corre sin ventana (html:not(.con-modal)), como antes
     abrirModal(vistaVerso(ctx), () => { ponerHash("#/" + b.c + "/" + cap + "/l/" + (esc.vMarcado || v)); });
+    marcarVerso(v);
     PV_BRILLO = pvB;
     ponerHash("#/" + b.c + "/" + cap + "/l/" + v);
     if (conManuscritos) empujar(vistaManuscritos(ctx));
@@ -5385,6 +5423,7 @@
         const obj = prev && prev.classList.contains("aviso-anadido") ? prev : el;
         altoBarraHoja(); el.classList.add("cv-vis");
         for (let x = el.previousElementSibling; x; x = x.previousElementSibling) x.classList.add("cv-vis");
+        revelarParrafos(el);
         asentar(obj, el);
       }
     }
@@ -5446,7 +5485,10 @@
     const grupo = (n) => h("span", { class: "chispas", "aria-hidden": "true" }, Array.from({ length: n }, (_, k) => h("i", { style: "--k:" + k })));
     for (const x of el.querySelectorAll(":scope > .chispas")) x.remove();
     const rs = [...el.getClientRects()].filter((r) => r.width > 2 && r.height > 2), capas = [];
-    el.classList.remove("destello"); void el.offsetWidth; el.classList.add("destello");
+    // L21 (5): reiniciar la animación (quitar la clase y forzar un cálculo) solo hace falta si ya la tenía; al abrir la ventana del verso
+    // la palabra es nueva y ese cálculo forzado se pagaba a mitad del toque
+    if (el.classList.contains("destello")) { el.classList.remove("destello"); void el.offsetWidth; }
+    el.classList.add("destello");
     if (rs.length <= 1) { const ch = grupo(7); el.append(ch); capas.push(ch); }
     else {
       const cb = el.offsetParent || document.body, libre = cb === document.body && getComputedStyle(cb).position === "static";
@@ -7066,10 +7108,11 @@
       const rh = hojaEl.getBoundingClientRect(), y = scrollY;
       T0 = tope(); H0 = innerHeight;
       const rg = document.createRange();
-      for (const x of activos) {
+      for (let k = 0; k < activos.length; k++) {
+        const x = activos[k];
         rg.selectNodeContents(x.tn || x.num);
         const r = rg.getBoundingClientRect(), re = x.el.getBoundingClientRect();
-        pos.push({ v: x.v, arriba: r.top + y, abajo: r.bottom + y, x: r.left - rh.left, yh: r.top - rh.top, w: r.width, h: r.height, et: re.top + y, eb: re.bottom + y });
+        pos.push({ k, v: x.v, arriba: r.top + y, abajo: r.bottom + y, x: r.left - rh.left, yh: r.top - rh.top, w: r.width, h: r.height, et: re.top + y, eb: re.bottom + y });
       }
       const ult = activos[activos.length - 1];
       txt = [pos.length ? pos[0].arriba : 0, ult ? ult.el.getBoundingClientRect().bottom + y : 0];
@@ -7106,9 +7149,24 @@
       const w = Math.max(30, q.w + 24), hh = Math.max(28, q.h + 16);
       return "translate3d(" + (q.x + q.w / 2 - w / 2).toFixed(1) + "px," + (q.yh + q.h / 2 - hh / 2).toFixed(1) + "px,0) scale(" + (w / 40).toFixed(3) + "," + (hh / 40).toFixed(3) + ")";
     };
+    // L21 (5): los versos usan content-visibility: auto (app.css). Uno que entra o sale de la pantalla puede cambiar de alto, y el aviso
+    // de la hoja (ResizeObserver) puede llegar después de que el desplazamiento se asentó (zona.js, 1280 px, subiendo: el número 23 seguía
+    // iluminado ya fuera de la zona). Antes de decidir se comprueban, sobre el diseño ya calculado, solo los números cerca de la zona; si
+    // alguno se movió, se vuelve a medir todo
+    const vigente = (y) => {
+      const { dentro, cruza, bajo } = enZona(y), rg = document.createRange();
+      for (const q of [cruza, ...dentro, bajo]) {
+        if (!q) continue;
+        const x = activos[q.k]; if (!x || !x.el.isConnected) return false;
+        rg.selectNodeContents(x.tn || x.num);
+        if (Math.abs(rg.getBoundingClientRect().top + y - q.arriba) > 1) return false;
+      }
+      return true;
+    };
     const pintar = () => {
       raf = 0;
       if (!haloEl || !hojaEl || !hojaEl.isConnected) { desmontar(); return; }
+      if (pos.length && !vigente(scrollY)) medir();
       const y = scrollY, H = H0 || innerHeight;
       // la flecha se ve cuando la zona está sobre el texto del capítulo (con o sin sesión); nunca sobre la banda del libro ni el pie
       verFlecha(!!pos.length && !document.hidden && txt[0] - y <= Z[1] && txt[1] - y >= Z[0]);
