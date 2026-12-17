@@ -11287,8 +11287,37 @@
     for (const b of $$(".btn-instalar")) { b.disabled = false; const t = b.querySelector("span"); if (t) t.textContent = "Instalar BiEx"; }
     setTimeout(chipInstalar, 2500); });
   window.addEventListener("appinstalled", () => { PWA.prompt = null; PWA.instalada = true; document.documentElement.classList.remove("app-instalable"); const c = $(".chip-instalar"); if (c) c.remove(); avisar("BiEx quedó instalada"); });
+  // Antes de que el trabajador tomara el control ya llegó parte del lector.
+  // Enviar solo direcciones públicas de esta sesión, nunca la lista de consultas ni los datos de la cuenta.
+  function completarPrimeraLectura() {
+    const sw = navigator.serviceWorker.controller;
+    if (!sw) return;
+    const base = new URL("./", sw.scriptURL);
+    const vistos = new Set();
+    const avisar = (nombres) => {
+      const rutas = [];
+      for (const nombre of nombres) {
+        const u = new URL(nombre, base);
+        if (u.origin !== base.origin || !u.pathname.startsWith(base.pathname)) continue;
+        const ruta = u.pathname.slice(base.pathname.length);
+        if (!/^(?:$|index\.html$|app\.css$|[\w-]+\.js$|fuentes\/|datos\/)/.test(ruta)) continue;
+        if (u.search && !/^\?v=[a-f\d]{10}$/.test(u.search)) continue;
+        const dir = ruta + u.search;
+        if (!vistos.has(dir)) { vistos.add(dir); rutas.push(dir); }
+      }
+      if (rutas.length && navigator.serviceWorker.controller === sw) sw.postMessage({ tipo: "primeraLectura", rutas });
+    };
+    avisar([location.href, ...performance.getEntriesByType("resource").map(x => x.name)]);
+    // Las peticiones empezadas antes de la activación pueden seguir en vuelo.
+    for (const [ruta, promesa] of Object.entries(cache)) promesa.then(() => avisar([ruta])).catch(() => {});
+  }
   if (puedeSW()) {
     window.addEventListener("load", () => {
+      if (!navigator.serviceWorker.controller) {
+        navigator.serviceWorker.addEventListener("controllerchange", () => {
+          try { completarPrimeraLectura(); } catch (e) { /* sigue la carga normal */ }
+        }, { once: true });
+      }
       navigator.serviceWorker.register("sw.js", { scope: "./" }).then((r) => { PWA.reg = r; }).catch(() => {});
     });
   }

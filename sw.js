@@ -224,12 +224,35 @@ self.addEventListener("fetch", (e) => {
 });
 
 // El lector pregunta por la copia (estado, qué falta o cambió), anota lo aplicado, pide revisar o borra la copia
+// Completar la primera lectura solo con archivos públicos ya presentes en la caché HTTP.
+// Si falta uno se omite. No hay descarga de red, sustitución de copias ni cambios en el estado de la instalación.
+async function primeraLectura(rutas) {
+  const opciones = { mode: "same-origin", cache: "only-if-cached", redirect: "error" };
+  if (new Request(ALCANCE, opciones).cache !== opciones.cache) return;
+  const c = await caches.open(CACHE);
+  await enTandas(rutas.slice(0, 64), 3, async nombre => {
+    try {
+      if (typeof nombre !== "string" || nombre.length > 180) return;
+      const u = new URL(nombre, ALCANCE);
+      if (u.origin !== ALCANCE.origin || u.username || u.password || u.hash || (u.search && !/^\?v=[a-f\d]{10}$/.test(u.search))) return;
+      const r = ruta(u.href);
+      if (!/^(?:index\.html|app\.css|(?:app|intro-cargador|intro|busqueda|juego)\.js|fuentes\/[\w.-]+\.woff2|datos\/(?:avance|cronologia|destacados|puntuacion|tablas|lexico|(?:libros|analisis)\/[1-3A-Z]{3}|manuscritos\/[1-3A-Z]{3}\/\d+)\.json)$/.test(r)) return;
+      const clave = claveDe(r);
+      if (await c.match(clave)) return;
+      const resp = await fetch(u, opciones);
+      if (resp.status === 200 && resp.type === "basic" && !(await c.match(clave))) await guardar(c, r, resp);
+    } catch (e) { /* archivo no almacenado o caché no disponible */ }
+  });
+}
+
 self.addEventListener("message", (e) => {
   const d = e.data || {};
   const puerto = e.ports && e.ports[0];
   const responder = (x) => { if (puerto) puerto.postMessage(x); };
   e.waitUntil((async () => {
-    if (d.tipo === "estado") {
+    if (d.tipo === "primeraLectura" && Array.isArray(d.rutas)) {
+      await primeraLectura(d.rutas).catch(() => {});
+    } else if (d.tipo === "estado") {
       const est = await estado();
       const ks = await (await caches.open(CACHE)).keys();
       responder({ gen: est.gen || null, completa: !!est.completa, voz: est.voz || null, revisado: est.revisado || 0, guardados: ks.filter((k) => !k.url.endsWith("/__copia__/" + ESTADO)).length });
