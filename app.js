@@ -2686,21 +2686,21 @@
 
   // ------------------------------------------------------------------ marco
   const raiz = $("#app");
+  const PAGINA_INFO = "https://bibliaexacta.wixsite.com/biex"; // la página informativa de BiEx (Wix)
   function marco() {
     if (EMBED) document.documentElement.classList.add("incrustado");
     const tema = h("button", { class: "btn-icono btn-aa", type: "button", "aria-label": "Lectura y apariencia: tamaño del texto, tipo de letra, interlineado y tema", title: "Lectura y apariencia", onclick: abrirApariencia }, "A", h("small", { text: "a" }));
     const buscar = h("button", { class: "btn-buscar", type: "button", "aria-label": "Buscar: escenas, citas, nombres, palabras o preguntas", onclick: () => abrirBusqueda("") }, svg(ICO.buscar), h("span", { text: "Buscar" }), h("small", { class: "bb-pista", text: "escenas, citas, palabras…" }));
+    // BiEx (16-dic-2026): la Guía animada, siempre a la vista arriba (en el lugar de Compartir, que está abajo a la derecha); el
+    // historial baja a la pila de la derecha, bajo Compartir; y vuelve la X, que lleva a la página informativa (dentro de su marco, lo cierra)
     const guia = h("button", { class: "btn-icono btn-guia", type: "button", "aria-label": "Guía animada del lector", title: "Guía: cómo usar el lector", onclick: () => abrirGuia(0) }, svg(ICO.guia));
-    const hist = h("button", { class: "btn-icono btn-hist", type: "button", "aria-label": "Historial: las últimas 24 citas consultadas", title: "Historial", onclick: () => abrirHistorial() }, svg(ICO.historial));
     // BiEx (10-nov-2026): los libros a un toque desde cualquier lugar de la interfaz
     const libros = h("button", { class: "btn-icono btn-libros", type: "button", "aria-label": "Libros: ir de inmediato a cualquier libro y capítulo", title: "Libros", onclick: () => abrirLibros() }, svg(ICO.libros));
     const juego = h("button", { class: "btn-icono btn-juego", type: "button", "aria-label": "Escudriña, el juego de Biblia Exacta", title: "Escudriña · el juego", onclick: () => { location.hash = "#/escudrina"; } }, svg(ICO.juego));
-    // P32 (BiEx, 11-nov-2026): compartir siempre a la mano (también en la app instalada), con el código de quien comparte
-    const comp = h("button", { class: "btn-icono btn-comp", type: "button", "aria-label": "Compartir lo que ves con tu enlace de invitación", title: "Compartir", onclick: () => compartirPagina() }, svg(ICO.compartir));
     const herr = h("button", { class: "btn-icono btn-herr", type: "button", "aria-label": "Herramientas: lectura, análisis, buscador, manuscritos, línea del tiempo, concordancia y guía", title: "Herramientas", onclick: () => abrirHerramientas() }, svg(ICO.rejilla));
-    const extra = EMBED ? [
-      h("button", { class: "btn-icono", type: "button", "aria-label": "Cerrar el lector", title: "Cerrar el lector", onclick: () => { try { window.parent.postMessage({ biex: "cerrar" }, "*"); } catch (e) { /* ignorar */ } } }, svg(ICO.cerrar)),
-    ] : [];
+    const salir = EMBED
+      ? h("button", { class: "btn-icono btn-salir", type: "button", "aria-label": "Cerrar el lector", title: "Cerrar el lector", onclick: () => { try { window.parent.postMessage({ biex: "cerrar" }, "*"); } catch (e) { /* ignorar */ } } }, svg(ICO.cerrar))
+      : h("a", { class: "btn-icono btn-salir", href: PAGINA_INFO, "aria-label": "Cerrar el lector e ir a la página informativa de Biblia Exacta", title: "Ir a la página informativa" }, svg(ICO.cerrar));
     // Fondo vivo: luces muy tenues (3 halos precargados en caché de textura GPU) y motas de luz que suben (se detiene con «Sin animaciones»)
     const motas = Array.from({ length: 10 }, (_, i) => h("i", { style: "--x:" + ((i * 61 + 7) % 100) + "%;--d:" + (34 + (i * 13) % 30) + "s;--r:-" + ((i * 7.3) % 40).toFixed(1) + "s;--s:" + (1.4 + (i % 4) * 0.5) + "px", class: "m" + ((i * 37) % 9) })); // (21-nov-2026) deriva fija por clase; Neon (23-nov-2026): 10 motas = menos capas GPU sin perder atmósfera
     const capaLuces = h("div", { class: "vivo-luces" });
@@ -2712,7 +2712,7 @@
       h("header", { class: "barra" }, h("div", { class: "in" },
         h("a", { class: "marca", href: "#/", "aria-label": "Inicio del lector" }, h("span", { class: "sello", text: "BiEx" }), h("span", { class: "nombre" }, h("b", { text: "Biblia Exacta" }), h("small", { text: "Lector y analizador" }))),
         h("nav", { class: "nav", "aria-label": "Secciones" }, h("a", { href: "#/", text: "Inicio" }), h("a", { href: "#/libros", text: "Libros" }), h("a", { href: "#/cronologia", text: "Cronología" }), h("a", { href: "#/buscar", text: "Avanzada" })),
-        h("div", { class: "acc" }, buscar, libros, juego, comp, herr, guia, tema, hist, extra))), // (12-nov-2026) el historial, a la izquierda de la X
+        h("div", { class: "acc" }, buscar, libros, juego, guia, herr, tema, salir))),
       vigilarPagina(h("main", { class: "pagina", id: "vista", tabindex: "-1" })),
       h("footer", { class: "pie pie-a" }, h("div", { class: "in" },
         h("div", { class: "marca-pie", text: "Biblia Exacta" }),
@@ -2721,7 +2721,7 @@
           h("span", { text: "Traducción, transliteración y análisis:" }),
           h("strong", { text: "BiEx – Biblia Exacta ©™." }),
           h("span", { class: "pie-ed", text: "Edición Crítica de Estudio" }),
-          h("span", {}, h("a", { href: "https://bibliaexacta.wixsite.com/biex", target: "_blank", rel: "noopener", text: "Sitio oficial" }), h("span", { id: "actualizado" })),
+          h("span", {}, h("a", { href: PAGINA_INFO, target: "_blank", rel: "noopener", text: "Sitio oficial" }), h("span", { id: "actualizado" })),
           h("span", { class: "pie-jer", id: "fecha-jerusalen" })),
         // AF23 (BiEx, 21-nov-2026): cuenta atrás misteriosa hasta el 16 de julio de 2027 (sin explicación), discreta, solo en la
         // pantalla principal y al leer un capítulo (Análisis, Lectura y Textual)
@@ -2761,8 +2761,8 @@
   // la pista del buscador y después los enlaces de secciones (siguen en Herramientas y en la portada)
   function ajustarBarra() {
     const m = $(".barra .marca"), bi = $(".barra .in"), r = document.documentElement; if (!m || !bi) return;
-    // (BiEx, 14-nov-2026 + PR #14) compartir se va antes que el historial; ningún ícono visible de .acc se recorta jamás
-    const PASOS = ["barra-sin-pista", "barra-sin-nav", "barra-sin-guia", "barra-sin-comp", "barra-sin-hist", "barra-estrecha"];
+    // ningún ícono visible de .acc se recorta jamás (BiEx, 16-dic-2026: la guía, siempre a la vista; compartir y el historial, en la pila de abajo)
+    const PASOS = ["barra-sin-pista", "barra-sin-nav", "barra-estrecha", "barra-minima"];
     r.classList.remove(...PASOS);
     const sello = $(".barra .sello"), acc = $(".barra .acc");
     const choca = () => {
@@ -12119,6 +12119,8 @@
     const caja = h("div", { class: "saltos-rap", role: "group", "aria-label": "Ir rápido por la página" }, secLista, secBtn, mkPan, mkBtn,
       // (BiEx, 14-nov-2026) compartir, encima de la flecha de subir; aparece y se oculta con ellas
       h("button", { type: "button", class: "sr-btn sr-comp", "aria-label": "Compartir con tu enlace de invitación", title: "Compartir", onclick: () => { compartirPagina(); mostrar(); } }, svg(ICO.compartir)),
+      // BiEx (16-dic-2026): el historial, bajo Compartir; se ve con él también en reposo
+      h("button", { type: "button", class: "sr-btn sr-hist", "aria-label": "Historial: las últimas 24 citas consultadas", title: "Historial", onclick: () => abrirHistorial() }, svg(ICO.historial)),
       btn("sr-ini", "Ir al inicio de la página", ICO.subir, 0), btn("sr-med", "Ir a la mitad de la página", ICO.centro, 0.5, aro), btn("sr-fin", "Ir al final de la página", ICO.bajar, 1), mins,
       // L43: la solapa de la derecha, en el borde sobre Compartir; solo se ve con la pila en reposo, mientras esto queda solo en Compartir
       h("button", { type: "button", class: "pila-sol pila-sol-der", "aria-label": "Mostrar los saltos rápidos", title: "Mostrar los saltos rápidos",
