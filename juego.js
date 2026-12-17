@@ -11804,15 +11804,46 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
     };
   }
   // borde inferior de las barras de arriba (la superior y la del capítulo cuando está pegada): lo que queda debajo no se ve
+  // L21 (6) (BiEx, 16-dic-2026: «Quizá es esto lo que arruinó la fluidez y respuesta inmediata…»): con sesión, el reloj de lectura (cada
+  // 250 ms), el «Leído» y la franja lo pedían varias veces por cuadro, y cada medida de las barras obligaba al navegador a recalcular el
+  // estilo de la página, siempre sucio por las animaciones del juego (Neon II, equipo #190: 93 a 174 recálculos forzados en un toque).
+  // Ahora se mide una vez y se guarda hasta que algo pueda moverlas: un desplazamiento, un cambio de tamaño (de la ventana o de una barra),
+  // un cambio de clase o de estilo en ellas o de cualquier atributo de <html> (las preferencias), que la página cambie de alto, o que cambie
+  // la barra del capítulo. Mientras una barra está en transición (se esconde o vuelve), se mide cada vez, como antes. Lo que se lee es lo
+  // mismo: solo se deja de repetir la medida cuando nada cambió.
+  const TB = { t: -1, h: null, bh: null, vivo: 0, on: false, mo: null, ro: null };
+  const tbOlvidar = () => { TB.t = -1; };
+  const tbEsBarra = (e) => e.target instanceof Element && e.target.matches("header.barra, .barra-hoja");
+  function tbVigilar(h, bh) {
+    if (!TB.on) {
+      TB.on = true;
+      addEventListener("scroll", tbOlvidar, { passive: true, capture: true });
+      addEventListener("resize", tbOlvidar, { passive: true });
+      if (window.visualViewport) { visualViewport.addEventListener("resize", tbOlvidar, { passive: true }); visualViewport.addEventListener("scroll", tbOlvidar, { passive: true }); }
+      document.addEventListener("biex:vista-escala", tbOlvidar);
+      document.addEventListener("transitionrun", (e) => { if (tbEsBarra(e)) { TB.vivo++; TB.t = -1; } }, true);
+      const fin = (e) => { if (tbEsBarra(e)) { TB.vivo = Math.max(0, TB.vivo - 1); TB.t = -1; } };
+      document.addEventListener("transitionend", fin, true);
+      document.addEventListener("transitioncancel", fin, true);
+      if (window.MutationObserver) TB.mo = new MutationObserver(tbOlvidar);
+      if (window.ResizeObserver) TB.ro = new ResizeObserver(tbOlvidar);
+    }
+    TB.h = h; TB.bh = bh; TB.vivo = 0;
+    if (TB.mo) { TB.mo.disconnect(); TB.mo.observe(document.documentElement, { attributes: true }); for (const x of [h, bh]) if (x) TB.mo.observe(x, { attributes: true, attributeFilter: ["class", "style", "hidden"] }); }
+    if (TB.ro) { TB.ro.disconnect(); for (const x of [h, bh, document.body]) if (x) TB.ro.observe(x); }
+  }
   function topeBarras() {
+    const h = document.querySelector("header.barra"), bh = document.querySelector(".barra-hoja");
+    if (h !== TB.h || bh !== TB.bh || !TB.on) { tbVigilar(h, bh); TB.t = -1; }
+    if (TB.t >= 0 && !TB.vivo && !(TB.mo && TB.mo.takeRecords().length)) return TB.t;
     let t = 0;
-    for (const q of ["header.barra", ".barra-hoja"]) {
-      const el = document.querySelector(q);
+    for (const el of [h, bh]) {
       if (!el) continue;
       const r = el.getBoundingClientRect();
-      if (q === ".barra-hoja" && !el.classList.contains("bh-pegada") && r.top > 96) continue;
+      if (el === bh && !el.classList.contains("bh-pegada") && r.top > 96) continue;
       if (r.top < 240 && r.bottom > t) t = r.bottom;
     }
+    TB.t = t;
     return t;
   }
   // B2: los botones de «Leído» suben con el final del capítulo donde el navegador ata animaciones al desplazamiento
