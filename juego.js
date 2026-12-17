@@ -8130,7 +8130,7 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
     const pAt = pd ? pd.atr | 0 : sumAt * 10, pNv = pd ? pd.niv | 0 : niv * 15, pFr = pd ? pd.fru | 0 : sumFr * 6, pAc = pd ? (pd.invEf | 0) + (pd.eqExtra | 0) + (pd.sinExtra | 0) : nInv * 25;
     const famV = pd && av.bonos && av.bonos.sinergia && av.bonos.sinergia.fam ? ((O7.cat && O7.cat.familias && O7.cat.familias[av.bonos.sinergia.fam]) || "") : "";
     const detAc = pd ? plural(nInv, "accesorio", "accesorios") + " en tu tesoro: lo guardado suma +" + fmt(pd.invEf | 0) + (pd.invBruto > pd.invEf ? " (de " + fmt(pd.invBruto) + ": cuanto más se junta, cada pieza nueva rinde un poco menos)" : "") +
-      "; " + plural(nEqAcc, "puesto suma", "puestos suman") + " además +" + fmt(pd.eqExtra | 0) + " (la mitad del poder de lo puesto)" + ((pd.sinExtra | 0) > 0 ? " y la sinergia de su familia" + (famV ? " (" + famV + ", " + ((av.bonos.sinergia.n) | 0) + " puestas)" : "") + ", +" + fmt(pd.sinExtra) : "") + ". El poder de cada pieza depende de su rareza, su quilate y si salió iluminada."
+      "; " + plural(nEqAcc, "puesto suma", "puestos suman") + " además +" + fmt(pd.eqExtra | 0) + " (la mitad de la potencia de lo puesto)" + ((pd.sinExtra | 0) > 0 ? " y la sinergia de su familia" + (famV ? " (" + famV + ", " + ((av.bonos.sinergia.n) | 0) + " puestas)" : "") + ", +" + fmt(pd.sinExtra) : "") + ". El poder de cada pieza depende de su rareza, su quilate y si salió iluminada."
       : plural(nInv, "accesorio", "accesorios") + " en tu vitrina (" + plural(nEqAcc, "equipado", "equipados") + " en el ser interior). Cada accesorio obtenido suma +25 de poder.";
     const totP = Math.max(1, pAt + pNv + pFr + pAc);
     const pct = (v) => ((100 * v) / totP).toFixed(1).replace(".", ",") + " %";
@@ -9557,7 +9557,7 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
         dato("Poder", h("b", { text: rango7(p) }), d ? " · base " + base7(p) + " de su rareza, con un quilate de " + d.qMin + " a " + d.qMax + " % al comprarla" : " de base");
         if (d && d.ilumRar) dato("Iluminada", pct7(100 * (d.ilumRar[p.rareza] || 0)) + " % de que salga así (+" + d.ilumBonoMin + " a +" + d.ilumBonoMax + " % de poder); la " + d.ilumGar + ".ª compra seguida sin pieza iluminada lo es con certeza" + (S.token && av.sinIlum != null ? " (llevas " + (av.sinIlum | 0) + ")" : "") + ".");
       }
-      if (p.bonoPct > 0) dato("Puesta", "+" + pct7(p.bonoPct) + " %" + (d && d.dondeBono && d.dondeBono[p.bonoTipo] ? ": " + d.dondeBono[p.bonoTipo].charAt(0).toLowerCase() + d.dondeBono[p.bonoTipo].slice(1) : "") + (d ? "; además suma el " + Math.round(100 * d.eqExtra) + " % del poder de la pieza" : "") + ".");
+      if (p.bonoPct > 0) dato("Puesta", "+" + pct7(p.bonoPct) + " %" + (d && d.dondeBono && d.dondeBono[p.bonoTipo] ? ": " + d.dondeBono[p.bonoTipo].charAt(0).toLowerCase() + d.dondeBono[p.bonoTipo].slice(1) : "") + (d ? "; además suma el " + Math.round(100 * d.eqExtra) + " % de la potencia contenida en la pieza" : "") + ".");
       if (fam) { const sn = d && Array.isArray(d.sinergia) ? d.sinergia.slice().sort((a, b) => a[0] - b[0]) : []; dato("Familia", fam + (sn.length ? " · " + o7(sn.map((x) => String(x[0]))) + " puestas de una familia suman +" + o7(sn.map((x) => String(x[1]))) + " % al poder de lo puesto." : ".")); }
       // L28 (fase 2): «Habilitar hoy» (una pieza fuera de la venta, con su misión del día) y la lista de seguimiento (hasta 3)
       const f2 = !!(O7.vit && O7.vit.lote), extra = [];
