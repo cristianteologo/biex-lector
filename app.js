@@ -4904,6 +4904,67 @@
     }) || conNota.find((x) => !(x.c === c && x.cap === cap && x.v === v));
     return otro || null;
   }
+  // ------------------------------------------------------------------ L29 · el Muro de reflexiones desde la ficha del verso
+  // Los 27 libros que tiene el Muro (los del juego)
+  const MURO_LIBS = new Set(["MAT", "MRK", "LUK", "JHN", "ACT", "ROM", "1CO", "2CO", "GAL", "EPH", "PHP", "COL", "1TH", "2TH", "1TI", "2TI", "TIT", "PHM", "HEB", "JAS", "1PE", "2PE", "1JN", "2JN", "3JN", "JUD", "REV"]);
+  // Decisión 60 (BiEx, 13-dic-2026): «Ver reflexiones de la comunidad (N)» en la ficha del verso que tenga reflexiones publicadas. Una sola
+  // petición por capítulo, al abrir la primera ficha (el servidor la guarda 5 minutos), y ninguna mientras se lee o se desplaza.
+  const MURO_C = new Map();
+  function conteosMuro(c, cap) {
+    if (!MURO_LIBS.has(c) || !navigator.onLine) return Promise.resolve(null);
+    const k = c + "." + cap, ya = MURO_C.get(k);
+    if (ya && Date.now() - ya.t < 300e3) return ya.p;
+    const p = fetchConTope(API_JG + "/muro/conteos?libro=" + c + "&cap=" + cap, { credentials: "omit", cache: "default" }, 8000)
+      .then((r) => (r.ok ? r.json() : null)).then((d) => (d && d.porVerso && typeof d.porVerso === "object" ? d.porVerso : {}))
+      .catch(() => { MURO_C.delete(k); return null; });
+    MURO_C.set(k, { p, t: Date.now() });
+    return p;
+  }
+  function enlaceMuro(b, cap, v) {
+    const dest = "#/escudrina/muro/" + b.c + "/" + cap + "/" + v;
+    const a = h("a", { class: "fv-muro", href: dest, hidden: true, onclick: (e) => { e.preventDefault(); irDesdeModal(dest, { reabrir: true }); } });
+    conteosMuro(b.c, cap).then((pv) => {
+      const n = pv ? pv[v] | 0 : 0;
+      if (n > 0) { a.replaceChildren(svg(ICO.comunidad), h("span", { text: "Ver reflexiones de la comunidad (" + n + ")" })); a.hidden = false; }
+    });
+    return a;
+  }
+  // AC9 (BiEx, 22-nov-2026: «Solo notas nuevas y solo por elección directa del estudiante (la casilla nunca viene marcada)»). Debajo de una
+  // nota nueva (el verso no tenía nota al abrir la ficha), la casilla para enviarla también al Muro, desmarcada siempre. Sin marcarla, nada
+  // va al Muro; marcada, aparecen la firma, el aviso y «Enviar a revisión», que es lo único que envía. Sin texto, se comparte el verso
+  // marcado con su color (verso marcado sin reflexión, decisión 59). La nota personal sigue su camino de siempre (dispositivo y cuenta,
+  // solo para su dueño): por eso el aviso no dice que «no sale del dispositivo», como el boceto de 13-dic, anterior al respaldo del 11-dic.
+  function opcionMuro(b, cap, v, nota) {
+    const ck = h("input", { type: "checkbox", class: "mk-muro-ck", id: "mkMuro" + b.c + cap + "_" + v });
+    const est = { anonimo: false, enviada: false };
+    const estado = h("p", { class: "nota-ui mk-muro-est", role: "status" });
+    const firma = h("div", { class: "mk-muro-firma", role: "radiogroup", "aria-label": "Cómo aparece tu firma" }, [[false, "Con mi apodo", "Tu apodo y tu nivel"], [true, "Anónimo", "«Lector anónimo»"]].map(([k, t, d]) =>
+      h("button", { type: "button", role: "radio", "aria-checked": String(est.anonimo === k), onclick: (e) => { est.anonimo = k; for (const x of firma.children) x.setAttribute("aria-checked", String(x === e.currentTarget)); } }, h("span", { text: t }), h("small", { text: d }))));
+    const enviar = h("button", { type: "button", class: "btn chico oro", onclick: async () => {
+      if (est.enviada) return;
+      const texto = nota.value.trim(), n = [...texto].length, marcado = !!(MK.get(b.c, cap, v) || {}).col;
+      const decir = (t, mal) => { estado.textContent = t; estado.classList.toggle("mk-muro-mal", !!mal); };
+      if (n && (n < 24 || n > 400)) return decir("Para el Muro, la reflexión debe tener de 24 a 400 caracteres (tiene " + n + ").", true);
+      if (!n && !marcado) return decir("Escribe tu reflexión (24 caracteres o más) o marca el verso con un color para compartirlo.", true);
+      if (!store.get("jg:t", null)) return decir("Para enviarla al Muro, entra a Escudriña (leer el Muro es libre).", true);
+      enviar.disabled = true; decir("Enviando…");
+      let r;
+      try { const J = await cargarJuego(); r = await J.muroCompartir({ tipo: n ? "reflexion" : "verso", libro: b.c, cap, verso: v, texto: n ? texto : "", anonimo: est.anonimo }); }
+      catch (e) { r = { error: "red", txt: "No se pudo enviar: revisa la conexión y vuelve a intentarlo." }; }
+      if (!r || r.error) { enviar.disabled = false; return decir((r && r.txt) || "No se pudo enviar: vuelve a intentarlo.", true); }
+      est.enviada = true; ck.disabled = true;
+      decir("Enviada a revisión. El equipo la revisa antes de publicarla; la ves en «Mis aportes» y puedes retirarla cuando quieras.");
+    } }, "Enviar a revisión");
+    const mas = h("div", { class: "mk-muro-mas", hidden: true },
+      h("p", { class: "nota-ui", text: "Se envía solo la cita y lo que escribiste aquí: nunca tu correo, tu clave ni datos personales. El equipo lo revisa antes de que se vea en el Muro, y puedes retirarlo cuando quieras desde «Mis aportes»." }),
+      h("p", { class: "mk-muro-et", text: "Cómo aparece tu firma" }), firma,
+      h("p", { class: "nota-ui", text: "Al publicarse ganas dracmas y experiencia; el premio es el mismo con tu apodo o anónimo." }), h("div", { class: "mk-muro-acc" }, enviar, h("a", { class: "mk-ir", href: "#/escudrina/muro/mios", onclick: (e) => { e.preventDefault(); irDesdeModal("#/escudrina/muro/mios", { reabrir: true }); }, text: "Mis aportes" })), estado);
+    ck.addEventListener("change", () => { mas.hidden = !ck.checked; if (!ck.checked && !est.enviada) estado.textContent = ""; });
+    return h("div", { class: "mk-muro" },
+      h("label", { class: "mk-muro-l", for: ck.id }, ck, h("span", {}, h("b", { text: "Enviar también al Muro público de reflexiones" }),
+        h("small", { text: "Siempre viene desmarcada. Ninguna nota anterior se comparte: tus notas siguen siendo solo tuyas." }))),
+      mas);
+  }
   // En la ventana del verso: elegir un tema de color (8 de la casa + 4 libres) para el verso o toda su perícopa, escribir nota y saltar al siguiente verso con nota
   function bloqueEstudio(b, cap, v, alIrVerso, versos) {
     const x = MK.get(b.c, cap, v) || {};
@@ -4958,10 +5019,11 @@
         } catch (e) { irDesdeModal("#/" + bb.c + "/" + sig.cap + "/l/" + sig.v); }
       } }, "Siguiente con nota ›") : null;
     const btnPers = h("button", { type: "button", class: "mk-ir", onclick: () => abrirEditarTemas(() => pintarModal()) }, "Personalizar colores");
+    const muro = !x.nota && MURO_LIBS.has(b.c) ? opcionMuro(b, cap, v, nota) : null;
     return h("div", { class: "bloque mk-bloque" },
       h("h4", {}, svg(ICO.marcador), h("span", { text: "Tu estudio" }),
         h("span", { class: "mk-cab-acc" }, btnSig, btnPers, h("a", { class: "mk-ir", href: "#/marcadores", text: "Mis marcadores" }))),
-      alc, temas, nota,
+      alc, temas, nota, muro,
       h("p", { class: "nota-ui" }, ...avisoGuarda()));
   }
   // Página «Mis marcadores»: filtrar por tema, buscar en las notas, ir al verso, exportar e importar
@@ -6698,7 +6760,7 @@
                   btnReset),
                 h("p", { class: "nota-ui fv-opc-nota" }, "Estas opciones por verso o perícopa se guardan en este navegador: si borras la caché o los datos del sitio, se perderán. Para conservarlas mejor y leer sin conexión, ",
                   h("a", { href: "#/app", onclick: (e) => { e.preventDefault(); irDesdeModal("#/app", { reabrir: true }); } }, "instala BiEx como aplicación"), ".")));
-            return [fvEs, rap, detOpc];
+            return [fvEs, rap, enlaceMuro(b, cap, ctx.v), detOpc];
           })() : null,
           L ? (() => {
             const cmpBody = h("div", { class: "fv-cmp-cuerpo" }, h("p", { class: "nota-ui", text: "Cargando comparación…" }));
@@ -6795,7 +6857,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "9294e7e88b", juego: "d088a8cbf2", paralelos: "f457cc105c", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "9294e7e88b", juego: "2aabcbbef4", paralelos: "f457cc105c", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -6873,6 +6935,8 @@
         enPieActual: () => !!enPieGlobal,
         guiaSeccion: (sec) => guiaSeccion(sec),
         nombreLibro: (c) => { const b = D && libroDe(c); return b ? nombreLibro(b) : c; },
+        // L29: los libros en orden con sus capítulos y cuántos versos tiene cada uno, para elegir la cita al compartir en el Muro
+        librosCaps: () => (D && Array.isArray(D.libros) ? librosEnOrden().map((b) => ({ c: b.c, n: nombreLibro(b), caps: (b.caps || []).map((C) => [C.c, C.total || 0]) })) : []),
         ultimo: () => { const u = store.get("ultimo", null), b = u && D && libroDe(u.c); return b ? { h: "#/" + b.c + "/" + u.cap + (u.v ? "/l/" + u.v : ""), t: nombreLibro(b) + " " + u.cap + (u.v ? ":" + u.v : "") } : null; },
         irA: (hh) => { location.hash = hh; },
         volver: (dest) => { RP.vueltaManual = true; if (pasosApp > 0) history.back(); else location.hash = dest || "#/"; },
@@ -17186,15 +17250,15 @@
     const partes = decodificar((hh || location.hash).replace(/^#\/?/, "")).slice(0, 400).split("/").filter((x) => x !== "");
     // Direcciones del juego mal escritas («#/escudrinabuzonn», «#/Escudriña/Buzón»): se corrigen solas a la ruta real
     const pj = sinMarcas(partes[0] || "").toLowerCase();
-    if (/^escudri/.test(pj) && (partes[0] !== "escudrina" || (partes[1] && !/^(i|c|sala|arbol|clasificacion|prestigio|propuestas|buzon|cuenta|liga|coloso|ajedrez|compania|companias|tesoro|mundo|juntos|mas|guia|pide)$/.test(partes[1])))) {
-      const SUB = ["clasificacion", "prestigio", "arbol", "propuestas", "buzon", "cuenta", "liga", "coloso", "ajedrez", "companias", "compania", "sala", "tesoro", "mundo", "juntos", "guia", "mas", "pide"];
+    if (/^escudri/.test(pj) && (partes[0] !== "escudrina" || (partes[1] && !/^(i|c|sala|arbol|clasificacion|prestigio|propuestas|buzon|cuenta|liga|coloso|ajedrez|compania|companias|tesoro|mundo|juntos|muro|mas|guia|pide)$/.test(partes[1])))) {
+      const SUB = ["clasificacion", "prestigio", "arbol", "propuestas", "buzon", "cuenta", "liga", "coloso", "ajedrez", "companias", "compania", "sala", "tesoro", "mundo", "juntos", "muro", "guia", "mas", "pide"];
       const dist = (a, b) => { const d = Array.from({ length: b.length + 1 }, (_, j) => j); for (let i = 1; i <= a.length; i++) { let pr = d[0]; d[0] = i; for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, pr + (a[i - 1] === b[j - 1] ? 0 : 1)); pr = t; } } return d[b.length]; };
       const cerca = (x) => { x = sinMarcas(x || "").toLowerCase().replace(/[^a-z]/g, ""); if (!x) return null; if (x === "i") return "i"; return SUB.find((k) => k === x) || SUB.find((k) => x.length >= 3 && (k.startsWith(x) || x.startsWith(k))) || SUB.find((k) => dist(x, k) <= 2) || null; };
       const resto = pj.replace(/^escudri(n|ni)?a?/, "");
       const otras = partes.slice(1);
       const sub = resto ? cerca(resto) : otras.length ? cerca(otras[0]) : null;
       const cola = resto ? otras : otras.slice(1);
-      const dest = "#/escudrina" + (sub ? "/" + sub + (sub === "i" || sub === "arbol" || sub === "sala" ? (cola.length ? "/" + cola.join("/") : "") : "") : "");
+      const dest = "#/escudrina" + (sub ? "/" + sub + (sub === "i" || sub === "arbol" || sub === "sala" || sub === "muro" ? (cola.length ? "/" + cola.join("/") : "") : "") : "");
       ponerHash(dest); return mostrarRuta(dest);
     }
     const ruta = "#/" + partes.join("/");

@@ -137,6 +137,22 @@
   "f"
  ],
  "/mision/recuperar/cancelar": [],
+ "/muro/apoyar": [
+  "id"
+ ],
+ "/muro/compartir": [
+  "anonimo",
+  "cap",
+  "libro",
+  "texto",
+  "tipo",
+  "verso",
+  "versoFin"
+ ],
+ "/muro/reportar": [
+  "id",
+  "motivo"
+ ],
  "/opinion": [
   "texto",
   "tipo"
