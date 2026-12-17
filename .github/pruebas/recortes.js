@@ -35,7 +35,8 @@
 //   - PUBLICADA=1 SESION=sesion.json [url, por omisión https://bibliaexacta.pages.dev/]: la página publicada, con el contenido real del
 //     servidor y la sesión de Escudriña que quien corre la prueba inició él mismo en su navegador y guardó en su equipo (storageState de
 //     Playwright). Solo lee: corta todo pedido que no sea GET, HEAD u OPTIONS y cierra la conexión en vivo (nadie aparece leyendo), no
-//     simula nada y no toca la sesión. La sesión no se sube nunca a ningún repositorio.
+//     simula nada y no toca la sesión. La sesión no se sube nunca a ningún repositorio, y los textos de los hallazgos salen como «…»
+//     (pueden ser apodos de otras personas).
 //   - MOVIMIENTO=1: con las animaciones encendidas. Mide al terminar cada animación (lo que la persona ve quieto) y, además, congela las
 //     animaciones de entrada a la mitad y mide eso aparte (sale con «(a mitad de animación)»; con CAPTURAS, su foto, para mirarla).
 //   - ESCALA=1.3 (o 1.5, 2): la letra agrandada por el teléfono o por el navegador de WhatsApp, Instagram o Facebook. Esos navegadores
@@ -369,7 +370,8 @@ async function medirYAnotar(p, et, raiz, sufijo) {
   const out = await p.evaluate(CODIGO + "(" + JSON.stringify(raiz || null) + ", " + !!CAPTURAS + ")");
   vistas++;
   for (const [i, k0] of out.entries()) {
-    const k = k0 + (sufijo || "");
+    // en la publicada, el texto puede ser el apodo de otra persona: no se guarda (CLAUDE.md de biex-equipo: ningún dato de cuentas)
+    const k = (PUBLICADA ? k0.replace(/ · «.*»/, " · «…»") : k0) + (sufijo || "");
     const nuevo = !hallazgos.has(k);
     if (nuevo) hallazgos.set(k, []);
     hallazgos.get(k).push(et);
