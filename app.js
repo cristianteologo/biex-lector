@@ -15004,51 +15004,117 @@
     ["MAT.22.37", "MRK.12.30", "El mayor mandamiento"],
     ["1CO.13.4", "GAL.5.22", "Amor y fruto"],
   ];
+  // Las preguntas identifican dos citas y una grafía. Cada respuesta se lee de la aparición en el corpus.
+  const SN_FORMAS = [
+    ["JHN.1.3", "JHN.1.9", "πάντα", "¿Por qué es plural en un verso y singular en el otro?", "Observa el sujeto de ἐγένετο y la concordancia con ἄνθρωπον."],
+    ["MAT.4.8", "MAT.4.23", "βασιλείας", "¿Qué revela el artículo sobre el caso y el número?", "Compara τὰς con τῆς. El sustantivo sigue siendo femenino en ambos casos."],
+    ["MAT.5.17", "MAT.7.25", "ἦλθον", "¿Quién realiza la acción?", "En el primer pasaje habla una sola persona. En el segundo, el sujeto es οἱ ποταμοὶ."],
+    ["MAT.3.16", "MAT.10.20", "πνεῦμα", "¿Qué cambia si el artículo es el mismo?", "En el primero es objeto de εἶδεν. En el segundo identifica a quien habla, en contraste con ὑμεῖς."],
+    ["MAT.10.21", "MRK.10.24", "τέκνα", "¿De quién se habla y a quién se habla?", "Busca el sujeto de ἐπαναστήσονται y la forma de dirigirse a los presentes."],
+    ["MRK.11.22", "MRK.11.25", "ἔχετε", "¿Dónde aparece una instrucción y dónde una condición?", "Busca εἴ τι ἔχετε y compara el modo de los dos verbos."],
+    ["LUK.6.27", "JHN.13.34", "ἀγαπᾶτε", "¿Cómo influye ἵνα en el modo verbal?", "En el primer pasaje se da una instrucción directa. En el segundo, ἵνα precede a ambas apariciones."],
+  ];
+  const snCita = (r) => r.c + "." + r.cap + "." + r.v;
   function parseSinRef(s, def) {
     const m = /^([1-3A-Z]{3})\.(\d{1,3})\.(\d{1,3})$/.exec(String(s || "").toUpperCase());
     if (m && libroDe(m[1])) return { c: m[1], cap: Math.max(1, Math.min(libroDe(m[1]).caps.length, +m[2])), v: Math.max(1, +m[3]) };
     return def;
   }
-  async function vistaSinopsis(p1, p2) {
+  async function vistaSinopsis(p1, p2, forma) {
     document.title = "Mesa sinóptica libre · BiEx";
     navActual("#/buscar");
+    const rutaInicial = location.hash;
     if (!T || !LX) vista().replaceChildren(cargando("Preparando la mesa sinóptica…"));
     alTope();
-    try { await Promise.all([tablas(), lexico()]); } catch (e) { vista().replaceChildren(fallo("No se pudieron cargar los datos griegos.")); return; }
+    try { await Promise.all([tablas(), lexico()]); } catch (e) {
+      if (location.hash === rutaInicial) vista().replaceChildren(fallo("No se pudieron cargar los datos griegos."));
+      return;
+    }
+    if (location.hash !== rutaInicial) return;
     let A0 = parseSinRef(p1, { c: "MAT", cap: 5, v: 3 });
     let B0 = parseSinRef(p2, p1 && !p2 ? (A0.c === "LUK" ? { c: "MAT", cap: 5, v: 3 } : { c: "LUK", cap: 6, v: 20 }) : { c: "LUK", cap: 6, v: 20 });
-    let focoClave = null;
-
+    let focoClave = null, turno = 0;
     const zonaRes = h("div", { class: "sn-resumen" });
     const zonaGrid = h("div", { class: "sn-grid" });
-    const presets = h("div", { class: "sn-presets" }, SN_PRESETS.map(([a, b, et]) => h("button", {
-      type: "button", class: "cn-pre", text: et,
-      onclick: () => { A0 = parseSinRef(a, A0); B0 = parseSinRef(b, B0); focoClave = null; actualizarUrl(); cargarPar(); },
-    })));
-    const actualizarUrl = () => {
-      try { history.replaceState(history.state, "", urlHash("#/sinopsis/" + A0.c + "." + A0.cap + "." + A0.v + "/" + B0.c + "." + B0.cap + "." + B0.v)); } catch (e) {}
+    const estudio = h("div", { class: "sn-estudio", hidden: true });
+    const elegir = (a, b, comparar) => {
+      A0 = parseSinRef(a, A0); B0 = parseSinRef(b, B0);
+      ejemplos.open = false;
+      cargarPar(comparar);
     };
-    const crearSelector = (ref, alCambiar) => {
+    const ejemplos = h("details", { class: "sn-ejemplos" },
+      h("summary", { text: "Explorar comparaciones" }),
+      h("h3", { text: "Una forma, dos análisis" }),
+      h("div", { class: "sn-formas" }, SN_FORMAS.map(([a, b, w]) => h("button", {
+        type: "button", class: "cn-pre", onclick: () => elegir(a, b, true),
+      }, h("span", { lang: "grc", text: w })))),
+      h("h3", { text: "Por tema" }),
+      h("div", { class: "sn-presets" }, SN_PRESETS.map(([a, b, et]) => h("button", {
+        type: "button", class: "cn-pre", text: et, onclick: () => elegir(a, b, false),
+      }))));
+    const rutaPar = () => "#/sinopsis/" + snCita(A0) + "/" + snCita(B0) + (forma ? "/forma" : "");
+    const actualizarUrl = () => {
+      try { history.replaceState(history.state, "", urlHash(rutaPar())); } catch (e) {}
+    };
+    const crearSelector = (ref, versos) => {
+      const alCambiar = () => cargarPar(false);
       const b = libroDe(ref.c) || D.libros[0];
       const sLib = h("select", { "aria-label": "Libro" }, librosEnOrden().map((x) => h("option", { value: x.c, selected: x.c === b.c ? true : null, text: nombreLibro(x) })));
       const sCap = h("select", { "aria-label": "Capítulo" }, Array.from({ length: b.caps.length }, (_, i) => h("option", { value: String(i + 1), selected: i + 1 === ref.cap ? true : null, text: "Cap. " + (i + 1) })));
-      const vMax = Math.max(1, ((b.caps[ref.cap - 1] || {}).v) || 40);
-      const sVer = h("select", { "aria-label": "Verso" }, Array.from({ length: vMax }, (_, i) => h("option", { value: String(i + 1), selected: i + 1 === ref.v ? true : null, text: "v. " + (i + 1) })));
+      const sVer = h("select", { "aria-label": "Verso" }, versos.map(({ v }) => h("option", { value: String(v), selected: v === ref.v, text: "v. " + v })));
       sLib.onchange = () => { ref.c = sLib.value; ref.cap = 1; ref.v = 1; alCambiar(); };
       sCap.onchange = () => { ref.cap = +sCap.value || 1; ref.v = 1; alCambiar(); };
       sVer.onchange = () => { ref.v = +sVer.value || 1; alCambiar(); };
       const campo = (et, el) => h("div", { class: "sn-campo" }, h("span", { class: "sn-campo-et", text: et }), el);
       return h("div", { class: "sn-sel-bar" }, campo("Libro", sLib), campo("Capítulo", sCap), campo("Verso", sVer));
     };
-    const cargarPar = async () => {
+    const cargarPar = async (comparar, inicial = false) => {
+      const id = ++turno;
+      zonaGrid.inert = true;
+      zonaGrid.setAttribute("aria-busy", "true");
+      estudio.hidden = true;
+      focoClave = null;
       zonaRes.replaceChildren(h("p", { class: "nota-ui", text: "Comparando lemas y raíces griegas…" }));
       try {
-        const [lA, lB, tA, tB] = await Promise.all([lectura(A0.c), lectura(B0.c), versoTokens(A0.c, A0.cap, A0.v), versoTokens(B0.c, B0.cap, B0.v)]);
+        const [lA, lB, anaA, anaB] = await Promise.all([lectura(A0.c), lectura(B0.c), analisis(A0.c), analisis(B0.c)]);
+        if (id !== turno || !zonaGrid.isConnected) return;
         const vsA = lA.caps[A0.cap] || [], vsB = lB.caps[B0.cap] || [];
         const LA = vsA.find((x) => x.v === A0.v) || vsA[0];
         const LB = vsB.find((x) => x.v === B0.v) || vsB[0];
-        if (LA) A0.v = LA.v; if (LB) B0.v = LB.v;
+        if (!LA || !LB) throw new Error("Falta el pasaje");
+        // Resolver primero la cita real, incluso cuando en el capítulo se salta un número.
+        const corregida = A0.v !== LA.v || B0.v !== LB.v;
+        A0.v = LA.v; B0.v = LB.v;
+        const tA = (anaA.caps[A0.cap] || []).find(x => x[0] === A0.v)?.[1] || [];
+        const tB = (anaB.caps[B0.cap] || []).find(x => x[0] === B0.v)?.[1] || [];
         const bA = libroDe(A0.c), bB = libroDe(B0.c);
+        const par = SN_FORMAS.find(([a, b]) => a === snCita(A0) && b === snCita(B0));
+        const buscar = ts => par && ts.find(t => T.F[t[0]] === par[2]);
+        const pa = buscar(tA), pb = buscar(tB);
+        forma = !!(comparar && pa && pb);
+        if (!inicial || corregida || (comparar && !forma)) actualizarUrl();
+        let mostrarEstudio;
+        if (pa && pb) {
+          const [, , palabra, pregunta, pista] = par;
+          const explicacion = h("details", { class: "sn-explica" }, h("summary", { text: "Ver por qué" }),
+            h("p", {}, h("b", { text: refCorta(bA, A0.cap, A0.v) }), " · ", mdTok(pa)),
+            h("p", {}, h("b", { text: refCorta(bB, B0.cap, B0.v) }), " · ", mdTok(pb)),
+            h("p", { text: pista }));
+          const siguiente = SN_FORMAS[(SN_FORMAS.indexOf(par) + 1) % SN_FORMAS.length];
+          const abrir = h("button", { type: "button", class: "cn-pre", text: "Comparar la forma " + palabra, onclick: () => {
+            forma = true; actualizarUrl(); mostrarEstudio();
+          } });
+          mostrarEstudio = () => {
+            estudio.hidden = false;
+            estudio.replaceChildren(...(forma ? [
+              h("p", {}, h("b", { lang: "grc", text: palabra }), " · ", pregunta), explicacion,
+              h("div", { class: "sn-acc" },
+                h("button", { class: "btn chico", type: "button", "aria-label": "Compartir pregunta", onclick: () => compartir(palabra + " · Biblia Exacta", pregunta, rutaPar()) }, svg(ICO.compartir), h("span", { text: "Compartir" })),
+                h("button", { class: "btn chico", type: "button", onclick: () => elegir(siguiente[0], siguiente[1], true) }, h("span", { text: "Otra forma" }), svg(ICO.adelante)))
+            ] : [abrir]));
+            zonaGrid.querySelectorAll(".sn-w").forEach(bt => bt.classList.toggle("sn-misma", forma && bt.firstElementChild.textContent === palabra));
+          };
+        }
         const setLA = new Set(tA.map((t) => t[1])), setLB = new Set(tB.map((t) => t[1]));
         const raizDe = (li) => (LX && LX.F && LX.F[li] != null ? LX.F[li] : li);
         const setRA = new Set(tA.map((t) => raizDe(t[1]))), setRB = new Set(tB.map((t) => raizDe(t[1])));
@@ -15074,13 +15140,13 @@
               h("a", { class: "btn chico oro", href: "#/constelacion?" + (esR ? "raiz=" : "lema=") + id }, svg(ICO.constelacion), h("span", { text: "Constelación" }))));
         };
         const toggleFoco = (k) => { focoClave = focoClave === k ? null : k; aplicarFoco(); };
-        const colDe = (ref, b, L, toks, otro) => h("article", { class: "sn-col" },
-          crearSelector(ref, () => { focoClave = null; actualizarUrl(); cargarPar(); }),
+        const colDe = (ref, b, L, toks, otro, versos) => h("article", { class: "sn-col", "aria-label": refCorta(b, ref.cap, ref.v) },
+          crearSelector(ref, versos),
           h("div", { class: "sn-ref-h" },
             h("b", { text: refCorta(b, ref.cap, ref.v) }),
             h("a", { href: "#/" + b.c + "/" + ref.cap + "/l/" + ref.v, text: "Abrir en el lector ›" })),
-          L ? h("p", { class: "sn-es" }, txtVerso(L)) : h("p", { class: "nota-ui", text: "Verso no encontrado." }),
-          h("div", { class: "sn-gr" }, toks.map((t) => {
+          h("p", { class: "sn-es" }, txtVerso(L)),
+          h("div", { class: "sn-gr" }, toks.map((t, i) => {
             const li = t[1], r = raizDe(li);
             const esCom = otro.lemas.has(li), esRz = !esCom && otro.raices.has(r);
             const tr = T.TR[t[3] || 0] || glosaBreve(li) || "";
@@ -15089,8 +15155,19 @@
               class: "sn-w" + (esCom ? " comun" : esRz ? " raiz" : ""),
               "data-l": "l:" + li,
               "data-r": "r:" + r,
-              title: lemaCorto(li) + " (" + tlCorta(li) + ")",
-              onclick: () => toggleFoco(esRz ? "r:" + r : "l:" + li),
+              title: lemaCorto(li) + " (" + tlCorta(li) + ") · Abrir análisis morfológico",
+              "aria-haspopup": "dialog", "data-i": i,
+              "aria-label": T.F[t[0]] + (tr ? " · " + tr : "") + " · Análisis morfológico · " + refCorta(b, ref.cap, ref.v) + " · " + (i + 1),
+              onclick: (e) => {
+                // La posición en el verso identifica esta aparición, incluso si la palabra se repite.
+                const palabras = e.currentTarget.parentElement.children;
+                const marcar = k => {
+                  for (const el of zonaGrid.querySelectorAll(".sn-w[aria-current]")) el.removeAttribute("aria-current");
+                  if (palabras[k]) palabras[k].setAttribute("aria-current", "true");
+                };
+                marcar(i);
+                abrirModal(vistaPalabra({ b, cap: ref.cap, v: L.v, toks, i, L, desde: "sinopsis", alMover: marcar }));
+              },
             }, h("span", { lang: "grc", text: T.F[t[0]] }), tr ? h("small", { text: tr }) : null);
           })));
         const guardarPar = () => {
@@ -15112,14 +15189,21 @@
             : h("p", { class: "nota-ui", text: "Estos dos versos no comparten lemas ni raíces griegas directas; toca cualquier palabra para consultar su lema." }),
           fichaPal,
           h("div", { class: "sn-acc" },
-            h("button", { class: "btn chico", type: "button", onclick: () => { const tmp = A0; A0 = B0; B0 = tmp; focoClave = null; actualizarUrl(); cargarPar(); } }, svg(ICO.sinopsis), h("span", { text: "Intercambiar" })),
-            h("button", { class: "btn chico oro", type: "button", onclick: guardarPar }, svg(ICO.marcador), h("span", { text: "Guardar en mi diario" }))));
+            h("button", { class: "btn chico", type: "button", onclick: () => { [A0, B0] = [B0, A0]; cargarPar(false); } }, svg(ICO.sinopsis), h("span", { text: "Intercambiar" })),
+            h("button", { class: "btn chico oro", type: "button", onclick: guardarPar }, svg(ICO.marcador), h("span", { text: "Guardar en diario" }))));
         zonaGrid.replaceChildren(
-          colDe(A0, bA, LA, tA, { lemas: setLB, raices: setRB }),
-          colDe(B0, bB, LB, tB, { lemas: setLA, raices: setRA }));
+          colDe(A0, bA, LA, tA, { lemas: setLB, raices: setRB }, vsA),
+          colDe(B0, bB, LB, tB, { lemas: setLA, raices: setRA }, vsB));
+        if (mostrarEstudio) mostrarEstudio();
         aplicarFoco();
       } catch (e) {
-        zonaRes.replaceChildren(fallo("No se pudieron cargar los versos seleccionados."));
+        if (id !== turno) return;
+        estudio.hidden = true;
+        zonaGrid.replaceChildren();
+        zonaRes.replaceChildren(fallo("No se pudieron cargar los versos seleccionados."),
+          h("button", { type: "button", class: "btn chico", text: "Volver a intentar", onclick: () => cargarPar(comparar) }));
+      } finally {
+        if (id === turno) { zonaGrid.inert = false; zonaGrid.removeAttribute("aria-busy"); }
       }
     };
     vista().replaceChildren(h("div", { class: "in" }, h("section", { class: "panel sn-pag" },
@@ -15127,12 +15211,12 @@
       cabPanel(
         h("span", { class: "eyebrow", text: "Comparación griega palabra por palabra" }),
         h("h1", { class: "texto", text: "Mesa sinóptica libre" }),
-        h("p", { class: "q-lead", text: "Elige dos versos cualesquiera de la Nueva Voluntad: los lemas compartidos brillan en oro y las raíces comunes en azul. Toca cualquier palabra o ficha para iluminarla en ambos pasajes." })),
+        h("p", { class: "q-lead", text: "Toca una palabra griega para abrir su análisis. Toca un lema en oro o una raíz en azul para resaltarlos en ambos versos." })),
       guiaSeccion("sinopsis"),
-      presets,
+      ejemplos, estudio,
       zonaRes,
       zonaGrid)));
-    cargarPar();
+    cargarPar(forma, true);
   }
 
   // --- Pulso del texto al cerrar cada capítulo (.ps-cap, carga perezosa al acercarse al pie)
@@ -15426,7 +15510,7 @@
     { sec: "constelacion", t: "Busca en español o griego", d: "En el buscador de arriba puedes escribir una palabra en español, una transliteración (como «agape» o «logos») o un libro para centrarlo." },
     // Mesa sinóptica libre
     { sec: "sinopsis", t: "Compara dos pasajes a la vez", d: "Elige dos versos cualesquiera o toca uno de los ejemplos de arriba: las palabras con el mismo lema griego brillan en oro y las de la misma raíz en azul.", ir: { t: "Abrir Mesa sinóptica", href: "#/sinopsis" } },
-    { sec: "sinopsis", t: "Ilumina una palabra en ambos", d: "Toca cualquier ficha dorada o palabra griega para ver dónde reaparece en el otro pasaje, abrir su concordancia o guardar el par en tu diario." },
+    { sec: "sinopsis", t: "Compara dos apariciones", d: "Toca una palabra para ver su análisis, o un lema o raíz para seguirlo en ambos versos. En «Explorar comparaciones» puedes descubrir cómo cambia el análisis de una misma forma." },
     // Atlas bíblico
     { sec: "mapa", t: "Capas históricas vivas", d: "Cambia arriba entre el mapa completo, la vida de YēshŪ́aʿ, los viajes de Pαῦlος [Pablo] o las 7 convocaciones fuera [asambleas] de Ἀpοκάlυpsις; cada punto abre sus pasajes.", ir: { t: "Abrir Atlas bíblico", href: "#/mapa" } },
     { sec: "mapa", t: "Tu progreso en el mapa", d: "Los puntos en verde señalan lugares cuyos versos ya marcaste como leídos. Pellizca con dos dedos o usa + y − para acercarte." },
@@ -17311,7 +17395,7 @@
     if (partes[0] === "libros") { esc.libro = null; return portada(true); }
     if (partes[0] === "mapa") { esc.libro = null; return vistaMapa(partes[1] || ""); }
     if (partes[0] === "constelacion" || /^constelacion\?/.test(partes[0])) { esc.libro = null; return vistaConstelacion(partes[0].includes("?") ? partes[0].split("?")[1] : ""); }
-    if (partes[0] === "sinopsis") { esc.libro = null; return vistaSinopsis(partes[1] || "", partes[2] || ""); }
+    if (partes[0] === "sinopsis") { esc.libro = null; return vistaSinopsis(partes[1] || "", partes[2] || "", partes[3] === "forma"); }
     if (partes[0] === "raices" && partes[1] === "repaso") { esc.libro = null; return vistaRepasoRaices(); }
     if (partes[0] === "raices" || /^raices\?/.test(partes[0])) { esc.libro = null; return vistaRaices(); }
     if (partes[0] === "raiz" && partes[1] != null) { esc.libro = null; return vistaRaiz(+partes[1]); }
