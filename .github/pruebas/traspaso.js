@@ -2,7 +2,8 @@
 // Y blinda para que jamás esto nos vuelva a ocurrir»). Lo que el lector guardó dentro del sitio oficial (el navegador lo guarda aparte
 // por el sitio de arriba) llega a la página propia sin perder nada: las tres vías de antes (marco de pages, lector armado en Wix y
 // copia headless), la unión sin pérdida, las notas con dos versiones, la copia íntegra, la segunda visita sin reenvío, la copia
-// headless de primer nivel, que un sitio ajeno no reciba ni plante datos y el marco de siempre cuando pages no responde.
+// headless de primer nivel, que un sitio ajeno no reciba ni plante datos, que el acceso vaya siempre a la página propia, sin armar el
+// marco ni preguntar antes si responde, y que en el navegador el sitio de Wix no se ofrezca como app (BiEx, 16-dic-2026).
 // Playwright apaga el almacenamiento dividido de Chrome (ThirdPartyStoragePartitioning en su --disable-features) y los teléfonos lo
 // tienen encendido desde Chrome 115: aquí se vuelve a encender y la primera comprobación exige que esté dividido de verdad (así una
 // prueba de marcos de otro sitio no pasa sin ver el problema, como pasó en L35).
@@ -20,7 +21,7 @@ function preparar() {
   const ins = gen(["--sha", "0".repeat(40), "--completo", "http://localhost:8766/", "--base", "http://localhost:8766/", "--base2", "http://localhost:8766/", "--respaldo", "http://127.0.0.1:8769/"]);
   for (const [p, vp] of [["blank-3", "width=device-width, initial-scale=1"], ["nueva-voluntad", "width=320, user-scalable=yes"]]) {
     fs.mkdirSync(path.join(S, "wix", "biex", p), { recursive: true });
-    fs.writeFileSync(path.join(S, "wix", "biex", p, "index.html"), '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="' + vp + '"><title>Wix simulado</title></head><body style="background:#fff"><h1>Página de Wix: ' + p + '</h1><p style="height:1500px">contenido</p>' + ins + "</body></html>");
+    fs.writeFileSync(path.join(S, "wix", "biex", p, "index.html"), '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="' + vp + '"><title>Wix simulado</title><link rel="manifest" href="http://localhost:8766/app-oficial.webmanifest"></head><body style="background:#fff"><h1>Página de Wix: ' + p + '</h1><p style="height:1500px">contenido</p>' + ins + "</body></html>");
   }
   fs.mkdirSync(path.join(S, "hl", "traspaso"), { recursive: true });
   fs.writeFileSync(path.join(S, "hl", "index.html"), gen(["--cargador", "--base", "http://127.0.0.1:8770/", "--base2", "http://127.0.0.1:8770/", "--completo", "http://localhost:8766/"]));
@@ -164,7 +165,7 @@ const HEADLESS = { "biex:leidos": J({ "REV.1": { 1: 20261102 } }), "biex:marcas"
   // 4b) El botón «Traer mi avance del sitio oficial» (?biex-traspaso=1): abre solo y manda de nuevo, aunque nada haya cambiado allá
   nav = []; await p.goto(W + "/biex/blank-3/?biex-traspaso=1", { waitUntil: "load" }); await p.waitForURL(P + "/#/**", { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(1200);
   ok(nav.some((u) => u === P + "/traspaso/") && p.url().startsWith(P + "/#/"), "Con ?biex-traspaso=1 el acceso abre solo, manda todo de nuevo y vuelve al lector donde se leía (" + p.url() + ")");
-  // 5) Si allá se vuelve a leer (pages no respondió y quedó el marco de siempre), lo nuevo viaja la próxima vez
+  // 5) Si lo guardado allá cambia (el marco de antes, abierto por una versión vieja del acceso), lo nuevo viaja la próxima vez
   await p.goto(W + "/biex/blank-3/", { waitUntil: "load" });
   fr = await marcoEn(P + "/robots.txt"); await poner(fr, { "biex:leidos": J({ "MAT.1": { 1: 20261120, 2: 20261120, 3: 20261121 }, "JHN.3": { 16: 20261125 }, "GAL.5": { 22: 20261212 } }) }); await quitarMarco();
   nav = []; await pastilla(); await p.waitForURL(P + "/#/**", { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(1500);
@@ -188,15 +189,19 @@ const HEADLESS = { "biex:leidos": J({ "REV.1": { 1: 20261102 } }), "biex:marcas"
   ok(!l4["JUD.1"] && p.url() === P + "/#/libros", "Un enlace desde otro sitio no planta nada y solo abre el lector (" + p.url() + ")");
   await c.close();
 
-  // 8) Si pages no responde, el marco de siempre (vía 1) sigue funcionando y no queda ningún marco oculto
+  // 8) (BiEx, 16-dic-2026: «cuando se toque el Lector en la pagina de Wix siempre tiene que abrir pages, no una versión contenida en
+  // Wix») el acceso va siempre a la página propia: no pregunta antes si responde (aunque esa consulta fallara) ni arma ningún marco
   {
     const c2 = await b.newContext({ viewport: { width: 1280, height: 800 } });
-    await c2.route(P + "/robots.txt", (r) => r.abort());
+    let consultas = 0, incrustados = 0;
+    await c2.route(P + "/robots.txt", (r) => { consultas++; r.abort(); });
+    c2.on("request", (q) => { if (/[?&]incrustado=1/.test(q.url())) incrustados++; });
     const p2 = await c2.newPage();
     await p2.goto(W + "/biex/blank-3/", { waitUntil: "load" }); await p2.waitForTimeout(700);
-    await p2.evaluate(() => document.getElementById("biex-lector").shadowRoot.querySelector(".p").click()); await p2.waitForTimeout(7000);
-    const r = await p2.evaluate(() => { const s = document.getElementById("biex-lector").shadowRoot; const ms = [...s.querySelectorAll("iframe")]; return { url: location.href, marcos: ms.map((m) => m.getAttribute("src") || "srcdoc"), listo: s.querySelector(".v").classList.contains("listo") }; });
-    ok(r.url === W + "/biex/blank-3/" && r.marcos.length === 1 && /incrustado=1#\/JHN\/1/.test(r.marcos[0]) && r.listo, "Sin pages: el marco de siempre (vía 1), sin marcos ocultos sobrantes: " + J(r));
+    await p2.evaluate(() => document.getElementById("biex-lector").shadowRoot.querySelector(".p").click());
+    await p2.waitForURL(P + "/#/**", { timeout: 10000 }).catch(() => {}); await p2.waitForTimeout(500);
+    const r = { url: p2.url(), consultas, incrustados };
+    ok(r.url === P + "/#/JHN/1" && !consultas && !incrustados, "Siempre a la página propia, sin consulta previa ni marco: " + J(r));
     await c2.close();
   }
   // 9) Si la copia headless no entrega nada (una página de error en su lugar), el acceso no espera el tope de 5 s
@@ -209,6 +214,26 @@ const HEADLESS = { "biex:leidos": J({ "REV.1": { 1: 20261102 } }), "biex:marcas"
     await p3.waitForURL(P + "/#/**", { timeout: 15000 }).catch(() => {}); const e3 = Date.now() - t1;
     ok(p3.url() === P + "/#/JHN/1" && e3 < 4000, "Un marco que no responde (página de error) no hace esperar el tope: lector en " + e3 + " ms (" + p3.url() + ")");
     await c3.close();
+  }
+  // 10) (BiEx, 16-dic-2026: «sí hay que quitar que se pueda instalar desde Wix») en el navegador, el sitio de Wix no se ofrece como app:
+  // su enlace al manifiesto se quita, también si vuelve a aparecer; en una app ya instalada desde allí no se toca nada
+  {
+    const c4 = await b.newContext({ viewport: { width: 412, height: 800 } });
+    const p4 = await c4.newPage();
+    await p4.goto(W + "/biex/nueva-voluntad/", { waitUntil: "load" }); await p4.waitForTimeout(700);
+    const antes = await p4.evaluate(() => document.querySelectorAll('link[rel="manifest"]').length);
+    await p4.evaluate(() => { const l = document.createElement("link"); l.rel = "manifest"; l.href = "/otro.webmanifest"; document.head.appendChild(l); });
+    await p4.waitForTimeout(200);
+    const despues = await p4.evaluate(() => document.querySelectorAll('link[rel="manifest"]').length);
+    ok(antes === 0 && despues === 0, "En el navegador, Wix no se ofrece como app: sin enlace al manifiesto (" + antes + ", y " + despues + " si vuelve a aparecer)");
+    await c4.close();
+    const c5 = await b.newContext({ viewport: { width: 412, height: 800 } });
+    await c5.addInitScript(() => { const mm = window.matchMedia.bind(window); window.matchMedia = (q) => /display-mode:\s*standalone/.test(q) ? { matches: true, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} } : mm(q); });
+    const p5 = await c5.newPage();
+    await p5.goto(W + "/biex/nueva-voluntad/", { waitUntil: "load" }); await p5.waitForTimeout(700);
+    const enApp = await p5.evaluate(() => document.querySelectorAll('link[rel="manifest"]').length);
+    ok(enApp === 1, "En la app ya instalada desde Wix, el manifiesto sigue en su sitio (" + enApp + ")");
+    await c5.close();
   }
   await b.close();
   for (const s of servidores) s.close();

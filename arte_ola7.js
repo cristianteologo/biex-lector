@@ -1,4 +1,4 @@
-/* BiEx · Ola 7 · Motor vectorial de arte para los 160 accesorios (153 motivos)
+/* BiEx · Ola 7 · Motor vectorial de arte para los 370 accesorios (166 motivos; los 13 últimos, L28, 16-dic-2026)
  * Función pura: arteOla7(pieza, { tam, uid }) → cadena SVG (sin DOM ni red).
  * Capas de profundidad (.ao7-c0..c3) para parallax/3D en arte_ola7.css.
  * Cero filtros SVG, cero ids fijos, cero cruces, cero estrellas de cinco puntas ni soles con rayos.
@@ -222,7 +222,7 @@
   }
 
   // =========================================================================
-  // TABLA DE LOS 153 MOTIVOS (100 % cubiertos, sin cruces ni estrellas de 5 puntas ni soles con rayos)
+  // TABLA DE LOS 166 MOTIVOS (100 % cubiertos, sin cruces ni estrellas de 5 puntas ni soles con rayos)
   // Cada función recibe (p, ctx) donde ctx = { ranura, familia, rareza, tier, lod, u, h }
   // =========================================================================
   const MOTIVOS = {
@@ -1502,6 +1502,117 @@
         `<circle cx="38" cy="30" r="2" fill="${p.hi}" stroke="${p.ink}" stroke-width=".5"/>` +
         `<path d="M16 44q8-2.2 16 0t16 0" fill="none" stroke="${p.mid}" stroke-width="1.3" stroke-linecap="round"/>`;
       return { c2, c3: `<circle cx="38" cy="30" r=".9" fill="#ffffff"/>` };
+    },
+    // --- 9. LOS 13 MOTIVOS QUE PIDIÓ LA FASE 2 (L28, 16-dic-2026): las 210 piezas nuevas los usaban y se dibujaban como un cabujón.
+    // Respaldo vectorial mientras su arte WebP no exista; mismas reglas: cero cruces, cero estrellas de 5 puntas, cero soles con rayos.
+    copa(p) {
+      // Copa sobre su pie (vaso, cántaro, redoma: lo que se llena y se ofrece)
+      const c2 = `<path d="M21 20h22c0 9-4.5 15-11 15S21 29 21 20z" fill="${p.mid}" stroke="${p.ink}" stroke-width=".9"/>` +
+        `<ellipse cx="32" cy="20" rx="11" ry="2.6" fill="${p.bright}" stroke="${p.ink}" stroke-width=".8"/>` +
+        `<ellipse cx="32" cy="20.2" rx="8.4" ry="1.6" fill="${p.deep}"/>` +
+        `<path d="M30.6 35h2.8v7h-2.8z" fill="${p.dark}" stroke="${p.ink}" stroke-width=".6"/>` +
+        `<path d="M24.5 46.5c0-2.6 3.4-4.5 7.5-4.5s7.5 1.9 7.5 4.5z" fill="${p.mid}" stroke="${p.ink}" stroke-width=".8"/>` +
+        `<path d="M24.5 24.5q7.5 3.2 15 0" fill="none" stroke="${p.hi}" stroke-width="1" opacity=".7"/>`;
+      return { c2, c3: `<path d="M25.5 23c.6 4 2.4 7.2 5 8.8" fill="none" stroke="#fffef8" stroke-width="1.3" stroke-opacity=".7" stroke-linecap="round"/>` };
+    },
+    rama(p) {
+      // Vara con brotes (el bastón del caminante, la rama que reverdece), en diagonal
+      const c2 = `<path d="M22 48C26 38 32 28 42 16" fill="none" stroke="${p.ink}" stroke-width="4.2" stroke-linecap="round"/>` +
+        `<path d="M22 48C26 38 32 28 42 16" fill="none" stroke="${p.mid}" stroke-width="2.8" stroke-linecap="round"/>` +
+        `<path d="M41.5 16.5c1.5-2 3.5-2.6 5-2-.2 2.2-2 3.8-5 2z" fill="${p.bright}" stroke="${p.ink}" stroke-width=".6"/>` +
+        `<path d="M35.5 24.5c-3-1-4.6-3-4.8-5.4 2.6-.2 4.6 1.8 4.8 5.4z" fill="${p.bright}" stroke="${p.ink}" stroke-width=".6"/>` +
+        `<path d="M33 28.5c3 .2 5.2 1.8 6 4.2-2.6.6-5-1-6-4.2z" fill="${p.hi}" stroke="${p.ink}" stroke-width=".6"/>` +
+        `<path d="M27.5 37c-3-.4-5-2.4-5.4-4.8 2.6-.2 4.8 1.6 5.4 4.8z" fill="${p.mid}" stroke="${p.ink}" stroke-width=".6"/>`;
+      return { c2, c3: `<path d="M23.6 45.5C27 37 32 29.5 40.5 18" fill="none" stroke="#fffef8" stroke-width=".8" stroke-opacity=".55" stroke-linecap="round"/>` };
+    },
+    aura(p) {
+      // Luz serena: ondas concéntricas alrededor de una lumbre, sin rayos
+      const c2 = `<circle cx="32" cy="32" r="13.5" fill="${p.mid}" opacity=".22"/>` +
+        `<circle cx="32" cy="32" r="13.5" fill="none" stroke="${p.mid}" stroke-width="1.2" opacity=".7"/>` +
+        `<circle cx="32" cy="32" r="9.6" fill="none" stroke="${p.bright}" stroke-width="1.4" opacity=".8"/>` +
+        `<circle cx="32" cy="32" r="6" fill="${p.bright}" stroke="${p.hi}" stroke-width=".8"/>` +
+        `<circle cx="32" cy="32" r="3" fill="#fffef8"/>` +
+        `<path d="M20.5 27a12.5 12.5 0 0 1 9-8" fill="none" stroke="#fffef8" stroke-width="1.2" stroke-linecap="round" opacity=".7"/>`;
+      return { c2, c3: `<circle cx="42.5" cy="24" r="1.1" fill="#fffef8"/><circle cx="23" cy="41" r=".9" fill="${p.hi}"/>` };
+    },
+    sello(p) {
+      // Impronta de sello: anillo perlado y un rombo en el centro
+      let perlas = "";
+      for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; perlas += `<circle cx="${num(32 + 11.2 * Math.cos(a))}" cy="${num(32 + 11.2 * Math.sin(a))}" r=".85" fill="${p.hi}"/>`; }
+      const c2 = `<circle cx="32" cy="32" r="13" fill="${p.mid}" stroke="${p.ink}" stroke-width=".9"/>` +
+        `<circle cx="32" cy="32" r="9.4" fill="${p.dark}" stroke="${p.bright}" stroke-width=".8"/>` + perlas +
+        `<path d="M32 25l5 7-5 7-5-7z" fill="${p.bright}" stroke="${p.ink}" stroke-width=".7"/>` +
+        `<path d="M32 28l2.4 4L32 36l-2.4-4z" fill="${p.hi}"/>`;
+      return { c2, c3: `<circle cx="30.8" cy="29.6" r=".8" fill="#fffef8"/>` };
+    },
+    cristal(p) {
+      // Cristal tallado: corona y pabellón con sus facetas
+      const c2 = `<polygon points="22,27 27,20 37,20 42,27 32,46" fill="${p.mid}" stroke="${p.ink}" stroke-width=".9" stroke-linejoin="round"/>` +
+        `<polygon points="27,20 37,20 34.5,27 29.5,27" fill="${p.hi}"/>` +
+        `<polygon points="22,27 27,20 29.5,27" fill="${p.bright}"/>` +
+        `<polygon points="42,27 37,20 34.5,27" fill="${p.bright}" opacity=".8"/>` +
+        `<polygon points="22,27 29.5,27 32,46" fill="${p.dark}" opacity=".9"/>` +
+        `<polygon points="34.5,27 42,27 32,46" fill="${p.bright}" opacity=".7"/>` +
+        `<path d="M22 27h20" stroke="${p.ink}" stroke-width=".6"/>`;
+      return { c2, c3: `<path d="M29 22.5l-1.6 3" stroke="#fffef8" stroke-width="1.2" stroke-linecap="round"/><circle cx="35.5" cy="23" r=".9" fill="#fffef8"/>` };
+    },
+    manto(p, ctx) {
+      // El manto esculpido, sin bordado propio
+      return mantoBase(p, ctx, {});
+    },
+    corona(p, ctx) {
+      // Lauro trenzado de hojas
+      return coronaHojas(p, ctx, { rx: 5, ry: 2.1 });
+    },
+    codice(p, ctx) {
+      // Códice con sus renglones
+      let emb = "";
+      for (let i = 0; i < 5; i++) emb += `<path d="M${num(26 + (i % 2) * 0.6)} ${num(23 + i * 4.4)}h${i === 4 ? 8 : 12}" stroke="${p.hi}" stroke-width="1.1" stroke-linecap="round" opacity="${(0.85 - i * 0.08).toFixed(2)}"/>`;
+      return codiceBase(p, ctx, emb, `<circle cx="38.5" cy="23" r=".8" fill="#fffef8"/>`);
+    },
+    espada(p) {
+      // Μάχαιρα: hoja corta de un solo filo, en diagonal y sin guarda (cero cruces)
+      const c2 = `<path d="M24 41L42.5 17.5c1.6 2.4 1.2 6-1 9.2L27.4 44z" fill="${p.bright}" stroke="${p.ink}" stroke-width=".9" stroke-linejoin="round"/>` +
+        `<path d="M26 42.4L41.6 20.4" stroke="${p.hi}" stroke-width=".9" opacity=".8"/>` +
+        `<path d="M24.2 41.2l3.4 3-5.6 6.2-3.4-3z" fill="${p.dark}" stroke="${p.ink}" stroke-width=".8"/>` +
+        `<path d="M21.6 44.4l2.4 2.1M20.4 45.8l2.4 2.1" stroke="${p.mid}" stroke-width=".9"/>` +
+        `<circle cx="18.3" cy="49.2" r="2" fill="${p.mid}" stroke="${p.ink}" stroke-width=".7"/>`;
+      return { c2, c3: `<path d="M30 35.5l9.5-12.5" stroke="#fffef8" stroke-width="1" stroke-opacity=".7" stroke-linecap="round"/>` };
+    },
+    escudo(p) {
+      // Θυρεός: escudo grande como una puerta, con su umbo (sin cruces en la cara)
+      const c2 = `<path d="M23 17h18c1.8 0 3 1.2 3 3v17c0 6-5.5 9.5-12 11-6.5-1.5-12-5-12-11V20c0-1.8 1.2-3 3-3z" fill="${p.mid}" stroke="${p.ink}" stroke-width=".9"/>` +
+        `<path d="M24.5 19.5h15c1 0 1.6.6 1.6 1.6v15.6c0 4.6-4.2 7.6-9.1 8.9-4.9-1.3-9.1-4.3-9.1-8.9V21.1c0-1 .6-1.6 1.6-1.6z" fill="none" stroke="${p.hi}" stroke-width=".9" opacity=".8"/>` +
+        `<circle cx="32" cy="31.5" r="4.6" fill="${p.bright}" stroke="${p.ink}" stroke-width=".8"/>` +
+        `<circle cx="32" cy="31.5" r="2" fill="${p.hi}"/>`;
+      return { c2, c3: `<circle cx="30.6" cy="30.1" r=".9" fill="#fffef8"/><path d="M25.5 22v9" stroke="#fffef8" stroke-width="1" stroke-opacity=".5" stroke-linecap="round"/>` };
+    },
+    lacre(p) {
+      // Lacre derretido con su impronta: borde irregular, un círculo hundido y una hoja
+      const c2 = `<path d="M32 17c3 0 4.2 2 6.6 2.6 2.6.6 4.8 1.6 5.4 4.4.6 2.6-.6 4.4 0 7 .6 2.8 1.6 5-.4 7.4-1.8 2.2-4.4 2.2-6.4 3.8-2 1.6-3 4-5.2 4-2.4 0-3.4-2.4-5.6-3.6-2.2-1.2-4.8-.8-6.4-3.2-1.6-2.4-.4-4.6-.8-7.2-.4-2.6-2-4.4-1-7 1-2.6 3.6-3.2 5.8-4.2C28 18.6 29 17 32 17z" fill="${p.mid}" stroke="${p.ink}" stroke-width=".9"/>` +
+        `<circle cx="32" cy="31.6" r="7.6" fill="${p.dark}" stroke="${p.bright}" stroke-width=".9"/>` +
+        `<path d="M28.5 35c1-4.2 3.6-6.8 7.2-7.6-.6 3.8-3.2 6.6-7.2 7.6z" fill="${p.bright}"/>` +
+        `<path d="M28.6 35l4.4-4.6" stroke="${p.hi}" stroke-width=".7"/>`;
+      return { c2, c3: `<circle cx="28" cy="23" r="1.1" fill="#fffef8"/>` };
+    },
+    brujula(p) {
+      // Aguja que señala el rumbo: una sola aguja en diagonal (sin rosa de los vientos ni cruces)
+      const c2 = `<circle cx="32" cy="32" r="13.5" fill="${p.deep}" stroke="${p.ink}" stroke-width="1"/>` +
+        `<circle cx="32" cy="32" r="12" fill="none" stroke="${p.mid}" stroke-width="2.4"/>` +
+        `<circle cx="32" cy="32" r="9.4" fill="none" stroke="${p.hi}" stroke-width=".8" stroke-dasharray="1.4 2.6"/>` +
+        `<path d="M39.5 24.5L33.6 33.6 30.4 30.4z" fill="${p.bright}" stroke="${p.ink}" stroke-width=".6"/>` +
+        `<path d="M24.5 39.5L30.4 30.4 33.6 33.6z" fill="${p.dark}" stroke="${p.ink}" stroke-width=".6"/>` +
+        `<circle cx="32" cy="32" r="1.8" fill="${p.hi}" stroke="${p.ink}" stroke-width=".6"/>`;
+      return { c2, c3: `<circle cx="37.6" cy="26.4" r=".8" fill="#fffef8"/>` };
+    },
+    candelero(p) {
+      // Candelero de siete lámparas (Ḥăzṓn Hiṯgallū́ṯ 1:12): el tallo, tres brazos curvos a cada lado y su base
+      let brazos = "", llamas = "";
+      for (const rx of [4.2, 8.4, 12.6]) brazos += `<path d="M${num(32 - rx)} 21v4a${rx} ${rx} 0 0 0 ${num(2 * rx)} 0v-4" fill="none" stroke="${p.mid}" stroke-width="1.6"/>`;
+      for (const x of [19.4, 23.6, 27.8, 32, 36.2, 40.4, 44.6]) llamas += `<path d="M${x} 20.6c-1.3-1.4-1.1-3.3 0-4.8 1.1 1.5 1.3 3.4 0 4.8z" fill="#ffb54a" stroke="${p.ink}" stroke-width=".35"/>`;
+      const c2 = brazos + `<path d="M32 21v21" stroke="${p.mid}" stroke-width="2"/>` +
+        `<path d="M25 46.5c0-2.6 3-4.5 7-4.5s7 1.9 7 4.5z" fill="${p.mid}" stroke="${p.ink}" stroke-width=".8"/>` + llamas;
+      return { c2, c3: `<circle cx="32" cy="16.4" r=".9" fill="#fffef8"/>` };
     },
   };
 
