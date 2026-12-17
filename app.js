@@ -11275,8 +11275,42 @@
     for (const b of $$(".btn-instalar")) { b.disabled = false; const t = b.querySelector("span"); if (t) t.textContent = "Instalar BiEx"; }
     setTimeout(chipInstalar, 2500); });
   window.addEventListener("appinstalled", () => { PWA.prompt = null; PWA.instalada = true; document.documentElement.classList.remove("app-instalable"); const c = $(".chip-instalar"); if (c) c.remove(); avisar("BiEx quedó instalada"); });
+  // La primera visita empieza sin trabajador. Reutilizar solo los recursos públicos que ya llegaron
+  // a la caché HTTP antes de que tomara el control, sin otra descarga ni marcas de «Descargar todo».
+  async function completarPrimeraLectura() {
+    const opciones = { cache: "only-if-cached", mode: "same-origin" };
+    const sw = navigator.serviceWorker.controller;
+    if (!sw) return;
+    const base = new URL("./", sw.scriptURL);
+    if (new Request(base, opciones).cache !== opciones.cache) return;
+    const c = await caches.open("biex-v1");
+    const vistos = new Set();
+    const recuperar = async (nombre) => {
+      const u = new URL(nombre);
+      if (u.origin !== base.origin || !u.pathname.startsWith(base.pathname) || u.searchParams.has("biex-consulta")) return;
+      const ruta = u.pathname.slice(base.pathname.length) || "index.html";
+      if (!/^(?:index\.html|app\.css|(?:app|intro-cargador|intro|busqueda|juego)\.js|fuentes\/[\w.-]+\.woff2|datos\/(?:avance|cronologia|destacados|puntuacion|tablas|lexico|(?:libros|analisis)\/[1-3A-Z]{3}|manuscritos\/[1-3A-Z]{3}\/\d+)\.json)$/.test(ruta)) return;
+      if (vistos.has(ruta) || navigator.serviceWorker.controller !== sw) return;
+      vistos.add(ruta);
+      if (await c.match(new URL("__copia__/" + ruta, base))) return;
+      // La petición pasa por el mismo trabajador que las visitas restantes. Solo él escribe la copia y su huella.
+      try { const r = await fetch(u, opciones); if (r.body) r.body.cancel().catch(() => {}); } catch (e) { /* sin entrada local */ }
+    };
+    // Una petición ya iniciada al tomar el control puede seguir en vuelo. Esperar solo esa petición.
+    const pendientes = Object.entries(cache);
+    for (const [ruta, promesa] of pendientes) {
+      promesa.then(() => recuperar(new URL(ruta, base))).catch(() => {});
+    }
+    await recuperar(location.href);
+    for (const e of performance.getEntriesByType("resource")) await recuperar(e.name);
+  }
   if (puedeSW()) {
     window.addEventListener("load", () => {
+      if (!navigator.serviceWorker.controller) {
+        navigator.serviceWorker.addEventListener("controllerchange", () => {
+          completarPrimeraLectura().catch(() => {});
+        }, { once: true });
+      }
       navigator.serviceWorker.register("sw.js", { scope: "./" }).then((r) => { PWA.reg = r; }).catch(() => {});
     });
   }
