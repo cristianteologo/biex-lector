@@ -2984,6 +2984,8 @@
           h("span", { class: "tt-ir", text: "Abrir" })) : null,
         h("div", { class: "leyenda" }, ["exacto", "casi", "revision", "borrador", "base"].map((k) => h("span", { class: "n-" + k }, h("i"), estadoEt(k)))))));
     const tp = tarjetaPlanHoy(); if (tp) { const hero = $("#vista .hero"); if (hero) hero.after(tp); }
+    // L43 (1): si el navegador ya ofreció instalar, la oferta vuelve a su sitio en el inicio
+    try { if (instalable()) chipInstalar(); } catch (e) { /* aún sin preparar */ }
     if (restaurando()) intentarRestaurar();
     else if (irLibros) requestAnimationFrame(() => { const s = $("#libros"); if (s) s.scrollIntoView({ block: "start", behavior: "instant" }); });
     else saltarA(0);
@@ -3951,7 +3953,7 @@
       : antLibro ? h("a", { class: "btn", href: rAnt, onclick: clickCapInicio(rAnt) }, svg(ICO.izq), h("span", {}, etLibro(antLibro))) : null;
     const sig = cap < b.caps.length ? h("a", { class: "btn oro sig", href: rSig, onclick: clickCapInicio(rSig) }, h("span", { text: "Capítulo " + (cap + 1) }), svg(ICO.der))
       : sigLibro ? h("a", { class: "btn oro sig", href: rSig, onclick: clickCapInicio(rSig) }, h("span", {}, etLibro(sigLibro)), svg(ICO.der)) : null;
-    return [finPlan(b, cap), finLeido(b, cap), bloquePulsoCapitulo(b, cap), h("nav", { class: "fin-cap", "aria-label": "Seguir leyendo" }, ant, sig)];
+    return [finPlan(b, cap), finLeido(b, cap), bloquePulsoCapitulo(b, cap), h("nav", { class: "fin-cap", "aria-label": "Seguir leyendo" }, ant, sig), invitaInstalar("cap")];
   }
   // Versos leídos en la página: se marcan o desmarcan sin volver a dibujarla
   function marcarLeidoDom(c, cap, vs, si) {
@@ -6869,7 +6871,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "9294e7e88b", juego: "fa6065277b", paralelos: "f457cc105c", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "9294e7e88b", juego: "3c3ba99193", paralelos: "f457cc105c", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -11273,20 +11275,51 @@
     if (!PWA.prompt) { location.hash = "#/app"; return; }
     const p = PWA.prompt; PWA.prompt = null; p.prompt();
     try { const r = await p.userChoice; if (r && r.outcome === "accepted") avisar("Instalando BiEx…"); } catch (e) { /* ignorar */ }
-    for (const b of $$(".btn-instalar")) b.disabled = true; const c = $(".chip-instalar"); if (c) c.remove();
+    quitarInvitaciones();
   }
+  // L62 (BiEx, 17-dic-2026: «Tenemos que hacer un mensaje invitando a instalar la App de BiEx para que todos queden actualizados y puedan
+  // recibir las notificaciones de Biblia Exacta»). Se invita solo donde se puede instalar y la página no corre ya como app: con la
+  // oferta del navegador («si») o en iPhone y iPad, donde se instala desde Compartir («ios»: el botón lleva a los pasos de #/app).
+  const esIOSnav = () => /iP(hone|ad|od)/.test(navigator.userAgent || "") || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  function instalable() {
+    try {
+      if (EMBED || enApp() || PWA.instalada || /^#\/app/.test(location.hash)) return "";
+      if (Date.now() - (store.get("instalarNo", 0) || 0) < 7 * 864e5) return ""; // «Ahora no»: una semana, aquí y en los avisos
+      return PWA.prompt ? "si" : esIOSnav() && puedeSW() ? "ios" : "";
+    } catch (e) { return ""; } // al primer dibujo, la oferta aún no está preparada
+  }
+  const INST_MOTIVO = "Con su propio ícono, todo su contenido guardado en tu dispositivo y los avisos de Escudriña.";
+  function ahoraNoInstalar() { store.set("instalarNo", Date.now()); quitarInvitaciones(); }
+  function quitarInvitaciones() {
+    for (const c of $$(".inst-inv")) c.remove();
+    try { if (DSL.el && DSL.el.dataset.k === "inst") DSL.el.remove(); } catch (e) { /* los avisos aún sin preparar */ }
+  }
+  // L43 (1, alternativa B, 16-dic-2026: BiEx valoraba que el aviso fijo invitaba a instalar), elegida por BiEx el 17-dic: la invitación
+  // dice por qué instalar y va en dos sitios donde se ve sin tapar nada: en el inicio, debajo de los botones (L62: «Leer» sigue en la
+  // primera pantalla), y al final de cada capítulo, después de los capítulos vecinos (la franja de los íconos flotantes la cuenta como lo
+  // que sigue al último verso). «Ahora no» la guarda por una semana.
+  function invitaInstalar(donde) {
+    const modo = instalable(); if (!modo) return null;
+    const caja = h("aside", { class: "inst-inv inst-" + donde, "aria-label": "Instalar BiEx" },
+      h("span", { class: "inst-ico", "aria-hidden": "true" }, svg(ICO.nube)),
+      h("span", { class: "inst-txt" }, h("b", { text: "Instala BiEx y léela sin internet" }), h("span", { text: INST_MOTIVO })),
+      h("span", { class: "inst-acc" },
+        h("button", { class: "btn oro inst-si", type: "button", onclick: instalarYa }, svg(ICO.descargar), h("span", { text: modo === "ios" ? "Cómo instalarla" : "Instalar BiEx" })),
+        h("button", { class: "btn inst-no", type: "button", onclick: ahoraNoInstalar }, h("span", { text: "Ahora no" }))));
+    requestAnimationFrame(() => caja.classList.add("inst-ve"));
+    return caja;
+  }
+  // si el navegador ofrece instalar con la vista ya dibujada, la invitación entra en su sitio de esa vista
   function chipInstalar() {
-    if (EMBED || enApp() || PWA.instalada || $(".chip-instalar") || /^#\/app/.test(location.hash)) return;
-    if (Date.now() - (store.get("instalarNo", 0) || 0) < 7 * 864e5) return;
-    const chip = h("div", { class: "chip-instalar", role: "region", "aria-label": "Instalar BiEx" },
-      h("button", { class: "ci-si", type: "button", onclick: instalarYa }, svg(ICO.descargar), h("span", { text: "Instalar BiEx" })),
-      h("button", { class: "ci-no", type: "button", "aria-label": "Ahora no", onclick: () => { store.set("instalarNo", Date.now()); chip.remove(); } }, "×"));
-    document.body.append(chip); requestAnimationFrame(() => chip.classList.add("si"));
+    if ($("#vista .inst-inv")) return;
+    const acc = $("#vista .hero .acciones"), fin = $("#vista nav.fin-cap");
+    const c = acc ? invitaInstalar("ini") : fin ? invitaInstalar("cap") : null; if (!c) return;
+    if (acc) acc.after(c); else { fin.after(c); requestAnimationFrame(() => window.dispatchEvent(new Event("resize"))); }
   }
   window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); PWA.prompt = e; document.documentElement.classList.add("app-instalable");
     for (const b of $$(".btn-instalar")) { b.disabled = false; const t = b.querySelector("span"); if (t) t.textContent = "Instalar BiEx"; }
     setTimeout(chipInstalar, 2500); });
-  window.addEventListener("appinstalled", () => { PWA.prompt = null; PWA.instalada = true; document.documentElement.classList.remove("app-instalable"); const c = $(".chip-instalar"); if (c) c.remove(); avisar("BiEx quedó instalada"); });
+  window.addEventListener("appinstalled", () => { PWA.prompt = null; PWA.instalada = true; document.documentElement.classList.remove("app-instalable"); quitarInvitaciones(); avisar("BiEx quedó instalada"); });
   if (puedeSW()) {
     window.addEventListener("load", () => {
       navigator.serviceWorker.register("sw.js", { scope: "./" }).then((r) => { PWA.reg = r; }).catch(() => {});
@@ -12369,7 +12402,7 @@
   // (#154 medía 10 cajas en cada cuadro) y el mismo resultado en la página y dentro del marco de Wix (?incrustado=1).
   var enPieGlobal = false;
   const FLOT_IZQ = ["body > .adelante:not(.m-adelante)", ".faro-btn", ".jnm-fl", ".jg-med", ".jg-pres-pill", ".pila-sol-izq"], FLOT_DER = [".saltos-rap"], FLOT_LIBRE = [".jg-sala-p"];
-  const FIN_SEL = ".fin-leido, nav.fin-cap, .ps-cap, .jg-pres";
+  const FIN_SEL = ".fin-leido, nav.fin-cap, .ps-cap, .jg-pres, .inst-cap";
   let FL = { grupos: [], bh: null }, rafFl = 0, flSeq = 0, rafFlMed = 0, tFlMed = 0, flRO = null, flMO = null, enPieJgEstado = null, tFranja = 0, scrollEnPie = false;
   // la caja de un ícono en su lugar de reposo: sin la transformación que tenga ahora (.en-pie la baja 10 px y la achica, :hover la agranda)
   // Acople al texto (BiEx, 7-dic-2026: «aparecen muy rápido al principio de la página y se solapan, y desaparecen muy rápido al final
@@ -12483,7 +12516,7 @@
       if (f.classList.contains("hecho") || !f.children.length) anadir(f, "fin");
       else for (const ch of f.children) anadir(ch, "fin");
     }
-    for (const el of document.querySelectorAll("#vista .ps-cap, #vista nav.fin-cap, #vista .jg-pres")) anadir(el, "fin");
+    for (const el of document.querySelectorAll("#vista .ps-cap, #vista nav.fin-cap, #vista .jg-pres, #vista .inst-cap")) anadir(el, "fin");
     const hayCap = obst.length > 0;
     const pie = document.querySelector("footer.pie-a");
     if (pie) {
@@ -17436,6 +17469,11 @@
   }
   async function dslMensaje() {
     const c = dslCuenta(), pool = [], aqui = esc.libro ? esc.libro + "." + esc.cap : "";
+    // L62 (17-dic-2026): la invitación a instalar va primero, como mucho una vez al día (lo visto se cuenta por día) y solo donde se
+    // puede instalar; su «Ahora no» la aparta una semana, también en el inicio y al final del capítulo
+    const ins = instalable();
+    if (ins && !c.vistos.includes("inst")) return ["inst", [h("b", { text: "Instala BiEx" }), ": te llegan los avisos de Escudriña y la lees sin internet."],
+      ins === "ios" ? "Ver cómo" : "Instalar", instalarYa, ICO.descargar, ["Ahora no", ahoraNoInstalar]];
     const nom = (cod) => { const b = D && libroDe(cod); return b ? (b.t || b.n) : null; };
     const v = await dslVivo();
     if (v && v.lectores) {
@@ -17472,9 +17510,14 @@
       if (sin || !el.animate) return fin();
       el.animate([{ transform: el.style.transform || "translate3d(0,0,0)", opacity: 1 }, { transform: "translate3d(" + (xd * 112) + "%,0,0)", opacity: 0 }], { duration: 640, easing: "cubic-bezier(.45,.05,.55,.95)", fill: "forwards" }).onfinish = fin;
     };
-    const el = h("div", { class: "dsl " + (der ? "dsl-der" : "dsl-izq"), role: "status", "aria-live": "polite" },
+    // m[3]: la ruta del enlace o, si es una función, lo que hace el botón (L62: instalar); m[5]: [texto, función] de un segundo botón
+    const ir = !m[2] ? null : typeof m[3] === "function"
+      ? h("button", { type: "button", class: "dsl-ir", onclick: () => { cerrar(der ? 1 : -1); m[3](); } }, m[2], svg(ICO.seguir))
+      : h("a", { class: "dsl-ir", href: m[3], onclick: () => cerrar(der ? 1 : -1) }, m[2], svg(ICO.seguir));
+    const otro = m[5] ? h("button", { type: "button", class: "dsl-no", onclick: () => { m[5][1](); cerrar(der ? 1 : -1); } }, m[5][0]) : null;
+    const el = h("div", { class: "dsl " + (der ? "dsl-der" : "dsl-izq"), role: "status", "aria-live": "polite", "data-k": String(m[0]).split(":")[0] },
       h("span", { class: "dsl-ico", "aria-hidden": "true" }, svg(m[4] || ICO.chispa)),
-      h("div", { class: "dsl-tx" }, h("p", {}, ...m[1]), m[2] ? h("a", { class: "dsl-ir", href: m[3], onclick: () => cerrar(der ? 1 : -1) }, m[2], svg(ICO.seguir)) : null),
+      h("div", { class: "dsl-tx" }, h("p", {}, ...m[1]), otro ? h("span", { class: "dsl-acc" }, ir, otro) : ir),
       h("button", { type: "button", class: "dsl-x", "aria-label": "Cerrar el aviso", onclick: () => cerrar(der ? 1 : -1, true) }, svg(ICO.cerrar)));
     el.style.top = Math.round(dslTope() + 10) + "px";
     // deslizar hacia un lado lo cierra

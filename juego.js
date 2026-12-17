@@ -11772,6 +11772,8 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
     const pie = document.querySelector("footer.pie-a");
     const rFin = fin ? fin.getBoundingClientRect() : null;
     const rPie = pie ? pie.getBoundingClientRect() : null;
+    // L62: la invitación a instalar, al final del capítulo, cuenta como el pie («Leído» no se pone encima de ella)
+    const ins = document.querySelector(".hoja .inst-cap"), rIns = ins ? ins.getBoundingClientRect() : null;
     const sube = subeLB();
     const elFuera = LB.el.classList.contains("fuera");
     const pbFuera = !LB.pb || LB.pb.classList.contains("fuera");
@@ -11782,7 +11784,7 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
     const topPb = rPb ? rPb.top - (LB.pb.classList.contains("en-pie") ? shift : 0) : Infinity;
     let epEl = false, epPb = false;
     if (!sube) {
-      epEl = epPb = !!(rPie && rPie.top < innerHeight - 6 && rPie.bottom > 0);
+      epEl = epPb = !!(rPie && rPie.top < innerHeight - 6 && rPie.bottom > 0) || !!(rIns && rIns.top < innerHeight - 6 && rIns.bottom > 0);
     } else {
       const finAlto = !!(rFin && rFin.top < T + 46);
       const pieCerca = !!(rPie && rPie.top < innerHeight - 6 && rFin && rFin.top < T + 72);
