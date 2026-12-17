@@ -54,8 +54,13 @@ raiz.innerHTML = '<style>' +
 '.k a{background:none;color:#c9a865;border:1px solid rgba(201,168,101,.4)}.m small{color:#9d968a;font-size:12px;word-break:break-all}' +
 '.x{position:absolute;z-index:3;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));width:40px;height:40px;border-radius:50%;border:1px solid rgba(201,168,101,.4);background:rgba(9,9,10,.9);color:#ece5d6;font:300 24px/1 system-ui,sans-serif;cursor:pointer}' +
 '.v.listo .x,.v.listo .e{display:none}' +
+'.n{position:fixed;z-index:2147483000;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:calc(max(18px,env(safe-area-inset-bottom)) + 62px);margin:0 auto;box-sizing:border-box;max-width:400px;display:grid;gap:8px;padding:16px 18px 18px;border-radius:18px;border:1px solid rgba(201,168,101,.6);background:rgba(9,9,10,.96);box-shadow:0 14px 34px rgba(0,0,0,.5);color:#d6cebd;font:400 14px/1.5 Jost,system-ui,sans-serif;text-align:left;animation:biexEntra .5s ease-out both}' +
+'.n b{font:400 18px/1.25 "Gentium Book Plus",Georgia,serif;color:#ece5d6}.n p{margin:0}.n .d{font-size:13px;color:#9d968a}' +
+'.n .b{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}.n .b>*{flex:1 1 15.5em;box-sizing:border-box;min-height:44px;display:inline-flex;align-items:center;justify-content:center;padding:10px 16px;border-radius:999px;font:500 12px/1.3 Jost,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;text-align:center;text-decoration:none;cursor:pointer}' +
+'.n .b a{background:#c9a865;color:#0b0a08;border:1px solid #c9a865}.n .b button{background:none;color:#c9a865;border:1px solid rgba(201,168,101,.4)}' +
+'.n .b>*:focus-visible{outline:2px solid #e8cf94;outline-offset:3px}' +
 '@keyframes biexEntra{from{opacity:0}to{opacity:1}}@keyframes biexGiro{to{transform:rotate(360deg)}}' +
-'@media (prefers-reduced-motion:reduce){.p,.g{animation:none}}@media print{.p,.v{display:none!important}}' +
+'@media (prefers-reduced-motion:reduce){.p,.g,.n{animation:none}}@media print{.p,.v,.n{display:none!important}}' +
 '</style>' +
 '<button class="p" type="button" hidden><span class="s" aria-hidden="true">α</span><span class="t"><small>Lector y analizador · BiEx</small><b></b></span></button>' +
 '<div class="v" role="dialog" aria-modal="true" aria-label="Lector y analizador de BiEx">' +
@@ -77,64 +82,40 @@ return;
 try { g = JSON.parse(localStorage.getItem(SES) || "null"); } catch (er) { g = null; }
 try { e.source.postMessage({ biex: "sesion", t: g && typeof g.t === "string" ? g.t : null }, e.origin); } catch (er) { }
 }
-function documento(inicio) {
-var q = JSON.stringify;
-return '<!doctype html><html lang="es" data-theme="dark"><head><meta charset="utf-8">' +
-'<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><base href="about:srcdoc">' +
-'<title>BiEx · Lector y analizador</title>' +
-'<script>function biexAvisa(m){try{parent.postMessage({biex:"error",m:String(m).slice(0,240)},"*")}catch(e){}}' +
-'addEventListener("error",function(e){var t=e.target;biexAvisa(t&&t!==window&&(t.src||t.href)?"No cargó "+(t.src||t.href):(e.message||"error")+" "+(e.filename||"")+":"+(e.lineno||""))},true);' +
-'addEventListener("unhandledrejection",function(e){biexAvisa("Promesa: "+(e.reason&&e.reason.message||e.reason))});' +
-'window.BIEX_BASE=' + q(BASES[0]) + ';window.BIEX_BASES=' + q(BASES) + ';window.BIEX_EMBED=true;window.BIEX_COMPLETO=' + q(COMPLETO) + ';' +
-'try{var t=localStorage.getItem("biex:tema");if(t){t=JSON.parse(t);if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}}catch(e){}' +
-'try{history.replaceState(null,"",location.href.split("#")[0]+' + q(inicio) + ')}catch(e){location.hash=' + q(inicio) + '}<\/script>' +
-'<link rel="stylesheet" href="' + FUENTES + '">' +
-'<link rel="stylesheet" href="' + BASES[0] + 'app.css" onerror="this.onerror=null;this.href=' + esc(q(BASES[1] + 'app.css')) + '">' +
-'</head><body><div id="app"></div>' +
-'<script src="' + BASES[0] + 'app.js" onerror="var s=document.createElement(&quot;script&quot;);s.src=' + esc(q(BASES[1] + 'app.js')) + ';document.body.appendChild(s)"><\/script></body></html>';
-}
 function escalar() {
 var k = escala(), z = k === 1 ? "" : String(1 / k);
-pastilla.style.zoom = z; raiz.querySelector(".e").style.zoom = z; raiz.querySelector(".x").style.zoom = z;
+pastilla.style.zoom = z; raiz.querySelector(".e").style.zoom = z; raiz.querySelector(".x").style.zoom = z; if (nueva) nueva.style.zoom = z;
 if (marco) { marco.style.width = marco.style.height = k === 1 ? "" : (100 * k) + "%"; marco.style.transform = k === 1 ? "" : "scale(" + (1 / k) + ")"; }
 }
 function mostrarEstado(t) { estado.textContent = t; estado.hidden = false; giro.hidden = false; aviso.hidden = true; }
-function intentar(n, inicio) {
-listo = false; velo.classList.remove("listo");
-clearTimeout(reloj); clearTimeout(reloj2);
-if (marco) { marco.remove(); marco = null; }
-var vias = [COMPLETO && function (m) { m.src = COMPLETO + "?incrustado=1" + inicio; }, function (m) { m.srcdoc = documento(inicio); }, RESPALDO && function (m) { m.src = RESPALDO + "?incrustado=1" + inicio; }];
-while (n < vias.length && !vias[n]) n++;
-if (n >= vias.length) return fallo();
-marco = document.createElement("iframe");
-marco.title = "Lector y analizador de BiEx";
-marco.setAttribute("allow", "clipboard-write; web-share; fullscreen; publickey-credentials-get; publickey-credentials-create"); marco.setAttribute("allowfullscreen", "");
-vias[n](marco);
-var este = marco;
-function siguiente() { if (!listo && marco === este) intentar(n + 1, inicio); }
-marco.addEventListener("load", function () { setTimeout(siguiente, 4500); });
-velo.appendChild(marco);
-escalar();
-mostrarEstado(n ? "Abriendo por otra vía…" : "Abriendo el códice…");
-atajo.hidden = true;
-reloj2 = setTimeout(function () { if (!listo) atajo.hidden = false; }, 3500);
-reloj = setTimeout(siguiente, 15000);
-}
-function fallo() {
-clearTimeout(reloj); clearTimeout(reloj2);
-if (marco) { marco.remove(); marco = null; }
-estado.hidden = true; giro.hidden = true; atajo.hidden = true; aviso.hidden = false;
-aviso.querySelector("small").textContent = errores.length ? "Detalle: " + errores.slice(-4).join(" · ") : "";
-}
 var AB = "biex:lectorAbierto", EN_APP = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 function recordar(si) { try { if (si) { sessionStorage[AB] = 1; localStorage[AB] = Date.now(); } else { delete sessionStorage[AB]; delete localStorage[AB]; } } catch (e) { } }
-function responde(si, no) {
-if (!COMPLETO || !window.fetch) return no();
-var fin = false, ctl = window.AbortController ? new AbortController() : null;
-var t = setTimeout(function () { if (fin) return; fin = true; try { ctl && ctl.abort(); } catch (e) { } no(); }, 2500);
-fetch(COMPLETO + "robots.txt", { method: "HEAD", cache: "no-store", credentials: "omit", signal: ctl ? ctl.signal : undefined }).then(function (r) {
-if (fin) return; fin = true; clearTimeout(t); if (r.ok) si(); else no();
-}, function () { if (fin) return; fin = true; clearTimeout(t); no(); });
+if (!EN_APP) {
+var sinManifiesto = function () { var m = document.querySelectorAll('link[rel="manifest"]'); for (var i = 0; i < m.length; i++) m[i].parentNode.removeChild(m[i]); };
+sinManifiesto();
+try { new MutationObserver(sinManifiesto).observe(document.head, { childList: true }); } catch (e) { }
+window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); });
+}
+var NUEVA_NO = "biex:appNuevaNo", NUEVA_DIA = "biex:appNuevaDia", nueva = null;
+function quitarNueva() { if (nueva) { nueva.remove(); nueva = null; } }
+function avisoAppNueva() {
+if (!EN_APP || nueva || velo.classList.contains("a")) return;
+var hoy = new Date().toDateString();
+try {
+if (Date.now() - (+localStorage.getItem(NUEVA_NO) || 0) < 6048e5 || localStorage.getItem(NUEVA_DIA) === hoy) return;
+localStorage.setItem(NUEVA_DIA, hoy);
+} catch (e) { return; }
+var ios = /iP(hone|ad|od)/.test(navigator.userAgent || "") || navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
+nueva = document.createElement("div"); nueva.className = "n"; nueva.setAttribute("role", "dialog"); nueva.setAttribute("aria-label", "La app nueva de BiEx");
+nueva.innerHTML = '<b>Instala la app nueva de BiEx</b>' +
+'<p>Esta app se instaló desde el sitio oficial y no recibe los avisos de Escudriña. La nueva sí, y se lee sin internet.</p>' +
+'<p class="d">Después puedes borrar esta: ' + (ios ? 'mantén presionado su ícono y elige «Eliminar app».' :
+'en el teléfono, mantén presionado su ícono y elige «Desinstalar»; en la computadora, desde el menú ⋮ de su ventana.') + '</p>' +
+'<div class="b"><a target="_blank" rel="noopener">Instalar la nueva</a><button type="button">Ahora no</button></div>';
+var ir = nueva.querySelector("a"); ir.href = COMPLETO + "#/app";
+ir.addEventListener("click", function () { setTimeout(quitarNueva, 300); });
+nueva.querySelector("button").addEventListener("click", function () { try { localStorage.setItem(NUEVA_NO, String(Date.now())); } catch (e) { } quitarNueva(); });
+raiz.appendChild(nueva); escalar();
 }
 var PASADA = "biex:sesionPasada", VUELTA = "biex:aPages";
 function traspaso() {
@@ -231,6 +212,7 @@ raiz.appendChild(a); a.click(); a.remove();
 }
 var turno = 0;
 function mostrar() {
+quitarNueva();
 if (!velo.classList.contains("a")) { desborde = document.documentElement.style.overflow; document.documentElement.style.overflow = "hidden"; }
 velo.classList.add("a");
 escalar();
@@ -238,26 +220,19 @@ requestAnimationFrame(function () { velo.classList.add("b"); try { marco && marc
 }
 function abrir(ruta) {
 var pg = pagina(); if (typeof ruta === "string") pg = [ruta, pg[1], pg[2]];
-var enlace = (RESPALDO || COMPLETO) + pg[0];
+var enlace = (COMPLETO || RESPALDO) + pg[0];
 atajo.querySelector("a").href = enlace; aviso.querySelector("a").href = enlace;
 if (marco && listo) {
 recordar(true);
 if (pg[0] !== actual) { try { marco.contentWindow.postMessage({ biex: "ir", hash: pg[0] }, "*"); } catch (e) { } }
 actual = pg[0]; mostrar(); return;
 }
-var mio = ++turno, carga = null, ok = null, hecho = false;
+var mio = ++turno;
 clearTimeout(reloj); clearTimeout(reloj2);
 if (marco) { marco.remove(); marco = null; }
 velo.classList.remove("listo"); mostrarEstado("Abriendo el códice…"); atajo.hidden = true;
 mostrar();
-function seguir() {
-if (hecho || mio !== turno || ok === null) return;
-if (!ok) { hecho = true; recordar(true); errores = []; actual = pg[0]; intentar(0, pg[0]); return; }
-if (carga === null) return;
-hecho = true; recordar(false); aPages(pg[0], carga);
-}
-recoger(function (c) { carga = c || ""; seguir(); });
-responde(function () { ok = true; seguir(); }, function () { ok = false; seguir(); });
+recoger(function (c) { if (mio !== turno) return; recordar(false); aPages(pg[0], c || ""); });
 }
 function cerrar() {
 turno++;
@@ -278,7 +253,7 @@ else if (e.data.biex === "cerrar") cerrar();
 else if ((e.data.biex === "sesion" || e.data.biex === "sesion?") && ORIGENES.indexOf(e.origin) >= 0) sesion(e);
 else if (e.data.biex === "error" && !/fonts\.googleapis/.test(e.data.m)) errores.push(String(e.data.m));
 });
-document.addEventListener("keydown", function (e) { if (e.key === "Escape" && velo.classList.contains("a")) cerrar(); });
+document.addEventListener("keydown", function (e) { if (e.key === "Escape" && velo.classList.contains("a")) cerrar(); else if (e.key === "Escape") quitarNueva(); });
 window.addEventListener("resize", escalar);
 document.addEventListener("fullscreenchange", function () { setTimeout(escalar, 60); });
 if (window.visualViewport) visualViewport.addEventListener("resize", escalar);
@@ -310,4 +285,5 @@ var volvio = false;
 try { volvio = !FORZAR && sessionStorage[VUELTA] === location.pathname + "|" + (PEDIDO || ""); delete sessionStorage[VUELTA]; } catch (e) { }
 window.addEventListener("pageshow", function (e) { if (e.persisted && velo.classList.contains("a") && !marco) cerrar(); });
 if ((PEDIDO || SEGUIR || FORZAR) && !volvio) setTimeout(function () { abrir(PEDIDO || "#/seguir"); }, 300);
+else if (EN_APP) setTimeout(avisoAppNueva, 1200);
 })();

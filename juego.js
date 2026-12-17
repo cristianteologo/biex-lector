@@ -1904,6 +1904,9 @@ html.con-modal .jg-muelle{opacity:0;pointer-events:none}
 html.jg-con-muelle .saltos-rap,html.jg-con-muelle .adelante{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 html.jg-con-muelle body{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 html.jg-con-muelle.jg-con-sala body{padding-bottom:calc(124px + env(safe-area-inset-bottom,0px))}
+/* BiEx (16-dic-2026): sin espacio vacío al final de la página, encima de la barra: con la barra, el body ya guarda su lugar (y el borde
+   seguro del teléfono), así que el pie no suma otro relleno abajo; queda un respiro de 14 px (16 con la píldora de la sala) */
+html.jg-con-muelle #pie-b>div{padding-bottom:0}
 /* AL6 (22-nov-2026) + #110: píldora de Sala compacta y traslúcida acoplada limpiamente sobre el muelle */
 html.jg-con-muelle .jg-sala-p{bottom:calc(80px + env(safe-area-inset-bottom,0px));height:28px;margin:-28px auto 0;padding:0 12px;font-size:.74rem;letter-spacing:.01em;-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);background:linear-gradient(180deg,color-mix(in srgb,var(--hoja-2) 86%,transparent),color-mix(in srgb,var(--hoja) 92%,transparent))}
 .jg-sala-av{display:grid;gap:6px;padding:11px 13px;border-radius:13px;border:1px solid color-mix(in srgb,#e5a94c 48%,var(--linea-2));background:color-mix(in srgb,#e5a94c 10%,var(--hoja-2));font:400 .83rem/1.45 var(--f-ui);color:var(--tinta)}
@@ -3202,9 +3205,117 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
 .ao7-dato dd{margin:0;font:400 .84rem/1.45 var(--f-ui);color:var(--tinta-2);overflow-wrap:break-word}
 .ao7-dato dd b{font-weight:700;color:var(--tinta);font-variant-numeric:tabular-nums;white-space:nowrap}
 .ao7-pz{white-space:nowrap}
+/* L28 (fase 2): los grupos de la vitrina, lo que se habilita y lo que se sigue */
+.ao7-grupo{margin:4px 0 -2px;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;font:600 .8rem/1.3 var(--f-ui);letter-spacing:.03em;color:var(--oro-vivo)}
+.ao7-grupo small{font:400 .72rem/1.3 var(--f-ui);letter-spacing:0;color:var(--tenue)}
+.ao7-habilitando{margin:0}
+.ao7-sigues{display:grid;gap:6px}
+.ao7-sigues>small{font:400 .74rem/1.35 var(--f-ui);color:var(--tenue)}
+.ao7-sigues-l{display:flex;flex-wrap:wrap;gap:6px}
+.ao7-sigue-b{appearance:none;display:inline-block;background:none;cursor:pointer;text-align:left;max-width:100%;overflow-wrap:break-word}
+.ao7-sigue-b:focus-visible{outline:2px solid var(--oro-vivo);outline-offset:2px}
+.ao7-hab{width:100%;max-width:34em;box-sizing:border-box;display:grid;gap:8px;padding:10px 12px;border-radius:12px;border:1px dashed color-mix(in srgb,var(--oro) 45%,transparent);text-align:left}
+.ao7-hab p{margin:0;font:400 .84rem/1.45 var(--f-ui);color:var(--tinta-2)}
+.ao7-hab .jg-acciones{justify-content:flex-start}
+.ao7-seguir{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 10px}
+.ao7-seguir small{font:400 .74rem/1.35 var(--f-ui);color:var(--tenue)}
+.ao7-chip-sigue{border-style:dotted}
 .ao7-dato dd a{color:var(--oro-vivo);text-decoration:underline;text-underline-offset:2px}
 .ao7-pieza.ao7-sinarte{border-radius:50%;background:radial-gradient(circle at 36% 30%,var(--ao7-c2),var(--ao7-c1) 72%)}
 .ao7-pieza.ao7-dormida,.ao7-pieza.ao7-dormida::before,.ao7-pieza.ao7-dormida>.ao7-luz::after{animation-play-state:paused}
+/* L29 · el Muro de reflexiones: las subpestañas de Juntos, los filtros, las tarjetas, «Mis aportes» y la ventana para compartir */
+.jg-muro-sub{display:flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:16px;border:1px solid color-mix(in srgb,var(--tinta) 10%,transparent);background:color-mix(in srgb,var(--tinta) 4%,transparent)}
+.jg-muro-sub a{flex:1 1 0;min-width:min-content;display:flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:7px 10px;border-radius:12px;border:1px solid transparent;font:500 .86rem/1.2 var(--f-ui);color:var(--tinta-2);text-decoration:none;text-align:center}
+.jg-muro-sub a svg{width:17px;height:17px;flex:none}
+.jg-muro-sub a[aria-current=page]{color:var(--oro-vivo);font-weight:600;border-color:color-mix(in srgb,var(--oro-vivo) 52%,transparent);background:color-mix(in srgb,var(--oro) 12%,transparent)}
+.jg-muro-sub a:focus-visible{outline:2px solid var(--oro-vivo);outline-offset:2px}
+@media (max-width:520px){.jg-muro-sub a{flex-direction:column;gap:4px;padding:8px 6px}}
+.jg-muro-acc .btn svg{width:17px;height:17px}
+.jg-muro-filtros{display:grid;gap:10px}
+.jg-muro-filtros .jg-seg.fila,.jg-muro-form .jg-seg.fila{display:flex;flex-wrap:wrap}
+.jg-muro-filtros .jg-seg.fila>button,.jg-muro-form .jg-seg.fila>button{flex:1 1 0;min-width:min-content;overflow-wrap:normal}
+.jg-seg.fila.jg-muro-adm-seg{display:flex;flex-wrap:wrap}
+.jg-seg.fila.jg-muro-adm-seg>button:nth-child(n){flex:1 1 40%;min-width:min-content;overflow-wrap:normal}
+@media (min-width:640px){.jg-seg.fila.jg-muro-adm-seg>button:nth-child(n){flex:1 1 0}}
+.jg-muro-fila{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.jg-muro-sel{flex:1 1 11em;min-width:0;max-width:100%;min-height:42px;box-sizing:border-box;padding:8px 12px;border-radius:12px;border:1px solid var(--linea);background:var(--hoja-2);color:var(--tinta);font:500 .9rem/1.25 var(--f-ui)}
+.jg-muro-form .jg-muro-sel>span,.jg-muro-fila .jg-muro-sel>span{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word}
+.jg-muro-chip{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:4px 12px;border-radius:999px;border:1px solid color-mix(in srgb,var(--oro) 50%,transparent);background:none;color:var(--oro-vivo);font:600 .84rem/1.2 var(--f-ui);cursor:pointer;max-width:100%;overflow-wrap:anywhere;text-align:left}
+.jg-muro-chip:focus-visible{outline:2px solid var(--oro-vivo);outline-offset:2px}
+.jg-muro-zona{display:grid;gap:12px}
+.jg-muro-lista{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.jg-muro-card{display:grid;gap:10px;padding:14px;border-radius:14px;border:1px solid var(--linea-2);background:color-mix(in srgb,var(--hoja-2) 70%,transparent);min-width:0}
+.jg-muro-cab{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;min-width:0}
+.jg-muro-ref{display:inline-block;min-height:32px;box-sizing:border-box;padding:5px 12px;border-radius:999px;border:1px solid color-mix(in srgb,var(--oro) 50%,transparent);color:var(--oro-vivo);font:600 .88rem/1.25 var(--f-ui);text-decoration:none;max-width:100%;overflow-wrap:anywhere}
+.jg-muro-ref:focus-visible{outline:2px solid var(--oro-vivo);outline-offset:2px}
+.jg-muro-tipo,.jg-muro-est{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:2px 10px;border-radius:999px;border:1px solid var(--linea);font:500 .78rem/1.2 var(--f-ui);color:var(--tinta-2)}
+.jg-muro-tipo i{width:8px;height:8px;border-radius:50%;background:#6fc08f;flex:none}
+.jg-muro-tipo.verso i{background:#7ea4ff}
+.jg-muro-est{font-weight:600}
+.jg-muro-est.aprobada{border-color:color-mix(in srgb,#6fc08f 60%,transparent)}
+.jg-muro-est.pendiente{border-color:color-mix(in srgb,var(--oro) 60%,transparent)}
+.jg-muro-est.rechazada,.jg-muro-est.oculta{border-color:color-mix(in srgb,#e0866f 60%,transparent)}
+.jg-muro-t{margin-left:auto;font:400 .78rem/1.3 var(--f-ui);color:var(--tenue)}
+.jg-muro-v{margin:0;padding:10px 12px;border-radius:10px;border:1px solid var(--linea-2);font-style:italic;color:var(--tinta-2)}
+.jg-muro-v p{margin:0}
+.jg-muro-v p+p{margin-top:4px}
+.jg-muro-v sup{font-style:normal;font-size:.7em;color:var(--tenue)}
+.jg-muro-tx{margin:0;font:400 1rem/1.55 var(--f-ui);color:var(--tinta);white-space:pre-line;overflow-wrap:break-word}
+.jg-muro-pie{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.jg-muro-autor{display:flex;align-items:center;gap:8px;flex:1 1 12em;min-width:0;margin-right:auto;font:600 .88rem/1.3 var(--f-ui);color:var(--tinta-2);overflow-wrap:break-word}
+.jg-muro-autor>span:last-child{min-width:0}
+.jg-muro-autor>svg{width:30px;height:30px;flex:none}
+.jg-muro-autor small{font-weight:400;color:var(--tenue)}
+.jg-muro-anon{width:22px;height:22px;flex:none;border-radius:50%;border:1.5px solid var(--tenue);box-sizing:border-box}
+.jg-muro-b{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:6px 14px;border-radius:999px;border:1px solid var(--linea);background:none;color:var(--tinta-2);font:500 .86rem/1.2 var(--f-ui);text-decoration:none;cursor:pointer;text-align:center}
+.jg-muro-b[aria-pressed=true]{color:var(--oro-vivo);border-color:var(--oro);background:color-mix(in srgb,var(--oro) 10%,transparent);font-weight:600}
+.jg-muro-b:focus-visible{outline:2px solid var(--oro-vivo);outline-offset:2px}
+.jg-muro-b svg{width:14px;height:14px;flex:none}
+.jg-muro-rep{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12em),1fr));gap:8px;padding:12px;border-radius:12px;border:1px dashed var(--linea)}
+.jg-muro-rep p{grid-column:1/-1;margin:0;font:400 .84rem/1.45 var(--f-ui);color:var(--tinta-2)}
+.jg-muro-rep .jg-muro-no{grid-column:1/-1;justify-self:center;border-color:transparent;color:var(--tenue)}
+.jg-muro-res{display:grid;gap:4px;padding:10px 12px;border-radius:12px;border:1px solid color-mix(in srgb,var(--oro) 35%,transparent)}
+.jg-muro-res p{margin:0;font:400 .9rem/1.5 var(--f-ui);color:var(--tinta-2)}
+.jg-muro-meds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13em),1fr));align-items:end;gap:10px 16px}
+.jg-muro-med{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;min-width:0}
+.jg-muro-med>span{flex:1 1 0;min-width:min-content;font:500 .84rem/1.35 var(--f-ui);color:var(--tinta-2)}
+.jg-muro-med>b{flex:none;margin-left:auto;font:600 .9rem/1.3 var(--f-ui);color:var(--oro-vivo);white-space:nowrap}
+.jg-muro-med>.jg-barra{flex:1 1 100%}
+.jg-muro-vacio{display:grid;gap:6px;text-align:center;padding:12px 6px}
+.jg-muro-vacio p{margin:0}
+.jg-muro-mas{justify-content:center}
+.jg-muro-form{display:grid;gap:10px;text-align:left}
+.jg-muro-firma button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.25}
+.jg-muro-firma small{font:400 .76rem/1.3 var(--f-ui);color:var(--tenue)}
+.jg-muro-cita{display:flex;flex-wrap:wrap;gap:8px}
+.jg-muro-cita .jg-muro-sel{flex:1 1 0;min-width:min-content}
+.jg-muro-cita .jg-muro-lib{flex-basis:100%;min-width:0}
+.jg-muro-prev:empty{display:none}
+.jg-muro-form textarea{width:100%;box-sizing:border-box;min-height:7em;resize:vertical;padding:10px 12px;border-radius:12px;border:1px solid var(--linea);background:var(--hoja-2);color:var(--tinta);font:400 1rem/1.5 var(--f-ui)}
+.jg-muro-form textarea:focus{outline:2px solid var(--oro);outline-offset:1px}
+.jg-muro-et{margin:0;font:600 .78rem/1.3 var(--f-ui);letter-spacing:.04em;color:var(--tinta-2)}
+.jg-muro-cuenta{justify-self:end}
+.jg-muro-aviso{padding:8px 12px;border-radius:12px;border:1px solid var(--linea-2)}
+.jg-muro-aviso summary{cursor:pointer;font:600 .86rem/1.4 var(--f-ui);color:var(--tinta-2);min-height:28px}
+.jg-muro-aviso p{margin:6px 0 0;font:400 .86rem/1.5 var(--f-ui);color:var(--tinta-2)}
+.jg-muro-form .jg-seg [role=radio][aria-checked=true]{color:var(--oro-vivo);font-weight:600;border-color:color-mix(in srgb,var(--oro-vivo) 52%,transparent);background:color-mix(in srgb,var(--oro) 12%,transparent)}
+.jg-muro-form .jg-acciones{justify-content:flex-end}
+.jg-muro-adm-lista{margin-top:10px}
+.jg-muro-adm-it .jg-muro-adm-quien{margin:0;font:400 .9rem/1.45 var(--f-ui);color:var(--tinta-2)}
+.jg-muro-adm-it .jg-muro-adm-quien b{color:var(--tinta);font-weight:600}
+.jg-muro-adm-ck{display:flex;align-items:center;gap:10px;min-height:44px;font:500 .9rem/1.3 var(--f-ui)}
+.jg-muro-adm-ck input{width:22px;height:22px;flex:none;accent-color:var(--oro-vivo)}
+.jg-muro-adm-acc{display:flex;flex-wrap:wrap;gap:8px}
+.jg-muro-adm-acc .btn{flex:1 1 0;min-width:min-content}
+.jg-muro-adm-acc .jg-muro-adm-sil{flex-basis:100%}
+.jg-muro-adm-t{margin:18px 0 4px;font:600 1rem/1.3 var(--f-ui);color:var(--tinta)}
+.jg-muro-adm-marcar{display:flex;flex-wrap:wrap;gap:8px}
+.jg-muro-adm-marcar .jg-in{flex:1 1 12em;min-width:0}
+.jg-muro-adm-conf{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
+.jg-muro-adm-conf>li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:12px;border:1px solid var(--linea)}
+.jg-muro-adm-conf>li>div{flex:1 1 14em;min-width:0;overflow-wrap:break-word}
+.jg-muro-adm-conf p{margin:4px 0 0}
+.jg-muro-adm-seg{margin-top:8px}
 html[data-ligero="si"] .co-medidor,html[data-ligero="si"][data-theme="light"] .co-medidor,html[data-ligero="si"] .fr-gr svg,html[data-ligero="si"] .ap-gr-b svg,html[data-ligero="si"] .jg-med svg,html[data-ligero="si"] .jg-fan-g svg,html[data-ligero="si"] .aj-pz,html[data-ligero="si"] .aj-cas.sel .aj-pz,html[data-ligero="si"] .jg-rcp-m svg,html[data-ligero="si"] .jg-rp-ico svg,html[data-ligero="si"] .jg-premio-fig,html[data-ligero="si"] .jg-pp svg,html[data-ligero="si"] .jg-rec-sello,html[data-ligero="si"] .jg-arc-luz svg,html[data-ligero="si"] .jg-gema-viva,html[data-ligero="si"] .jg-pd-gema svg,html[data-ligero="si"] .jg-cel .arte.jg-pd-modal .jg-pd-gema svg,html[data-ligero="si"] .jg-lauro-gema svg,html[data-ligero="si"] .jg-cel .arte.jg-lauro-modal .jg-lauro-gema svg,html[data-ligero="si"] .jg-jp-emb,html[data-ligero="si"] .ap-rayos,html[data-ligero="si"] .jg-pd-titulo{filter:none}
 html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,html[data-ligero="si"].jg-con-muelle .jg-sala-p,html[data-ligero="si"] .jg-fan.epico .jg-fan-v{-webkit-backdrop-filter:none;backdrop-filter:none}
 `;
@@ -3364,6 +3475,7 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
     if (que === "buzon") return pintarBuzon(cont); // el buzón lo protege la clave del equipo, no hace falta haber entrado
     if (que === "pide") return pintarPide(cont); // S: se propone y se apoya con cuenta o sin ella
     if (que === "ajedrez") return pintarAjedrez(cont);
+    if (que === "muro") return pintarMuro(cont); // L29: el Muro se lee sin cuenta
     if (!S.token) return pintarEntrada(cont);
     if (que === "clasificacion") return pintarClasificacion(cont);
     if (que === "prestigio") return pintarPrestigio(cont);
@@ -4002,7 +4114,7 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
       h("p", { text: "El hallazgo más raro de Escudriña (1 Κοrίndsιοι 9:25; 2 Τιmόdsεος 2:5). Al hallarlo, tus próximos 30 minutos de lectura valen el doble de experiencia (el tiempo solo corre mientras lees). " + (veces ? "Lo hallaste " + plural(veces, "vez", "veces") + "." : "Sigue leyendo: cada canto que hallas eleva la probabilidad de encontrarlo.") }),
       h("a", { class: "btn chico oro", href: dest, onclick: irCitaModal(dest) }, h("span", { text: "Leer 1 Κοrίndsιοι 9:25" })))));
   }
-  const NOVEDAD = { frag: (a) => (a.n === 1 ? "Hallaste un fragmento de papiro" : "Hallaste " + a.n + " fragmentos de papiro") + (a.c ? " · " + a.c + " de " + (a.meta || 70) + " en tu rollo (Tesoro)" : "") + ".", drl: (a) => "Hallaste " + a.dr + " dracmas al marcar «Leído».",
+  const NOVEDAD = { muro: (a) => conPunto(a.txt || "Tu aporte al Muro fue aprobado"), muroEdif: (a) => conPunto(a.txt || "Tu reflexión del Muro recibió marcas de «Edificante»"), frag: (a) => (a.n === 1 ? "Hallaste un fragmento de papiro" : "Hallaste " + a.n + " fragmentos de papiro") + (a.c ? " · " + a.c + " de " + (a.meta || 70) + " en tu rollo (Tesoro)" : "") + ".", drl: (a) => "Hallaste " + a.dr + " dracmas al marcar «Leído».",
     piedra: (a) => "Hallaste " + piedraNombre(a.i) + ".", lauro: () => "Hallaste un lauro trenzado incorruptible.", unido: (a) => a.a + " llegó con tu invitación.", leyo: (a) => a.a + " leyó sus primeros 20 versos: +" + a.xp + ".",
     conf: (a) => a.a + " confirmó su lugar: sumas un peldaño de tu escalera.", marco: (a) => "¡Subiste al peldaño «" + ((marcos()[a.m - 1] || [])[1] || "") + "» de la escalera del Sembrador" + (a.v > 1 ? " (vuelta " + a.v + ")" : "") + "!" + (a.h ? " +" + a.h + " h de experiencia doble." : ""),
     lanzamiento: (a) => "¡Escudriña abrió! " + (a.p ? "Conservaste el " + String(a.p).replace(".", ",") + " % de tu avance de práctica y, por inscribirte antes, recibiste " + a.h + " horas de experiencia doble." : "Por inscribirte antes recibiste " + a.h + " horas de experiencia doble."),
@@ -4079,6 +4191,7 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
     ajedrez: (a) => "Victoria en el tablero: +" + fmt(a.xp | 0) + " de experiencia" + (a.dr ? " y +" + fmt(a.dr) + " dracmas" : "") + ".",
     cosecha: (a) => "Cosecha recogida: +" + fmt(a.xp | 0) + " de experiencia" + (a.dr ? " y +" + fmt(a.dr) + " dracmas" : "") + ".",
     sorpresa: (a) => "Sorpresa en tu rollo de papiro: +" + fmt(a.xp | 0) + " de experiencia" + (a.dr ? " y +" + fmt(a.dr) + " dracmas" : "") + "." };
+  const conPunto = (t) => (/[.!?…]$/.test(t) ? t : t + ".");
   function textoNovedad(a) {
     if (!a || !a.k) return "";
     if (NOVEDAD[a.k]) return NOVEDAD[a.k](a);
@@ -4252,7 +4365,7 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
   // El Árbol de la siembra con su propio botón en el menú (BiEx, 10-nov-2026)
   // AC20 (BiEx, 15-nov-2026): el Árbol pasa al lugar de Juntos y Juntos al del Árbol
   const SECC = [["hoy", "Hoy", "hoy"], ["mundo", "Mundo", "mundo"], ["tesoro", "Tesoro", "liga"], ["arbol", "Árbol", "arbol"], ["juntos", "Juntos", "compania"], ["mas", "Más", "mas"]];
-  const SECC_DE = { pide: "mas", tesoro: "tesoro", mundo: "mundo", liga: "mundo", coloso: "mundo", ajedrez: "mundo", clasificacion: "mundo", prestigio: "mundo", juntos: "juntos", compania: "juntos", companias: "juntos", c: "juntos", sala: "juntos", arbol: "arbol",
+  const SECC_DE = { pide: "mas", tesoro: "tesoro", mundo: "mundo", liga: "mundo", coloso: "mundo", ajedrez: "mundo", clasificacion: "mundo", prestigio: "mundo", juntos: "juntos", compania: "juntos", companias: "juntos", c: "juntos", sala: "juntos", muro: "juntos", arbol: "arbol",
     mas: "mas", cuenta: "mas", propuestas: "mas", guia: "hoy" };
   const HUB = { "": 1, tesoro: 1, mundo: 1, juntos: 1, mas: 1 };
   const TIT = { hoy: ["Hoy", "Tu lectura y tus misiones"], tesoro: ["Tesoro", "Lo que has hallado leyendo"], mundo: ["Mundo", "Liga, misión mundial y clasificaciones"],
@@ -4391,6 +4504,11 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
     if (y.dob > 0) extra.push("Experiencia doble: " + horas(y.dob) + " de lectura (no vence).");
     if (y.imp && y.imp.ms > 0) extra.push("Impulso ×" + String(y.imp.f).replace(".", ",") + ": " + horas(y.imp.ms) + " de lectura.");
     extra.push("Tu mejor marca de perseverancia: " + plural(y.persMejor || 0, "día", "días") + ". Cada 7 días seguidos ganas un descanso que cubre un día sin lectura y media pieza de Renuevo (con dos medias, el Renuevo sale sin dracmas).");
+    // L28 · Sello de Restauración (BiEx, 14 y 15-dic-2026, opción B, tope 12, decisión 75): cuartos por libro leído entero en la vuelta en curso
+    if (y.av && y.av.restCuartos != null) {
+      const rc = y.av.restCuartos | 0, tope = ((def7() && def7().restTope) || 48) / 4;
+      extra.push("Sellos de Restauración: " + Math.floor(rc / 4) + " de " + tope + (rc % 4 ? " y " + (rc % 4) + "/4 hacia el siguiente" : "") + ". Se ganan leyendo libros enteros en esta vuelta (breves +1/4, medianos +2/4, largos +4/4) y uno se usa solo cuando un día sin lectura rompería tu perseverancia y los descansos no alcanzan, o cuando un día termina con misiones sin cumplir.");
+    }
     return tarjeta("Tus reservas", ico("llama"), h("div", { class: "jg-cifras cuatro" },
       h("div", {}, cifra(y.dr), h("span", { text: "dracmas" })),
       h("div", {}, cifra(y.pers), h("span", { text: y.pers === 1 ? "día de perseverancia" : "días de perseverancia" })),
@@ -4471,8 +4589,8 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
     const salaInv = (() => { const ps = A.store.get("jg:salaInv", null); return ps && ps.c && !SL.cod ? h("div", { class: "jg-aviso" }, "Te invitaron a la sala de lectura ", h("b", { text: ps.c }), ". ", h("a", { href: "#/escudrina/sala/" + ps.c, text: "Entrar" })) : null; })();
     let partes;
     if (sec === "tesoro") partes = [tarjetaPapiros(y), tarjetaVitrina7(y), tarjetaHallazgos(y), tarjetaLecturas(y), tarjetaPotencias(y)].filter(Boolean);
-    else if (sec === "mundo") partes = [tarjetaColoso(false), h("div", { class: "jg-dos" }, tarjetaLiga(y), tarjetaMision(y)), tarjetaQuienLee(), tarjetaClasificacion(y), tarjetaAjedrez(false)];
-    else if (sec === "juntos") partes = [A.guiaSeccion ? A.guiaSeccion("juntos") : null, salaInv, tarjetaSalasAbiertas(), h("div", { class: "jg-dos" }, tarjetaSala(y), tarjetaCompania(y)), tarjetaCampana(y)];
+    else if (sec === "mundo") partes = [tarjetaColoso(false), h("div", { class: "jg-dos" }, tarjetaLiga(y), tarjetaMision(y)), tarjetaClasificacion(y), tarjetaAjedrez(false)];
+    else if (sec === "juntos") partes = [navJuntos("juntos"), A.guiaSeccion ? A.guiaSeccion("juntos") : null, salaInv, tarjetaSalasAbiertas(), h("div", { class: "jg-dos" }, tarjetaSala(y), tarjetaCompania(y)), tarjetaQuienLee(), tarjetaCampana(y)];
     else if (sec === "mas") partes = [y.asegurado ? null : tarjetaAsegurar(false),
       tarjeta("Tu cuenta", ico("persona"), h("p", { text: "Tu emblema, tu apodo, tus formas de entrar y tus preferencias." }),
         h("div", { class: "jg-acciones" }, h("a", { class: "btn chico", href: "#/escudrina/cuenta" }, ico("persona"), h("span", { text: "Cuenta, emblema y preferencias" })))),
@@ -7347,7 +7465,10 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
       if (n > (ant.f === f ? ant.n | 0 : 0)) { A.store.set("jg:siV", { f, n }); setTimeout(() => { if (!vivo()) return; pecho.animate([{ opacity: 0.55 }, { opacity: 1 }, { opacity: 0.55 }], { duration: 2600, easing: "ease-in-out" }); alma.animate([{ opacity: 0.38 }, { opacity: 0.85 }, { opacity: 0.38 }], { duration: 2800, easing: "ease-in-out" }); }, 900); } } catch (e) { /* sin datos */ }
     respira(); gesto();
   }
-  const errPoder = (r) => r.error === "tope_atributo" ? "Ese atributo ya llega a su tope (60)" + (r.cabe ? ": le caben " + plural(r.cabe, "punto", "puntos") : "") + ". Reparte en otro" : r.error === "compra_revertida" ? "La compra no se pudo completar y tus " + fmt(r.dr | 0) + " dracmas volvieron intactas" : r.error === "sin_dracmas" ? "Te faltan " + fmt(r.falta || 0) + " dracmas: cada perícopa leída te acerca" : r.error === "sin_cantos" ? "Te faltan " + plural(r.falta || 1, "canto", "cantos") + " para esa forja: aparecen al leer" : r.error === "sin_puntos" ? "No tienes tantos puntos por repartir" : r.error === "tope" ? "Ya llegaste al tope" : r.error === "ya_tienes" ? "Ya lo tienes" : mensaje(r);
+  const errPoder = (r) => r.error === "tope_atributo" ? "Ese atributo ya llega a su tope (60)" + (r.cabe ? ": le caben " + plural(r.cabe, "punto", "puntos") : "") + ". Reparte en otro" : r.error === "compra_revertida" ? "La compra no se pudo completar y tus " + fmt(r.dr | 0) + " dracmas volvieron intactas" : r.error === "sin_dracmas" ? "Te faltan " + fmt(r.falta || 0) + " dracmas: cada perícopa leída te acerca" : r.error === "sin_cantos" ? "Te faltan " + plural(r.falta || 1, "canto", "cantos") + " para esa forja: aparecen al leer" : r.error === "sin_puntos" ? "No tienes tantos puntos por repartir" : r.error === "tope" ? "Ya llegaste al tope" : r.error === "ya_tienes" ? "Ya lo tienes"
+    : r.error === "lleno" ? "Ya sigues " + ((r.max | 0) || 3) + " piezas: deja de seguir una para seguir esta" : r.error === "en_vitrina" ? "Hoy esa pieza ya está a la venta"
+    : r.error === "ya_hoy" ? "Hoy ya habilitaste una pieza: mañana puedes elegir otra" : r.error === "nivel" ? "Se abre en el nivel " + (r.nivel | 0)
+    : r.error === "fuera_de_vitrina" ? "Esa pieza ya no está a la venta hoy" : r.error === "aun_no" ? "Habilitar hoy empieza con la vitrina nueva" : mensaje(r);
   async function accionPoder(ruta, cuerpo, ok, son) {
     const r = await pedir(ruta, { metodo: "POST", cuerpo: cuerpo || {} });
     if (r.error) { A.avisar(errPoder(r)); return null; }
@@ -8028,7 +8149,7 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
     const pAt = pd ? pd.atr | 0 : sumAt * 10, pNv = pd ? pd.niv | 0 : niv * 15, pFr = pd ? pd.fru | 0 : sumFr * 6, pAc = pd ? (pd.invEf | 0) + (pd.eqExtra | 0) + (pd.sinExtra | 0) : nInv * 25;
     const famV = pd && av.bonos && av.bonos.sinergia && av.bonos.sinergia.fam ? ((O7.cat && O7.cat.familias && O7.cat.familias[av.bonos.sinergia.fam]) || "") : "";
     const detAc = pd ? plural(nInv, "accesorio", "accesorios") + " en tu tesoro: lo guardado suma +" + fmt(pd.invEf | 0) + (pd.invBruto > pd.invEf ? " (de " + fmt(pd.invBruto) + ": cuanto más se junta, cada pieza nueva rinde un poco menos)" : "") +
-      "; " + plural(nEqAcc, "puesto suma", "puestos suman") + " además +" + fmt(pd.eqExtra | 0) + " (la mitad del poder de lo puesto)" + ((pd.sinExtra | 0) > 0 ? " y la sinergia de su familia" + (famV ? " (" + famV + ", " + ((av.bonos.sinergia.n) | 0) + " puestas)" : "") + ", +" + fmt(pd.sinExtra) : "") + ". El poder de cada pieza depende de su rareza, su quilate y si salió iluminada."
+      "; " + plural(nEqAcc, "puesto suma", "puestos suman") + " además +" + fmt(pd.eqExtra | 0) + " (la mitad de la potencia de lo puesto)" + ((pd.sinExtra | 0) > 0 ? " y la sinergia de su familia" + (famV ? " (" + famV + ", " + ((av.bonos.sinergia.n) | 0) + " puestas)" : "") + ", +" + fmt(pd.sinExtra) : "") + ". El poder de cada pieza depende de su rareza, su quilate y si salió iluminada."
       : plural(nInv, "accesorio", "accesorios") + " en tu vitrina (" + plural(nEqAcc, "equipado", "equipados") + " en el ser interior). Cada accesorio obtenido suma +25 de poder.";
     const totP = Math.max(1, pAt + pNv + pFr + pAc);
     const pct = (v) => ((100 * v) / totP).toFixed(1).replace(".", ",") + " %";
@@ -9013,7 +9134,8 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
     const ix = {}; g.campos.forEach((k, i) => { ix[k] = i; });
     const lista = g.piezas.map((f) => ({ id: String(f[ix.id]), ranura: String(f[ix.ranura]), rareza: RAR7[f[ix.rareza]] ? String(f[ix.rareza]) : "comun", nivel: f[ix.nivel] | 0, precio: f[ix.precio] | 0,
       familia: String(f[ix.familia] || ""), nombre: String(f[ix.nombre] || ""), cita: String(f[ix.cita] || ""), ensenanza: String(f[ix.ensenanza] || ""), poder_base: (f[ix.poder] | 0) || 25,
-      bonoTipo: String(f[ix.bonoTipo] || ""), bonoPct: Number(f[ix.bonoPct]) || 0,
+      bonoTipo: String(f[ix.bonoTipo] || ""), bonoPct: Number(f[ix.bonoPct]) || 0, img: f[ix.imgVer] | 0,
+      mis: f[ix.misTipo] ? { tipo: String(f[ix.misTipo]), lib: String(f[ix.misLib] || ""), cap: f[ix.misCap] | 0, meta: f[ix.misMeta] | 0 } : null,
       svg_params: { motivo: String(f[ix.motivo] || ""), color: hex7(f[ix.color], "#c9a865"), color2: hex7(f[ix.color2], "#ffe8a6") } })).filter((p) => p.id && RAN7[p.ranura]);
     const ranuras = (Array.isArray(g.ranuras) ? g.ranuras : []).filter((r) => RAN7[r]);
     return { lista, por: new Map(lista.map((p) => [p.id, p])), ranuras: ranuras.length ? ranuras : Object.keys(RAN7).filter((r) => lista.some((p) => p.ranura === r)), rarezas: Array.isArray(g.rarezas) ? g.rarezas : Object.keys(RAR7) };
@@ -9033,7 +9155,10 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
         O7.cat = { ver: String(r.ver || ""), campos: r.campos, piezas: r.piezas, ranuras: r.ranuras || [], rarezas: r.rarezas || [], familias: r.familias && typeof r.familias === "object" ? r.familias : {} }; O7.c = catalogo7(O7.cat); A.store.set("jg:ola7", O7.cat);
       }
       if (!O7.c || !O7.c.lista.length || !Array.isArray(r.vitrina)) return { error: "datos" };
-      O7.vit = { vitrina: r.vitrina.map(String).filter((id) => O7.c.por.has(id)), dia: String(r.dia || ""), prox: Number(r.prox) || 0, n: r.n | 0, ciclo: r.ciclo | 0 };
+      O7.vit = { vitrina: r.vitrina.map(String).filter((id) => O7.c.por.has(id)), dia: String(r.dia || ""), prox: Number(r.prox) || 0, n: r.n | 0, ciclo: r.ciclo | 0,
+        // L28 (fase 2, desde el 16-dic-2026): la vitrina común del día y el lote temático de la semana (2 piezas de una familia)
+        base: Array.isArray(r.base) ? r.base.map(String).filter((id) => O7.c.por.has(id)) : null,
+        lote: r.loteSem && Array.isArray(r.loteSem.ids) ? { fam: String(r.loteSem.fam || ""), nombre: String(r.loteSem.nombre || ""), ids: r.loteSem.ids.map(String).filter((id) => O7.c.por.has(id)) } : null };
       O7.t = Date.now();
       return O7;
     })().finally(() => { O7.carga = null; });
@@ -9043,6 +9168,37 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
   const av7 = () => { const p = PODER && !PODER.error && PODER.av; def7(); if (O7.av && (!p || O7.av.t >= PODER.t)) return O7.av; return p ? Object.assign({}, p, { inv: p.inv || [], acc: p.acc || {}, t: PODER.t }) : null; };
   const enCuanto7 = (ms) => { const m = Math.max(1, Math.ceil(ms / MIN)); if (m < 60) return m + " min"; const hh = Math.floor(m / 60), mm = m % 60; return hh + " h" + (hh < 3 && mm ? " " + mm + " min" : ""); };
   const enVitrina7 = (id) => !!(O7.vit && O7.vit.vitrina.includes(id));
+  // L28 (fase 2): también se vende lo de la afinidad de la cuenta (el libro que lee) y la pieza habilitada hoy con su misión, durante 24 h:
+  // la misma condición con que cobra el servidor (src/jugador.js, comprar)
+  const habLista7 = (id, av) => !!(av && av.hab && av.hab.id === id && av.hab.lista && (!av.hab.expira || Date.now() < av.hab.expira));
+  const afin7 = (id, av) => !!(av && Array.isArray(av.afin) && av.afin.includes(id));
+  const aLaVenta7 = (id, av) => enVitrina7(id) || afin7(id, av) || habLista7(id, av);
+  const enLote7 = (id) => !!(O7.vit && O7.vit.lote && O7.vit.lote.ids.includes(id));
+  // lo que pide la misión de una pieza para habilitarla hoy (la misma cuenta que progMision() del servidor)
+  function mision7(m) {
+    if (!m || !m.tipo) return "";
+    const lib = m.lib ? nombreLibro(m.lib) : "", n = m.meta | 0;
+    switch (m.tipo) {
+      case "capitulo": return "marcar como leído " + lib + " " + m.cap;
+      case "libro": return "leer un capítulo de " + lib + " o 15 de sus versos";
+      case "versos": return "leer " + plural(n, "verso", "versos") + (lib ? " de " + lib : "");
+      case "minutos": return "leer " + plural(n, "minuto", "minutos");
+      case "aciertos": return "acertar " + plural(n, "respuesta", "respuestas") + " en las pruebas";
+      case "reflexion": return "escribir " + plural(n, "reflexión", "reflexiones");
+    }
+    return "";
+  }
+  // L28 · pulir leyendo: el servidor sube el quilate de cada pieza propia cuya cita es del capítulo (+5 % al día, hasta 125 %) y lo dice en
+  // la misma respuesta (pulidas); aquí se celebra y se pone al día lo guardado, sin pedir nada más
+  function pulido7(l) {
+    if (!Array.isArray(l) || !l.length) return "";
+    for (const av of [PODER && !PODER.error && PODER.av, O7.av]) if (av && av.pzs) for (const x of l) if (av.pzs[x.id]) av.pzs[x.id].q = x.qAhora;
+    const nom = (id) => (O7.c && O7.c.por.get(id) ? "«" + O7.c.por.get(id).nombre + "»" : "una pieza de tu tesoro");
+    const t = l.length === 1 ? "Leíste la cita de " + nom(l[0].id) + ": su quilate sube de " + l[0].qAntes + " a " + l[0].qAhora + " %."
+      : "Leíste la cita de " + plural(l.length, "pieza", "piezas") + " de tu tesoro: su quilate sube +" + Math.max(0, l[0].qAhora - l[0].qAntes) + " %.";
+    novedadLocal("pulido", { txt: t });
+    return t;
+  }
   const citaDe7 = (s) => { const m = /^([1-3]?[A-Z]{2,3}) (\d+):(\d+)(?:-(\d+))?$/.exec(String(s || "").trim()); return m ? { c: m[1], cap: +m[2], v1: +m[3], v2: +(m[4] || m[3]) } : null; };
   // L28 (BiEx, 13-dic-2026, decisiones 53 a 57; el servidor, en vivo desde el 14-dic): el poder de cada pieza, su quilate, su pulido, las
   // iluminadas, su bono y su familia. Los números son los del servidor (def de GET /poder) y se guardan aparte, porque tras comprar o
@@ -9051,6 +9207,7 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
   const pct7 = (x) => String(Math.round(Number(x) * 100) / 100).replace(".", ",");
   const o7 = (l) => (l.length > 1 ? l.slice(0, -1).join(", ") + " o " + l[l.length - 1] : l.join(""));
   const pz7 = (av, p) => (av && av.pzs && av.pzs[p.id]) || null;
+  const c7 = (id) => (O7.c && O7.c.por.get(id)) || null;
   const base7 = (p) => { const d = def7(); return (d && d.poderRar && d.poderRar[p.rareza]) || p.poder_base; };
   const q7 = (pz) => { const d = def7(); return d ? Math.max(d.qMin, Math.min(d.qPul, (pz && pz.q) || 100)) : (pz && pz.q) || 100; };
   // poder de una pieza que se tiene: la misma cuenta que poderPieza() del servidor (src/poder.js): la base de su rareza × su quilate ×
@@ -9100,6 +9257,16 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
       } else el.innerHTML = '<div class="ao7-escena">' + ART7.arteOla7(m.p, { tam: m.tam }) + "</div>" + luz;
       m.escena = el.firstElementChild; const l = m.escena.nextElementSibling; m.brillo = l ? l.firstElementChild : null;
     } catch (e) { el.classList.add("ao7-sinarte"); }
+    // L28 (BiEx, 13-dic-2026, L28-4 B): la pieza con arte publicado (imgVer 1) lo muestra en 256, 512 o 1024 px según el tamaño en pantalla y la
+    // densidad (nunca ampliado); el dibujo vectorial queda debajo de respaldo mientras llega o si no llega
+    if (m.p.img && m.escena) {
+      const raiz = BASE_JG + "img/ola7/" + encodeURIComponent(m.p.id) + "_", im = document.createElement("img");
+      im.className = "ao7-img"; im.alt = ""; im.width = im.height = m.tam; im.decoding = "async"; im.loading = "lazy";
+      im.sizes = m.tam + "px"; im.srcset = raiz + "256.webp 256w, " + raiz + "512.webp 512w, " + raiz + "1024.webp 1024w"; im.src = raiz + "256.webp";
+      im.addEventListener("load", () => el.classList.add("ao7-conimg"), { once: true });
+      im.addEventListener("error", () => { im.remove(); el.classList.remove("ao7-conimg"); }, { once: true });
+      m.escena.append(im);
+    }
   }
   function observar7(el) {
     if (!G7.io) {
@@ -9251,15 +9418,18 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
   function estados7(p, av, nivel, enLaVitrina) {
     const tiene = av.inv.includes(p.id), puesta = av.acc[p.ranura] === p.id, hoy = enVitrina7(p.id), out = [];
     if (tiene) out.push(h("span", { class: "ao7-chip ao7-chip-tiene", text: puesta ? "En posesión · equipado" : "En posesión" }));
-    if (hoy && !enLaVitrina) out.push(h("span", { class: "ao7-chip ao7-chip-hoy", text: "En vitrina hoy" }));
+    if (!tiene && hoy && !enLaVitrina) out.push(h("span", { class: "ao7-chip ao7-chip-hoy", text: enLote7(p.id) ? "Lote de la semana" : "En vitrina hoy" }));
+    if (!tiene && afin7(p.id, av) && !enLaVitrina) out.push(h("span", { class: "ao7-chip ao7-chip-hoy", text: "Hoy, por lo que lees" }));
+    if (!tiene && habLista7(p.id, av)) out.push(h("span", { class: "ao7-chip ao7-chip-hoy", text: "Habilitada · " + enCuanto7(av.hab.expira - Date.now()) }));
     if (!tiene && nivel < p.nivel) out.push(h("span", { class: "ao7-chip ao7-chip-nivel", text: "Requiere nivel " + p.nivel }));
-    if (!tiene && !hoy) out.push(h("span", { class: "ao7-chip", text: "Fuera de vitrina hoy" }));
+    if (!tiene && !aLaVenta7(p.id, av)) out.push(h("span", { class: "ao7-chip", text: "Fuera de vitrina hoy" }));
+    if (!tiene && Array.isArray(av.seg) && av.seg.includes(p.id)) out.push(h("span", { class: "ao7-chip ao7-chip-sigue", text: "La sigues" }));
     return out.length ? h("span", { class: "ao7-chips" }, out) : null;
   }
   function boton7(p, av, nivel, dr, grande) {
     const tiene = av.inv.includes(p.id), puesta = av.acc[p.ranura] === p.id, cl = grande ? "btn " : "btn chico ";
     if (tiene) return h("button", { class: cl + (puesta ? "" : "oro"), type: "button", onclick: (e) => equipar7(e, p, puesta) }, h("span", { text: puesta ? "Quitar" : "Equipar" }));
-    if (!enVitrina7(p.id) || nivel < p.nivel || !S.token) return null;
+    if (!aLaVenta7(p.id, av) || nivel < p.nivel || !S.token) return null;
     return h("button", { class: cl + (dr >= p.precio ? "dr-ok" : "dr-falta"), type: "button", "aria-label": "Comprar " + p.nombre + " por " + p.precio + " dracmas", onclick: (e) => comprar7(e, p) },
       h("span", { text: grande ? "Comprar · " + fmt(p.precio) + " dr." : fmt(p.precio) + " dr." }));
   }
@@ -9295,14 +9465,28 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
       const av = av7() || { inv: [], acc: {} }, yy = S.yo || y, nivel = yy.nivel | 0, dr = yy.dr | 0, c = O7.c, v = O7.vit;
       const vit = v.vitrina.map((id) => c.por.get(id)).filter(Boolean), puestas = c.ranuras.map((r) => c.por.get(av.acc[r])).filter(Boolean);
       const mias = c.lista.filter((p) => av.inv.includes(p.id)).length;
+      // L28 (fase 2): la vitrina común, el lote de la semana, lo de la afinidad (el libro que se lee), la pieza habilitada y la que se habilita
+      const lote = v.lote ? v.lote.ids.map((id) => c.por.get(id)).filter(Boolean) : [], base = v.lote ? vit.filter((p) => !v.lote.ids.includes(p.id)) : vit;
+      const afin = (Array.isArray(av.afin) ? av.afin : []).map((id) => c.por.get(id)).filter((p) => p && !v.vitrina.includes(p.id));
+      const habP = av.hab ? c.por.get(av.hab.id) : null, habYa = habP && habLista7(habP.id, av) && !v.vitrina.includes(habP.id) && !afin.includes(habP) ? habP : null;
+      const seg = (Array.isArray(av.seg) ? av.seg : []).map((id) => c.por.get(id)).filter(Boolean);
+      const grupo = (t, sub, l) => (l.length ? [h("h4", { class: "ao7-grupo" }, h("span", { text: t }), sub ? h("small", { text: sub }) : null), h("ul", { class: "ao7-lista", "aria-label": t }, l.map((p) => fila7(p, av, nivel, dr, true)))] : []);
+      const abrir = (p) => () => { pedirGiro7(); ficha7(p); };
       zona.replaceChildren(
-        h("p", { class: "jg-mini", text: "Cada día se abren " + (v.n || vit.length) + " de los " + c.lista.length + " accesorios de la colección" + (v.ciclo ? " y cada uno vuelve una vez cada " + v.ciclo + " días" : "") + ". Se compran con las dracmas que ganas leyendo y lo que compras queda para siempre: el poder que da cada pieza depende de su rareza y de su quilate, que sube leyendo el capítulo de su cita." }),
+        h("p", { class: "jg-mini", text: (v.lote ? "Hoy hay " + vit.length + " de los " + c.lista.length + " accesorios a la venta: " + base.length + " de la vitrina común" + (v.ciclo ? ", que vuelven una vez cada " + v.ciclo + " días," : "") + " y " + lote.length + " del lote de la semana" + (afin.length ? "; y por lo que lees, " + plural(afin.length, "pieza más", "piezas más") + " solo para ti" : "") + "."
+          : "Cada día se abren " + (v.n || vit.length) + " de los " + c.lista.length + " accesorios de la colección" + (v.ciclo ? " y cada uno vuelve una vez cada " + v.ciclo + " días" : "") + ".") +
+          " Se compran con las dracmas que ganas leyendo y lo que compras queda para siempre: el poder que da cada pieza depende de su rareza y de su quilate, que sube leyendo el capítulo de su cita." }),
         h("div", { class: "ao7-cab" }, h("span", { class: "ap-saldo", "aria-label": "Tienes " + fmt(dr) + " dracmas" }, ico("dracma"), h("b", { text: fmt(dr) }), " dr."), reloj7(() => cargarOla7(true).then(pintar).catch(() => {}))),
         puestas.length ? h("div", { class: "ao7-puestas" }, h("small", { text: "Llevas puesto" }), puestas.map((p) => {
           const b = h("button", { class: "ao7-puesta-b", type: "button", "aria-label": p.nombre + " (equipado)", title: p.nombre, onclick: () => { pedirGiro7(); ficha7(p); } }, pieza7(p, 34, "ao7-equipada"));
           return b;
         })) : null,
-        vit.length ? h("ul", { class: "ao7-lista", "aria-label": "Vitrina de hoy" }, vit.map((p) => fila7(p, av, nivel, dr, true))) : h("p", { class: "jg-mini", text: "La vitrina de hoy se está preparando. Vuelve en un momento." }),
+        v.lote ? null : vit.length ? h("ul", { class: "ao7-lista", "aria-label": "Vitrina de hoy" }, vit.map((p) => fila7(p, av, nivel, dr, true))) : h("p", { class: "jg-mini", text: "La vitrina de hoy se está preparando. Vuelve en un momento." }),
+        ...(v.lote ? [...grupo("Vitrina común", "", base), ...grupo("Lote de la semana · " + v.lote.nombre, "2 piezas de una familia, de domingo a sábado", lote),
+          ...grupo("Por lo que lees", "Del libro que estás leyendo: solo para ti, hoy", afin), ...grupo("Habilitada con su misión", "A la venta para ti durante " + (habYa ? enCuanto7(av.hab.expira - Date.now()) : "24 h"), habYa ? [habYa] : [])] : []),
+        habP && !av.hab.lista ? h("p", { class: "jg-mini ao7-habilitando" }, "Habilitando ", h("button", { class: "ao7-enlace", type: "button", onclick: abrir(habP), text: "«" + habP.nombre + "»" }), ": " + (mision7(habP.mis) || "su misión") + " · " + fmt(av.hab.prog | 0) + " de " + fmt(av.hab.meta | 0) + ".") : null,
+        seg.length ? h("div", { class: "ao7-sigues" }, h("small", { text: "Sigues " + (seg.length === 1 ? "esta pieza: te avisamos el día que esté" : "estas piezas: te avisamos el día que estén") + " a la venta para ti" }),
+          h("div", { class: "ao7-sigues-l" }, seg.map((p) => h("button", { class: "ao7-chip ao7-chip-sigue ao7-sigue-b", type: "button", onclick: abrir(p), text: p.nombre })))) : null,
         h("div", { class: "jg-acciones ao7-pie" },
           h("button", { class: "btn chico", type: "button", onclick: () => abrirTodos7() }, h("span", { text: "Ver todos los accesorios" })),
           h("small", { class: "ao7-cuenta", text: "Tienes " + mias + " de " + c.lista.length })));
@@ -9377,21 +9561,45 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
       const nota = tiene ? "Este accesorio queda en tu tesoro para siempre y suma poder aunque no lo lleves puesto."
         : nivel < p.nivel ? "Se abre en el nivel " + p.nivel + " (tu nivel: " + nivel + ")."
           : hoy ? "Este accesorio está hoy en la vitrina por " + fmt(p.precio) + " dracmas."
+            : afin7(p.id, av) ? "Hoy está a la venta para ti, por lo que lees, por " + fmt(p.precio) + " dracmas."
+              : habLista7(p.id, av) ? "Habilitada con su misión: a la venta para ti por " + fmt(p.precio) + " dracmas durante " + enCuanto7(av.hab.expira - Date.now()) + "."
             : "Hoy no está en la vitrina" + (O7.vit && O7.vit.ciclo ? ": cada pieza vuelve una vez cada " + O7.vit.ciclo + " días" : "") + ".";
       const accion = boton7(p, av, nivel, dr, true);
       const d = def7(), pz = pz7(av, p), fam = (O7.cat && O7.cat.familias && O7.cat.familias[p.familia]) || "", datos = [];
       const dato = (t, ...v) => datos.push(h("div", { class: "ao7-dato" }, h("dt", { text: t }), h("dd", {}, ...v)));
       if (tiene && d) {
         const q = q7(pz), il = (pz && pz.il) | 0, lc = ct ? "#/" + ct.c + "/" + ct.cap : "";
-        dato("Poder", h("b", { text: fmt(poderPieza7(p, pz)) }), " · quilate " + q + " %" + (il ? " · iluminada +" + il + " %" : ""));
-        if (ct) dato("Pulir", q >= d.qPul ? "Quilate pleno (" + d.qPul + " %)."
-          : h("span", {}, "Marca como leído ", h("a", { href: lc, onclick: irCitaModal(lc), text: nombreLibro(ct.c) + " " + ct.cap }), " o aprueba su prueba: +" + d.qPaso + " % al día, hasta " + d.qPul + " %."));
+        dato("Poder", h("b", { text: fmt(poderPieza7(p, pz)) }), " · quilate " + q + " %" + (il ? " · iluminada +" + il + " %" : ""));
+        if (ct) dato("Pulir", q >= d.qPul ? "Quilate pleno (" + d.qPul + " %)."
+          : h("span", {}, "Marca como leído ", h("a", { href: lc, onclick: irCitaModal(lc), text: nombreLibro(ct.c) + " " + ct.cap }), " o aprueba su prueba: +" + d.qPaso + " % al día, hasta " + d.qPul + " %."));
       } else {
-        dato("Poder", h("b", { text: rango7(p) }), d ? " · base " + base7(p) + " de su rareza, con un quilate de " + d.qMin + " a " + d.qMax + " % al comprarla" : " de base");
-        if (d && d.ilumRar) dato("Iluminada", pct7(100 * (d.ilumRar[p.rareza] || 0)) + " % de que salga así (+" + d.ilumBonoMin + " a +" + d.ilumBonoMax + " % de poder); la " + d.ilumGar + ".ª compra seguida sin pieza iluminada lo es con certeza" + (S.token && av.sinIlum != null ? " (llevas " + (av.sinIlum | 0) + ")" : "") + ".");
+        dato("Poder", h("b", { text: rango7(p) }), d ? " · base " + base7(p) + " de su rareza, con un quilate de " + d.qMin + " a " + d.qMax + " % al comprarla" : " de base");
+        if (d && d.ilumRar) dato("Iluminada", pct7(100 * (d.ilumRar[p.rareza] || 0)) + " % de que salga así (+" + d.ilumBonoMin + " a +" + d.ilumBonoMax + " % de poder); la " + d.ilumGar + ".ª compra seguida sin pieza iluminada lo es con certeza" + (S.token && av.sinIlum != null ? " (llevas " + (av.sinIlum | 0) + ")" : "") + ".");
       }
-      if (p.bonoPct > 0) dato("Puesta", "+" + pct7(p.bonoPct) + " %" + (d && d.dondeBono && d.dondeBono[p.bonoTipo] ? ": " + d.dondeBono[p.bonoTipo].charAt(0).toLowerCase() + d.dondeBono[p.bonoTipo].slice(1) : "") + (d ? "; además suma el " + Math.round(100 * d.eqExtra) + " % del poder de la pieza" : "") + ".");
-      if (fam) { const sn = d && Array.isArray(d.sinergia) ? d.sinergia.slice().sort((a, b) => a[0] - b[0]) : []; dato("Familia", fam + (sn.length ? " · " + o7(sn.map((x) => String(x[0]))) + " puestas de una familia suman +" + o7(sn.map((x) => String(x[1]))) + " % al poder de lo puesto." : ".")); }
+      if (p.bonoPct > 0) dato("Puesta", "+" + pct7(p.bonoPct) + " %" + (d && d.dondeBono && d.dondeBono[p.bonoTipo] ? ": " + d.dondeBono[p.bonoTipo].charAt(0).toLowerCase() + d.dondeBono[p.bonoTipo].slice(1) : "") + (d ? "; además suma el " + Math.round(100 * d.eqExtra) + " % de la potencia contenida en la pieza" : "") + ".");
+      if (fam) { const sn = d && Array.isArray(d.sinergia) ? d.sinergia.slice().sort((a, b) => a[0] - b[0]) : []; dato("Familia", fam + (sn.length ? " · " + o7(sn.map((x) => String(x[0]))) + " puestas de una familia suman +" + o7(sn.map((x) => String(x[1]))) + " % al poder de lo puesto." : ".")); }
+      // L28 (fase 2): «Habilitar hoy» (una pieza fuera de la venta, con su misión del día) y la lista de seguimiento (hasta 3)
+      const f2 = !!(O7.vit && O7.vit.lote), extra = [];
+      if (f2 && S.token && !tiene) {
+        const habA = av.hab && av.hab.id === p.id ? av.hab : null, otra = av.hab && !habA ? c7(av.hab.id) : null, mis = mision7(p.mis);
+        if (!aLaVenta7(p.id, av) && nivel >= p.nivel && p.mis) {
+          const barra = habA ? h("div", { class: "jg-barra", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": String(habA.meta | 0), "aria-valuenow": String(habA.prog | 0), "aria-label": "Misión para habilitarla" }, h("i", { style: "width:" + Math.min(100, (100 * (habA.prog | 0)) / Math.max(1, habA.meta | 0)).toFixed(1) + "%" })) : null;
+          extra.push(h("div", { class: "ao7-hab" },
+            h("p", {}, h("b", { text: "Habilitar hoy · " }), habA ? "Tu misión de hoy: " + mis + " (" + fmt(habA.prog | 0) + " de " + fmt(habA.meta | 0) + "). Al cumplirla, queda a la venta para ti durante 24 h."
+              : "Cumple su misión hoy y quedará a la venta para ti durante 24 h: " + mis + "." + (otra ? " Cambiarás «" + otra.nombre + "», que estás habilitando." : "")), barra,
+            h("div", { class: "jg-acciones" }, h("button", { class: "btn" + (habA ? "" : " oro"), type: "button", disabled: !habA && av.hab && av.hab.hoyHecha ? true : null, onclick: async (e) => {
+              const b = e.currentTarget; b.disabled = true;
+              const r = await accionPoder("/tienda/habilitar", { id: habA ? null : p.id }, habA ? "Dejaste de habilitarla" : "Misión de hoy: " + mis);
+              if (r) alCambiar7(r); else b.disabled = false; } }, h("span", { text: habA ? "Dejar de habilitarla" : "Habilitarla hoy" }))),
+            !habA && av.hab && av.hab.hoyHecha ? h("p", { class: "jg-mini", text: "Hoy ya habilitaste una pieza: mañana puedes elegir otra." }) : null));
+        }
+        const sigue = Array.isArray(av.seg) && av.seg.includes(p.id), nSeg = Array.isArray(av.seg) ? av.seg.length : 0, maxSeg = (def7() && def7().segMax) || 3;
+        extra.push(h("div", { class: "ao7-seguir" }, h("button", { class: "btn chico", type: "button", disabled: !sigue && nSeg >= maxSeg ? true : null, onclick: async (e) => {
+          const b = e.currentTarget; b.disabled = true;
+          const r = await accionPoder("/tienda/seguir", sigue ? { id: p.id, quitar: true } : { id: p.id }, sigue ? "Ya no la sigues" : "La sigues: te avisamos el día que esté a la venta para ti");
+          if (r) alCambiar7(r); else b.disabled = false; } }, h("span", { text: sigue ? "Dejar de seguirla" : "Seguir esta pieza" })),
+          h("small", { text: sigue ? "Sigues " + nSeg + " de " + maxSeg + "." : nSeg >= maxSeg ? "Ya sigues " + maxSeg + " piezas." : "Te avisamos el día que esté a la venta para ti (hasta " + maxSeg + ")." })));
+      }
       const caja = A.cajaModal(A.cabModal(p.nombre, RAR7[p.rareza][0] + " · " + RAN7[p.ranura][0]),
         h("div", { class: "ao7-ficha", style: "--ao7-rc:" + RAR7[p.rareza][1] },
           escenario,
@@ -9401,6 +9609,7 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
           datos.length ? h("dl", { class: "ao7-datos" }, datos) : null,
           h("p", { class: "jg-mini", text: nota }),
           accion ? h("div", { class: "jg-acciones" }, accion) : null,
+          ...extra,
           !tiene && O7.vit && O7.vit.prox > Date.now() ? h("p", { class: "jg-mini ao7-nota", text: "Nueva vitrina en " + enCuanto7(O7.vit.prox - Date.now()) + "." }) : null));
       caja.classList.add("ao7-caja-ficha");
       return caja;
@@ -9999,6 +10208,271 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
   });
   // N1: el ícono de compartir de cada sección, junto a su ceja (lo presta el lector)
   const cabSub = (t, sub, dest) => h("div", { class: "panel-cab" }, enlaceVolver(dest), h("h1", { class: "texto", text: t }), sub ? h("p", { class: "est-sub", text: sub }) : null);
+  // ------------------------------------------------------------------ L29 · el Muro de reflexiones (AC9; decisiones 58 a 61 y 86 de BiEx)
+  // Lo que los lectores comparten por elección directa (la casilla nunca viene marcada, BiEx 22-nov-2026): reflexiones escritas y versos
+  // marcados, revisados por el equipo antes de verse. Se lee sin cuenta; con sesión se marca «Edificante», se reporta y se ve «Mis aportes».
+  // El texto bíblico nunca viaja: la página pone el verso de la Lectura. El contrato es el del servidor (biex-juego src/muro.js e index.js).
+  const MURO_LIB = ["MAT", "MRK", "LUK", "JHN", "ACT", "ROM", "1CO", "2CO", "GAL", "EPH", "PHP", "COL", "1TH", "2TH", "1TI", "2TI", "TIT", "PHM", "HEB", "JAS", "1PE", "2PE", "1JN", "2JN", "3JN", "JUD", "REV"];
+  // lo que se premia al aprobarse (MURO de src/muro.js); los topes del día y de la semana llegan del servidor en /muro/mios
+  const MURO_LARGO = { reflexion: [24, 400], verso: [24, 240] };
+  const MURO_EST = { pendiente: "En revisión", aprobada: "Publicada", rechazada: "No publicada", oculta: "Oculta: en revisión otra vez" };
+  const MURO_PII = { correo: "el correo", telefono: "el teléfono", enlace: "el enlace", usuario: "el @usuario", red: "la red social" };
+  const MURO_REP = [["impropio", "Contenido impropio"], ["datos", "Datos personales"], ["spam", "Spam"]];
+  const MURO = { pag: {}, sinRev: null }; // páginas cargadas de cada vista del Muro (para volver con Atrás a la misma lista)
+  // L29 (2) · decisión 91: si esta cuenta publica sin revisión. Lo dice «Mis aportes»; se pregunta solo cuando el lector va a compartir
+  // (una vez por sesión, y de nuevo a los 10 minutos), para que lo que lee antes de enviar sea verdad.
+  async function sinRevisionMuro() {
+    if (!S.token) return false;
+    const c = MURO.sinRev; if (c && c.tk === S.token && Date.now() - c.t < 600e3) return c.v;
+    const r = await pedir("/muro/mios?limite=1");
+    if (r && !r.error) { MURO.sinRev = { tk: S.token, t: Date.now(), v: !!r.sinRevision }; return !!r.sinRevision; }
+    return !!(c && c.tk === S.token && c.v);
+  }
+  const premioMuroTxt = (r) => r && r.drEntregadas ? ": +" + String(r.drEntregadas).replace(".", ",") + (r.drEntregadas === 1 ? " dracma" : " dracmas") + (r.xp ? " y +" + fmt(r.xp) + " de experiencia" : "") : "";
+  function mensajeMuro(r) {
+    switch (r && r.error) {
+      case "texto": return (r.largo | 0) < (r.min | 0) ? "Escribe al menos " + r.min + " caracteres (llevas " + (r.largo | 0) + ")." : "Usa como mucho " + r.max + " caracteres (llevas " + (r.largo | 0) + ").";
+      case "pii": return "Quita " + (MURO_PII[r.detalle] || "los datos personales") + ": el Muro no publica datos personales.";
+      case "spam": return "Parece texto repetido o todo en mayúsculas: escríbelo con calma.";
+      case "groseria": return "Hay una palabra que el Muro no publica: cámbiala, por favor.";
+      case "cita": return "Esa cita no está en el texto: revisa el capítulo y el verso.";
+      case "datos": return "Faltan datos para compartir: vuelve a intentarlo.";
+      case "silenciado": return "Tu cuenta no puede compartir en el Muro por ahora; puedes seguir leyendo y jugando.";
+      case "pendientes": return "Ya tienes " + (r.maxPend || 5) + " aportes esperando revisión: cuando el equipo los revise podrás enviar más.";
+      case "espera": { const s = Math.max(1, Math.ceil(((r.hasta || 0) - Date.now()) / 1000)); return "Espera " + (s > 59 ? plural(Math.ceil(s / 60), "minuto", "minutos") : plural(s, "segundo", "segundos")) + " para enviar otro."; }
+      case "mismo_verso": return "Ya compartiste algo sobre este verso en los últimos " + (r.dias || 30) + " días.";
+      case "duplicado": return "Ese texto ya está en el Muro, o es casi igual a otro tuyo.";
+      case "propia": return "Es un aporte tuyo: no puedes marcarlo ni reportarlo.";
+      case "no_existe": return "Ese aporte ya no está en el Muro.";
+      case "limite": return "Llegaste al tope de hoy: mañana puedes seguir.";
+      default: return mensaje(r);
+    }
+  }
+  const refMuro = (x) => nombreLibro(x.libro) + " " + x.cap + ":" + x.verso + (x.versoFin && x.versoFin !== x.verso ? "-" + x.versoFin : "");
+  // La ruta guarda la vista: #/escudrina/muro[/mios | /reflexion | /verso][/LIBRO[/cap[/verso]]]
+  function filtrosMuro(sub) {
+    const F = { mios: false, tipo: "", libro: "", cap: 0, verso: 0 };
+    let i = 0;
+    if (sub[i] === "mios") { F.mios = true; return F; }
+    if (sub[i] === "reflexion" || sub[i] === "verso") F.tipo = sub[i++];
+    const L = String(sub[i] || "").toUpperCase();
+    if (MURO_LIB.includes(L)) { F.libro = L; F.cap = Math.max(0, parseInt(sub[i + 1], 10) || 0); F.verso = F.cap ? Math.max(0, parseInt(sub[i + 2], 10) || 0) : 0; }
+    return F;
+  }
+  const rutaMuro = (F) => "#/escudrina/muro" + (F.mios ? "/mios" : (F.tipo ? "/" + F.tipo : "") + (F.libro ? "/" + F.libro + (F.cap ? "/" + F.cap + (F.verso ? "/" + F.verso : "") : "") : ""));
+  // cambiar un filtro reemplaza la vista (Atrás no recorre cada filtro: vuelve a la vista de antes del Muro)
+  const irMuro = (F) => { const hh = rutaMuro(F); if (location.hash !== hh) location.replace(hh); };
+  function invitarMuro(que) {
+    confirmar("Entra a Escudriña", "Para " + que + " necesitas tu cuenta de Escudriña. Leer el Muro es libre.", "Entrar", "Ahora no").then((si) => { if (si) A.irA("#/escudrina"); });
+  }
+  // Las subpestañas de Juntos: las salas y la compañía, y el Muro
+  const navJuntos = (act) => h("nav", { class: "jg-muro-sub", "aria-label": "Juntos" },
+    h("a", { href: "#/escudrina/juntos", "aria-current": act === "juntos" ? "page" : null }, ico("compania"), h("span", { text: "Salas y compañía" })),
+    h("a", { href: "#/escudrina/muro", "aria-current": act === "muro" ? "page" : null }, ico("chat"), h("span", { text: "Muro de reflexiones" })));
+  function versoMuro(x) {
+    const caja = h("blockquote", { class: "jg-muro-v" }, h("p", { class: "cargando", text: "Cargando el verso…" }));
+    const v2 = x.versoFin || x.verso;
+    (A.versos ? A.versos(x.libro, x.cap, x.verso, v2) : Promise.reject(new Error("sin versos"))).then((l) => {
+      if (!l.length) throw new Error("sin versos");
+      caja.replaceChildren(...l.map(([v, nodo]) => h("p", {}, l.length > 1 ? h("sup", { text: String(v) + " " }) : null, nodo)));
+    }).catch(() => caja.remove());
+    return caja;
+  }
+  // Una tarjeta del Muro. mio: la vista «Mis aportes» (con su estado y «Retirar»)
+  function tarjetaMuro(x, mio, alQuitar) {
+    const art = h("li", { class: "jg-muro-card" });
+    const tipo = x.tipo === "verso" ? "Verso marcado" : "Reflexión";
+    const cab = h("div", { class: "jg-muro-cab" },
+      h("a", { class: "jg-muro-ref", href: "#/" + x.libro + "/" + x.cap + "/l/" + x.verso, title: "Abrir " + refMuro(x) + " en la Lectura" }, refMuro(x)),
+      h("span", { class: "jg-muro-tipo" + (x.tipo === "verso" ? " verso" : "") }, h("i", { "aria-hidden": "true" }), h("span", { text: tipo })),
+      mio && x.estado ? h("span", { class: "jg-muro-est " + x.estado, text: MURO_EST[x.estado] || x.estado }) : null,
+      h("span", { class: "jg-muro-t", text: cuandoFue(mio ? x.enviadoEn || x.creadoEn : x.creadoEn) }));
+    const autor = x.autor
+      ? (() => { const [l, c] = embDe(x.autor.e); return h("span", { class: "jg-muro-autor" }, emblema(l, c), h("span", {}, mio ? h("span", { text: x.autor.a || "Tú" }) : nombreClicable(x.autor.a || "Lector"), h("small", { text: " · nivel " + fmt(x.autor.nv) }))); })()
+      : h("span", { class: "jg-muro-autor" }, h("i", { class: "jg-muro-anon", "aria-hidden": "true" }), h("span", { text: "Lector anónimo" }));
+    const pie = h("div", { class: "jg-muro-pie" }, autor);
+    const abrir = h("a", { class: "jg-muro-b", href: "#/" + x.libro + "/" + x.cap + "/l/" + x.verso }, h("span", { text: "Abrir verso" }), A.svg(A.ICO.der));
+    if (mio) {
+      const premio = [];
+      if (x.drDecimas > 0) premio.push("+" + String(Math.round(x.drDecimas) / 10).replace(".", ",") + (x.drDecimas === 10 ? " dracma" : " dracmas"));
+      if (x.xp > 0) premio.push("+" + fmt(x.xp) + " de experiencia");
+      if (x.bonoEdif) premio.push("+5 dracmas por «Edificante»");
+      const info = [
+        x.estado === "aprobada" ? "Recibió " + plural(x.apoyos, "«Edificante»", "«Edificante»") + "." : "",
+        premio.length ? "Premio: " + premio.join(" y ") + "." : "",
+        x.motivo ? "Motivo: " + (x.motivo === "reportes" ? "la reportaron varias personas" : x.motivo) + "." : "",
+      ].filter(Boolean).join(" ");
+      const bRet = h("button", { type: "button", class: "jg-muro-b", onclick: async () => {
+        if (!(await confirmar("¿Retirarlo del Muro?", "Deja de verse en el Muro enseguida y no se puede deshacer: ese verso no se puede volver a compartir hasta 30 días después de haberlo enviado. Tu nota personal no cambia y no pierdes lo que ya ganaste.", "Retirar", "Cancelar"))) return;
+        bRet.disabled = true; const r = await pedir("/muro/" + encodeURIComponent(x.id), { metodo: "DELETE" }); bRet.disabled = false;
+        if (r.error) return A.avisar(mensajeMuro(r));
+        A.avisar("Retirado del Muro"); art.remove(); if (alQuitar) alQuitar();
+      } }, h("span", { text: "Retirar del Muro" }));
+      pie.append(abrir, bRet);
+      art.append(cab, versoMuro(x), x.texto ? h("p", { class: "jg-muro-tx", text: x.texto }) : null, info ? h("p", { class: "jg-mini", text: info }) : null, pie);
+      return art;
+    }
+    const nAp = h("b", { text: fmt(x.apoyos) });
+    const bAp = h("button", { type: "button", class: "jg-muro-b", "aria-pressed": String(!!x.yoApoye), title: "Me edificó", onclick: async () => {
+      if (!S.token) return invitarMuro("marcar «Edificante»");
+      bAp.disabled = true; const r = await pedir("/muro/apoyar", { metodo: "POST", cuerpo: { id: x.id } }); bAp.disabled = false;
+      if (r.error) return A.avisar(mensajeMuro(r));
+      x.apoyos = r.apoyos | 0; x.yoApoye = !!r.yoApoye; nAp.textContent = fmt(x.apoyos); bAp.setAttribute("aria-pressed", String(x.yoApoye)); if (x.yoApoye) sonar("chispa");
+    } }, h("span", { text: "Edificante ·" }), nAp);
+    let rep = null;
+    const bRep = h("button", { type: "button", class: "jg-muro-b", "aria-expanded": "false", onclick: () => {
+      if (!S.token) return invitarMuro("reportar un aporte");
+      if (rep) { rep.remove(); rep = null; bRep.setAttribute("aria-expanded", "false"); return; }
+      const fin = () => { if (rep) rep.remove(); rep = null; bRep.setAttribute("aria-expanded", "false"); };
+      rep = h("div", { class: "jg-muro-rep", role: "group", "aria-label": "Por qué lo reportas" },
+        h("p", { text: "¿Por qué lo reportas? Con 3 reportes de personas distintas se oculta y vuelve a revisión." }),
+        ...MURO_REP.map(([k, t]) => h("button", { type: "button", class: "jg-muro-b", onclick: async (e) => {
+          e.currentTarget.disabled = true; const r = await pedir("/muro/reportar", { metodo: "POST", cuerpo: { id: x.id, motivo: k } }); fin();
+          if (r.error) return A.avisar(mensajeMuro(r));
+          if (r.ocultada) { A.avisar("Gracias: lo ocultamos y el equipo lo revisa otra vez."); art.remove(); return; }
+          A.avisar(r.ya ? "Ya lo habías reportado: el equipo lo tiene en cuenta." : "Gracias: el equipo lo revisa.");
+        } }, t)),
+        h("button", { type: "button", class: "jg-muro-b jg-muro-no", onclick: fin }, "Cancelar"));
+      pie.after(rep); bRep.setAttribute("aria-expanded", "true");
+    } }, h("span", { text: "Reportar" }));
+    pie.append(bAp, abrir, bRep);
+    art.append(cab, versoMuro(x), x.texto ? h("p", { class: "jg-muro-tx", text: x.texto }) : null, pie);
+    return art;
+  }
+  async function pintarMuro(cont) {
+    document.title = "Muro de reflexiones · Escudriña · BiEx";
+    const F = filtrosMuro(S.sub.slice(1));
+    if (F.mios && !S.token) { irMuro({ mios: false, tipo: "", libro: "", cap: 0, verso: 0 }); return; }
+    const ruta = rutaMuro(F);
+    const zona = h("div", { class: "jg-muro-zona" }, h("p", { class: "cargando", text: "Cargando el Muro…" }));
+    const lista = h("ul", { class: "jg-muro-lista" });
+    const mas = h("div", { class: "jg-acciones jg-muro-mas" });
+    const bCompartir = h("button", { type: "button", class: "btn oro", onclick: () => (S.token ? abrirCompartirMuro(F) : invitarMuro("compartir en el Muro")) }, ico("publicar"), h("span", { text: "Compartir" }));
+    const bMios = h("a", { class: "btn", href: F.mios ? "#/escudrina/muro" : "#/escudrina/muro/mios", onclick: (e) => { e.preventDefault(); if (!S.token) return invitarMuro("ver tus aportes"); irMuro(F.mios ? { mios: false } : { mios: true }); } },
+      h("span", { text: F.mios ? "Ver el Muro" : "Mis aportes" }));
+    const acciones = h("div", { class: "jg-acciones jg-muro-acc" }, bCompartir, bMios);
+    let filtros = null;
+    if (!F.mios) {
+      const seg = h("div", { class: "jg-seg fila", role: "group", "aria-label": "Qué mostrar" }, [["", "Todo"], ["reflexion", "Reflexiones"], ["verso", "Versos marcados"]].map(([k, t]) =>
+        h("button", { type: "button", "aria-pressed": String(F.tipo === k), onclick: () => irMuro(Object.assign({}, F, { tipo: k })) }, t)));
+      const libros = A.librosCaps ? A.librosCaps().filter((b) => MURO_LIB.includes(b.c)) : [];
+      const sel = h("select", { class: "jg-muro-sel jg-muro-libro", "aria-label": "Libro" },
+        h("option", { value: "", text: "Todos los libros" }),
+        (libros.length ? libros.map((b) => [b.c, b.n]) : MURO_LIB.map((c) => [c, nombreLibro(c)])).map(([c, n]) => h("option", { value: c, text: n, selected: c === F.libro ? "" : null })));
+      sel.addEventListener("change", () => irMuro(Object.assign({}, F, { libro: sel.value, cap: 0, verso: 0 })));
+      const chip = F.libro && F.cap ? h("button", { type: "button", class: "jg-muro-chip", "aria-label": "Quitar el filtro " + refMuro({ libro: F.libro, cap: F.cap, verso: F.verso || 1 }), onclick: () => irMuro(Object.assign({}, F, { cap: 0, verso: 0 })) },
+        h("span", { text: nombreLibro(F.libro) + " " + F.cap + (F.verso ? ":" + F.verso : "") }), h("span", { "aria-hidden": "true", text: "✕" })) : null;
+      filtros = h("div", { class: "jg-muro-filtros" }, seg, h("div", { class: "jg-muro-fila" }, sel, chip));
+    }
+    const intro = F.mios ? h("p", { text: "Lo que has enviado al Muro y su estado. Puedes retirar cualquiera cuando quieras: tu nota personal no cambia." })
+      : h("p", { text: "Reflexiones y versos que los lectores comparten por su propia elección, revisados por el equipo antes de publicarse." });
+    marco(cont, cabSub("Muro de reflexiones", null, "#/escudrina/juntos"), S.token ? navJuntos("muro") : null,
+      tarjeta(F.mios ? "Mis aportes" : null, null, intro, acciones, filtros, zona));
+    const resumen = F.mios ? h("div", { class: "jg-muro-res" }) : null;
+    let cursor = "", cargadas = 0;
+    const pedirPagina = () => (F.mios ? pedir("/muro/mios?limite=60") : pedir("/muro?" + [F.tipo ? "tipo=" + F.tipo : "", F.libro ? "libro=" + F.libro : "", F.cap ? "cap=" + F.cap : "", F.verso ? "verso=" + F.verso : "", cursor ? "cursor=" + encodeURIComponent(cursor) : "", "limite=20"].filter(Boolean).join("&"), { guardable: true, sin: !S.token }));
+    const vacio = () => h("div", { class: "jg-muro-vacio" },
+      h("p", { text: F.mios ? "Todavía no has compartido nada en el Muro." : F.libro ? "Todavía no hay aportes publicados sobre " + (F.cap ? nombreLibro(F.libro) + " " + F.cap + (F.verso ? ":" + F.verso : "") : nombreLibro(F.libro)) + "." : "Todavía no hay aportes publicados en el Muro." }),
+      h("p", { class: "jg-mini", text: "Al escribir una nota nueva en un verso puedes enviarla también al Muro; o usa «Compartir» aquí arriba." }));
+    async function pagina(primera) {
+      const r = await pedirPagina();
+      if (cont !== S.cont || !zona.isConnected) return false;
+      if (r.error) { if (primera) zona.replaceChildren(h("p", { text: mensajeMuro(r) })); else A.avisar(mensajeMuro(r)); return false; }
+      if (primera) zona.replaceChildren(...[resumen, lista, mas].filter(Boolean));
+      if (F.mios && resumen) {
+        if (S.token) MURO.sinRev = { tk: S.token, t: Date.now(), v: !!r.sinRevision };
+        const espera = r.esperaHasta > Date.now() ? " Puedes enviar el siguiente en " + plural(Math.max(1, Math.ceil((r.esperaHasta - Date.now()) / 60e3)), "minuto", "minutos") + "." : "";
+        const med = (t, n, tope, et) => { const v = Math.max(0, n | 0), m = Math.max(1, tope | 0);
+          return h("div", { class: "jg-muro-med" }, h("span", { text: t }), h("b", { text: fmt(v) + " / " + fmt(m) }),
+            h("div", { class: "jg-barra", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": String(m), "aria-valuenow": String(Math.min(v, m)), "aria-label": et }, h("i", { style: "width:" + Math.min(100, (100 * v) / m).toFixed(1) + "%" }))); };
+        resumen.replaceChildren(
+          h("div", { class: "jg-muro-meds" },
+            med("Dracmas plenas de hoy", r.drHoy, r.topeDrDia, "Dracmas plenas del Muro hoy"),
+            med("Versos sin texto premiados hoy", r.versosHoy, r.topeVersosDia, "Versos sin texto premiados hoy"),
+            med("Premios por «Edificante» esta semana", r.edifSem, r.topeEdifSem, "Premios por «Edificante» esta semana")),
+          (r.drHoy | 0) >= (r.topeDrDia | 0) && r.topeDrDia ? h("p", { text: "Ya completaste las " + fmt(r.topeDrDia) + " dracmas plenas de hoy: cada reflexión que se publique suma ahora de 0,1 a 0,4 dracmas." }) : null,
+          h("p", { class: "jg-mini", text: (r.pendActuales ? plural(r.pendActuales, "aporte espera", "aportes esperan") + " revisión" : "Ningún aporte espera revisión") + " (caben " + fmt(r.maxPend) + " a la vez)." + espera }),
+          r.silenciada ? h("p", { class: "jg-pista mal", text: "Tu cuenta no puede compartir en el Muro por ahora; puedes seguir leyendo y jugando." })
+            : r.sinRevision ? h("p", { class: "jg-pista bien", text: "Tu cuenta publica sin revisión: lo que compartes se ve en el Muro enseguida, con su premio." }) : null);
+      }
+      const items = Array.isArray(r.items) ? r.items : [];
+      lista.append(...items.map((x) => tarjetaMuro(x, F.mios, () => { if (!lista.children.length) zona.replaceChildren(vacio()); })));
+      cargadas++; cursor = r.sigCursor || "";
+      if (primera && !items.length) zona.replaceChildren(...[resumen, vacio()].filter(Boolean));
+      mas.replaceChildren(cursor && !F.mios ? h("button", { type: "button", class: "btn", onclick: async (e) => { const b = e.currentTarget; b.disabled = true; await pagina(false); MURO.pag[ruta] = cargadas; } }, h("span", { text: "Cargar más reflexiones" })) : "");
+      return true;
+    }
+    // Atrás vuelve a la misma lista: las páginas que ya estaban cargadas se piden otra vez (el navegador y el juego las guardan unos minutos)
+    const antes = (A.esVuelta && A.esVuelta() && MURO.pag[ruta]) || 1;
+    if (!(await pagina(true))) return;
+    for (let i = 1; i < antes && cursor; i++) if (!(await pagina(false))) break;
+    MURO.pag[ruta] = cargadas;
+  }
+  // «Compartir»: el lector elige la cita y escribe; nada sale de su dispositivo hasta que lo envía (L29 (2): una cuenta de confianza
+  // publica sin revisión, y la ventana lo dice antes de enviar)
+  function abrirCompartirMuro(F0) {
+    const libros = (A.librosCaps ? A.librosCaps() : []).filter((b) => MURO_LIB.includes(b.c));
+    if (!libros.length) return A.avisar("No se pudo cargar la lista de libros: vuelve a intentarlo.");
+    const ult = A.ultimo ? A.ultimo() : null, mu = ult && /^#\/([1-3A-Z]{3})\/(\d+)(?:\/l\/(\d+))?/.exec(ult.h || "");
+    const ini = F0 && F0.libro ? { c: F0.libro, cap: F0.cap || 1, v: F0.verso || 1 } : mu && MURO_LIB.includes(mu[1]) ? { c: mu[1], cap: +mu[2], v: +(mu[3] || 1) } : { c: libros[0].c, cap: 1, v: 1 };
+    const est = { tipo: "reflexion", c: ini.c, cap: ini.cap, v: ini.v, fin: 0, anonimo: false };
+    const opt = (v, t, sel) => h("option", { value: String(v), text: t, selected: sel ? "" : null });
+    const sLib = h("select", { class: "jg-muro-sel jg-muro-lib", "aria-label": "Libro" }, libros.map((b) => opt(b.c, b.n, b.c === est.c)));
+    const sCap = h("select", { class: "jg-muro-sel", "aria-label": "Capítulo" }), sV = h("select", { class: "jg-muro-sel", "aria-label": "Verso" }), sFin = h("select", { class: "jg-muro-sel", "aria-label": "Hasta el verso" });
+    const prev = h("div", { class: "jg-muro-prev" });
+    const caps = () => (libros.find((b) => b.c === est.c) || libros[0]).caps;
+    function pintarCita(desde) {
+      const cs = caps(); if (!cs.some(([c]) => c === est.cap)) est.cap = cs.length ? cs[0][0] : 1;
+      const tot = (cs.find(([c]) => c === est.cap) || [0, 1])[1] || 1; if (est.v > tot || est.v < 1) est.v = 1;
+      if (desde === "lib") sCap.replaceChildren(...cs.map(([c]) => opt(c, "Capítulo " + c, c === est.cap)));
+      if (desde !== "v" && desde !== "fin") sV.replaceChildren(...Array.from({ length: tot }, (_, i) => opt(i + 1, "Verso " + (i + 1), i + 1 === est.v)));
+      if (desde !== "fin") { if (est.fin && (est.fin <= est.v || est.fin > Math.min(tot, est.v + 2))) est.fin = 0; sFin.replaceChildren(opt(0, "Solo ese verso", !est.fin), ...[est.v + 1, est.v + 2].filter((x) => x <= tot).map((x) => opt(x, "Hasta el " + x, x === est.fin))); }
+      prev.replaceChildren(versoMuro({ libro: est.c, cap: est.cap, verso: est.v, versoFin: est.fin || null }));
+    }
+    sLib.addEventListener("change", () => { est.c = sLib.value; est.cap = 1; est.v = 1; est.fin = 0; pintarCita("lib"); });
+    sCap.addEventListener("change", () => { est.cap = +sCap.value; est.v = 1; est.fin = 0; pintarCita("cap"); });
+    sV.addEventListener("change", () => { est.v = +sV.value; pintarCita("v"); });
+    sFin.addEventListener("change", () => { est.fin = +sFin.value; pintarCita("fin"); });
+    const area = h("textarea", { rows: "5", maxlength: "400", spellcheck: "true", "aria-label": "Tu reflexión", placeholder: "Lo que este verso te mostró…" });
+    const cuenta = h("span", { class: "jg-mini jg-muro-cuenta", "aria-live": "polite" });
+    const pista = h("p", { class: "jg-pista", role: "status" });
+    const pintarCuenta = () => { const [mn, mx] = MURO_LARGO[est.tipo], n = [...area.value.trim()].length; area.maxLength = mx; cuenta.textContent = n + " / " + mx + " caracteres" + (est.tipo === "verso" ? " · o sin texto" : " · al menos " + mn); };
+    area.addEventListener("input", () => { pintarCuenta(); if (pista.classList.contains("mal")) { pista.textContent = ""; pista.className = "jg-pista"; } });
+    const segTipo = h("div", { class: "jg-seg fila", role: "group", "aria-label": "Qué compartes" }, [["reflexion", "Reflexión"], ["verso", "Verso marcado"]].map(([k, t]) =>
+      h("button", { type: "button", "aria-pressed": String(est.tipo === k), onclick: (e) => { est.tipo = k; for (const b of segTipo.children) b.setAttribute("aria-pressed", String(b === e.currentTarget)); area.placeholder = k === "verso" ? "Por qué marcaste este verso (opcional)…" : "Lo que este verso te mostró…"; pintarCuenta(); } }, t)));
+    const yo = S.yo || {}, oculto = yo.verApodo === false;
+    const firma = h("div", { class: "jg-seg fila jg-muro-firma", role: "radiogroup", "aria-label": "Cómo aparece tu firma" }, [[false, "Con mi apodo", "Tu apodo y tu nivel"], [true, "Anónimo", "«Lector anónimo»"]].map(([k, t, d]) =>
+      h("button", { type: "button", role: "radio", "aria-checked": String(est.anonimo === k), onclick: (e) => { est.anonimo = k; for (const b of firma.children) b.setAttribute("aria-checked", String(b === e.currentTarget)); } }, h("span", { text: t }), h("small", { text: d }))));
+    const enviar = h("button", { type: "button", class: "btn oro", onclick: async () => {
+      const texto = area.value.trim(), [mn, mx] = MURO_LARGO[est.tipo], n = [...texto].length;
+      if ((est.tipo === "reflexion" || n) && (n < mn || n > mx)) { pista.textContent = mensajeMuro({ error: "texto", min: mn, max: mx, largo: n }); pista.className = "jg-pista mal"; area.focus(); return; }
+      enviar.disabled = true; pista.textContent = "Enviando…"; pista.className = "jg-pista";
+      const aporte = { tipo: est.tipo, libro: est.c, cap: est.cap, verso: est.v, versoFin: est.fin || null, texto, anonimo: est.anonimo };
+      const r = await pedir("/muro/compartir", { metodo: "POST", cuerpo: aporte }); enviar.disabled = false;
+      if (r.error) { pista.textContent = mensajeMuro(r); pista.className = "jg-pista mal"; return; }
+      A.cerrarModal(); sonar("chispa");
+      if (r.estado === "aprobada") { MURO.sinRev = { tk: S.token, t: Date.now(), v: true }; A.avisar("Publicado en el Muro" + premioMuroTxt(r) + ". Lo ves en «Mis aportes»."); }
+      else A.avisar("Enviado a revisión: el equipo lo revisa antes de publicarlo. Lo ves en «Mis aportes».");
+      if (/^#\/escudrina\/muro(\/mios)?$/.test(location.hash)) vista(S.cont, S.sub);
+    } }, h("span", { text: "Enviar a revisión" }));
+    const avisoRev = h("p", { text: "El equipo lo revisa antes de que se vea en el Muro, y puedes retirarlo cuando quieras desde «Mis aportes»." });
+    sinRevisionMuro().then((si) => { if (!si) return; avisoRev.textContent = "Tu cuenta publica sin revisión: se verá en el Muro enseguida, y puedes retirarlo cuando quieras desde «Mis aportes»."; enviar.firstChild.textContent = "Publicar en el Muro"; }).catch(() => {});
+    A.abrirModal(() => A.cajaModal(A.cabModal("Compartir en el Muro", "Escudriña"),
+      h("div", { class: "jg-muro-form" },
+        segTipo,
+        h("div", { class: "jg-muro-cita" }, sLib, sCap, sV, sFin),
+        prev,
+        h("label", { class: "jg-muro-et", text: "Tu texto" }), area, cuenta,
+        h("p", { class: "jg-muro-et", text: "Cómo aparece tu firma" }), firma,
+        oculto ? h("p", { class: "jg-mini", text: "Elegiste no mostrar tu apodo en Escudriña: saldrá como «Lector anónimo» de todos modos." }) : null,
+        h("details", { class: "jg-muro-aviso" }, h("summary", { text: "Antes de enviar" }),
+          h("p", { text: "Solo se envía la cita y este texto: nunca tu correo, tu clave ni datos personales." }),
+          avisoRev,
+          h("p", { text: "Al publicarse, una reflexión escrita da de 6 a 10 dracmas y +60 de experiencia, hasta 24 dracmas al día; después, de 0,1 a 0,4 dracmas cada una. Un verso marcado sin texto da +1 dracma y +10 de experiencia (3 al día). Con 5 «Edificante» de personas distintas, una reflexión escrita suma +5 dracmas (hasta 2 veces por semana). Lo mismo con tu apodo o anónimo." })),
+        pista,
+        h("div", { class: "jg-acciones" }, h("button", { type: "button", class: "btn", onclick: () => A.cerrarModal() }, h("span", { text: "Cancelar" })), enviar))));
+    pintarCita("lib"); pintarCuenta();
+  }
   async function pintarPropuestas(cont) {
     document.title = "Propuestas de la comunidad · Escudriña · BiEx";
     const zona = h("div", {}, h("p", { class: "cargando", text: "Cargando…" }));
@@ -10062,7 +10536,7 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
       const porT = {}; for (const x of r.porTipo || []) { const t = porT[x.tipo] || (porT[x.tipo] = { n: 0, nuevos: 0 }); t.n += x.n; if (x.estado === "nuevo") t.nuevos += x.n; }
       const resumen = Object.keys(porT).length ? h("p", { class: "jg-mini", text: Object.entries(porT).sort((a, b) => b[1].n - a[1].n).map(([t, v]) => (TIPO_BZ[t] || t) + ": " + fmt(v.n) + (v.nuevos ? " (" + fmt(v.nuevos) + " sin revisar)" : "")).join(" · ") }) : null;
       zona.replaceChildren(resumen, r.lista.length ? h("ul", { class: "jg-props" }, r.lista.map((p) => fila(p, k))) : h("p", { text: "El buzón está vacío por ahora." }));
-      zonaAdm.replaceChildren(tarjetaRecuperarAdm(k), tarjetaReflexionesAdm(k), tarjetaPruebas(k), tarjetaRestaurar(k), tarjetaRecompensasAdm(k), tarjetaErrores(k));
+      zonaAdm.replaceChildren(tarjetaMuroAdm(k), tarjetaRecuperarAdm(k), tarjetaReflexionesAdm(k), tarjetaPruebas(k), tarjetaRestaurar(k), tarjetaRecompensasAdm(k), tarjetaErrores(k));
     };
     marco(cont, cabSub("Buzón del equipo", "Opiniones, errores y propuestas de la comunidad. Las propuestas marcadas «Pública» aparecen para votar.", "#/escudrina/mas"),
       tarjeta(null, null, h("div", { class: "jg-form" }, h("div", { class: "jg-adm-clave" }, clave, ojo), h("button", { class: "btn", type: "button", onclick: () => { A.store.set("jg:admin", clave.value.trim()); abrirB(); } }, h("span", { text: "Abrir" })))), tarjeta(null, null, zona), zonaAdm);
@@ -10207,6 +10681,113 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
   // Contrato (biex-juego #10): GET /admin/reflexiones[?estado=nueva|respondida|leida] → { lista[{ id, t, j, apodo, lc, tipo, texto, estado,
   // resp, tr }], estados[{ estado, n }] }; POST /admin/reflexion { id, resp } → { ok }; GET /admin/reflexiones/informe?mes=AAAA-MM →
   // { mes, total, personas, respondidas, largo, tipos[{ tipo, n }], libros[{ lib, n }], caps[{ lc, n }] }.
+  // L29 (2) · decisión 91 (BiEx, 16-dic-2026: «una opción de mi espacio de mensajes para marcar usuarios a los que no se les necesita
+  // revisar las publicaciones y todas pueden pasar sin revisión»): la revisión del Muro en el Buzón (MURO.md, capa 2: aprobar, no publicar
+  // con su motivo y silenciar; las ocultas, para revisarlas otra vez) y las cuentas que publican sin revisión. Contrato (biex-juego, muro.js
+  // e index.js): GET /admin/muro?estado&limite → { items[{ …los de «Mis aportes», cuenta, autorA, reportes, motivosReporte[{ motivo, n }],
+  // previosAprobados, silenciada, prueba, deConfianza, sinRevision }], estados[{ estado, n }], silenciadas, confianza };
+  // POST /admin/muro/resolver { id, accion, motivo } → { ok, estado, drEntregadas, xp }; GET /admin/muro/confianza → { cuentas[{ cuenta,
+  // apodo, desde, nota, silenciada, publicados }] }; POST /admin/muro/confianza { j | a, si, nota } → { ok, apodo, si, silenciada, publicadas,
+  // premiadas, sinPremio }.
+  function tarjetaMuroAdm(k) {
+    const cab = { "x-biex-admin": k }; // cada envío con su ruta escrita, para que la prueba de envío lo compruebe contra el servidor
+    const VER = [["pendiente", "Por revisar"], ["oculta", "Ocultas"], ["aprobada", "Publicadas"], ["rechazada", "No publicadas"]];
+    const NO_PUB = ["Fuera de tema", "Datos personales", "Tono inadecuado"], REP = Object.fromEntries(MURO_REP);
+    const coma = (n) => String(n).replace(".", ",");
+    let ver = "pendiente";
+    const resumen = h("p", { class: "jg-mini", role: "status" }), lista = h("ul", { class: "jg-muro-lista jg-muro-adm-lista" });
+    const seg = h("div", { class: "jg-seg fila jg-muro-adm-seg", role: "group", "aria-label": "Qué aportes ver" }, VER.map(([v, t]) =>
+      h("button", { type: "button", "aria-pressed": String(v === ver), "data-v": v, onclick: () => { ver = v; for (const b of seg.children) b.setAttribute("aria-pressed", String(b.dataset.v === v)); cargar(); } }, h("span", { text: t }))));
+    // marcar o desmarcar una cuenta (desde un aporte o por su apodo); al marcar, lo que tenía en revisión se publica con su premio
+    async function confianza(q, si) {
+      const quien = q.apodo || q.a || "esta cuenta";
+      if (si && !(await confirmar("¿" + quien + " publica sin revisión?", "Lo que comparta desde ahora se publica enseguida, con su premio. Lo que tenga en revisión se publica ya. Los filtros automáticos, los topes y los reportes siguen igual, y puedes quitar la marca cuando quieras.", "Sí, sin revisión", "Cancelar"))) return false;
+      const y = await pedir("/admin/muro/confianza", { metodo: "POST", sin: true, cab, cuerpo: { j: q.cuenta || null, a: q.cuenta ? null : q.a, si } });
+      if (y.error) { A.avisar(y.error === "no_existe" ? "No hay ninguna cuenta con ese apodo." : "No se pudo (" + y.error + ")."); return false; }
+      A.avisar(si ? (y.apodo || quien) + " publica sin revisión" + (y.publicadas ? "; se " + (y.publicadas === 1 ? "publicó el aporte que esperaba" : "publicaron los " + fmt(y.publicadas) + " que esperaban") : "") + "." + (y.silenciada ? " Ojo: la cuenta está silenciada y no comparte hasta que la reactives." : "") + (y.sinPremio ? " " + plural(y.sinPremio, "premio no llegó", "premios no llegaron") + ": «Aprobar» lo reintenta." : "")
+        : (y.apodo || quien) + " vuelve a la revisión: lo ya publicado sigue publicado.");
+      cargar(); cargarConf(); return true;
+    }
+    function itemAdm(x) {
+      const li = h("li", { class: "jg-muro-card jg-muro-adm-it" }), pista = h("p", { class: "jg-pista", role: "status" });
+      const quien = x.autorA || "Sin apodo";
+      const hecho = (t) => li.replaceChildren(h("p", { class: "jg-pista bien", text: t }));
+      const resolver = async (accion, motivo, btn) => {
+        if (btn) btn.disabled = true;
+        const y = await pedir("/admin/muro/resolver", { metodo: "POST", sin: true, cab, cuerpo: { id: x.id, accion, motivo: motivo || null } });
+        if (btn) btn.disabled = false;
+        if (y.error) { pista.textContent = "No se pudo (" + y.error + ")."; pista.className = "jg-pista mal"; return null; }
+        return y;
+      };
+      const motivos = (x.motivosReporte || []).map((m) => (REP[m.motivo] || m.motivo) + (m.n > 1 ? " (" + m.n + ")" : "")).join(", ");
+      const meta = [x.previosAprobados ? plural(x.previosAprobados, "aporte publicado", "aportes publicados") + " antes" : "Su primer aporte",
+        x.reportes ? plural(x.reportes, "reporte", "reportes") + (motivos ? ": " + motivos : "") : "", x.sinRevision ? "Se publicó sin revisión" : "",
+        x.silenciada ? "Cuenta silenciada" : "", x.prueba ? "Cuenta de prueba" : "",
+        (x.estado === "rechazada" || x.estado === "oculta") && x.motivo ? "Motivo: " + (x.motivo === "reportes" ? "3 reportes" : x.motivo === "silenciada" ? "cuenta silenciada" : x.motivo) : ""].filter(Boolean).join(" · ");
+      const ck = h("input", { type: "checkbox", checked: x.deConfianza ? "" : null });
+      ck.addEventListener("change", async () => { const si = ck.checked; ck.checked = !si; await confianza({ cuenta: x.cuenta, apodo: quien }, si); });
+      const b = (t, cls, fn) => h("button", { type: "button", class: "btn chico" + (cls ? " " + cls : ""), onclick: fn }, h("span", { text: t }));
+      const nopub = h("div", { class: "jg-muro-rep", hidden: true }, h("p", { text: "¿Por qué no se publica? Su autor lo ve en «Mis aportes»." }),
+        ...NO_PUB.map((m) => h("button", { type: "button", class: "jg-muro-b", onclick: async (e) => { if (await resolver("rechazar", m, e.currentTarget)) hecho("No se publica (" + m.toLowerCase() + ")."); } }, m)),
+        h("button", { type: "button", class: "jg-muro-b", onclick: async (e) => { if (await resolver("rechazar", null, e.currentTarget)) hecho("No se publica."); } }, "Sin motivo"),
+        h("button", { type: "button", class: "jg-muro-b jg-muro-no", onclick: () => { nopub.hidden = true; } }, "Cancelar"));
+      const acc = h("div", { class: "jg-acciones jg-muro-adm-acc" });
+      if (x.estado === "pendiente" || x.estado === "oculta") acc.append(
+        b(x.estado === "oculta" ? "Volver a publicar" : "Aprobar", "oro", async (e) => { const y = await resolver("aprobar", null, e.currentTarget);
+          if (y) { hecho("Publicada" + (y.drEntregadas ? ": " + quien + " recibe +" + coma(y.drEntregadas) + (y.drEntregadas === 1 ? " dracma" : " dracmas") + (y.xp ? " y +" + fmt(y.xp) + " de experiencia" : "") : "") + "."); cargarConf(); } }),
+        b("No publicar", "", () => { nopub.hidden = !nopub.hidden; }));
+      if (x.estado === "aprobada") acc.append(b("Ocultar", "", async (e) => {
+        if (!(await confirmar("¿Ocultar este aporte?", "Deja de verse en el Muro y su autor lo ve como «Oculta». Queda en «Ocultas», donde puedes volver a publicarlo.", "Ocultar", "Cancelar"))) return;
+        if (await resolver("ocultar", null, e.currentTarget)) hecho("Oculta: ya no se ve en el Muro."); }));
+      if (x.estado !== "retirada") acc.append(x.silenciada
+        ? b("Reactivar la cuenta", "jg-muro-adm-sil", async (e) => { if (await resolver("reactivar", null, e.currentTarget)) { A.avisar(quien + " puede volver a compartir en el Muro."); cargar(); cargarConf(); } })
+        : b("Silenciar la cuenta", "jg-muro-adm-sil", async (e) => {
+          if (!(await confirmar("¿Silenciar a " + quien + "?", "Ya no podrá compartir en el Muro, aunque sigue leyendo y jugando. Este aporte y lo que tenga en revisión quedan sin publicar.", "Silenciar", "Cancelar"))) return;
+          if (await resolver("silenciar", null, e.currentTarget)) { A.avisar(quien + " ya no puede compartir en el Muro."); cargar(); cargarConf(); } }));
+      li.append(
+        h("div", { class: "jg-muro-cab" }, h("span", { class: "jg-muro-ref", text: refMuro(x) }),
+          h("span", { class: "jg-muro-tipo" + (x.tipo === "verso" ? " verso" : "") }, h("i", { "aria-hidden": "true" }), h("span", { text: x.tipo === "verso" ? "Verso marcado" : "Reflexión" })),
+          h("span", { class: "jg-muro-t", text: cuandoFue(x.enviadoEn) })),
+        versoMuro(x), x.texto ? h("p", { class: "jg-muro-tx", text: x.texto }) : null,
+        h("p", { class: "jg-muro-adm-quien" }, h("b", { text: quien }), x.anonimo ? h("span", { text: " · firmó como «Lector anónimo»" }) : null),
+        meta ? h("p", { class: "jg-mini", text: meta }) : null,
+        x.estado !== "retirada" && !x.prueba ? h("label", { class: "jg-check jg-muro-adm-ck" }, ck, h("span", { text: "Publica sin revisión" })) : null,
+        acc, nopub, pista);
+      return li;
+    }
+    async function cargar() {
+      lista.replaceChildren(h("li", { class: "jg-mini", text: "Cargando…" }));
+      const r = await pedir("/admin/muro?estado=" + ver + "&limite=60", { sin: true, cab });
+      if (r.error) return lista.replaceChildren(h("li", { text: "No se pudo abrir (" + r.error + ")." }));
+      const n = Object.fromEntries((r.estados || []).map((x) => [x.estado, x.n | 0]));
+      for (const bt of seg.children) bt.firstChild.textContent = VER.find((x) => x[0] === bt.dataset.v)[1] + (n[bt.dataset.v] ? "\u00a0·\u00a0" + fmt(n[bt.dataset.v]) : "");
+      resumen.textContent = (r.confianza ? plural(r.confianza, "cuenta publica", "cuentas publican") : "Ninguna cuenta publica") + " sin revisión" + (r.silenciadas ? " · " + plural(r.silenciadas, "cuenta silenciada", "cuentas silenciadas") : "") + ".";
+      const items = r.items || [];
+      lista.replaceChildren(...(items.length ? items.map(itemAdm) : [h("li", { class: "jg-muro-vacio" }, h("p", { text: ver === "pendiente" ? "No hay nada por revisar." : "No hay aportes aquí." }))]));
+    }
+    // las cuentas que publican sin revisión: marcar por apodo y quitar la marca
+    const apodo = h("input", { class: "jg-in", type: "text", maxlength: "24", autocomplete: "off", autocapitalize: "none", spellcheck: "false", placeholder: "Apodo", "aria-label": "Apodo de la cuenta" });
+    const listaConf = h("ul", { class: "jg-muro-adm-conf" });
+    async function cargarConf() {
+      const r = await pedir("/admin/muro/confianza", { sin: true, cab });
+      if (r.error) return listaConf.replaceChildren(h("li", { text: "No se pudo abrir (" + r.error + ")." }));
+      const c = r.cuentas || [];
+      listaConf.replaceChildren(...(c.length ? c.map((x) => h("li", {},
+        h("div", {}, h("b", { text: x.apodo || "Sin apodo" }), h("span", { class: "jg-mini", text: " · desde " + new Date(x.desde).toLocaleDateString("es", { dateStyle: "medium" }) + " · " + (x.publicados ? plural(x.publicados, "aporte publicado", "aportes publicados").replace(" ", "\u00a0") : "nada publicado todavía") + (x.silenciada ? " · silenciada: no comparte" : "") }),
+          x.nota ? h("p", { class: "jg-mini", text: x.nota }) : null),
+        h("button", { type: "button", class: "btn chico", onclick: () => confianza({ cuenta: x.cuenta, apodo: x.apodo }, false) }, h("span", { text: "Quitar" }))))
+        : [h("li", { class: "jg-mini", text: "Ninguna todavía: todo lo que se comparte pasa por la revisión." })]));
+    }
+    const marcar = h("button", { type: "button", class: "btn chico", onclick: async () => { const a = apodo.value.trim(); if (!a) return apodo.focus(); if (await confianza({ a, apodo: a }, true)) apodo.value = ""; } }, h("span", { text: "Marcar" }));
+    apodo.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); marcar.click(); } });
+    cargar(); cargarConf();
+    return tarjeta("Muro de reflexiones", null,
+      h("p", { class: "jg-mini", text: "Nada se ve en el Muro sin pasar por aquí, salvo lo de las cuentas que publican sin revisión. Lo oculto por 3 reportes vuelve aquí para revisarlo otra vez." }),
+      seg, resumen, lista,
+      h("h3", { class: "jg-muro-adm-t", text: "Cuentas que publican sin revisión" }),
+      h("p", { class: "jg-mini", text: "Lo que comparten se publica enseguida, con su premio. Los filtros automáticos, la espera de 2 minutos, los topes del día y los 3 reportes siguen igual." }),
+      h("div", { class: "jg-form jg-muro-adm-marcar" }, apodo, marcar), listaConf);
+  }
   function tarjetaReflexionesAdm(k) {
     const zona = h("div", { class: "jg-adm-res" }), zonaInf = h("div", { class: "jg-adm-res" });
     const fecha = (ms) => new Date(ms).toLocaleString("es", { dateStyle: "short", timeStyle: "short" });
@@ -11191,6 +11772,8 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
     const pie = document.querySelector("footer.pie-a");
     const rFin = fin ? fin.getBoundingClientRect() : null;
     const rPie = pie ? pie.getBoundingClientRect() : null;
+    // L62: la invitación a instalar, al final del capítulo, cuenta como el pie («Leído» no se pone encima de ella)
+    const ins = document.querySelector(".hoja .inst-cap"), rIns = ins ? ins.getBoundingClientRect() : null;
     const sube = subeLB();
     const elFuera = LB.el.classList.contains("fuera");
     const pbFuera = !LB.pb || LB.pb.classList.contains("fuera");
@@ -11201,7 +11784,7 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
     const topPb = rPb ? rPb.top - (LB.pb.classList.contains("en-pie") ? shift : 0) : Infinity;
     let epEl = false, epPb = false;
     if (!sube) {
-      epEl = epPb = !!(rPie && rPie.top < innerHeight - 6 && rPie.bottom > 0);
+      epEl = epPb = !!(rPie && rPie.top < innerHeight - 6 && rPie.bottom > 0) || !!(rIns && rIns.top < innerHeight - 6 && rIns.bottom > 0);
     } else {
       const finAlto = !!(rFin && rFin.top < T + 46);
       const pieCerca = !!(rPie && rPie.top < innerHeight - 6 && rFin && rFin.top < T + 72);
@@ -11429,8 +12012,10 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
     const medPie = fila && mm.length ? medirPie(elm, z, T, vh) : null;
     // L43 (tarjeta 5, BiEx, 16-dic-2026: «Sobre dónde va el leído: 1 b»): en la pantalla baja (el teléfono acostado), el «Leído»
     // espera escondido hasta que el final del verso se ve; antes flotaba sobre el texto de un verso más alto que la pantalla
+    // (en la Lectura, el pie del verso es su sitio: si el final se ve pero el «Leído» no cabe debajo, también espera; nunca flota encima)
+    const baja = vh < 500 && mm.length > 0;
     let finVisto = true;
-    if (vh < 500 && mm.length) { if (fila) finVisto = !!medPie; else { const fb = elm.getBoundingClientRect().bottom; finVisto = fb <= vh - 8 && fb >= T + 18; } }
+    if (baja && !fila) { const fb = elm.getBoundingClientRect().bottom; finVisto = fb <= vh - 8 && fb >= T + 18; }
     const medHalo = medirHalo(el, z, T, rh), medHx = lit.map((x) => medirHalo(x, z, T, rh));
     const sp = document.querySelector(".jg-sala-p"), alza = sp ? Math.round(sp.offsetHeight + 10) + "px" : "0px";
     const enCont = document.documentElement.classList.contains("contemplar");
@@ -11472,7 +12057,8 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
       if (LB.ah) LB.ah.classList.toggle("marcado", !marcable(v));
       const pieOk = medPie ? escribirPie(medPie, elm, m, pe, rep, dos, z, vw, vh) : false;
       if (!pieOk && LB.pie) pieVer(LB.pie, false);
-      if (!nuevo && !forzar && (!mm.length || (pieOk || !finVisto) === LB.el.classList.contains("fuera"))) { LB.el.classList.toggle("espera", !listo); if (LB.pie) LB.pie.classList.toggle("espera", !listo); escribirHalo(medHalo); escribirHalosX(medHx, lit); pedirTopeLB(); return; }
+      const aguarda = !finVisto || (baja && fila && !pieOk);
+      if (!nuevo && !forzar && (!mm.length || (pieOk || aguarda) === LB.el.classList.contains("fuera"))) { LB.el.classList.toggle("espera", !listo); if (LB.pie) LB.pie.classList.toggle("espera", !listo); escribirHalo(medHalo); escribirHalosX(medHx, lit); pedirTopeLB(); return; }
       if (LB.pb) {
         LB.pb.classList.toggle("fuera", !verPb); lbTab(LB.pb, verPb && !LB.enPie ? 0 : -1);
         if (verPb) { lbTexto(LB.pb.querySelector("small"), "versos " + pe.a + "–" + pe.b); lbEtiq(LB.pb, "Marcar como leída la perícopa, versos " + pe.a + " a " + pe.b); if (LB.pb.style.getPropertyValue("--jg-lb-alza") !== alza) LB.pb.style.setProperty("--jg-lb-alza", alza); }
@@ -11487,7 +12073,7 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
       }
       LB.el.classList.toggle("espera", !listo);
       if (LB.el.style.getPropertyValue("--jg-lb-alza") !== alza) LB.el.style.setProperty("--jg-lb-alza", alza);
-      if (pieOk || !mm.length || !finVisto) { LB.el.classList.add("fuera"); lbTab(LB.el, -1); }
+      if (pieOk || !mm.length || aguarda) { LB.el.classList.add("fuera"); lbTab(LB.el, -1); }
       else if (LB.el.classList.contains("fuera")) { LB.el.classList.remove("fuera"); lbTab(LB.el, LB.enPie ? -1 : 0); }
       const conLb = !LB.el.classList.contains("fuera") || !!(LB.pb && !LB.pb.classList.contains("fuera"));
       const conLbp = !!(LB.pb && !LB.pb.classList.contains("fuera"));
@@ -11804,7 +12390,8 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
     if (r.xp > 0) { pulsoMedidor(r.xp); chispas(10 + Math.min(14, r.conf || 0), btn); }
     if (r.subio) hitoNivel(r.subio.nivel);
     novedadLocal("capLeido", { lib, cap, lc, xp: r.xp | 0 });
-    A.avisar("Capítulo marcado: " + plural((r.cf || []).length, "verso leído", "versos leídos") + ".");
+    const pul = pulido7(r.pulidas);
+    A.avisar("Capítulo marcado: " + plural((r.cf || []).length, "verso leído", "versos leídos") + "." + (pul ? " " + pul : ""));
     celebrar(r);
     const c = document.querySelector(".hoja .fin-leido"); if (c) delete c.dataset.jg; finCapJuego(); elegirLB();
   }
@@ -12690,6 +13277,7 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
           if ((x.cf || []).length) { if (A.marcarLeido) A.marcarLeido(lib, cap, x.cf); if (R.lib === lib && R.cap === cap) { for (const v of x.cf) LB.ok.add(lib + "." + cap + "." + v); pintarMarcados(); elegirLB(); finCapJuego(); } }
           if (x.aciertos === n) sonar("nivel"); else if (x.aciertos) sonar("chispa");
           if (x.leido || x.subio || (x.hallazgos && x.hallazgos.length)) celebrar({ leido: x.leido, subio: x.subio, hallazgos: x.hallazgos });
+          { const pul = pulido7(x.pulidas); if (pul) setTimeout(() => { A.avisar(pul); chispas(12, btnVer); }, 1200); }
           { const pm = premiosMisiones(x); if (pm.length) setTimeout(() => recibir(pm), 900); }
           // V23: el verso completo de cada pregunta, en la Textual de BiEx
           completos = await Promise.all(r.preguntas.map((p) => Promise.all([A.versoLectura ? A.versoLectura(lib, cap, p.v).catch(() => null) : null, A.versoTextual ? A.versoTextual(lib, cap, p.v).catch(() => null) : null])));
@@ -14317,7 +14905,7 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
     if (!salasO.length && !caps.length) bloques.push(h("p", { class: "jg-mini jg-pres-mod-vacio", text: "Cuando alguien abra un capítulo, aparecerá aquí en el acto." }));
     // L46: el diamante con aviso abre esta ventana; desde aquí se sigue a Escudriña
     bloques.push(h("div", { class: "jg-pres-mod-pie" },
-      h("a", { class: "btn chico", href: "#/escudrina/mundo", onclick: irCitaModal("#/escudrina/mundo") }, ico("mundo"), h("span", { text: "Ver comunidad en Mundo" })),
+      h("a", { class: "btn chico", href: "#/escudrina/juntos", onclick: irCitaModal("#/escudrina/juntos") }, ico("compania"), h("span", { text: "Ver comunidad en Juntos" })),
       h("a", { class: "btn chico", href: "#/escudrina", onclick: irCitaModal("#/escudrina") }, A.svg(A.ICO.juego), h("span", { text: "Ir a Escudriña" }))));
     return A.cajaModal(A.cabModal("Leyendo en este momento", "En vivo"), h("div", { class: "jg-pres-mod flot-cel" }, ...bloques));
   }
@@ -14454,6 +15042,14 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
     iniciar(api) { A = api; if (!S.token) S.token = A.store.get("jg:t", null); if (!S.yo && S.token) S.yo = A.store.get("jg:yo", null); enPieJg = !!(A && A.enPieActual && A.enPieActual()); limpiarMarcasAuto(); iniciarPresencia(); if (S.token) setTimeout(() => { latirPresencia(false); vigilarPresencia(); }, 1800); },
     vista, capitulo, salir, franja, guardarInvitacion, visita, marcarVerso: marcarVersoDesdeLector, activo: () => !!S.token,
     abrirJugador: abrirJugadorPublico,
+    // L29: enviar al Muro desde la ficha del verso (solo si el lector marcó la casilla y pulsó «Enviar a revisión»)
+    async muroCompartir(cuerpo) {
+      if (!S.token) return { error: "sesion", txt: "Para enviarla al Muro, entra a Escudriña." };
+      const r = await pedir("/muro/compartir", { metodo: "POST", cuerpo });
+      if (r && !r.error && r.estado === "aprobada") { MURO.sinRev = { tk: S.token, t: Date.now(), v: true }; return Object.assign({}, r, { txt: "Publicada en el Muro" + premioMuroTxt(r) + "." }); }
+      return r && r.error ? Object.assign({}, r, { txt: mensajeMuro(r) }) : r;
+    },
+    muroSinRevision: () => sinRevisionMuro().catch(() => false), // L29 (2): la ficha del verso dice la verdad antes de enviar
     abrirPide, // S: la ventana «¿Qué texto o función necesitas?» (Herramientas y el Faro)
     guardarVista() { if (MV.k) { const p = MV.pend; MV.pend = null; anotarVista(); MV.pend = p; } },
     cancelarRestauracion() { terminarVista(); },

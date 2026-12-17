@@ -843,6 +843,98 @@ async function probarLeidoYFlotantesMultiPantalla(browser) {
   console.log("✓ Flotantes laterales (llegan con el texto, cada lado entero y empujado por el final, de 280 a 1280 px, sin ScrollTimeline y en el marco de Wix) y tope superior de «Leído»");
 }
 
+// L43 (1) · auditoría estética, hallazgo 1 («Instalar BiEx» fijo sobre el contenido a 1280 y 1440 px), alternativa B: cuando el navegador
+// ofrece instalar (se simula su aviso «beforeinstallprompt»), la invitación sale en su sitio, al pie del título del inicio, se desplaza
+// con la página y no se encima con nada; en el capítulo sale al final, después de los capítulos vecinos, y nada flota encima de ella
+// (ni los íconos de los lados ni «Leído»). En 412, 1280 y 1440 px. L62 (17-dic-2026, BiEx eligió esta invitación): va debajo de los
+// botones del inicio, sus botones nunca parten su texto en dos renglones (a 412 px «Instalar BiEx» se partía), al final del capítulo
+// guarda el margen de los capítulos vecinos (tocaba los bordes) y también sale, con «Ahora no», en los avisos que entran por los lados.
+async function probarInstalarEnSuSitio(browser) {
+  // nada se pinta encima de la caja: en 9 puntos de su interior, lo que el navegador ve arriba es la misma caja
+  const tapada = (sel) => {
+    const c = document.querySelector(sel); if (!c) return ["falta"];
+    const r = c.getBoundingClientRect(), mal = [];
+    for (const fx of [0.08, 0.5, 0.92]) for (const fy of [0.12, 0.5, 0.88]) {
+      const x = r.left + r.width * fx, y = r.top + r.height * fy;
+      if (y < 0 || y > innerHeight) continue;
+      const e = document.elementFromPoint(x, y);
+      if (e && !c.contains(e)) mal.push(e.tagName.toLowerCase() + "." + [...e.classList].join("."));
+    }
+    return mal;
+  };
+  for (const [w, hgt, movil] of [[412, 915, true], [1280, 800, false], [1440, 900, false]]) {
+    const ctx = await browser.newContext({ viewport: { width: w, height: hgt }, isMobile: movil, hasTouch: movil, bypassCSP: true, reducedMotion: "reduce" });
+    await silenciarJuego(ctx);
+    await ctx.addInitScript(() => { try { localStorage.setItem("biex:intro:visto", "1"); } catch (e) { /* nada */ } });
+    const p = await ctx.newPage();
+    const errores = [];
+    p.on("pageerror", (e) => errores.push(e.message));
+    await p.goto(URL + "#/", { waitUntil: "domcontentloaded" });
+    await p.waitForSelector("#vista .hero", { timeout: 20000 });
+    await p.evaluate(() => { const e = new Event("beforeinstallprompt", { cancelable: true }); e.prompt = () => {}; e.userChoice = Promise.resolve({ outcome: "dismissed" }); window.dispatchEvent(e); });
+    await p.waitForSelector(".inst-inv.inst-ve", { timeout: 6000 }).catch(() => {});
+    const m = await p.evaluate(() => {
+      const c = document.querySelector(".inst-inv");
+      if (!c) return { falta: true };
+      const pos = (e) => { for (let x = e; x && x !== document.body; x = x.parentElement) { const st = getComputedStyle(x).position; if (st === "fixed" || st === "sticky" || st === "absolute") return st; } return "static"; };
+      const r = c.getBoundingClientRect();
+      // nada se encima con la invitación: ningún otro texto del inicio ocupa su lugar
+      const encima = [];
+      for (const e of document.querySelectorAll("#vista .hero *")) {
+        if (c.contains(e) || e.contains(c) || e.ownerSVGElement || !e.textContent.trim()) continue;
+        const q = e.getBoundingClientRect();
+        if (q.width < 2 || q.height < 2) continue;
+        if (Math.min(q.right, r.right) - Math.max(q.left, r.left) > 1 && Math.min(q.bottom, r.bottom) - Math.max(q.top, r.top) > 1) encima.push(e.tagName.toLowerCase() + "." + [...e.classList].join("."));
+      }
+      // L62: cada botón en un solo renglón y, si van en fila, del mismo ancho
+      const renglones = [...c.querySelectorAll(".inst-acc .btn > span")].map((s) => { const rg = document.createRange(); rg.selectNodeContents(s); return new Set([...rg.getClientRects()].map((q) => Math.round(q.top))).size; });
+      const bs = [...c.querySelectorAll(".inst-acc .btn")].map((b) => b.getBoundingClientRect()), fila = bs.length === 2 && Math.abs(bs[0].top - bs[1].top) < 2;
+      const acc = document.querySelector("#vista .hero .acciones");
+      return { dentro: !!c.closest("#vista .hero"), trasBotones: !!acc && acc.nextElementSibling === c, pos: pos(c), top: Math.round(r.top + scrollY), encima: encima.slice(0, 4),
+        renglones, iguales: !fila || Math.abs(bs[0].width - bs[1].width) < 2 };
+    });
+    if (m.falta) throw new Error("L43 (1) " + w + " px: con la oferta del navegador no sale la invitación a instalar en el inicio");
+    if (!m.dentro || m.pos !== "static") throw new Error("L43 (1) " + w + " px: la invitación a instalar no está en su sitio del inicio (" + JSON.stringify(m) + ")");
+    if (m.encima.length) throw new Error("L43 (1) " + w + " px: la invitación a instalar se encima con " + m.encima.join(", "));
+    if (!m.trasBotones) throw new Error("L62 " + w + " px: la invitación a instalar no va debajo de los botones del inicio");
+    if (m.renglones.some((n) => n !== 1) || !m.iguales) throw new Error("L62 " + w + " px: un botón de la invitación parte su texto o los de la fila no miden lo mismo (" + JSON.stringify(m) + ")");
+    // se desplaza con la página: al bajar 400 px, sube 400 px
+    await p.evaluate(() => window.scrollTo(0, 400)); await p.waitForTimeout(300);
+    const top2 = await p.evaluate(() => { const c = document.querySelector(".inst-inv"); return c ? Math.round(c.getBoundingClientRect().top + scrollY) : null; });
+    if (top2 !== m.top) throw new Error("L43 (1) " + w + " px: la invitación a instalar no se desplaza con la página (" + m.top + " → " + top2 + ")");
+    await p.evaluate(() => document.querySelector(".inst-inv").scrollIntoView({ block: "center" }));
+    await p.waitForTimeout(300);
+    const mi = await p.evaluate(`(${tapada.toString()})(".inst-ini")`);
+    if (mi.length) throw new Error("L43 (1) " + w + " px: en el inicio, algo flota encima de la invitación a instalar: " + mi.join(", "));
+    // en el capítulo: al final, después de los capítulos vecinos, y nada encima ni al pasar
+    await p.evaluate(() => { location.hash = "#/JHN/2"; });
+    await p.waitForSelector("#vista .vl, #vista .vs", { timeout: 20000 }); await p.waitForTimeout(800);
+    const cap = await p.evaluate(() => { const c = document.querySelector("#vista .inst-cap"), f = document.querySelector("#vista nav.fin-cap"), r = c && c.getBoundingClientRect();
+      return { hay: !!c, tras: !!(c && f && (f.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING)), izq: r ? Math.round(r.left) : null, der: r ? Math.round(innerWidth - r.right) : null }; });
+    if (!cap.hay || !cap.tras) throw new Error("L43 (1) " + w + " px: en el capítulo la invitación a instalar no está al final, después de los capítulos vecinos (" + JSON.stringify(cap) + ")");
+    if (cap.izq < 11 || cap.der < 11) throw new Error("L62 " + w + " px: al final del capítulo la invitación a instalar toca los bordes (" + JSON.stringify(cap) + ")");
+    // L62: en los avisos que entran por los lados, la invitación va primero, con «Instalar» y «Ahora no» (la página ofrece __biexDsl para
+    // las pruebas; sola espera 90 s de lectura tranquila)
+    await p.evaluate(() => window.__biexDsl.mostrar()); await p.waitForTimeout(400);
+    const dsl = await p.evaluate(() => { const e = document.querySelector('.dsl[data-k="inst"]'); return e ? { ir: !!e.querySelector("button.dsl-ir"), no: !!e.querySelector("button.dsl-no") } : null; });
+    if (!dsl || !dsl.ir || !dsl.no) throw new Error("L62 " + w + " px: la invitación a instalar no sale en los avisos de los lados con «Instalar» y «Ahora no» (" + JSON.stringify(dsl) + ")");
+    await p.evaluate(() => { const x = document.querySelector('.dsl[data-k="inst"] .dsl-x'); if (x) x.click(); }); await p.waitForTimeout(800);
+    for (const bloque of ["end", "center", "start"]) {
+      await p.evaluate((b) => document.querySelector("#vista .inst-cap").scrollIntoView({ block: b }), bloque); await p.waitForTimeout(700);
+      const mc = await p.evaluate(`(${tapada.toString()})("#vista .inst-cap")`);
+      if (mc.length) throw new Error("L43 (1) " + w + " px: en el capítulo (" + bloque + "), algo flota encima de la invitación a instalar: " + mc.join(", "));
+    }
+    // «Ahora no» la quita de la vista y no vuelve en una semana
+    await p.click("#vista .inst-cap .inst-no");
+    await p.evaluate(() => { location.hash = "#/JHN/3"; });
+    await p.waitForSelector("#vista .vl, #vista .vs", { timeout: 20000 }); await p.waitForTimeout(800);
+    if (await p.$(".inst-inv")) throw new Error("L43 (1) " + w + " px: tras «Ahora no», la invitación a instalar vuelve en el capítulo siguiente");
+    await ctx.close();
+    if (errores.length) throw new Error("Errores JS L43 (1): " + errores.join("; "));
+  }
+  console.log("✓ L43 (1) y L62: la invitación a instalar va debajo de los botones del inicio y al final del capítulo (con margen), sin encimarse, con botones de un renglón y desplazándose con la página; sale también en los avisos de los lados; «Ahora no» la aparta (412, 1280 y 1440 px)");
+}
+
 async function probarFormasDelLemaMultiYVolver(browser) {
   const errores = [];
   const ctx = await browser.newContext({
@@ -963,6 +1055,7 @@ async function probarVariantesTextuales(browser) {
   try {
     await probarNavegacionYAlTope(b);
     await probarLeidoTamZoomYNovedades(b);
+    await probarInstalarEnSuSitio(b);
     await probarLeidoYFlotantesMultiPantalla(b);
     await probarFormasDelLemaMultiYVolver(b);
     await probarVariantesTextuales(b);
