@@ -19,6 +19,31 @@ const IGNORAR = /Failed to load resource|net::ERR_|\/api\/juego|status of 40[0-9
       const lado = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       if (lado > 1) { fallos++; console.log("✗ desplazamiento lateral de " + lado + " px en " + r + " a " + w + " px"); }
     }
+    const lenta = await b.newPage({ viewport: { width: w, height: h }, isMobile: movil, hasTouch: movil, serviceWorkers: "block" });
+    lenta.on("pageerror", e => errores.push(e.message));
+    // Si el análisis tarda, el pie no debe aparecer primero en el sitio del texto.
+    let soltar;
+    const espera = new Promise(ok => { soltar = ok; });
+    await lenta.route("**/datos/analisis/JHN.json", async r => { await espera; await r.continue(); });
+    await lenta.goto(URL + "#/JHN/1/a", { waitUntil: "domcontentloaded" });
+    await lenta.waitForSelector(".libro .hoja > .cargando", { state: "attached", timeout: 6000 });
+    const alto = await lenta.evaluate(() => document.querySelector(".libro .hoja > .cargando").getBoundingClientRect().bottom);
+    if (alto < h - 1) errores.push("el pie se adelanta a Análisis");
+    soltar();
+    await lenta.waitForSelector("#v51.av", { timeout: 10000 });
+    if (await lenta.locator(".libro .hoja > .cargando").count()) errores.push("quedó el espacio de espera");
+    // Una respuesta tardía de otra lectura no debe sacar al lector del capítulo elegido.
+    let rechazar;
+    const tardia = new Promise(ok => { rechazar = ok; });
+    await lenta.route("**/datos/libros/LUK.json", async r => { await tardia; await r.fulfill({ status: 503 }); });
+    await lenta.evaluate(() => { location.hash = "#/LUK/1"; });
+    await lenta.waitForSelector(".libro[data-c=LUK] .cargando", { timeout: 6000 });
+    await lenta.evaluate(() => { location.hash = "#/JHN/1/a"; });
+    await lenta.waitForSelector("#v51.av");
+    rechazar();
+    await lenta.waitForTimeout(400);
+    if (!await lenta.locator("#v51.av").count()) errores.push("la respuesta tardía sustituyó el capítulo actual");
+    await lenta.close();
     if (errores.length) { fallos++; console.log("✗ errores de consola a " + w + " px: " + errores.slice(0, 5).join(" | ")); }
     else console.log("✓ " + w + " px: " + RUTAS.length + " vistas sin errores de consola");
     await p.close();

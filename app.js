@@ -3194,8 +3194,8 @@
     const mismoCap = hojaHecha === c + "/" + cap && !!$(".libro", vista());
     const enSitio = RP.anclaEnSitio != null && mismoCap;
     // si el libro (y el análisis si aplica) ya está en RAM, no borrar el capítulo ni mostrar spinner de carga (0 flasheos)
-    const yaEnRam = !!cache["datos/libros/" + c + ".json"] && (modo !== "a" || (!!T && !!cache["datos/analisis/" + c + ".json"]));
-    const sinVeloCarga = enSitio || yaEnRam || (mismoCap && (modo !== "a" || (!!T && !!cache["datos/analisis/" + c + ".json"])));
+    const yaEnRam = !!DATOS_MEM["datos/libros/" + c + ".json"] && (modo !== "a" || (!!T && !!DATOS_MEM["datos/analisis/" + c + ".json"]));
+    const sinVeloCarga = enSitio || yaEnRam || mismoCap;
     const anclaS = RP.anclaEnSitio; RP.anclaEnSitio = null;
     const irIni = RP.irInicio; RP.irInicio = null;
     if (v == null) esc.vFoco = null;
@@ -3221,9 +3221,17 @@
     let Lc, A = null;
     try {
       const pA = modo === "a" ? Promise.all([analisis(c), tablas(), lexico().catch(() => null)]) : null; // en paralelo con la lectura (el léxico da el Strong de cada palabra)
-      [Lc] = await Promise.all([lectura(c), cargarPuntuacion()]);
-      if (pA) [A] = await pA;
-    } catch (e) { clearTimeout(tCarga); vista().replaceChildren(fallo("No se pudo cargar " + nombreLibro(b) + ".")); velar(false); return; }
+      // Escuchar también los fallos de Análisis mientras todavía llega la lectura.
+      const [texto, datos] = await Promise.all([lectura(c), pA, cargarPuntuacion()]);
+      Lc = texto;
+      if (datos) [A] = datos;
+    } catch (e) {
+      clearTimeout(tCarga);
+      if (esc.libro !== c || esc.cap !== cap || esc.modo !== modo) return;
+      vista().replaceChildren(fallo("No se pudo cargar " + nombreLibro(b) + "."));
+      velar(false);
+      return;
+    }
     clearTimeout(tCarga);
     if (esc.libro !== c || esc.cap !== cap || esc.modo !== modo) return;
     const versos = Lc.caps[cap] || [];
