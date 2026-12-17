@@ -1904,6 +1904,9 @@ html.con-modal .jg-muelle{opacity:0;pointer-events:none}
 html.jg-con-muelle .saltos-rap,html.jg-con-muelle .adelante{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 html.jg-con-muelle body{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 html.jg-con-muelle.jg-con-sala body{padding-bottom:calc(124px + env(safe-area-inset-bottom,0px))}
+/* BiEx (16-dic-2026): sin espacio vacío al final de la página, encima de la barra: con la barra, el body ya guarda su lugar (y el borde
+   seguro del teléfono), así que el pie no suma otro relleno abajo; queda un respiro de 14 px (16 con la píldora de la sala) */
+html.jg-con-muelle #pie-b>div{padding-bottom:0}
 /* AL6 (22-nov-2026) + #110: píldora de Sala compacta y traslúcida acoplada limpiamente sobre el muelle */
 html.jg-con-muelle .jg-sala-p{bottom:calc(80px + env(safe-area-inset-bottom,0px));height:28px;margin:-28px auto 0;padding:0 12px;font-size:.74rem;letter-spacing:.01em;-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);background:linear-gradient(180deg,color-mix(in srgb,var(--hoja-2) 86%,transparent),color-mix(in srgb,var(--hoja) 92%,transparent))}
 .jg-sala-av{display:grid;gap:6px;padding:11px 13px;border-radius:13px;border:1px solid color-mix(in srgb,#e5a94c 48%,var(--linea-2));background:color-mix(in srgb,#e5a94c 10%,var(--hoja-2));font:400 .83rem/1.45 var(--f-ui);color:var(--tinta)}
