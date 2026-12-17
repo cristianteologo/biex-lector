@@ -6,6 +6,9 @@
 // 3) el avance viaja con la persona (traspaso/#ir= en aPages);
 // 4) en el navegador, Wix no se ofrece como app (BiEx, 16-dic-2026: «sí hay que quitar que se pueda instalar desde Wix»): se quita el
 //    enlace al manifiesto solo fuera de una app ya instalada (!EN_APP).
+// 5) dentro de la app instalada desde Wix (EN_APP), y solo allí, el aviso de la app nueva (L62, BiEx, 17-dic-2026: «Tenemos que hacer un
+//    mensaje invitando a instalar la App de BiEx para que todos queden actualizados y puedan recibir las notificaciones de Biblia
+//    Exacta»): lleva a #/app de la página propia, dice cómo borrar la app vieja, sale como mucho una vez al día y «Ahora no» lo aparta.
 // Uso: node .github/pruebas/wix_acceso.js (sin servidor ni navegador)
 "use strict";
 const fs = require("fs");
@@ -34,6 +37,16 @@ if (fs.existsSync(ARCH)) {
   debe(!!mPages && /traspaso\/#ir=/.test(mPages[1]), "aPages ya no lleva el avance guardado (traspaso/#ir=)");
   debe(/if\s*\(\s*!EN_APP\s*\)\s*\{[\s\S]{0,400}link\[rel="manifest"\][\s\S]{0,200}removeChild/.test(src),
     "en el navegador, Wix vuelve a ofrecerse como app: falta quitar el enlace al manifiesto fuera de la app instalada (!EN_APP)");
+  const mNueva = /function\s+avisoAppNueva\s*\(\s*\)\s*\{([\s\S]*?)\n  \}\n/.exec(src);
+  debe(!!mNueva, "falta el aviso de la app nueva dentro de la app instalada desde Wix (function avisoAppNueva)");
+  if (mNueva) {
+    const cuerpo = mNueva[1];
+    debe(/^\s*if\s*\(\s*!EN_APP\b/.test(cuerpo), "el aviso de la app nueva ya no se limita a la app instalada desde Wix (if (!EN_APP …) return)");
+    debe(/COMPLETO\s*\+\s*"#\/app"/.test(cuerpo), "el aviso de la app nueva ya no lleva a #/app de la página propia");
+    debe(/Desinstalar|Eliminar app/.test(cuerpo), "el aviso de la app nueva ya no dice cómo borrar la app vieja");
+    debe(/NUEVA_DIA/.test(cuerpo) && /NUEVA_NO/.test(cuerpo), "el aviso de la app nueva ya no cuida «una vez al día» y «Ahora no»");
+  }
+  debe(/else if \(EN_APP\) setTimeout\(avisoAppNueva/.test(src), "el aviso de la app nueva ya no se llama al abrir la app instalada desde Wix");
 }
 
 if (fallos.length) {
