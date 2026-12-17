@@ -1175,7 +1175,9 @@
     if ((r === "#/" || r === "#/libros") && e.uVer !== ultimoVer) {
       const u = store.get("ultimo", null), bU = u && libroDe(u.c), btnS = $(".hero .btn.seguir", v);
       if (bU && btnS) {
-        btnS.setAttribute("href", "#/" + bU.c + "/" + u.cap + (u.modo === "a" ? "/a" : ""));
+        btnS.setAttribute("href", enlaceUltimo(u));
+        const et = $(".seg-modo", btnS);
+        if (et) et.textContent = (u.m || u.modo) === "a" ? "Seguir en Análisis" : "Seguir leyendo";
         const sl = $(".seg-l", btnS);
         if (sl) sl.replaceChildren(...etLibro(bU, u.cap + (u.v ? ":" + u.v : "")));
       }
@@ -1249,6 +1251,10 @@
   // El verso que se lee queda en «ultimo» (como mucho una vez por segundo): si el sistema recarga la página o la app
   // (Android las cierra en segundo plano), «#/seguir» vuelve exactamente a él
   let tUlt = 0;
+  function enlaceUltimo(u) {
+    const modo = (u.m || u.modo) === "a" ? "/a" : (u.v ? "/l" : "");
+    return "#/" + u.c + "/" + u.cap + modo + (u.v ? "/" + u.v : "");
+  }
   function anotarUltimo() {
     if (!esc.libro || !/^#\/[1-3A-Z]{3}\/\d+/.test(location.hash) || performance.now() - tUlt < 1000) return;
     tUlt = performance.now();
@@ -2896,6 +2902,7 @@
     const P = destacadoDelDia();
     esc.dest = P;
     const lb = libroDe(P.c) || libroDe("JHN");
+    const ejemplo = P.p.findIndex(w => w.g && w.g.length >= 4 && w.g.length <= 12);
     const botones = P.p.map((w, i) => h("button", { type: "button", class: "il" + (prefs.heroCaja === "may" ? " may" : ""), style: "--i:" + i, "aria-pressed": "false",
       "aria-label": w.g + ": " + (w.lo || w.tr || "sin traducción fijada") + ". Abrir el análisis", onclick: () => abrirPalabraPortada(i) },
       // AL8 (22-nov-2026): bajo cada palabra, su forma en la Lectura cuando difiere de la Textual («lo»)
@@ -2943,7 +2950,21 @@
         h("div", { class: "hero-tit" },
           h("span", { class: "eyebrow", text: "Nueva Voluntad · griego koiné → español" }),
           h("h1", {}, "Del griego al español, ", h("em", { text: "palabra por palabra" }), "."),
-          h("p", { text: "Lee cada libro en su estado actual de traducción y abre cualquier palabra para ver su forma, su transliteración, su lema, su análisis morfológico completo y todas las veces que aparece." }),
+          h("p", { text: "Lee cada libro en su estado actual de traducción y abre cualquier palabra para ver su forma, su transliteración, su lema, su análisis morfológico completo y todas las veces que aparece." })),
+        // BiEx (21-nov-2026, con la propuesta de Neon): las acciones antes del códice, para que «Leer» o «Seguir leyendo» se vean
+        // sin desplazar (a 1440 × 900 quedaban debajo del pliegue)
+        h("div", { class: "acciones" },
+          // BiEx (10-nov-2026): «Seguir leyendo» en dos renglones centrados (el libro ya no se parte de forma asimétrica)
+          ub ? h("a", { class: "btn oro seguir", href: enlaceUltimo(ult) },
+            h("span", { class: "seg-t" }, h("small", {}, svg(ICO.seguir), h("span", { class: "seg-modo", text: (ult.m || ult.modo) === "a" ? "Seguir en Análisis" : "Seguir leyendo" })),
+              h("span", { class: "seg-l" }, etLibro(ub, ult.cap + (ult.v ? ":" + ult.v : ""))))) : null,
+          h("a", { class: "btn" + (ub ? "" : " oro"), href: "#/" + P.c + "/" + P.cap + "/l/" + P.v }, svg(ICO.libro), h("span", {}, "Leer ", etLibro(lb, String(P.cap)))),
+          h("a", { class: "btn", href: "#/" + P.c + "/" + P.cap + "/a/" + P.v }, svg(ICO.lupa), "Analizar palabra por palabra"),
+          h("a", { class: "btn", href: "#/libros" }, svg(ICO.rejilla), "Los 27 libros"),
+          h("a", { class: "btn", href: "#/escudrina" }, svg(ICO.juego), "Escudriña · el juego")),
+        h("div", { class: "hero-tit" },
+          !ub && ejemplo >= 0 ? h("button", { type: "button", class: "btn hero-muestra", onclick: () => abrirPalabraPortada(ejemplo) },
+            svg(ICO.lupa), "Explora ", h("span", { lang: "grc", text: P.p[ejemplo].g })) : null,
           h("p", { class: "hero-sub2" },
             h("strong", { text: "Más allá de la Nueva Voluntad." }),
             " Baja hasta las fuentes: la Antigua Voluntad verso por verso en el Texto Masorético, el Pentateuco samaritano, la Septuaginta y los rollos de Qumrā́n, lado a lado; y la biblioteca de los escritos apócrifos y gnósticos, con sus fechas y sus manuscritos. Un solo lugar, en español, para escudriñar el texto desde su origen. ",
@@ -2951,15 +2972,6 @@
               h("button", { type: "button", class: "hero-enlace", onclick: () => abrirLibros() }, svg(ICO.libros), h("span", { text: "Biblioteca" })),
               " · ",
               h("a", { class: "hero-enlace", href: "#/paralelos" }, svg(ICO.sinopsis), h("span", { text: "Textos en paralelo" }))))),
-        // BiEx (21-nov-2026, con la propuesta de Neon): las acciones antes del códice, para que «Leer» o «Seguir leyendo» se vean
-        // sin desplazar (a 1440 × 900 quedaban debajo del pliegue)
-        h("div", { class: "acciones" },
-          // BiEx (10-nov-2026): «Seguir leyendo» en dos renglones centrados (el libro ya no se parte de forma asimétrica)
-          ub ? h("a", { class: "btn oro seguir", href: "#/" + ub.c + "/" + ult.cap + (ult.m === "a" ? "/a" + (ult.v ? "/" + ult.v : "") : (ult.v ? "/l/" + ult.v : "")) }, h("span", { class: "seg-t" }, h("small", {}, svg(ICO.seguir), "Seguir leyendo"), h("span", { class: "seg-l" }, etLibro(ub, ult.cap + (ult.v ? ":" + ult.v : ""))))) : null,
-          h("a", { class: "btn" + (ub ? "" : " oro"), href: "#/" + P.c + "/" + P.cap + "/l/" + P.v }, svg(ICO.libro), h("span", {}, "Leer ", etLibro(lb, String(P.cap)))),
-          h("a", { class: "btn", href: "#/" + P.c + "/" + P.cap + "/a/" + P.v }, svg(ICO.lupa), "Analizar palabra por palabra"),
-          h("a", { class: "btn", href: "#/libros" }, svg(ICO.rejilla), "Los 27 libros"),
-          h("a", { class: "btn", href: "#/escudrina" }, svg(ICO.juego), "Escudriña · el juego")),
         h("div", { class: "codice" },
           h("div", { class: "codice-cab" },
             h("span", { class: "ref" }, h("b", { text: (lb.t || lb.n) + " " + P.cap + ":" + P.v }), " [" + lb.n + "]"),
