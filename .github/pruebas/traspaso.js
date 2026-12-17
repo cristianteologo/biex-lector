@@ -2,7 +2,8 @@
 // Y blinda para que jamás esto nos vuelva a ocurrir»). Lo que el lector guardó dentro del sitio oficial (el navegador lo guarda aparte
 // por el sitio de arriba) llega a la página propia sin perder nada: las tres vías de antes (marco de pages, lector armado en Wix y
 // copia headless), la unión sin pérdida, las notas con dos versiones, la copia íntegra, la segunda visita sin reenvío, la copia
-// headless de primer nivel, que un sitio ajeno no reciba ni plante datos y el marco de siempre cuando pages no responde.
+// headless de primer nivel, que un sitio ajeno no reciba ni plante datos y que el acceso vaya siempre a la página propia, sin armar el
+// marco ni preguntar antes si responde (BiEx, 16-dic-2026).
 // Playwright apaga el almacenamiento dividido de Chrome (ThirdPartyStoragePartitioning en su --disable-features) y los teléfonos lo
 // tienen encendido desde Chrome 115: aquí se vuelve a encender y la primera comprobación exige que esté dividido de verdad (así una
 // prueba de marcos de otro sitio no pasa sin ver el problema, como pasó en L35).
@@ -164,7 +165,7 @@ const HEADLESS = { "biex:leidos": J({ "REV.1": { 1: 20261102 } }), "biex:marcas"
   // 4b) El botón «Traer mi avance del sitio oficial» (?biex-traspaso=1): abre solo y manda de nuevo, aunque nada haya cambiado allá
   nav = []; await p.goto(W + "/biex/blank-3/?biex-traspaso=1", { waitUntil: "load" }); await p.waitForURL(P + "/#/**", { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(1200);
   ok(nav.some((u) => u === P + "/traspaso/") && p.url().startsWith(P + "/#/"), "Con ?biex-traspaso=1 el acceso abre solo, manda todo de nuevo y vuelve al lector donde se leía (" + p.url() + ")");
-  // 5) Si allá se vuelve a leer (pages no respondió y quedó el marco de siempre), lo nuevo viaja la próxima vez
+  // 5) Si lo guardado allá cambia (el marco de antes, abierto por una versión vieja del acceso), lo nuevo viaja la próxima vez
   await p.goto(W + "/biex/blank-3/", { waitUntil: "load" });
   fr = await marcoEn(P + "/robots.txt"); await poner(fr, { "biex:leidos": J({ "MAT.1": { 1: 20261120, 2: 20261120, 3: 20261121 }, "JHN.3": { 16: 20261125 }, "GAL.5": { 22: 20261212 } }) }); await quitarMarco();
   nav = []; await pastilla(); await p.waitForURL(P + "/#/**", { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(1500);
@@ -188,15 +189,19 @@ const HEADLESS = { "biex:leidos": J({ "REV.1": { 1: 20261102 } }), "biex:marcas"
   ok(!l4["JUD.1"] && p.url() === P + "/#/libros", "Un enlace desde otro sitio no planta nada y solo abre el lector (" + p.url() + ")");
   await c.close();
 
-  // 8) Si pages no responde, el marco de siempre (vía 1) sigue funcionando y no queda ningún marco oculto
+  // 8) (BiEx, 16-dic-2026: «cuando se toque el Lector en la pagina de Wix siempre tiene que abrir pages, no una versión contenida en
+  // Wix») el acceso va siempre a la página propia: no pregunta antes si responde (aunque esa consulta fallara) ni arma ningún marco
   {
     const c2 = await b.newContext({ viewport: { width: 1280, height: 800 } });
-    await c2.route(P + "/robots.txt", (r) => r.abort());
+    let consultas = 0, incrustados = 0;
+    await c2.route(P + "/robots.txt", (r) => { consultas++; r.abort(); });
+    c2.on("request", (q) => { if (/[?&]incrustado=1/.test(q.url())) incrustados++; });
     const p2 = await c2.newPage();
     await p2.goto(W + "/biex/blank-3/", { waitUntil: "load" }); await p2.waitForTimeout(700);
-    await p2.evaluate(() => document.getElementById("biex-lector").shadowRoot.querySelector(".p").click()); await p2.waitForTimeout(7000);
-    const r = await p2.evaluate(() => { const s = document.getElementById("biex-lector").shadowRoot; const ms = [...s.querySelectorAll("iframe")]; return { url: location.href, marcos: ms.map((m) => m.getAttribute("src") || "srcdoc"), listo: s.querySelector(".v").classList.contains("listo") }; });
-    ok(r.url === W + "/biex/blank-3/" && r.marcos.length === 1 && /incrustado=1#\/JHN\/1/.test(r.marcos[0]) && r.listo, "Sin pages: el marco de siempre (vía 1), sin marcos ocultos sobrantes: " + J(r));
+    await p2.evaluate(() => document.getElementById("biex-lector").shadowRoot.querySelector(".p").click());
+    await p2.waitForURL(P + "/#/**", { timeout: 10000 }).catch(() => {}); await p2.waitForTimeout(500);
+    const r = { url: p2.url(), consultas, incrustados };
+    ok(r.url === P + "/#/JHN/1" && !consultas && !incrustados, "Siempre a la página propia, sin consulta previa ni marco: " + J(r));
     await c2.close();
   }
   // 9) Si la copia headless no entrega nada (una página de error en su lugar), el acceso no espera el tope de 5 s

@@ -77,65 +77,14 @@ return;
 try { g = JSON.parse(localStorage.getItem(SES) || "null"); } catch (er) { g = null; }
 try { e.source.postMessage({ biex: "sesion", t: g && typeof g.t === "string" ? g.t : null }, e.origin); } catch (er) { }
 }
-function documento(inicio) {
-var q = JSON.stringify;
-return '<!doctype html><html lang="es" data-theme="dark"><head><meta charset="utf-8">' +
-'<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><base href="about:srcdoc">' +
-'<title>BiEx · Lector y analizador</title>' +
-'<script>function biexAvisa(m){try{parent.postMessage({biex:"error",m:String(m).slice(0,240)},"*")}catch(e){}}' +
-'addEventListener("error",function(e){var t=e.target;biexAvisa(t&&t!==window&&(t.src||t.href)?"No cargó "+(t.src||t.href):(e.message||"error")+" "+(e.filename||"")+":"+(e.lineno||""))},true);' +
-'addEventListener("unhandledrejection",function(e){biexAvisa("Promesa: "+(e.reason&&e.reason.message||e.reason))});' +
-'window.BIEX_BASE=' + q(BASES[0]) + ';window.BIEX_BASES=' + q(BASES) + ';window.BIEX_EMBED=true;window.BIEX_COMPLETO=' + q(COMPLETO) + ';' +
-'try{var t=localStorage.getItem("biex:tema");if(t){t=JSON.parse(t);if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}}catch(e){}' +
-'try{history.replaceState(null,"",location.href.split("#")[0]+' + q(inicio) + ')}catch(e){location.hash=' + q(inicio) + '}<\/script>' +
-'<link rel="stylesheet" href="' + FUENTES + '">' +
-'<link rel="stylesheet" href="' + BASES[0] + 'app.css" onerror="this.onerror=null;this.href=' + esc(q(BASES[1] + 'app.css')) + '">' +
-'</head><body><div id="app"></div>' +
-'<script src="' + BASES[0] + 'app.js" onerror="var s=document.createElement(&quot;script&quot;);s.src=' + esc(q(BASES[1] + 'app.js')) + ';document.body.appendChild(s)"><\/script></body></html>';
-}
 function escalar() {
 var k = escala(), z = k === 1 ? "" : String(1 / k);
 pastilla.style.zoom = z; raiz.querySelector(".e").style.zoom = z; raiz.querySelector(".x").style.zoom = z;
 if (marco) { marco.style.width = marco.style.height = k === 1 ? "" : (100 * k) + "%"; marco.style.transform = k === 1 ? "" : "scale(" + (1 / k) + ")"; }
 }
 function mostrarEstado(t) { estado.textContent = t; estado.hidden = false; giro.hidden = false; aviso.hidden = true; }
-function intentar(n, inicio) {
-listo = false; velo.classList.remove("listo");
-clearTimeout(reloj); clearTimeout(reloj2);
-if (marco) { marco.remove(); marco = null; }
-var vias = [COMPLETO && function (m) { m.src = COMPLETO + "?incrustado=1" + inicio; }, function (m) { m.srcdoc = documento(inicio); }, RESPALDO && function (m) { m.src = RESPALDO + "?incrustado=1" + inicio; }];
-while (n < vias.length && !vias[n]) n++;
-if (n >= vias.length) return fallo();
-marco = document.createElement("iframe");
-marco.title = "Lector y analizador de BiEx";
-marco.setAttribute("allow", "clipboard-write; web-share; fullscreen; publickey-credentials-get; publickey-credentials-create"); marco.setAttribute("allowfullscreen", "");
-vias[n](marco);
-var este = marco;
-function siguiente() { if (!listo && marco === este) intentar(n + 1, inicio); }
-marco.addEventListener("load", function () { setTimeout(siguiente, 4500); });
-velo.appendChild(marco);
-escalar();
-mostrarEstado(n ? "Abriendo por otra vía…" : "Abriendo el códice…");
-atajo.hidden = true;
-reloj2 = setTimeout(function () { if (!listo) atajo.hidden = false; }, 3500);
-reloj = setTimeout(siguiente, 15000);
-}
-function fallo() {
-clearTimeout(reloj); clearTimeout(reloj2);
-if (marco) { marco.remove(); marco = null; }
-estado.hidden = true; giro.hidden = true; atajo.hidden = true; aviso.hidden = false;
-aviso.querySelector("small").textContent = errores.length ? "Detalle: " + errores.slice(-4).join(" · ") : "";
-}
 var AB = "biex:lectorAbierto", EN_APP = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 function recordar(si) { try { if (si) { sessionStorage[AB] = 1; localStorage[AB] = Date.now(); } else { delete sessionStorage[AB]; delete localStorage[AB]; } } catch (e) { } }
-function responde(si, no) {
-if (!COMPLETO || !window.fetch) return no();
-var fin = false, ctl = window.AbortController ? new AbortController() : null;
-var t = setTimeout(function () { if (fin) return; fin = true; try { ctl && ctl.abort(); } catch (e) { } no(); }, 2500);
-fetch(COMPLETO + "robots.txt", { method: "HEAD", cache: "no-store", credentials: "omit", signal: ctl ? ctl.signal : undefined }).then(function (r) {
-if (fin) return; fin = true; clearTimeout(t); if (r.ok) si(); else no();
-}, function () { if (fin) return; fin = true; clearTimeout(t); no(); });
-}
 var PASADA = "biex:sesionPasada", VUELTA = "biex:aPages";
 function traspaso() {
 try {
@@ -238,26 +187,19 @@ requestAnimationFrame(function () { velo.classList.add("b"); try { marco && marc
 }
 function abrir(ruta) {
 var pg = pagina(); if (typeof ruta === "string") pg = [ruta, pg[1], pg[2]];
-var enlace = (RESPALDO || COMPLETO) + pg[0];
+var enlace = (COMPLETO || RESPALDO) + pg[0];
 atajo.querySelector("a").href = enlace; aviso.querySelector("a").href = enlace;
 if (marco && listo) {
 recordar(true);
 if (pg[0] !== actual) { try { marco.contentWindow.postMessage({ biex: "ir", hash: pg[0] }, "*"); } catch (e) { } }
 actual = pg[0]; mostrar(); return;
 }
-var mio = ++turno, carga = null, ok = null, hecho = false;
+var mio = ++turno;
 clearTimeout(reloj); clearTimeout(reloj2);
 if (marco) { marco.remove(); marco = null; }
 velo.classList.remove("listo"); mostrarEstado("Abriendo el códice…"); atajo.hidden = true;
 mostrar();
-function seguir() {
-if (hecho || mio !== turno || ok === null) return;
-if (!ok) { hecho = true; recordar(true); errores = []; actual = pg[0]; intentar(0, pg[0]); return; }
-if (carga === null) return;
-hecho = true; recordar(false); aPages(pg[0], carga);
-}
-recoger(function (c) { carga = c || ""; seguir(); });
-responde(function () { ok = true; seguir(); }, function () { ok = false; seguir(); });
+recoger(function (c) { if (mio !== turno) return; recordar(false); aPages(pg[0], c || ""); });
 }
 function cerrar() {
 turno++;
