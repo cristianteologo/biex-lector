@@ -3220,6 +3220,80 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
 .ao7-dato dd a{color:var(--oro-vivo);text-decoration:underline;text-underline-offset:2px}
 .ao7-pieza.ao7-sinarte{border-radius:50%;background:radial-gradient(circle at 36% 30%,var(--ao7-c2),var(--ao7-c1) 72%)}
 .ao7-pieza.ao7-dormida,.ao7-pieza.ao7-dormida::before,.ao7-pieza.ao7-dormida>.ao7-luz::after{animation-play-state:paused}
+/* L29 · el Muro de reflexiones: las subpestañas de Juntos, los filtros, las tarjetas, «Mis aportes» y la ventana para compartir */
+.jg-muro-sub{display:flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:16px;border:1px solid color-mix(in srgb,var(--tinta) 10%,transparent);background:color-mix(in srgb,var(--tinta) 4%,transparent)}
+.jg-muro-sub a{flex:1 1 0;min-width:min-content;display:flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:7px 10px;border-radius:12px;border:1px solid transparent;font:500 .86rem/1.2 var(--f-ui);color:var(--tinta-2);text-decoration:none;text-align:center}
+.jg-muro-sub a svg{width:17px;height:17px;flex:none}
+.jg-muro-sub a[aria-current=page]{color:var(--oro-vivo);font-weight:600;border-color:color-mix(in srgb,var(--oro-vivo) 52%,transparent);background:color-mix(in srgb,var(--oro) 12%,transparent)}
+.jg-muro-sub a:focus-visible{outline:2px solid var(--oro-vivo);outline-offset:2px}
+@media (max-width:520px){.jg-muro-sub a{flex-direction:column;gap:4px;padding:8px 6px}}
+.jg-muro-acc .btn svg{width:17px;height:17px}
+.jg-muro-filtros{display:grid;gap:10px}
+.jg-muro-filtros .jg-seg.fila,.jg-muro-form .jg-seg.fila{display:flex;flex-wrap:wrap}
+.jg-muro-filtros .jg-seg.fila>button,.jg-muro-form .jg-seg.fila>button{flex:1 1 0;min-width:min-content;overflow-wrap:normal}
+.jg-muro-fila{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.jg-muro-sel{flex:1 1 11em;min-width:0;max-width:100%;min-height:42px;box-sizing:border-box;padding:8px 12px;border-radius:12px;border:1px solid var(--linea);background:var(--hoja-2);color:var(--tinta);font:500 .9rem/1.25 var(--f-ui)}
+.jg-muro-form .jg-muro-sel>span,.jg-muro-fila .jg-muro-sel>span{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word}
+.jg-muro-chip{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:4px 12px;border-radius:999px;border:1px solid color-mix(in srgb,var(--oro) 50%,transparent);background:none;color:var(--oro-vivo);font:600 .84rem/1.2 var(--f-ui);cursor:pointer;max-width:100%;overflow-wrap:anywhere;text-align:left}
+.jg-muro-chip:focus-visible{outline:2px solid var(--oro-vivo);outline-offset:2px}
+.jg-muro-zona{display:grid;gap:12px}
+.jg-muro-lista{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.jg-muro-card{display:grid;gap:10px;padding:14px;border-radius:14px;border:1px solid var(--linea-2);background:color-mix(in srgb,var(--hoja-2) 70%,transparent);min-width:0}
+.jg-muro-cab{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;min-width:0}
+.jg-muro-ref{display:inline-block;min-height:32px;box-sizing:border-box;padding:5px 12px;border-radius:999px;border:1px solid color-mix(in srgb,var(--oro) 50%,transparent);color:var(--oro-vivo);font:600 .88rem/1.25 var(--f-ui);text-decoration:none;max-width:100%;overflow-wrap:anywhere}
+.jg-muro-ref:focus-visible{outline:2px solid var(--oro-vivo);outline-offset:2px}
+.jg-muro-tipo,.jg-muro-est{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:2px 10px;border-radius:999px;border:1px solid var(--linea);font:500 .78rem/1.2 var(--f-ui);color:var(--tinta-2)}
+.jg-muro-tipo i{width:8px;height:8px;border-radius:50%;background:#6fc08f;flex:none}
+.jg-muro-tipo.verso i{background:#7ea4ff}
+.jg-muro-est{font-weight:600}
+.jg-muro-est.aprobada{border-color:color-mix(in srgb,#6fc08f 60%,transparent)}
+.jg-muro-est.pendiente{border-color:color-mix(in srgb,var(--oro) 60%,transparent)}
+.jg-muro-est.rechazada,.jg-muro-est.oculta{border-color:color-mix(in srgb,#e0866f 60%,transparent)}
+.jg-muro-t{margin-left:auto;font:400 .78rem/1.3 var(--f-ui);color:var(--tenue)}
+.jg-muro-v{margin:0;padding:10px 12px;border-radius:10px;border:1px solid var(--linea-2);font-style:italic;color:var(--tinta-2)}
+.jg-muro-v p{margin:0}
+.jg-muro-v p+p{margin-top:4px}
+.jg-muro-v sup{font-style:normal;font-size:.7em;color:var(--tenue)}
+.jg-muro-tx{margin:0;font:400 1rem/1.55 var(--f-ui);color:var(--tinta);white-space:pre-line;overflow-wrap:break-word}
+.jg-muro-pie{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.jg-muro-autor{display:flex;align-items:center;gap:8px;flex:1 1 12em;min-width:0;margin-right:auto;font:600 .88rem/1.3 var(--f-ui);color:var(--tinta-2);overflow-wrap:break-word}
+.jg-muro-autor>span:last-child{min-width:0}
+.jg-muro-autor>svg{width:30px;height:30px;flex:none}
+.jg-muro-autor small{font-weight:400;color:var(--tenue)}
+.jg-muro-anon{width:22px;height:22px;flex:none;border-radius:50%;border:1.5px solid var(--tenue);box-sizing:border-box}
+.jg-muro-b{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:6px 14px;border-radius:999px;border:1px solid var(--linea);background:none;color:var(--tinta-2);font:500 .86rem/1.2 var(--f-ui);text-decoration:none;cursor:pointer;text-align:center}
+.jg-muro-b[aria-pressed=true]{color:var(--oro-vivo);border-color:var(--oro);background:color-mix(in srgb,var(--oro) 10%,transparent);font-weight:600}
+.jg-muro-b:focus-visible{outline:2px solid var(--oro-vivo);outline-offset:2px}
+.jg-muro-b svg{width:14px;height:14px;flex:none}
+.jg-muro-rep{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12em),1fr));gap:8px;padding:12px;border-radius:12px;border:1px dashed var(--linea)}
+.jg-muro-rep p{grid-column:1/-1;margin:0;font:400 .84rem/1.45 var(--f-ui);color:var(--tinta-2)}
+.jg-muro-rep .jg-muro-no{grid-column:1/-1;justify-self:center;border-color:transparent;color:var(--tenue)}
+.jg-muro-res{display:grid;gap:4px;padding:10px 12px;border-radius:12px;border:1px solid color-mix(in srgb,var(--oro) 35%,transparent)}
+.jg-muro-res p{margin:0;font:400 .9rem/1.5 var(--f-ui);color:var(--tinta-2)}
+.jg-muro-meds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13em),1fr));align-items:end;gap:10px 16px}
+.jg-muro-med{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;min-width:0}
+.jg-muro-med>span{flex:1 1 0;min-width:min-content;font:500 .84rem/1.35 var(--f-ui);color:var(--tinta-2)}
+.jg-muro-med>b{flex:none;margin-left:auto;font:600 .9rem/1.3 var(--f-ui);color:var(--oro-vivo);white-space:nowrap}
+.jg-muro-med>.jg-barra{flex:1 1 100%}
+.jg-muro-vacio{display:grid;gap:6px;text-align:center;padding:12px 6px}
+.jg-muro-vacio p{margin:0}
+.jg-muro-mas{justify-content:center}
+.jg-muro-form{display:grid;gap:10px;text-align:left}
+.jg-muro-firma button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.25}
+.jg-muro-firma small{font:400 .76rem/1.3 var(--f-ui);color:var(--tenue)}
+.jg-muro-cita{display:flex;flex-wrap:wrap;gap:8px}
+.jg-muro-cita .jg-muro-sel{flex:1 1 0;min-width:min-content}
+.jg-muro-cita .jg-muro-lib{flex-basis:100%;min-width:0}
+.jg-muro-prev:empty{display:none}
+.jg-muro-form textarea{width:100%;box-sizing:border-box;min-height:7em;resize:vertical;padding:10px 12px;border-radius:12px;border:1px solid var(--linea);background:var(--hoja-2);color:var(--tinta);font:400 1rem/1.5 var(--f-ui)}
+.jg-muro-form textarea:focus{outline:2px solid var(--oro);outline-offset:1px}
+.jg-muro-et{margin:0;font:600 .78rem/1.3 var(--f-ui);letter-spacing:.04em;color:var(--tinta-2)}
+.jg-muro-cuenta{justify-self:end}
+.jg-muro-aviso{padding:8px 12px;border-radius:12px;border:1px solid var(--linea-2)}
+.jg-muro-aviso summary{cursor:pointer;font:600 .86rem/1.4 var(--f-ui);color:var(--tinta-2);min-height:28px}
+.jg-muro-aviso p{margin:6px 0 0;font:400 .86rem/1.5 var(--f-ui);color:var(--tinta-2)}
+.jg-muro-form .jg-seg [role=radio][aria-checked=true]{color:var(--oro-vivo);font-weight:600;border-color:color-mix(in srgb,var(--oro-vivo) 52%,transparent);background:color-mix(in srgb,var(--oro) 12%,transparent)}
+.jg-muro-form .jg-acciones{justify-content:flex-end}
 html[data-ligero="si"] .co-medidor,html[data-ligero="si"][data-theme="light"] .co-medidor,html[data-ligero="si"] .fr-gr svg,html[data-ligero="si"] .ap-gr-b svg,html[data-ligero="si"] .jg-med svg,html[data-ligero="si"] .jg-fan-g svg,html[data-ligero="si"] .aj-pz,html[data-ligero="si"] .aj-cas.sel .aj-pz,html[data-ligero="si"] .jg-rcp-m svg,html[data-ligero="si"] .jg-rp-ico svg,html[data-ligero="si"] .jg-premio-fig,html[data-ligero="si"] .jg-pp svg,html[data-ligero="si"] .jg-rec-sello,html[data-ligero="si"] .jg-arc-luz svg,html[data-ligero="si"] .jg-gema-viva,html[data-ligero="si"] .jg-pd-gema svg,html[data-ligero="si"] .jg-cel .arte.jg-pd-modal .jg-pd-gema svg,html[data-ligero="si"] .jg-lauro-gema svg,html[data-ligero="si"] .jg-cel .arte.jg-lauro-modal .jg-lauro-gema svg,html[data-ligero="si"] .jg-jp-emb,html[data-ligero="si"] .ap-rayos,html[data-ligero="si"] .jg-pd-titulo{filter:none}
 html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,html[data-ligero="si"].jg-con-muelle .jg-sala-p,html[data-ligero="si"] .jg-fan.epico .jg-fan-v{-webkit-backdrop-filter:none;backdrop-filter:none}
 `;
@@ -3379,6 +3453,7 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
     if (que === "buzon") return pintarBuzon(cont); // el buzón lo protege la clave del equipo, no hace falta haber entrado
     if (que === "pide") return pintarPide(cont); // S: se propone y se apoya con cuenta o sin ella
     if (que === "ajedrez") return pintarAjedrez(cont);
+    if (que === "muro") return pintarMuro(cont); // L29: el Muro se lee sin cuenta
     if (!S.token) return pintarEntrada(cont);
     if (que === "clasificacion") return pintarClasificacion(cont);
     if (que === "prestigio") return pintarPrestigio(cont);
@@ -4017,7 +4092,7 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
       h("p", { text: "El hallazgo más raro de Escudriña (1 Κοrίndsιοι 9:25; 2 Τιmόdsεος 2:5). Al hallarlo, tus próximos 30 minutos de lectura valen el doble de experiencia (el tiempo solo corre mientras lees). " + (veces ? "Lo hallaste " + plural(veces, "vez", "veces") + "." : "Sigue leyendo: cada canto que hallas eleva la probabilidad de encontrarlo.") }),
       h("a", { class: "btn chico oro", href: dest, onclick: irCitaModal(dest) }, h("span", { text: "Leer 1 Κοrίndsιοι 9:25" })))));
   }
-  const NOVEDAD = { frag: (a) => (a.n === 1 ? "Hallaste un fragmento de papiro" : "Hallaste " + a.n + " fragmentos de papiro") + (a.c ? " · " + a.c + " de " + (a.meta || 70) + " en tu rollo (Tesoro)" : "") + ".", drl: (a) => "Hallaste " + a.dr + " dracmas al marcar «Leído».",
+  const NOVEDAD = { muro: (a) => conPunto(a.txt || "Tu aporte al Muro fue aprobado"), muroEdif: (a) => conPunto(a.txt || "Tu reflexión del Muro recibió marcas de «Edificante»"), frag: (a) => (a.n === 1 ? "Hallaste un fragmento de papiro" : "Hallaste " + a.n + " fragmentos de papiro") + (a.c ? " · " + a.c + " de " + (a.meta || 70) + " en tu rollo (Tesoro)" : "") + ".", drl: (a) => "Hallaste " + a.dr + " dracmas al marcar «Leído».",
     piedra: (a) => "Hallaste " + piedraNombre(a.i) + ".", lauro: () => "Hallaste un lauro trenzado incorruptible.", unido: (a) => a.a + " llegó con tu invitación.", leyo: (a) => a.a + " leyó sus primeros 20 versos: +" + a.xp + ".",
     conf: (a) => a.a + " confirmó su lugar: sumas un peldaño de tu escalera.", marco: (a) => "¡Subiste al peldaño «" + ((marcos()[a.m - 1] || [])[1] || "") + "» de la escalera del Sembrador" + (a.v > 1 ? " (vuelta " + a.v + ")" : "") + "!" + (a.h ? " +" + a.h + " h de experiencia doble." : ""),
     lanzamiento: (a) => "¡Escudriña abrió! " + (a.p ? "Conservaste el " + String(a.p).replace(".", ",") + " % de tu avance de práctica y, por inscribirte antes, recibiste " + a.h + " horas de experiencia doble." : "Por inscribirte antes recibiste " + a.h + " horas de experiencia doble."),
@@ -4094,6 +4169,7 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
     ajedrez: (a) => "Victoria en el tablero: +" + fmt(a.xp | 0) + " de experiencia" + (a.dr ? " y +" + fmt(a.dr) + " dracmas" : "") + ".",
     cosecha: (a) => "Cosecha recogida: +" + fmt(a.xp | 0) + " de experiencia" + (a.dr ? " y +" + fmt(a.dr) + " dracmas" : "") + ".",
     sorpresa: (a) => "Sorpresa en tu rollo de papiro: +" + fmt(a.xp | 0) + " de experiencia" + (a.dr ? " y +" + fmt(a.dr) + " dracmas" : "") + "." };
+  const conPunto = (t) => (/[.!?…]$/.test(t) ? t : t + ".");
   function textoNovedad(a) {
     if (!a || !a.k) return "";
     if (NOVEDAD[a.k]) return NOVEDAD[a.k](a);
@@ -4267,7 +4343,7 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
   // El Árbol de la siembra con su propio botón en el menú (BiEx, 10-nov-2026)
   // AC20 (BiEx, 15-nov-2026): el Árbol pasa al lugar de Juntos y Juntos al del Árbol
   const SECC = [["hoy", "Hoy", "hoy"], ["mundo", "Mundo", "mundo"], ["tesoro", "Tesoro", "liga"], ["arbol", "Árbol", "arbol"], ["juntos", "Juntos", "compania"], ["mas", "Más", "mas"]];
-  const SECC_DE = { pide: "mas", tesoro: "tesoro", mundo: "mundo", liga: "mundo", coloso: "mundo", ajedrez: "mundo", clasificacion: "mundo", prestigio: "mundo", juntos: "juntos", compania: "juntos", companias: "juntos", c: "juntos", sala: "juntos", arbol: "arbol",
+  const SECC_DE = { pide: "mas", tesoro: "tesoro", mundo: "mundo", liga: "mundo", coloso: "mundo", ajedrez: "mundo", clasificacion: "mundo", prestigio: "mundo", juntos: "juntos", compania: "juntos", companias: "juntos", c: "juntos", sala: "juntos", muro: "juntos", arbol: "arbol",
     mas: "mas", cuenta: "mas", propuestas: "mas", guia: "hoy" };
   const HUB = { "": 1, tesoro: 1, mundo: 1, juntos: 1, mas: 1 };
   const TIT = { hoy: ["Hoy", "Tu lectura y tus misiones"], tesoro: ["Tesoro", "Lo que has hallado leyendo"], mundo: ["Mundo", "Liga, misión mundial y clasificaciones"],
@@ -4492,7 +4568,7 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
     let partes;
     if (sec === "tesoro") partes = [tarjetaPapiros(y), tarjetaVitrina7(y), tarjetaHallazgos(y), tarjetaLecturas(y), tarjetaPotencias(y)].filter(Boolean);
     else if (sec === "mundo") partes = [tarjetaColoso(false), h("div", { class: "jg-dos" }, tarjetaLiga(y), tarjetaMision(y)), tarjetaClasificacion(y), tarjetaAjedrez(false)];
-    else if (sec === "juntos") partes = [A.guiaSeccion ? A.guiaSeccion("juntos") : null, salaInv, tarjetaSalasAbiertas(), h("div", { class: "jg-dos" }, tarjetaSala(y), tarjetaCompania(y)), tarjetaQuienLee(), tarjetaCampana(y)];
+    else if (sec === "juntos") partes = [navJuntos("juntos"), A.guiaSeccion ? A.guiaSeccion("juntos") : null, salaInv, tarjetaSalasAbiertas(), h("div", { class: "jg-dos" }, tarjetaSala(y), tarjetaCompania(y)), tarjetaQuienLee(), tarjetaCampana(y)];
     else if (sec === "mas") partes = [y.asegurado ? null : tarjetaAsegurar(false),
       tarjeta("Tu cuenta", ico("persona"), h("p", { text: "Tu emblema, tu apodo, tus formas de entrar y tus preferencias." }),
         h("div", { class: "jg-acciones" }, h("a", { class: "btn chico", href: "#/escudrina/cuenta" }, ico("persona"), h("span", { text: "Cuenta, emblema y preferencias" })))),
@@ -10110,6 +10186,255 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
   });
   // N1: el ícono de compartir de cada sección, junto a su ceja (lo presta el lector)
   const cabSub = (t, sub, dest) => h("div", { class: "panel-cab" }, enlaceVolver(dest), h("h1", { class: "texto", text: t }), sub ? h("p", { class: "est-sub", text: sub }) : null);
+  // ------------------------------------------------------------------ L29 · el Muro de reflexiones (AC9; decisiones 58 a 61 y 86 de BiEx)
+  // Lo que los lectores comparten por elección directa (la casilla nunca viene marcada, BiEx 22-nov-2026): reflexiones escritas y versos
+  // marcados, revisados por el equipo antes de verse. Se lee sin cuenta; con sesión se marca «Edificante», se reporta y se ve «Mis aportes».
+  // El texto bíblico nunca viaja: la página pone el verso de la Lectura. El contrato es el del servidor (biex-juego src/muro.js e index.js).
+  const MURO_LIB = ["MAT", "MRK", "LUK", "JHN", "ACT", "ROM", "1CO", "2CO", "GAL", "EPH", "PHP", "COL", "1TH", "2TH", "1TI", "2TI", "TIT", "PHM", "HEB", "JAS", "1PE", "2PE", "1JN", "2JN", "3JN", "JUD", "REV"];
+  // lo que se premia al aprobarse (MURO de src/muro.js); los topes del día y de la semana llegan del servidor en /muro/mios
+  const MURO_LARGO = { reflexion: [24, 400], verso: [24, 240] };
+  const MURO_EST = { pendiente: "En revisión", aprobada: "Publicada", rechazada: "No publicada", oculta: "Oculta: en revisión otra vez" };
+  const MURO_PII = { correo: "el correo", telefono: "el teléfono", enlace: "el enlace", usuario: "el @usuario", red: "la red social" };
+  const MURO_REP = [["impropio", "Contenido impropio"], ["datos", "Datos personales"], ["spam", "Spam"]];
+  const MURO = { pag: {} }; // páginas cargadas de cada vista del Muro (para volver con Atrás a la misma lista)
+  function mensajeMuro(r) {
+    switch (r && r.error) {
+      case "texto": return (r.largo | 0) < (r.min | 0) ? "Escribe al menos " + r.min + " caracteres (llevas " + (r.largo | 0) + ")." : "Usa como mucho " + r.max + " caracteres (llevas " + (r.largo | 0) + ").";
+      case "pii": return "Quita " + (MURO_PII[r.detalle] || "los datos personales") + ": el Muro no publica datos personales.";
+      case "spam": return "Parece texto repetido o todo en mayúsculas: escríbelo con calma.";
+      case "groseria": return "Hay una palabra que el Muro no publica: cámbiala, por favor.";
+      case "cita": return "Esa cita no está en el texto: revisa el capítulo y el verso.";
+      case "datos": return "Faltan datos para compartir: vuelve a intentarlo.";
+      case "silenciado": return "Tu cuenta no puede compartir en el Muro por ahora; puedes seguir leyendo y jugando.";
+      case "pendientes": return "Ya tienes " + (r.maxPend || 5) + " aportes esperando revisión: cuando el equipo los revise podrás enviar más.";
+      case "espera": { const s = Math.max(1, Math.ceil(((r.hasta || 0) - Date.now()) / 1000)); return "Espera " + (s > 59 ? plural(Math.ceil(s / 60), "minuto", "minutos") : plural(s, "segundo", "segundos")) + " para enviar otro."; }
+      case "mismo_verso": return "Ya compartiste algo sobre este verso en los últimos " + (r.dias || 30) + " días.";
+      case "duplicado": return "Ese texto ya está en el Muro, o es casi igual a otro tuyo.";
+      case "propia": return "Es un aporte tuyo: no puedes marcarlo ni reportarlo.";
+      case "no_existe": return "Ese aporte ya no está en el Muro.";
+      case "limite": return "Llegaste al tope de hoy: mañana puedes seguir.";
+      default: return mensaje(r);
+    }
+  }
+  const refMuro = (x) => nombreLibro(x.libro) + " " + x.cap + ":" + x.verso + (x.versoFin && x.versoFin !== x.verso ? "-" + x.versoFin : "");
+  // La ruta guarda la vista: #/escudrina/muro[/mios | /reflexion | /verso][/LIBRO[/cap[/verso]]]
+  function filtrosMuro(sub) {
+    const F = { mios: false, tipo: "", libro: "", cap: 0, verso: 0 };
+    let i = 0;
+    if (sub[i] === "mios") { F.mios = true; return F; }
+    if (sub[i] === "reflexion" || sub[i] === "verso") F.tipo = sub[i++];
+    const L = String(sub[i] || "").toUpperCase();
+    if (MURO_LIB.includes(L)) { F.libro = L; F.cap = Math.max(0, parseInt(sub[i + 1], 10) || 0); F.verso = F.cap ? Math.max(0, parseInt(sub[i + 2], 10) || 0) : 0; }
+    return F;
+  }
+  const rutaMuro = (F) => "#/escudrina/muro" + (F.mios ? "/mios" : (F.tipo ? "/" + F.tipo : "") + (F.libro ? "/" + F.libro + (F.cap ? "/" + F.cap + (F.verso ? "/" + F.verso : "") : "") : ""));
+  // cambiar un filtro reemplaza la vista (Atrás no recorre cada filtro: vuelve a la vista de antes del Muro)
+  const irMuro = (F) => { const hh = rutaMuro(F); if (location.hash !== hh) location.replace(hh); };
+  function invitarMuro(que) {
+    confirmar("Entra a Escudriña", "Para " + que + " necesitas tu cuenta de Escudriña. Leer el Muro es libre.", "Entrar", "Ahora no").then((si) => { if (si) A.irA("#/escudrina"); });
+  }
+  // Las subpestañas de Juntos: las salas y la compañía, y el Muro
+  const navJuntos = (act) => h("nav", { class: "jg-muro-sub", "aria-label": "Juntos" },
+    h("a", { href: "#/escudrina/juntos", "aria-current": act === "juntos" ? "page" : null }, ico("compania"), h("span", { text: "Salas y compañía" })),
+    h("a", { href: "#/escudrina/muro", "aria-current": act === "muro" ? "page" : null }, ico("chat"), h("span", { text: "Muro de reflexiones" })));
+  function versoMuro(x) {
+    const caja = h("blockquote", { class: "jg-muro-v" }, h("p", { class: "cargando", text: "Cargando el verso…" }));
+    const v2 = x.versoFin || x.verso;
+    (A.versos ? A.versos(x.libro, x.cap, x.verso, v2) : Promise.reject(new Error("sin versos"))).then((l) => {
+      if (!l.length) throw new Error("sin versos");
+      caja.replaceChildren(...l.map(([v, nodo]) => h("p", {}, l.length > 1 ? h("sup", { text: String(v) + " " }) : null, nodo)));
+    }).catch(() => caja.remove());
+    return caja;
+  }
+  // Una tarjeta del Muro. mio: la vista «Mis aportes» (con su estado y «Retirar»)
+  function tarjetaMuro(x, mio, alQuitar) {
+    const art = h("li", { class: "jg-muro-card" });
+    const tipo = x.tipo === "verso" ? "Verso marcado" : "Reflexión";
+    const cab = h("div", { class: "jg-muro-cab" },
+      h("a", { class: "jg-muro-ref", href: "#/" + x.libro + "/" + x.cap + "/l/" + x.verso, title: "Abrir " + refMuro(x) + " en la Lectura" }, refMuro(x)),
+      h("span", { class: "jg-muro-tipo" + (x.tipo === "verso" ? " verso" : "") }, h("i", { "aria-hidden": "true" }), h("span", { text: tipo })),
+      mio && x.estado ? h("span", { class: "jg-muro-est " + x.estado, text: MURO_EST[x.estado] || x.estado }) : null,
+      h("span", { class: "jg-muro-t", text: cuandoFue(mio ? x.enviadoEn || x.creadoEn : x.creadoEn) }));
+    const autor = x.autor
+      ? (() => { const [l, c] = embDe(x.autor.e); return h("span", { class: "jg-muro-autor" }, emblema(l, c), h("span", {}, mio ? h("span", { text: x.autor.a || "Tú" }) : nombreClicable(x.autor.a || "Lector"), h("small", { text: " · nivel " + fmt(x.autor.nv) }))); })()
+      : h("span", { class: "jg-muro-autor" }, h("i", { class: "jg-muro-anon", "aria-hidden": "true" }), h("span", { text: "Lector anónimo" }));
+    const pie = h("div", { class: "jg-muro-pie" }, autor);
+    const abrir = h("a", { class: "jg-muro-b", href: "#/" + x.libro + "/" + x.cap + "/l/" + x.verso }, h("span", { text: "Abrir verso" }), A.svg(A.ICO.der));
+    if (mio) {
+      const premio = [];
+      if (x.drDecimas > 0) premio.push("+" + String(Math.round(x.drDecimas) / 10).replace(".", ",") + (x.drDecimas === 10 ? " dracma" : " dracmas"));
+      if (x.xp > 0) premio.push("+" + fmt(x.xp) + " de experiencia");
+      if (x.bonoEdif) premio.push("+5 dracmas por «Edificante»");
+      const info = [
+        x.estado === "aprobada" ? "Recibió " + plural(x.apoyos, "«Edificante»", "«Edificante»") + "." : "",
+        premio.length ? "Premio: " + premio.join(" y ") + "." : "",
+        x.motivo ? "Motivo: " + (x.motivo === "reportes" ? "la reportaron varias personas" : x.motivo) + "." : "",
+      ].filter(Boolean).join(" ");
+      const bRet = h("button", { type: "button", class: "jg-muro-b", onclick: async () => {
+        if (!(await confirmar("¿Retirarlo del Muro?", "Deja de verse en el Muro enseguida. Tu nota en este dispositivo no cambia y no pierdes lo que ya ganaste.", "Retirar", "Cancelar"))) return;
+        bRet.disabled = true; const r = await pedir("/muro/" + encodeURIComponent(x.id), { metodo: "DELETE" }); bRet.disabled = false;
+        if (r.error) return A.avisar(mensajeMuro(r));
+        A.avisar("Retirado del Muro"); art.remove(); if (alQuitar) alQuitar();
+      } }, h("span", { text: "Retirar del Muro" }));
+      pie.append(abrir, bRet);
+      art.append(cab, versoMuro(x), x.texto ? h("p", { class: "jg-muro-tx", text: x.texto }) : null, info ? h("p", { class: "jg-mini", text: info }) : null, pie);
+      return art;
+    }
+    const nAp = h("b", { text: fmt(x.apoyos) });
+    const bAp = h("button", { type: "button", class: "jg-muro-b", "aria-pressed": String(!!x.yoApoye), title: "Me edificó", onclick: async () => {
+      if (!S.token) return invitarMuro("marcar «Edificante»");
+      bAp.disabled = true; const r = await pedir("/muro/apoyar", { metodo: "POST", cuerpo: { id: x.id } }); bAp.disabled = false;
+      if (r.error) return A.avisar(mensajeMuro(r));
+      x.apoyos = r.apoyos | 0; x.yoApoye = !!r.yoApoye; nAp.textContent = fmt(x.apoyos); bAp.setAttribute("aria-pressed", String(x.yoApoye)); if (x.yoApoye) sonar("chispa");
+    } }, h("span", { text: "Edificante ·" }), nAp);
+    let rep = null;
+    const bRep = h("button", { type: "button", class: "jg-muro-b", "aria-expanded": "false", onclick: () => {
+      if (!S.token) return invitarMuro("reportar un aporte");
+      if (rep) { rep.remove(); rep = null; bRep.setAttribute("aria-expanded", "false"); return; }
+      const fin = () => { if (rep) rep.remove(); rep = null; bRep.setAttribute("aria-expanded", "false"); };
+      rep = h("div", { class: "jg-muro-rep", role: "group", "aria-label": "Por qué lo reportas" },
+        h("p", { text: "¿Por qué lo reportas? Con 3 reportes de personas distintas se oculta y vuelve a revisión." }),
+        ...MURO_REP.map(([k, t]) => h("button", { type: "button", class: "jg-muro-b", onclick: async (e) => {
+          e.currentTarget.disabled = true; const r = await pedir("/muro/reportar", { metodo: "POST", cuerpo: { id: x.id, motivo: k } }); fin();
+          if (r.error) return A.avisar(mensajeMuro(r));
+          if (r.ocultada) { A.avisar("Gracias: lo ocultamos y el equipo lo revisa otra vez."); art.remove(); return; }
+          A.avisar(r.ya ? "Ya lo habías reportado: el equipo lo tiene en cuenta." : "Gracias: el equipo lo revisa.");
+        } }, t)),
+        h("button", { type: "button", class: "jg-muro-b jg-muro-no", onclick: fin }, "Cancelar"));
+      pie.after(rep); bRep.setAttribute("aria-expanded", "true");
+    } }, h("span", { text: "Reportar" }));
+    pie.append(bAp, abrir, bRep);
+    art.append(cab, versoMuro(x), x.texto ? h("p", { class: "jg-muro-tx", text: x.texto }) : null, pie);
+    return art;
+  }
+  async function pintarMuro(cont) {
+    document.title = "Muro de reflexiones · Escudriña · BiEx";
+    const F = filtrosMuro(S.sub.slice(1));
+    if (F.mios && !S.token) { irMuro({ mios: false, tipo: "", libro: "", cap: 0, verso: 0 }); return; }
+    const ruta = rutaMuro(F);
+    const zona = h("div", { class: "jg-muro-zona" }, h("p", { class: "cargando", text: "Cargando el Muro…" }));
+    const lista = h("ul", { class: "jg-muro-lista" });
+    const mas = h("div", { class: "jg-acciones jg-muro-mas" });
+    const bCompartir = h("button", { type: "button", class: "btn oro", onclick: () => (S.token ? abrirCompartirMuro(F) : invitarMuro("compartir en el Muro")) }, ico("publicar"), h("span", { text: "Compartir" }));
+    const bMios = h("a", { class: "btn", href: F.mios ? "#/escudrina/muro" : "#/escudrina/muro/mios", onclick: (e) => { e.preventDefault(); if (!S.token) return invitarMuro("ver tus aportes"); irMuro(F.mios ? { mios: false } : { mios: true }); } },
+      h("span", { text: F.mios ? "Ver el Muro" : "Mis aportes" }));
+    const acciones = h("div", { class: "jg-acciones jg-muro-acc" }, bCompartir, bMios);
+    let filtros = null;
+    if (!F.mios) {
+      const seg = h("div", { class: "jg-seg fila", role: "group", "aria-label": "Qué mostrar" }, [["", "Todo"], ["reflexion", "Reflexiones"], ["verso", "Versos marcados"]].map(([k, t]) =>
+        h("button", { type: "button", "aria-pressed": String(F.tipo === k), onclick: () => irMuro(Object.assign({}, F, { tipo: k })) }, t)));
+      const libros = A.librosCaps ? A.librosCaps().filter((b) => MURO_LIB.includes(b.c)) : [];
+      const sel = h("select", { class: "jg-muro-sel jg-muro-libro", "aria-label": "Libro" },
+        h("option", { value: "", text: "Todos los libros" }),
+        (libros.length ? libros.map((b) => [b.c, b.n]) : MURO_LIB.map((c) => [c, nombreLibro(c)])).map(([c, n]) => h("option", { value: c, text: n, selected: c === F.libro ? "" : null })));
+      sel.addEventListener("change", () => irMuro(Object.assign({}, F, { libro: sel.value, cap: 0, verso: 0 })));
+      const chip = F.libro && F.cap ? h("button", { type: "button", class: "jg-muro-chip", "aria-label": "Quitar el filtro " + refMuro({ libro: F.libro, cap: F.cap, verso: F.verso || 1 }), onclick: () => irMuro(Object.assign({}, F, { cap: 0, verso: 0 })) },
+        h("span", { text: nombreLibro(F.libro) + " " + F.cap + (F.verso ? ":" + F.verso : "") }), h("span", { "aria-hidden": "true", text: "✕" })) : null;
+      filtros = h("div", { class: "jg-muro-filtros" }, seg, h("div", { class: "jg-muro-fila" }, sel, chip));
+    }
+    const intro = F.mios ? h("p", { text: "Lo que has enviado al Muro y su estado. Puedes retirar cualquiera cuando quieras: tu nota personal no cambia." })
+      : h("p", { text: "Reflexiones y versos que los lectores comparten por su propia elección, revisados por el equipo antes de publicarse." });
+    marco(cont, cabSub("Muro de reflexiones", null, "#/escudrina/juntos"), S.token ? navJuntos("muro") : null,
+      tarjeta(F.mios ? "Mis aportes" : null, null, intro, acciones, filtros, zona));
+    const resumen = F.mios ? h("div", { class: "jg-muro-res" }) : null;
+    let cursor = "", cargadas = 0;
+    const pedirPagina = () => (F.mios ? pedir("/muro/mios?limite=60") : pedir("/muro?" + [F.tipo ? "tipo=" + F.tipo : "", F.libro ? "libro=" + F.libro : "", F.cap ? "cap=" + F.cap : "", F.verso ? "verso=" + F.verso : "", cursor ? "cursor=" + encodeURIComponent(cursor) : "", "limite=20"].filter(Boolean).join("&"), { guardable: true, sin: !S.token }));
+    const vacio = () => h("div", { class: "jg-muro-vacio" },
+      h("p", { text: F.mios ? "Todavía no has compartido nada en el Muro." : F.libro ? "Todavía no hay aportes publicados sobre " + (F.cap ? nombreLibro(F.libro) + " " + F.cap + (F.verso ? ":" + F.verso : "") : nombreLibro(F.libro)) + "." : "Todavía no hay aportes publicados en el Muro." }),
+      h("p", { class: "jg-mini", text: "Al escribir una nota nueva en un verso puedes enviarla también al Muro; o usa «Compartir» aquí arriba." }));
+    async function pagina(primera) {
+      const r = await pedirPagina();
+      if (cont !== S.cont || !zona.isConnected) return false;
+      if (r.error) { if (primera) zona.replaceChildren(h("p", { text: mensajeMuro(r) })); else A.avisar(mensajeMuro(r)); return false; }
+      if (primera) zona.replaceChildren(...[resumen, lista, mas].filter(Boolean));
+      if (F.mios && resumen) {
+        const espera = r.esperaHasta > Date.now() ? " Puedes enviar el siguiente en " + plural(Math.max(1, Math.ceil((r.esperaHasta - Date.now()) / 60e3)), "minuto", "minutos") + "." : "";
+        const med = (t, n, tope, et) => { const v = Math.max(0, n | 0), m = Math.max(1, tope | 0);
+          return h("div", { class: "jg-muro-med" }, h("span", { text: t }), h("b", { text: fmt(v) + " / " + fmt(m) }),
+            h("div", { class: "jg-barra", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": String(m), "aria-valuenow": String(Math.min(v, m)), "aria-label": et }, h("i", { style: "width:" + Math.min(100, (100 * v) / m).toFixed(1) + "%" }))); };
+        resumen.replaceChildren(
+          h("div", { class: "jg-muro-meds" },
+            med("Dracmas plenas de hoy", r.drHoy, r.topeDrDia, "Dracmas plenas del Muro hoy"),
+            med("Versos sin texto premiados hoy", r.versosHoy, r.topeVersosDia, "Versos sin texto premiados hoy"),
+            med("Premios por «Edificante» esta semana", r.edifSem, r.topeEdifSem, "Premios por «Edificante» esta semana")),
+          (r.drHoy | 0) >= (r.topeDrDia | 0) && r.topeDrDia ? h("p", { text: "Ya completaste las " + fmt(r.topeDrDia) + " dracmas plenas de hoy: cada reflexión que se publique suma ahora de 0,1 a 0,4 dracmas." }) : null,
+          h("p", { class: "jg-mini", text: (r.pendActuales ? plural(r.pendActuales, "aporte espera", "aportes esperan") + " revisión" : "Ningún aporte espera revisión") + " (caben " + fmt(r.maxPend) + " a la vez)." + espera }),
+          r.silenciada ? h("p", { class: "jg-pista mal", text: "Tu cuenta no puede compartir en el Muro por ahora; puedes seguir leyendo y jugando." }) : null);
+      }
+      const items = Array.isArray(r.items) ? r.items : [];
+      lista.append(...items.map((x) => tarjetaMuro(x, F.mios, () => { if (!lista.children.length) zona.replaceChildren(vacio()); })));
+      cargadas++; cursor = r.sigCursor || "";
+      if (primera && !items.length) zona.replaceChildren(...[resumen, vacio()].filter(Boolean));
+      mas.replaceChildren(cursor && !F.mios ? h("button", { type: "button", class: "btn", onclick: async (e) => { const b = e.currentTarget; b.disabled = true; await pagina(false); MURO.pag[ruta] = cargadas; } }, h("span", { text: "Cargar más reflexiones" })) : "");
+      return true;
+    }
+    // Atrás vuelve a la misma lista: las páginas que ya estaban cargadas se piden otra vez (el navegador y el juego las guardan unos minutos)
+    const antes = (A.esVuelta && A.esVuelta() && MURO.pag[ruta]) || 1;
+    if (!(await pagina(true))) return;
+    for (let i = 1; i < antes && cursor; i++) if (!(await pagina(false))) break;
+    MURO.pag[ruta] = cargadas;
+  }
+  // «Compartir»: el lector elige la cita y escribe; nada sale de su dispositivo hasta que pulsa «Enviar a revisión»
+  function abrirCompartirMuro(F0) {
+    const libros = (A.librosCaps ? A.librosCaps() : []).filter((b) => MURO_LIB.includes(b.c));
+    if (!libros.length) return A.avisar("No se pudo cargar la lista de libros: vuelve a intentarlo.");
+    const ult = A.ultimo ? A.ultimo() : null, mu = ult && /^#\/([1-3A-Z]{3})\/(\d+)(?:\/l\/(\d+))?/.exec(ult.h || "");
+    const ini = F0 && F0.libro ? { c: F0.libro, cap: F0.cap || 1, v: F0.verso || 1 } : mu && MURO_LIB.includes(mu[1]) ? { c: mu[1], cap: +mu[2], v: +(mu[3] || 1) } : { c: libros[0].c, cap: 1, v: 1 };
+    const est = { tipo: "reflexion", c: ini.c, cap: ini.cap, v: ini.v, fin: 0, anonimo: false };
+    const opt = (v, t, sel) => h("option", { value: String(v), text: t, selected: sel ? "" : null });
+    const sLib = h("select", { class: "jg-muro-sel jg-muro-lib", "aria-label": "Libro" }, libros.map((b) => opt(b.c, b.n, b.c === est.c)));
+    const sCap = h("select", { class: "jg-muro-sel", "aria-label": "Capítulo" }), sV = h("select", { class: "jg-muro-sel", "aria-label": "Verso" }), sFin = h("select", { class: "jg-muro-sel", "aria-label": "Hasta el verso" });
+    const prev = h("div", { class: "jg-muro-prev" });
+    const caps = () => (libros.find((b) => b.c === est.c) || libros[0]).caps;
+    function pintarCita(desde) {
+      const cs = caps(); if (!cs.some(([c]) => c === est.cap)) est.cap = cs.length ? cs[0][0] : 1;
+      const tot = (cs.find(([c]) => c === est.cap) || [0, 1])[1] || 1; if (est.v > tot || est.v < 1) est.v = 1;
+      if (desde === "lib") sCap.replaceChildren(...cs.map(([c]) => opt(c, "Capítulo " + c, c === est.cap)));
+      if (desde !== "v" && desde !== "fin") sV.replaceChildren(...Array.from({ length: tot }, (_, i) => opt(i + 1, "Verso " + (i + 1), i + 1 === est.v)));
+      if (desde !== "fin") { if (est.fin && (est.fin <= est.v || est.fin > Math.min(tot, est.v + 2))) est.fin = 0; sFin.replaceChildren(opt(0, "Solo ese verso", !est.fin), ...[est.v + 1, est.v + 2].filter((x) => x <= tot).map((x) => opt(x, "Hasta el " + x, x === est.fin))); }
+      prev.replaceChildren(versoMuro({ libro: est.c, cap: est.cap, verso: est.v, versoFin: est.fin || null }));
+    }
+    sLib.addEventListener("change", () => { est.c = sLib.value; est.cap = 1; est.v = 1; est.fin = 0; pintarCita("lib"); });
+    sCap.addEventListener("change", () => { est.cap = +sCap.value; est.v = 1; est.fin = 0; pintarCita("cap"); });
+    sV.addEventListener("change", () => { est.v = +sV.value; pintarCita("v"); });
+    sFin.addEventListener("change", () => { est.fin = +sFin.value; pintarCita("fin"); });
+    const area = h("textarea", { rows: "5", maxlength: "400", spellcheck: "true", "aria-label": "Tu reflexión", placeholder: "Lo que este verso te mostró…" });
+    const cuenta = h("span", { class: "jg-mini jg-muro-cuenta", "aria-live": "polite" });
+    const pista = h("p", { class: "jg-pista", role: "status" });
+    const pintarCuenta = () => { const [mn, mx] = MURO_LARGO[est.tipo], n = [...area.value.trim()].length; area.maxLength = mx; cuenta.textContent = n + " / " + mx + " caracteres" + (est.tipo === "verso" ? " · o sin texto" : " · al menos " + mn); };
+    area.addEventListener("input", () => { pintarCuenta(); if (pista.classList.contains("mal")) { pista.textContent = ""; pista.className = "jg-pista"; } });
+    const segTipo = h("div", { class: "jg-seg fila", role: "group", "aria-label": "Qué compartes" }, [["reflexion", "Reflexión"], ["verso", "Verso marcado"]].map(([k, t]) =>
+      h("button", { type: "button", "aria-pressed": String(est.tipo === k), onclick: (e) => { est.tipo = k; for (const b of segTipo.children) b.setAttribute("aria-pressed", String(b === e.currentTarget)); area.placeholder = k === "verso" ? "Por qué marcaste este verso (opcional)…" : "Lo que este verso te mostró…"; pintarCuenta(); } }, t)));
+    const yo = S.yo || {}, oculto = yo.verApodo === false;
+    const firma = h("div", { class: "jg-seg fila jg-muro-firma", role: "radiogroup", "aria-label": "Cómo aparece tu firma" }, [[false, "Con mi apodo", "Tu apodo y tu nivel"], [true, "Anónimo", "«Lector anónimo»"]].map(([k, t, d]) =>
+      h("button", { type: "button", role: "radio", "aria-checked": String(est.anonimo === k), onclick: (e) => { est.anonimo = k; for (const b of firma.children) b.setAttribute("aria-checked", String(b === e.currentTarget)); } }, h("span", { text: t }), h("small", { text: d }))));
+    const enviar = h("button", { type: "button", class: "btn oro", onclick: async () => {
+      const texto = area.value.trim(), [mn, mx] = MURO_LARGO[est.tipo], n = [...texto].length;
+      if ((est.tipo === "reflexion" || n) && (n < mn || n > mx)) { pista.textContent = mensajeMuro({ error: "texto", min: mn, max: mx, largo: n }); pista.className = "jg-pista mal"; area.focus(); return; }
+      enviar.disabled = true; pista.textContent = "Enviando…"; pista.className = "jg-pista";
+      const aporte = { tipo: est.tipo, libro: est.c, cap: est.cap, verso: est.v, versoFin: est.fin || null, texto, anonimo: est.anonimo };
+      const r = await pedir("/muro/compartir", { metodo: "POST", cuerpo: aporte }); enviar.disabled = false;
+      if (r.error) { pista.textContent = mensajeMuro(r); pista.className = "jg-pista mal"; return; }
+      A.cerrarModal(); sonar("chispa");
+      A.avisar("Enviado a revisión: el equipo lo revisa antes de publicarlo. Lo ves en «Mis aportes».");
+      if (/^#\/escudrina\/muro\/mios$/.test(location.hash)) vista(S.cont, S.sub);
+    } }, h("span", { text: "Enviar a revisión" }));
+    A.abrirModal(() => A.cajaModal(A.cabModal("Compartir en el Muro", "Escudriña"),
+      h("div", { class: "jg-muro-form" },
+        segTipo,
+        h("div", { class: "jg-muro-cita" }, sLib, sCap, sV, sFin),
+        prev,
+        h("label", { class: "jg-muro-et", text: "Tu texto" }), area, cuenta,
+        h("p", { class: "jg-muro-et", text: "Cómo aparece tu firma" }), firma,
+        oculto ? h("p", { class: "jg-mini", text: "Elegiste no mostrar tu apodo en Escudriña: saldrá como «Lector anónimo» de todos modos." }) : null,
+        h("details", { class: "jg-muro-aviso" }, h("summary", { text: "Antes de enviar" }),
+          h("p", { text: "Solo se envía la cita y este texto: nunca tu correo, tu clave ni datos personales." }),
+          h("p", { text: "El equipo lo revisa antes de que se vea en el Muro, y puedes retirarlo cuando quieras desde «Mis aportes»." }),
+          h("p", { text: "Al publicarse, una reflexión escrita da de 6 a 10 dracmas y +60 de experiencia, hasta 24 dracmas al día; después, de 0,1 a 0,4 dracmas cada una. Un verso marcado sin texto da +1 dracma y +10 de experiencia (3 al día). Con 5 «Edificante» de personas distintas, una reflexión escrita suma +5 dracmas (hasta 2 veces por semana). Lo mismo con tu apodo o anónimo." })),
+        pista,
+        h("div", { class: "jg-acciones" }, h("button", { type: "button", class: "btn", onclick: () => A.cerrarModal() }, h("span", { text: "Cancelar" })), enviar))));
+    pintarCita("lib"); pintarCuenta();
+  }
   async function pintarPropuestas(cont) {
     document.title = "Propuestas de la comunidad · Escudriña · BiEx";
     const zona = h("div", {}, h("p", { class: "cargando", text: "Cargando…" }));
@@ -14563,6 +14888,12 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
     iniciar(api) { A = api; if (!S.token) S.token = A.store.get("jg:t", null); if (!S.yo && S.token) S.yo = A.store.get("jg:yo", null); enPieJg = !!(A && A.enPieActual && A.enPieActual()); limpiarMarcasAuto(); iniciarPresencia(); if (S.token) setTimeout(() => { latirPresencia(false); vigilarPresencia(); }, 1800); },
     vista, capitulo, salir, franja, guardarInvitacion, visita, marcarVerso: marcarVersoDesdeLector, activo: () => !!S.token,
     abrirJugador: abrirJugadorPublico,
+    // L29: enviar al Muro desde la ficha del verso (solo si el lector marcó la casilla y pulsó «Enviar a revisión»)
+    async muroCompartir(cuerpo) {
+      if (!S.token) return { error: "sesion", txt: "Para enviarla al Muro, entra a Escudriña." };
+      const r = await pedir("/muro/compartir", { metodo: "POST", cuerpo });
+      return r && r.error ? Object.assign({}, r, { txt: mensajeMuro(r) }) : r;
+    },
     abrirPide, // S: la ventana «¿Qué texto o función necesitas?» (Herramientas y el Faro)
     guardarVista() { if (MV.k) { const p = MV.pend; MV.pend = null; anotarVista(); MV.pend = p; } },
     cancelarRestauracion() { terminarVista(); },
