@@ -416,6 +416,12 @@ html[data-paso="ant"] #vista .hoja > :not(.barra-hoja) { animation: entraIzq .32
 
 /* lectura: métricas armonizadas entre por versos (.vl .vt) y perícopa (.continuo p) para máxima coincidencia línea por línea */
 .lectura { padding: 14px clamp(14px, 3.4vw, 46px) 10px; max-width: 880px; margin: 0 auto; }
+/* Cita compartida. Conservar a la vista colores y notas personales. */
+.hoja .vl.tramo-compartido > .vn { box-shadow: inset 3px 0 var(--oro-vivo); }
+.hoja .vs.tramo-compartido > sup { outline: 1px solid var(--oro-vivo); outline-offset: 2px; border-radius: 3px; }
+.hoja .tramo-contexto { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 14px; padding: 12px 0; font: 500 .88rem/1.4 var(--f-ui); color: var(--oro-vivo); }
+.hoja .tramo-contexto .btn { min-height: 44px; text-align: center; letter-spacing: .03em; text-transform: none; font-size: .86rem; }
+
 .vl { display: grid; grid-template-columns: 2.35rem minmax(0, 1fr); gap: 0 11px; padding: 3px 8px 3px 0; border-radius: 10px; cursor: pointer; scroll-margin-top: 140px; transition: background-color .15s; }
 /* (14-nov-2026) solo con puntero real: en las pantallas táctiles el «hover» se quedaba pegado en el verso tocado al desplazar */ @media (hover: hover) and (pointer: fine) { .vl:hover { background: var(--oro-suave); } }
 .vl .vn { font-family: var(--f-display); font-size: 1.18rem; line-height: 1.55; text-align: right; color: var(--oro); font-variant-numeric: lining-nums; position: relative; }

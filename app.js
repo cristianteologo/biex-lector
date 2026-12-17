@@ -3182,7 +3182,24 @@
   let syncMkRapido = null;
 
   let hojaHecha = ""; // libro/capítulo cuyo texto completo está puesto en la vista
-  async function vistaLibro(c, cap, modo, v, i) {
+  // Un tramo compartido es una indicación temporal. Nunca se escribe en las marcas del lector.
+  function destacarTramo(c, cap, inicio, fin) {
+    const hoja = $(".libro .hoja", vista());
+    if (!hoja) return;
+    for (const el of $$(".tramo-compartido", hoja)) el.classList.remove("tramo-compartido");
+    $(".tramo-contexto", hoja)?.remove();
+    if (!inicio || !fin || fin <= inicio) return;
+    const versos = $$(".vl[id], .vs[id]", hoja).filter(el => {
+      const n = +el.id.slice(1);
+      return n >= inicio && n <= fin;
+    });
+    if (!versos.length || versos[0].id !== "v" + inicio || versos[versos.length - 1].id !== "v" + fin) return;
+    for (const el of versos) el.classList.add("tramo-compartido");
+    versos[versos.length - 1].after(h("span", { class: "tramo-contexto" },
+      h("span", { text: "Versos " + inicio + "–" + fin }),
+      h("a", { class: "btn chico", href: "#/" + c + "/" + cap + "/l/" + inicio }, svg(ICO.libro), "Leer en contexto")));
+  }
+  async function vistaLibro(c, cap, modo, v, i, fin) {
     const b = libroDe(c);
     if (!b) return noEncontrado();
     navActual("#/libros");
@@ -3201,6 +3218,7 @@
     if (v == null) esc.vFoco = null;
     esc.libro = c; esc.cap = cap; esc.modo = modo; esc.lorg = !!prefs.lorg;
     if (mismo) {
+      if (modo === "l") destacarTramo(c, cap, v, fin);
       if (v == null) { if (irIni) { saltarA(0); velar(false); } else if (!intentarRestaurar()) { saltarA(0); velar(false); } }
       else enfocar(v, i);
       juegoCapitulo(c, cap, modo); return;
@@ -3231,6 +3249,7 @@
     if (syncMkRapido) syncMkRapido();
     const cuerpo = modo === "a" ? cuerpoAnalisis(b, cap, A.caps[cap] || [], versos) : cuerpoLectura(b, cap, versos);
     ponerLibro(estructuraLibro(b, cap, modo, versos, cuerpo));
+    if (modo === "l" && fin) destacarTramo(c, cap, v, fin);
     hojaHecha = c + "/" + cap;
     if (enSitio) { aplicarAnclaEnSitio(anclaS); fundirTexto(); }
     store.set("ultimo", { c, cap, m: modo, v: v || null });
@@ -17338,7 +17357,8 @@
     const iRaw = p2Num ? partes[3] : partes[4];
     const v = vRaw != null ? (/^\d+-\d+$/.test(vRaw) ? +vRaw.split("-")[0] : +vRaw) : null; // N1: «3-12» (un tramo compartido) abre en su primer verso
     const i = iRaw == null ? null : iRaw === "m" ? "m" : +iRaw;
-    return vistaLibro(c, cap, modo, v, i);
+    const fin = modo === "l" && /^\d{1,3}-\d{1,3}$/.test(vRaw) ? +vRaw.split("-")[1] : null;
+    return vistaLibro(c, cap, modo, v, i, fin);
   }
   // ------------------------------------------------------------------ mensajes que entran por los lados (X18 y P33, 13-nov-2026)
   // Para todos (con cuenta o sin ella): quién lee ahora, lo más leído, salas abiertas, la misión de todos y lo que viene en
