@@ -1166,12 +1166,19 @@ ol.tl::before { content: ""; position: absolute; left: 7.4rem; top: 4px; bottom:
 .btn-juego svg { width: 21px; height: 21px; }
 .btn-libros svg { width: 21px; height: 21px; }
 .btn-comp svg { width: 20px; height: 20px; }
-/* con el botón de los libros (10-nov-2026): si el sello y los botones no caben, el historial (también en Herramientas) y luego la guía ceden su sitio (lo mide ajustarBarra) */
-.barra-sin-hist .barra .btn-hist, .barra-sin-guia .barra .btn-guia, .barra-sin-comp .barra .btn-comp { display: none; }
+/* (BiEx, 16-dic-2026) la guía ya no cede su sitio: si el sello y los botones no caben, primero la pista del buscador y las secciones, y
+   después los botones se estrechan (lo mide ajustarBarra); compartir y el historial viven en la pila de abajo a la derecha */
+.btn-salir svg { width: 18px; height: 18px; }
 .barra-estrecha .barra .acc { gap: 3px; }
 .barra-estrecha .barra .btn-icono, .barra-estrecha .barra .btn-buscar { width: 34px; min-width: 34px; height: 34px; padding: 0; }
+/* (BiEx, 16-dic-2026) en los teléfonos más angostos (de 280 a unos 340 px) caben los siete botones enteros, un poco más pequeños, sin
+   quitar ninguno: la guía y la X siempre a la vista */
+.barra-minima .barra .in { gap: 6px; padding-left: 8px; padding-right: 8px; }
+.barra-minima .barra .acc { gap: 2px; }
+.barra-minima .barra .btn-icono, .barra-minima .barra .btn-buscar { width: 30px; min-width: 30px; height: 30px; }
+.barra-minima .barra .btn-icono svg, .barra-minima .barra .btn-buscar svg { width: 18px; height: 18px; }
+.barra-minima .barra .sello { width: 32px; height: 32px; font-size: .74rem; }
 .btn-juego { color: var(--oro); }
-@media (max-width: 360px) { html:not(.incrustado) .barra .btn-guia { display: none; } }
 .guia { display: grid; gap: 14px; outline: none; }
 .g-marco { position: relative; height: clamp(190px, 36vh, 300px); border-radius: 16px; border: 1px solid var(--linea); background: radial-gradient(120% 90% at 50% 0%, var(--oro-suave), transparent 70%), var(--bg-2); overflow: hidden; }
 .g-escena { position: absolute; inset: 0; display: grid; place-items: center; padding: 18px; }
@@ -2610,7 +2617,7 @@ html[data-mov="no"] .pal-sel.destello { animation: none; }
 html[data-mov="no"] .sec-halo { animation: none; opacity: 0; }
 
 /* Lector dentro del sitio oficial en un teléfono estrecho (7 botones en la barra): la guía se oculta aquí y sigue en Herramientas */
-@media (max-width: 400px) { html.incrustado .barra .btn-guia { display: none; } }
+
 /* Lupa en la computadora (pellizco del panel o Ctrl + rueda): la página ampliada se recorre a lo ancho y a lo alto; la barra
    superior queda fija y a su tamaño, y la barra del capítulo deja de ir pegada (su ampliación la llevaría más abajo) */
 html.lupa .barra { position: fixed; top: 0; left: 0; right: 0; }
