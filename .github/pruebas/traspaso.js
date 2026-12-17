@@ -2,8 +2,8 @@
 // Y blinda para que jamás esto nos vuelva a ocurrir»). Lo que el lector guardó dentro del sitio oficial (el navegador lo guarda aparte
 // por el sitio de arriba) llega a la página propia sin perder nada: las tres vías de antes (marco de pages, lector armado en Wix y
 // copia headless), la unión sin pérdida, las notas con dos versiones, la copia íntegra, la segunda visita sin reenvío, la copia
-// headless de primer nivel, que un sitio ajeno no reciba ni plante datos y que el acceso vaya siempre a la página propia, sin armar el
-// marco ni preguntar antes si responde (BiEx, 16-dic-2026).
+// headless de primer nivel, que un sitio ajeno no reciba ni plante datos, que el acceso vaya siempre a la página propia, sin armar el
+// marco ni preguntar antes si responde, y que en el navegador el sitio de Wix no se ofrezca como app (BiEx, 16-dic-2026).
 // Playwright apaga el almacenamiento dividido de Chrome (ThirdPartyStoragePartitioning en su --disable-features) y los teléfonos lo
 // tienen encendido desde Chrome 115: aquí se vuelve a encender y la primera comprobación exige que esté dividido de verdad (así una
 // prueba de marcos de otro sitio no pasa sin ver el problema, como pasó en L35).
@@ -21,7 +21,7 @@ function preparar() {
   const ins = gen(["--sha", "0".repeat(40), "--completo", "http://localhost:8766/", "--base", "http://localhost:8766/", "--base2", "http://localhost:8766/", "--respaldo", "http://127.0.0.1:8769/"]);
   for (const [p, vp] of [["blank-3", "width=device-width, initial-scale=1"], ["nueva-voluntad", "width=320, user-scalable=yes"]]) {
     fs.mkdirSync(path.join(S, "wix", "biex", p), { recursive: true });
-    fs.writeFileSync(path.join(S, "wix", "biex", p, "index.html"), '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="' + vp + '"><title>Wix simulado</title></head><body style="background:#fff"><h1>Página de Wix: ' + p + '</h1><p style="height:1500px">contenido</p>' + ins + "</body></html>");
+    fs.writeFileSync(path.join(S, "wix", "biex", p, "index.html"), '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="' + vp + '"><title>Wix simulado</title><link rel="manifest" href="http://localhost:8766/app-oficial.webmanifest"></head><body style="background:#fff"><h1>Página de Wix: ' + p + '</h1><p style="height:1500px">contenido</p>' + ins + "</body></html>");
   }
   fs.mkdirSync(path.join(S, "hl", "traspaso"), { recursive: true });
   fs.writeFileSync(path.join(S, "hl", "index.html"), gen(["--cargador", "--base", "http://127.0.0.1:8770/", "--base2", "http://127.0.0.1:8770/", "--completo", "http://localhost:8766/"]));
@@ -214,6 +214,26 @@ const HEADLESS = { "biex:leidos": J({ "REV.1": { 1: 20261102 } }), "biex:marcas"
     await p3.waitForURL(P + "/#/**", { timeout: 15000 }).catch(() => {}); const e3 = Date.now() - t1;
     ok(p3.url() === P + "/#/JHN/1" && e3 < 4000, "Un marco que no responde (página de error) no hace esperar el tope: lector en " + e3 + " ms (" + p3.url() + ")");
     await c3.close();
+  }
+  // 10) (BiEx, 16-dic-2026: «sí hay que quitar que se pueda instalar desde Wix») en el navegador, el sitio de Wix no se ofrece como app:
+  // su enlace al manifiesto se quita, también si vuelve a aparecer; en una app ya instalada desde allí no se toca nada
+  {
+    const c4 = await b.newContext({ viewport: { width: 412, height: 800 } });
+    const p4 = await c4.newPage();
+    await p4.goto(W + "/biex/nueva-voluntad/", { waitUntil: "load" }); await p4.waitForTimeout(700);
+    const antes = await p4.evaluate(() => document.querySelectorAll('link[rel="manifest"]').length);
+    await p4.evaluate(() => { const l = document.createElement("link"); l.rel = "manifest"; l.href = "/otro.webmanifest"; document.head.appendChild(l); });
+    await p4.waitForTimeout(200);
+    const despues = await p4.evaluate(() => document.querySelectorAll('link[rel="manifest"]').length);
+    ok(antes === 0 && despues === 0, "En el navegador, Wix no se ofrece como app: sin enlace al manifiesto (" + antes + ", y " + despues + " si vuelve a aparecer)");
+    await c4.close();
+    const c5 = await b.newContext({ viewport: { width: 412, height: 800 } });
+    await c5.addInitScript(() => { const mm = window.matchMedia.bind(window); window.matchMedia = (q) => /display-mode:\s*standalone/.test(q) ? { matches: true, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} } : mm(q); });
+    const p5 = await c5.newPage();
+    await p5.goto(W + "/biex/nueva-voluntad/", { waitUntil: "load" }); await p5.waitForTimeout(700);
+    const enApp = await p5.evaluate(() => document.querySelectorAll('link[rel="manifest"]').length);
+    ok(enApp === 1, "En la app ya instalada desde Wix, el manifiesto sigue en su sitio (" + enApp + ")");
+    await c5.close();
   }
   await b.close();
   for (const s of servidores) s.close();

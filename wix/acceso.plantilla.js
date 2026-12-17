@@ -105,6 +105,15 @@
   function mostrarEstado(t) { estado.textContent = t; estado.hidden = false; giro.hidden = false; aviso.hidden = true; }
   var AB = "biex:lectorAbierto", EN_APP = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
   function recordar(si) { try { if (si) { sessionStorage[AB] = 1; localStorage[AB] = Date.now(); } else { delete sessionStorage[AB]; delete localStorage[AB]; } } catch (e) { } }
+  // (16-dic-2026, BiEx: «sí hay que quitar que se pueda instalar desde Wix») en el navegador, estas páginas no se ofrecen como app: se
+  // quita el enlace del manifiesto (también si vuelve a aparecer) y la app se instala desde la página propia del lector, donde llegan
+  // los avisos de Escudriña. En una app ya instalada desde aquí no se toca nada, y ningún archivo se borra.
+  if (!EN_APP) {
+    var sinManifiesto = function () { var m = document.querySelectorAll('link[rel="manifest"]'); for (var i = 0; i < m.length; i++) m[i].parentNode.removeChild(m[i]); };
+    sinManifiesto();
+    try { new MutationObserver(sinManifiesto).observe(document.head, { childList: true }); } catch (e) { /* ignorar */ }
+    window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); });
+  }
   // La sesión de Escudriña guardada aquí (AC16: la de quien jugó dentro del marco, que el navegador guarda aparte) viaja una sola vez,
   // al final del fragmento, que no sale del navegador; el lector la quita de la dirección al arrancar y la toma solo si allá no hay sesión.
   var PASADA = "biex:sesionPasada", VUELTA = "biex:aPages";

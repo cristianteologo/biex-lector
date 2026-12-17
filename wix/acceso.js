@@ -85,6 +85,12 @@ if (marco) { marco.style.width = marco.style.height = k === 1 ? "" : (100 * k) +
 function mostrarEstado(t) { estado.textContent = t; estado.hidden = false; giro.hidden = false; aviso.hidden = true; }
 var AB = "biex:lectorAbierto", EN_APP = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 function recordar(si) { try { if (si) { sessionStorage[AB] = 1; localStorage[AB] = Date.now(); } else { delete sessionStorage[AB]; delete localStorage[AB]; } } catch (e) { } }
+if (!EN_APP) {
+var sinManifiesto = function () { var m = document.querySelectorAll('link[rel="manifest"]'); for (var i = 0; i < m.length; i++) m[i].parentNode.removeChild(m[i]); };
+sinManifiesto();
+try { new MutationObserver(sinManifiesto).observe(document.head, { childList: true }); } catch (e) { }
+window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); });
+}
 var PASADA = "biex:sesionPasada", VUELTA = "biex:aPages";
 function traspaso() {
 try {
