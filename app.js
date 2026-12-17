@@ -2686,13 +2686,13 @@
 
   // ------------------------------------------------------------------ marco
   const raiz = $("#app");
-  const PAGINA_INFO = "https://bibliaexacta.wixsite.com/biex"; // la página informativa de BiEx (Wix)
+  const SITIO_INICIAL = "https://bibliaexacta.wixsite.com/biex"; // BiEx (17-dic-2026): Wix es el «sitio inicial»; el sitio oficial es esta página
   function marco() {
     if (EMBED) document.documentElement.classList.add("incrustado");
     const tema = h("button", { class: "btn-icono btn-aa", type: "button", "aria-label": "Lectura y apariencia: tamaño del texto, tipo de letra, interlineado y tema", title: "Lectura y apariencia", onclick: abrirApariencia }, "A", h("small", { text: "a" }));
     const buscar = h("button", { class: "btn-buscar", type: "button", "aria-label": "Buscar: escenas, citas, nombres, palabras o preguntas", onclick: () => abrirBusqueda("") }, svg(ICO.buscar), h("span", { text: "Buscar" }), h("small", { class: "bb-pista", text: "escenas, citas, palabras…" }));
     // BiEx (16-dic-2026): la Guía animada, siempre a la vista arriba (en el lugar de Compartir, que está abajo a la derecha); el
-    // historial baja a la pila de la derecha, bajo Compartir; y vuelve la X, que lleva a la página informativa (dentro de su marco, lo cierra)
+    // historial baja a la pila de la derecha, bajo Compartir; y vuelve la X, que lleva al sitio inicial (dentro de su marco, lo cierra)
     const guia = h("button", { class: "btn-icono btn-guia", type: "button", "aria-label": "Guía animada del lector", title: "Guía: cómo usar el lector", onclick: () => abrirGuia(0) }, svg(ICO.guia));
     // BiEx (10-nov-2026): los libros a un toque desde cualquier lugar de la interfaz
     const libros = h("button", { class: "btn-icono btn-libros", type: "button", "aria-label": "Libros: ir de inmediato a cualquier libro y capítulo", title: "Libros", onclick: () => abrirLibros() }, svg(ICO.libros));
@@ -2700,7 +2700,7 @@
     const herr = h("button", { class: "btn-icono btn-herr", type: "button", "aria-label": "Herramientas: lectura, análisis, buscador, manuscritos, línea del tiempo, concordancia y guía", title: "Herramientas", onclick: () => abrirHerramientas() }, svg(ICO.rejilla));
     const salir = EMBED
       ? h("button", { class: "btn-icono btn-salir", type: "button", "aria-label": "Cerrar el lector", title: "Cerrar el lector", onclick: () => { try { window.parent.postMessage({ biex: "cerrar" }, "*"); } catch (e) { /* ignorar */ } } }, svg(ICO.cerrar))
-      : h("a", { class: "btn-icono btn-salir", href: PAGINA_INFO, "aria-label": "Cerrar el lector e ir a la página informativa de Biblia Exacta", title: "Ir a la página informativa" }, svg(ICO.cerrar));
+      : h("a", { class: "btn-icono btn-salir", href: SITIO_INICIAL, "aria-label": "Cerrar el lector e ir al sitio inicial de Biblia Exacta", title: "Ir al sitio inicial" }, svg(ICO.cerrar));
     // Fondo vivo: luces muy tenues (3 halos precargados en caché de textura GPU) y motas de luz que suben (se detiene con «Sin animaciones»)
     const motas = Array.from({ length: 10 }, (_, i) => h("i", { style: "--x:" + ((i * 61 + 7) % 100) + "%;--d:" + (34 + (i * 13) % 30) + "s;--r:-" + ((i * 7.3) % 40).toFixed(1) + "s;--s:" + (1.4 + (i % 4) * 0.5) + "px", class: "m" + ((i * 37) % 9) })); // (21-nov-2026) deriva fija por clase; Neon (23-nov-2026): 10 motas = menos capas GPU sin perder atmósfera
     const capaLuces = h("div", { class: "vivo-luces" });
@@ -2721,7 +2721,7 @@
           h("span", { text: "Traducción, transliteración y análisis:" }),
           h("strong", { text: "BiEx – Biblia Exacta ©™." }),
           h("span", { class: "pie-ed", text: "Edición Crítica de Estudio" }),
-          h("span", {}, h("a", { href: PAGINA_INFO, target: "_blank", rel: "noopener", text: "Sitio oficial" }), h("span", { id: "actualizado" })),
+          h("span", {}, h("a", { href: SITIO_INICIAL, target: "_blank", rel: "noopener", text: "Sitio inicial" }), h("span", { id: "actualizado" })),
           h("span", { class: "pie-jer", id: "fecha-jerusalen" })),
         // AF23 (BiEx, 21-nov-2026): cuenta atrás misteriosa hasta el 16 de julio de 2027 (sin explicación), discreta, solo en la
         // pantalla principal y al leer un capítulo (Análisis, Lectura y Textual)
@@ -4961,13 +4961,25 @@
       catch (e) { r = { error: "red", txt: "No se pudo enviar: revisa la conexión y vuelve a intentarlo." }; }
       if (!r || r.error) { enviar.disabled = false; return decir((r && r.txt) || "No se pudo enviar: vuelve a intentarlo.", true); }
       est.enviada = true; ck.disabled = true;
-      decir("Enviada a revisión. El equipo la revisa antes de publicarla; la ves en «Mis aportes» y puedes retirarla cuando quieras.");
+      if (r.estado === "aprobada") decir((r.txt || "Publicada en el Muro.") + " La ves en «Mis aportes» y puedes retirarla cuando quieras.");
+      else decir("Enviada a revisión. El equipo la revisa antes de publicarla; la ves en «Mis aportes» y puedes retirarla cuando quieras.");
     } }, "Enviar a revisión");
+    // L29 (2) · decisión 91: si la cuenta publica sin revisión, el aviso y el botón lo dicen antes de enviar (se pregunta al marcar la casilla)
+    const avisoRev = h("p", { class: "nota-ui", text: "Se envía solo la cita y lo que escribiste aquí: nunca tu correo, tu clave ni datos personales. El equipo lo revisa antes de que se vea en el Muro, y puedes retirarlo cuando quieras desde «Mis aportes»." });
+    let preguntada = false;
+    const verSinRevision = () => {
+      if (preguntada || !store.get("jg:t", null)) return; preguntada = true;
+      cargarJuego().then((J) => (J && J.muroSinRevision ? J.muroSinRevision() : false)).then((si) => {
+        if (!si || est.enviada) return;
+        avisoRev.textContent = "Se envía solo la cita y lo que escribiste aquí: nunca tu correo, tu clave ni datos personales. Tu cuenta publica sin revisión: se verá en el Muro enseguida, y puedes retirarlo cuando quieras desde «Mis aportes».";
+        enviar.textContent = "Publicar en el Muro";
+      }).catch(() => {});
+    };
     const mas = h("div", { class: "mk-muro-mas", hidden: true },
-      h("p", { class: "nota-ui", text: "Se envía solo la cita y lo que escribiste aquí: nunca tu correo, tu clave ni datos personales. El equipo lo revisa antes de que se vea en el Muro, y puedes retirarlo cuando quieras desde «Mis aportes»." }),
+      avisoRev,
       h("p", { class: "mk-muro-et", text: "Cómo aparece tu firma" }), firma,
       h("p", { class: "nota-ui", text: "Al publicarse ganas dracmas y experiencia; el premio es el mismo con tu apodo o anónimo." }), h("div", { class: "mk-muro-acc" }, enviar, h("a", { class: "mk-ir", href: "#/escudrina/muro/mios", onclick: (e) => { e.preventDefault(); irDesdeModal("#/escudrina/muro/mios", { reabrir: true }); }, text: "Mis aportes" })), estado);
-    ck.addEventListener("change", () => { mas.hidden = !ck.checked; if (!ck.checked && !est.enviada) estado.textContent = ""; });
+    ck.addEventListener("change", () => { mas.hidden = !ck.checked; if (ck.checked) verSinRevision(); if (!ck.checked && !est.enviada) estado.textContent = ""; });
     return h("div", { class: "mk-muro" },
       h("label", { class: "mk-muro-l", for: ck.id }, ck, h("span", {}, h("b", { text: "Enviar también al Muro público de reflexiones" }),
         h("small", { text: "Siempre viene desmarcada. Ninguna nota anterior se comparte: tus notas siguen siendo solo tuyas." }))),
@@ -6865,7 +6877,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "9294e7e88b", juego: "2aabcbbef4", paralelos: "f457cc105c", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "9294e7e88b", juego: "fa6065277b", paralelos: "f457cc105c", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -10330,7 +10342,7 @@
       h("p", { class: "rk-nota", "data-sec": "Nota del ranking" }, "BiEx consulta y compara una media de 79 traducciones frente a unas 180 ediciones en español. Ninguna de las demás supera hoy la prueba, por eso no se recomiendan para decisiones de doctrina ni para el estudio serio del texto sagrado. La lista no está completa y se revisa. ",
         // AC1 (BiEx, 15-nov-2026): dentro del sitio oficial el enlace abre la página «info» en la ventana principal (en un marco,
         // una pestaña nueva podía no abrirse, sobre todo en la app instalada); fuera de él, en una pestaña nueva
-        h("a", { href: OFICIAL + "info", target: EMBED ? "_top" : "_blank", rel: "noopener", text: "Ver la página de información del sitio oficial" }), "."))));
+        h("a", { href: OFICIAL + "info", target: EMBED ? "_top" : "_blank", rel: "noopener", text: "Ver la página de información del sitio inicial" }), "."))));
     if (restaurando()) intentarRestaurar(); else alTope();
   }
   // Estudios: «Lo que pocos saben», «Por qué estas fechas» y «Falacias lógicas» (datos/estudios.json, con los nombres ya
@@ -11639,7 +11651,7 @@
       notifZona.replaceChildren(...[
         h("span", { class: "app-notif-est" + estCls }, h("i", { "aria-hidden": "true" }), h("span", { text: estTxt })),
         ...(est === "embed" ? [
-          h("p", { class: "nota-ui", text: "Estás abriendo BiEx dentro del marco del sitio oficial: por seguridad, los navegadores solo permiten activar notificaciones desde la dirección directa (bibliaexacta.pages.dev) o desde la aplicación instalada." }),
+          h("p", { class: "nota-ui", text: "Estás abriendo BiEx dentro del marco del sitio inicial: por seguridad, los navegadores solo permiten activar notificaciones desde la dirección directa (bibliaexacta.pages.dev) o desde la aplicación instalada." }),
           h("div", { class: "app-botones" }, h("a", { class: "btn oro", href: APP_URL + "#/app?avisos=1", target: "_blank", rel: "noopener" }, svg(ICO.campana), h("span", { text: "Abrir BiEx y activar avisos" }))),
         ] : []),
         est === "ios_safari" ? h("ol", { class: "app-pasos" },
@@ -11849,10 +11861,10 @@
       parrafos: [
         "Desde hoy, los versos que marcas como leídos, tus notas y tus marcadores se guardan también en tu cuenta de Escudriña y se unen solos: nada se pierde y nada se cuenta dos veces.",
         conCuenta ? "Si leíste en otro navegador o aparato, ábrelo allí una vez con tu cuenta: lo de cada uno se suma a tu total." : "Entra con tu cuenta en cada navegador o aparato donde leas: lo de cada uno se suma a tu total.",
-        "Si alguna vez leíste dentro del sitio oficial, trae ese avance aquí con un toque.",
+        "Si alguna vez leíste dentro del sitio inicial, trae ese avance aquí con un toque.",
       ],
       acciones: [
-        { texto: "Traer mi avance del sitio oficial", href: TRAER_OFICIAL, oro: true },
+        { texto: "Traer mi avance del sitio inicial", href: TRAER_OFICIAL, oro: true },
         conCuenta ? null : { texto: "Entrar con mi cuenta", href: "#/escudrina", alTocar: () => cerrarModal() },
         { texto: "Entendido" },
       ],
@@ -11867,7 +11879,7 @@
       const n = (x) => Number(x || 0).toLocaleString("es"), p = [];
       if (ta.v > 0) p.push(n(ta.v) + (ta.v === 1 ? " verso leído" : " versos leídos"));
       if (ta.m > 0) p.push(n(ta.m) + (ta.m === 1 ? " marcador o nota" : " marcadores o notas"));
-      setTimeout(() => avisar("Tu avance ya está aquí · " + (p.length ? p.join(" y ") + " del sitio oficial, unidos a lo de aquí" : "lo guardado en el sitio oficial se unió a lo de aquí")), 2600);
+      setTimeout(() => avisar("Tu avance ya está aquí · " + (p.length ? p.join(" y ") + " del sitio inicial, unidos a lo de aquí" : "lo guardado en el sitio inicial se unió a lo de aquí")), 2600);
     } }
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
