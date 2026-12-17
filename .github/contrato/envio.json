@@ -6,6 +6,16 @@
   "j",
   "t"
  ],
+ "/admin/muro/confianza": [
+  "a",
+  "j",
+  "si"
+ ],
+ "/admin/muro/resolver": [
+  "accion",
+  "id",
+  "motivo"
+ ],
  "/admin/prueba": [],
  "/admin/prueba/borrar": [
   "j"
