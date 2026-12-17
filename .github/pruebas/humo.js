@@ -23,6 +23,7 @@ const IGNORAR = /Failed to load resource|net::ERR_|\/api\/juego|status of 40[0-9
     else console.log("✓ " + w + " px: " + RUTAS.length + " vistas sin errores de consola");
     await p.close();
   }
+  await require("./tramos")(b, URL);
   await b.close();
   console.log(fallos ? "✗ " + fallos + " fallos" : "✓ prueba de humo correcta");
   process.exit(fallos ? 1 : 0);

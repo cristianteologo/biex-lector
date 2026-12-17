@@ -84,9 +84,8 @@ export async function onRequest({ request, env }) {
     desc = "Léelo palabra por palabra del griego en Biblia Exacta: cada palabra con su análisis, sus manuscritos y su familia.";
     if (SLUG_LIBRO[p0]) canon = url.origin + "/biblia/" + SLUG_LIBRO[p0] + "/" + (cap ? cap + "/" : "");
   }
-  // al lector: la ruta tal cual (ya codificada); con código, por la invitación. Un tramo «3-12» abre en su primer verso.
-  const r2 = ruta.replace(/^([1-3A-Z]{3}\/\d{1,3}(?:\/[loa])?\/\d{1,3})-\d{1,3}$/, "$1");
-  const destino = "/#/" + (conCod ? "escudrina/i/" + cod + "/" + (r2 || "inicio") : r2);
+  // El lector abre en el primer verso y conserva el último para señalar el tramo completo.
+  const destino = "/#/" + (conCod ? "escudrina/i/" + cod + "/" + (ruta || "inicio") : ruta);
   const propia = url.origin + "/s/" + ruta + (conCod ? "?i=" + cod : "");
   const html = `<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">

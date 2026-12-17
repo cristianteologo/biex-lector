@@ -75,6 +75,8 @@
     try {
       var m = /[?&#]intro(?:=(completa|breve|quieta))?(?:[&#]|$)/.exec(location.search + location.hash), modo = null, n = Date.now();
       if (m) return m[1] || "completa";
+      // Quien llega a un pasaje o comparación compartidos puede leerlos de inmediato.
+      if (/^#\/(?:escudrina\/i\/[a-z0-9]{4,12}\/)?(?:[1-3A-Z]{3}\/\d+|sinopsis\/[1-3A-Z]{3}\.\d+\.\d+)(?:\/|$)/i.test(location.hash)) return null;
       if (navigator.onLine === false) return null;
       if (navigator.webdriver || /bot|crawl|spider|slurp|lighthouse|headless|prerender|preview|facebookexternalhit|embedly|whatsapp|telegram/i.test(navigator.userAgent)) return null;
       if (sessionStorage.getItem("biex:intro:visita")) return null;
