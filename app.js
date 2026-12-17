@@ -11275,40 +11275,35 @@
     for (const b of $$(".btn-instalar")) { b.disabled = false; const t = b.querySelector("span"); if (t) t.textContent = "Instalar BiEx"; }
     setTimeout(chipInstalar, 2500); });
   window.addEventListener("appinstalled", () => { PWA.prompt = null; PWA.instalada = true; document.documentElement.classList.remove("app-instalable"); const c = $(".chip-instalar"); if (c) c.remove(); avisar("BiEx quedó instalada"); });
-  // La primera visita empieza sin trabajador. Reutilizar solo los recursos públicos que ya llegaron
-  // a la caché HTTP antes de que tomara el control, sin otra descarga ni marcas de «Descargar todo».
-  async function completarPrimeraLectura() {
-    const opciones = { cache: "only-if-cached", mode: "same-origin" };
+  // Antes de que el trabajador tomara el control ya llegó parte del lector.
+  // Enviar solo direcciones públicas de esta sesión, nunca la lista de consultas ni los datos de la cuenta.
+  function completarPrimeraLectura() {
     const sw = navigator.serviceWorker.controller;
     if (!sw) return;
     const base = new URL("./", sw.scriptURL);
-    if (new Request(base, opciones).cache !== opciones.cache) return;
-    const c = await caches.open("biex-v1");
     const vistos = new Set();
-    const recuperar = async (nombre) => {
-      const u = new URL(nombre);
-      if (u.origin !== base.origin || !u.pathname.startsWith(base.pathname) || u.searchParams.has("biex-consulta")) return;
-      const ruta = u.pathname.slice(base.pathname.length) || "index.html";
-      if (!/^(?:index\.html|app\.css|(?:app|intro-cargador|intro|busqueda|juego)\.js|fuentes\/[\w.-]+\.woff2|datos\/(?:avance|cronologia|destacados|puntuacion|tablas|lexico|(?:libros|analisis)\/[1-3A-Z]{3}|manuscritos\/[1-3A-Z]{3}\/\d+)\.json)$/.test(ruta)) return;
-      if (vistos.has(ruta) || navigator.serviceWorker.controller !== sw) return;
-      vistos.add(ruta);
-      if (await c.match(new URL("__copia__/" + ruta, base))) return;
-      // La petición pasa por el mismo trabajador que las visitas restantes. Solo él escribe la copia y su huella.
-      try { const r = await fetch(u, opciones); if (r.body) r.body.cancel().catch(() => {}); } catch (e) { /* sin entrada local */ }
+    const avisar = (nombres) => {
+      const rutas = [];
+      for (const nombre of nombres) {
+        const u = new URL(nombre, base);
+        if (u.origin !== base.origin || !u.pathname.startsWith(base.pathname)) continue;
+        const ruta = u.pathname.slice(base.pathname.length);
+        if (!/^(?:$|index\.html$|app\.css$|[\w-]+\.js$|fuentes\/|datos\/)/.test(ruta)) continue;
+        if (u.search && !/^\?v=[a-f\d]{10}$/.test(u.search)) continue;
+        const dir = ruta + u.search;
+        if (!vistos.has(dir)) { vistos.add(dir); rutas.push(dir); }
+      }
+      if (rutas.length && navigator.serviceWorker.controller === sw) sw.postMessage({ tipo: "primeraLectura", rutas });
     };
-    // Una petición ya iniciada al tomar el control puede seguir en vuelo. Esperar solo esa petición.
-    const pendientes = Object.entries(cache);
-    for (const [ruta, promesa] of pendientes) {
-      promesa.then(() => recuperar(new URL(ruta, base))).catch(() => {});
-    }
-    await recuperar(location.href);
-    for (const e of performance.getEntriesByType("resource")) await recuperar(e.name);
+    avisar([location.href, ...performance.getEntriesByType("resource").map(x => x.name)]);
+    // Las peticiones empezadas antes de la activación pueden seguir en vuelo.
+    for (const [ruta, promesa] of Object.entries(cache)) promesa.then(() => avisar([ruta])).catch(() => {});
   }
   if (puedeSW()) {
     window.addEventListener("load", () => {
       if (!navigator.serviceWorker.controller) {
         navigator.serviceWorker.addEventListener("controllerchange", () => {
-          completarPrimeraLectura().catch(() => {});
+          try { completarPrimeraLectura(); } catch (e) { /* sigue la carga normal */ }
         }, { once: true });
       }
       navigator.serviceWorker.register("sw.js", { scope: "./" }).then((r) => { PWA.reg = r; }).catch(() => {});
