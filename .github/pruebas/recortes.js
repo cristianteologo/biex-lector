@@ -27,10 +27,34 @@
 // Opcional: ANCHOS=360  RUTAS='#/planes'  ESTADOS=1,9  SIN_VENTANAS=1  BARRIDO=1  AUTOPRUEBA=1 (estropea a propósito y comprueba que se ve)
 //   NIVEL=completo (ver «Dos niveles», abajo)  ENFOQUE='#/escudrina #/escudrina/juntos' (vistas que reciben además los 45 estados de dos
 //   en dos)  PARALELO=3 (páginas a la vez)  CAPTURAS=carpeta (una foto de cada hallazgo)  SALIDA=hallazgos.json  HECHO=hecho.txt (reanuda)
-require("./aislar"); // ninguna prueba llama al servidor real del juego ni al sitio publicado (aislar.js)
-const { chromium } = require("playwright");
+//
+// Modos del nivel completo, para los puntos ciegos (BiEx, 16-dic-2026, a la propuesta de cubrirlos: «Acordado: «Te sugiero sumarlo: cubre
+// justo lo que hoy se escapa y no frena nada. ¿Lo agrego a la prueba completa?…»», y a los dos niveles: «Sí … acordado»). Ninguno corre en
+// la revisión de cada propuesta; los corre Neon II en Colab con el nivel completo:
+//   - MOTOR=webkit (o firefox): el motor de Safari (o de Firefox) en vez de Chromium. Firefox no simula teléfonos: mide con ratón.
+//   - PUBLICADA=1 SESION=sesion.json [url, por omisión https://bibliaexacta.pages.dev/]: la página publicada, con el contenido real del
+//     servidor y la sesión de Escudriña que quien corre la prueba inició él mismo en su navegador y guardó en su equipo (storageState de
+//     Playwright). Solo lee: corta todo pedido que no sea GET, HEAD u OPTIONS y cierra la conexión en vivo (nadie aparece leyendo), no
+//     simula nada y no toca la sesión. La sesión no se sube nunca a ningún repositorio.
+//   - MOVIMIENTO=1: con las animaciones encendidas. Mide al terminar cada animación (lo que la persona ve quieto) y, además, congela las
+//     animaciones de entrada a la mitad y mide eso aparte (sale con «(a mitad de animación)»; con CAPTURAS, su foto, para mirarla).
+//   - ESCALA=1.3 (o 1.5, 2): la letra agrandada por el teléfono o por el navegador de WhatsApp, Instagram o Facebook. Esos navegadores
+//     agrandan todo texto de tamaño fijo; la página lo mide y lo compensa en la raíz (zoomTexto, app.js), así que lo que queda agrandado
+//     es lo que tiene la letra en píxeles: la prueba multiplica esos tamaños (hojas de estilo y estilos sueltos). Con ESCALA_RAIZ=1,
+//     también la raíz (como si la compensación no ocurriera). Sin ESTADOS, mide los tamaños 4 y 9.
+// Lo que ninguna máquina ve (cada teléfono real, su navegador dentro de cada app, la muesca y el teclado) queda en la lista de cinco
+// minutos que BiEx revisa en su teléfono una vez al mes o tras un cambio grande (equipo/lote_duet/recortes-completa-neon2.md).
+const MOTOR = ["webkit", "firefox"].includes(process.env.MOTOR) ? process.env.MOTOR : "chromium";
+const PUBLICADA = !!process.env.PUBLICADA, SESION = process.env.SESION || "";
+const MOVIMIENTO = !!process.env.MOVIMIENTO;
+const ESCALA = +process.env.ESCALA > 1 ? +process.env.ESCALA : 0, ESCALA_RAIZ = !!process.env.ESCALA_RAIZ;
+if (PUBLICADA && (!SESION || !require("fs").existsSync(SESION))) { console.log("✗ PUBLICADA pide SESION=archivo con la sesión guardada en tu equipo"); process.exit(1); }
+if (!PUBLICADA) require("./aislar"); // ninguna prueba llama al servidor real del juego ni al sitio publicado (aislar.js)
+const PW = require("playwright");
 const { JUEGO_YO, juego } = require("./solapes");
-const URL = process.argv[2] || "http://127.0.0.1:8773/index.html";
+const URL = process.argv[2] || (PUBLICADA ? "https://bibliaexacta.pages.dev/" : "http://127.0.0.1:8773/index.html");
+const MODO = [MOTOR !== "chromium" ? MOTOR : "", PUBLICADA ? "publicada" : "", MOVIMIENTO ? "con movimiento" : "",
+  ESCALA ? "letra del sistema " + Math.round(ESCALA * 100) + " %" + (ESCALA_RAIZ ? " sin compensar" : "") : ""].filter(Boolean).join(" · ");
 const VISTAS = [[280, 653, true], [360, 780, true], [390, 844, true], [412, 915, true], [915, 412, true], [768, 1024, true], [1024, 768, true],
   [1200, 1080, false], [1280, 800, false], [1366, 768, false], [1440, 900, false]]
   .filter((v) => !process.env.ANCHOS || process.env.ANCHOS.split(",").includes(String(v[0])));
@@ -59,7 +83,7 @@ const COMPLETO = [];
 for (const l of LETRAS) for (const inter of ["normal", "amplio"]) for (let t = 1; t <= 9; t++) COMPLETO.push([t, l, inter, TITS[(t + COMPLETO.length) % TITS.length]]);
 const NIVEL = process.env.NIVEL === "completo" ? "completo" : "estándar";
 const BASE = NIVEL === "completo" ? COMPLETO : TODOS;
-const ESTADOS = process.env.ESTADOS ? process.env.ESTADOS.split(",").map((i) => BASE[+i - 1]) : BASE;
+const ESTADOS = process.env.ESTADOS ? process.env.ESTADOS.split(",").map((i) => BASE[+i - 1]) : ESCALA ? BASE.filter((e) => e[0] === 4 || e[0] === 9) : BASE;
 const ENFOQUE = NIVEL === "completo" ? [] : (process.env.ENFOQUE || "").split(" ").filter(Boolean);
 const PARALELO = Math.max(1, +process.env.PARALELO || 1);
 const CAPTURAS = process.env.CAPTURAS || ""; // carpeta: una foto de cada hallazgo, la primera vez que aparece
@@ -86,22 +110,45 @@ async function simular(ctx) {
     setTimeout(() => { try { ws.send(VIVO); } catch (e) { /* ya cerrada */ } }, 300);
   });
 }
+// solo leer, en la página publicada: ningún envío al servidor y nadie aparece leyendo
+const cortados = new Set();
+async function soloLeer(ctx) {
+  await ctx.route(() => true, (r) => {
+    const q = r.request();
+    if (["GET", "HEAD", "OPTIONS"].includes(q.method())) return r.continue();
+    cortados.add(q.method() + " " + new globalThis.URL(q.url()).pathname); return r.abort();
+  });
+  await ctx.routeWebSocket(() => true, (ws) => ws.close({ code: 4001, reason: "prueba de solo lectura" }));
+}
+// el contexto de cada recorrido, con los modos: sesión guardada, movimiento, y sin «teléfono» en Firefox (no lo simula)
+async function contexto(b, o) {
+  const op = Object.assign({}, o, { reducedMotion: MOVIMIENTO ? "no-preference" : "reduce" });
+  if (MOTOR === "firefox") { delete op.isMobile; }
+  if (PUBLICADA) op.storageState = SESION;
+  const ctx = await b.newContext(op);
+  if (PUBLICADA) await soloLeer(ctx);
+  else if (MOTOR !== "chromium") await require("./aislar").aislar(ctx); // aislar.js parcha solo Chromium
+  return ctx;
+}
+const lanzar = () => PW[MOTOR].launch(MOTOR === "chromium" && process.env.SIN_SANDBOX ? { args: ["--no-sandbox"] } : {});
 async function preparar(ctx, [tam, letra, inter, tit], tema) {
-  await simular(ctx);
-  await ctx.addInitScript(([tam, letra, inter, tit, tema, yo]) => {
+  if (!PUBLICADA) await simular(ctx);
+  await ctx.addInitScript(([tam, letra, inter, tit, tema, yo, mov, publicada]) => {
     try {
       localStorage.setItem("biex:intro:visto", "1");
       // rst y rtit: los restablecimientos únicos de app.js ya pasaron (si no, cambian la letra y los títulos al arrancar)
-      localStorage.setItem("biex:ap", JSON.stringify({ tam, v: 9, rst: 1, rtit: 1, letra, inter, tit, mov: "no" }));
+      localStorage.setItem("biex:ap", JSON.stringify({ tam, v: 9, rst: 1, rtit: 1, letra, inter, tit, mov }));
       // el tema elegido vale solo en la semana de su elección (rotación semanal de index.html y app.js)
       const w = Math.floor((Date.now() - Date.UTC(2026, 11, 13, 0, 0, 0)) / 604800000);
       localStorage.setItem("biex:tema", JSON.stringify(tema));
       localStorage.setItem("biex:temaCiclo", JSON.stringify("sem:" + (w < 0 ? -1 : w)));
-      localStorage.setItem("biex:jg:t", JSON.stringify("tok-prueba"));
-      localStorage.setItem("biex:jg:yo", JSON.stringify(yo));
+      if (!publicada) { // en la publicada, la sesión es la que trae el archivo (se lee, no se toca)
+        localStorage.setItem("biex:jg:t", JSON.stringify("tok-prueba"));
+        localStorage.setItem("biex:jg:yo", JSON.stringify(yo));
+      }
       localStorage.setItem("biex:jg:guia", "1");
     } catch (e) {}
-  }, [tam, letra, inter, tit, tema, YO]);
+  }, [tam, letra, inter, tit, tema, YO, MOVIMIENTO ? "si" : "no", PUBLICADA]);
 }
 
 // ---------------------------------------------------------------- la medida, en la página (detector general)
@@ -113,7 +160,9 @@ function medir(raizSel, marcar) {
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
   const dis = document.documentElement.dataset.letra === "dislexia";
   const cs = new Map(); const est = (e) => { let s = cs.get(e); if (!s) { s = getComputedStyle(e); cs.set(e, s); } return s; };
-  const nombre = (e) => e.tagName.toLowerCase() + [...e.classList].filter((c) => !/^(vis|on|activo|abierta|sel|fuera|en-pie|jg-asoma)$/.test(c)).slice(0, 2).map((c) => "." + c).join("");
+  // las clases de estado (visible, activo, animación pausada fuera de la vista, rotación) cambian con el desplazamiento o el reloj: no
+  // forman parte del nombre, para que main y la propuesta nombren igual lo mismo
+  const nombre = (e) => e.tagName.toLowerCase() + [...e.classList].filter((c) => !/^(vis|on|activo|abierta|sel|fuera|en-pie|jg-asoma|anim-.+|rota-.+|.*pausa.*)$/.test(c)).slice(0, 2).map((c) => "." + c).join("");
   const cadena = (e) => { const a = [nombre(e)]; for (let p = e.parentElement; p && p !== document.body && a.length < 3; p = p.parentElement) a.unshift(nombre(p)); return a.join(" > "); };
   const transp = (c) => !c || c === "transparent" || /rgba?\([^)]*[,/]\s*0(\.0+)?\s*\)$/.test(c);
   // qué es una caja: un botón o pastilla, algo que recorta, o algo con fondo o borde visibles (donde un texto que asoma se nota)
@@ -134,6 +183,8 @@ function medir(raizSel, marcar) {
     else {
       const s = est(e);
       if (s.display === "none" || s.visibility === "hidden" || s.contentVisibility === "hidden" || +s.opacity === 0) r = true;
+      // lo de dentro de un <details> cerrado no se ve (el navegador lo maqueta igual): no cuenta, salvo su <summary>
+      else if (e.parentElement && e.parentElement.tagName === "DETAILS" && !e.parentElement.open && e.tagName !== "SUMMARY") r = true;
       else if (e.matches("[hidden], [inert], [aria-hidden=true], .sr-only, .sr, .visually-hidden, code, pre, textarea, input, select, noscript")) r = true;
       else if (s.clip !== "auto" && s.clip !== "" || (s.clipPath !== "none" && /inset\(50%|circle\(0|polygon\(0/.test(s.clipPath))) r = true;
       else if (/(auto|scroll)/.test(s.overflowX) && e.scrollWidth > e.clientWidth + 1) r = true; // tira que se desplaza
@@ -249,7 +300,30 @@ function medir(raizSel, marcar) {
 const asentar = async (p) => {
   await p.waitForFunction(() => !document.querySelector("#vista .cargando") && !document.documentElement.classList.contains("volviendo"), null, { timeout: 8000 }).catch(() => {});
   await p.evaluate(() => document.fonts && document.fonts.ready).catch(() => {});
+  if (MOVIMIENTO) await p.waitForFunction(() => !document.getAnimations().some((a) => a.playState === "running" && isFinite(a.effect && a.effect.getComputedTiming().endTime)), null, { timeout: 6000 }).catch(() => {});
   await p.waitForTimeout(450);
+};
+// con movimiento: congela a la mitad las animaciones que tienen fin (las de entrada) y dice cuántas; reanudar las suelta
+const congelar = () => { window.__biexCong = []; for (const a of document.getAnimations()) { const t = a.effect && a.effect.getComputedTiming(); if (a.playState === "running" && t && isFinite(t.endTime) && t.endTime > 0) { a.pause(); a.currentTime = t.endTime / 2; window.__biexCong.push(a); } } return window.__biexCong.length; };
+const reanudar = () => { for (const a of window.__biexCong || []) try { a.play(); } catch (e) {} window.__biexCong = []; };
+async function aMitad(p, et, raiz, sufijo) {
+  if (!MOVIMIENTO) return;
+  if (await p.evaluate(congelar)) await medirYAnotar(p, et, raiz, (sufijo || "") + " (a mitad de animación)");
+  await p.evaluate(reanudar);
+}
+// letra del sistema: multiplica los tamaños de letra fijos (sin em, rem ni %), una sola vez cada regla y cada estilo suelto
+const escalar = ([z, raiz]) => {
+  const hecho = window.__biexEsc || (window.__biexEsc = new WeakSet());
+  const fijo = (v) => v && /px|pt|vw|vh|vmin|vmax/.test(v) && !/(^|[^a-z])(r?em|ex|ch|%)/.test(v);
+  const ver = (st, esRaiz) => {
+    if (hecho.has(st)) return; hecho.add(st);
+    if (esRaiz && !raiz) return;
+    const v = st.getPropertyValue("font-size");
+    if (fijo(v) || (esRaiz && v)) st.setProperty("font-size", "calc((" + v + ") * " + z + ")", st.getPropertyPriority("font-size"));
+  };
+  const reglas = (lista) => { for (const r of lista) { if (r.style) ver(r.style, /^(html|:root)(\.[\w-]+)?$/.test((r.selectorText || "").trim())); if (r.cssRules) reglas(r.cssRules); } };
+  for (const h of document.styleSheets) { try { reglas(h.cssRules); } catch (e) { /* hoja de otro sitio */ } }
+  for (const e of document.querySelectorAll("[style]")) ver(e.style, e === document.documentElement);
 };
 const clic = (sel) => `(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return false; e.click(); return true; })()`;
 const VENTANAS = [["Libros", "#/MRK/2", clic(".btn-libros")], ["capítulo", "#/2TH/1", clic(".btn-cap")], ["verso", "#/EPH/2", clic("#vista .vl, #vista .vs")],
@@ -257,8 +331,8 @@ const VENTANAS = [["Libros", "#/MRK/2", clic(".btn-libros")], ["capítulo", "#/2
 const CODIGO = `(${medir.toString()})`;
 
 async function autoprueba() {
-  const b = await chromium.launch();
-  const ctx = await b.newContext({ viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true, reducedMotion: "reduce", bypassCSP: true });
+  const b = await lanzar();
+  const ctx = await contexto(b, { viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true, bypassCSP: true });
   await preparar(ctx, [9, "dislexia", "amplio", "auto"], "dark");
   const p = await ctx.newPage();
   await p.goto(URL + "#/escudrina/juntos"); await p.waitForSelector("#vista .jg-tarjeta", { timeout: 15000 }); await asentar(p);
@@ -290,6 +364,8 @@ const guardar = (clave) => {
 };
 if (CAPTURAS) fs.mkdirSync(CAPTURAS, { recursive: true });
 async function medirYAnotar(p, et, raiz, sufijo) {
+  if (ESCALA) await p.evaluate(escalar, [ESCALA, ESCALA_RAIZ]).catch(() => {});
+  if (MODO) et = et + " · " + MODO;
   const out = await p.evaluate(CODIGO + "(" + JSON.stringify(raiz || null) + ", " + !!CAPTURAS + ")");
   vistas++;
   for (const [i, k0] of out.entries()) {
@@ -311,9 +387,9 @@ async function barrido(b) {
   const paso = NIVEL === "completo" ? 10 : 20;
   const estados = NIVEL === "completo" ? [TODOS[8], TODOS[14], [9, "clara", "amplio", "auto"], TODOS[0]] : [TODOS[8], TODOS[14]];
   for (const e of estados) {
-    const clave = "barrido|" + e.join(" ");
+    const clave = "barrido|" + e.join(" ") + (MODO ? "|" + MODO : "");
     if (hecho.has(clave)) continue;
-    const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce", bypassCSP: true });
+    const ctx = await contexto(b, { viewport: { width: 1440, height: 900 }, bypassCSP: true });
     await preparar(ctx, e, "dark");
     const p = await ctx.newPage(); p.on("pageerror", (x) => { const k = "error de la página · " + x.message; if (!hallazgos.has(k)) hallazgos.set(k, []); hallazgos.get(k).push("barrido"); });
     await p.goto(URL + RUTAS[0]); await p.waitForSelector("#vista > *");
@@ -333,9 +409,9 @@ async function barrido(b) {
 async function recorrer(b, [w, h, movil], e, i, rutas, ventanas) {
   const tema = TEMAS[i % TEMAS.length];
   const et = w + "×" + h + " · tamaño " + e[0] + " · " + e[1] + " · " + e[2] + (e[3] !== "auto" ? " · títulos " + e[3] : "") + " · " + tema;
-  const clave = w + "×" + h + "|" + e.join(" ") + "|" + tema + "|" + rutas.length;
+  const clave = w + "×" + h + "|" + e.join(" ") + "|" + tema + "|" + rutas.length + (MODO ? "|" + MODO : "");
   if (hecho.has(clave)) return;
-  const ctx = await b.newContext({ viewport: { width: w, height: h }, isMobile: movil, hasTouch: movil, reducedMotion: "reduce", bypassCSP: true });
+  const ctx = await contexto(b, { viewport: { width: w, height: h }, isMobile: movil, hasTouch: movil, bypassCSP: true });
   await preparar(ctx, e, tema);
   const p = await ctx.newPage();
   p.on("pageerror", (x) => { const k = "error de la página · " + x.message; if (!hallazgos.has(k)) hallazgos.set(k, []); hallazgos.get(k).push(et); });
@@ -343,14 +419,18 @@ async function recorrer(b, [w, h, movil], e, i, rutas, ventanas) {
   const puesto = await p.evaluate(() => { const d = document.documentElement.dataset; return [d.tam, d.letra, d.inter, d.tit || "auto", d.theme].join(" "); });
   if (puesto !== [...e, tema].join(" ")) throw new Error("la preferencia no se aplicó: " + puesto + " en " + et);
   for (const r of rutas) {
-    await p.evaluate((r) => { location.hash = r; }, r); await asentar(p);
+    await p.evaluate((r) => { location.hash = r; }, r);
+    if (MOVIMIENTO) { await p.waitForFunction(() => !document.querySelector("#vista .cargando"), null, { timeout: 8000 }).catch(() => {}); await aMitad(p, et + " " + r); }
+    await asentar(p);
     await medirYAnotar(p, et + " " + r);
   }
   if (ventanas) for (const [nom, ruta, abrir] of VENTANAS) {
     await p.evaluate((r) => { location.hash = r; }, ruta); await asentar(p);
     const no = () => { const k = "no se pudo abrir la ventana · " + nom; if (!hallazgos.has(k)) hallazgos.set(k, []); hallazgos.get(k).push(et); };
     if (!(await p.evaluate(abrir))) { no(); continue; }
-    await p.waitForSelector("dialog.modal[open]", { timeout: 4000 }).catch(() => {}); await p.waitForTimeout(600);
+    await p.waitForSelector("dialog.modal[open]", { timeout: 4000 }).catch(() => {});
+    await aMitad(p, et, "dialog.modal[open]", " (ventana " + nom + ")");
+    await p.waitForTimeout(600);
     if (!(await p.$("dialog.modal[open]"))) { no(); continue; }
     await medirYAnotar(p, et, "dialog.modal[open]", " (ventana " + nom + ")");
     await p.keyboard.press("Escape"); await p.waitForTimeout(350);
@@ -360,7 +440,7 @@ async function recorrer(b, [w, h, movil], e, i, rutas, ventanas) {
 
 if (process.env.AUTOPRUEBA) autoprueba().catch((e) => { console.log("✗ " + e.message); process.exit(1); });
 else (async () => {
-  const b = await chromium.launch();
+  const b = await lanzar();
   if (process.env.BARRIDO) await barrido(b);
   else {
     const tareas = [];
@@ -371,20 +451,28 @@ else (async () => {
     let sig = 0;
     const obrero = async () => { while (sig < tareas.length) { const t = tareas[sig++]; await recorrer(b, ...t); } };
     await Promise.all(Array.from({ length: Math.max(PARALELO, VISTAS.length > 1 && PARALELO === 1 ? VISTAS.length : PARALELO) }, obrero));
-    console.log("· nivel " + NIVEL + ": " + VISTAS.map((v) => v[0] + "×" + v[1]).join(", ") + " · " + ESTADOS.length + " estados en " + RUTAS.length + " vistas" +
+    console.log("· nivel " + NIVEL + (MODO ? " (" + MODO + ")" : "") + ": " + VISTAS.map((v) => v[0] + "×" + v[1]).join(", ") + " · " + ESTADOS.length + " estados en " + RUTAS.length + " vistas" +
       (ENFOQUE.length ? " y " + PARES.length + " (de dos en dos) en " + ENFOQUE.join(" ") : ""));
   }
   await b.close();
   guardar("");
   let fallos = 0;
+  // Al comparar con main no cuentan los píxeles ni el texto: un consejo que cambia cada 3 minutos, unos ejemplos que rotan o unas piedras
+  // en otro orden nombran distinto lo mismo. Lo que se compara es cuántas veces sale cada forma (qué falla y en qué elemento) en cada
+  // vista y estado: la propuesta no puede tener más que main. Primero se descuentan las coincidencias exactas y luego las de forma.
   const sinPx = (k) => k.replace(/ \((\d+ px(, pide \d+)?|\d+ de \d+ px)\)/g, "");
-  const enMain = new Set();
-  if (PREVIO) for (const [k, en] of Object.entries(JSON.parse(fs.readFileSync(PREVIO, "utf8")))) for (const x of en) enMain.add(sinPx(k) + "|" + x);
+  const forma = (k) => sinPx(k).replace(/ · «.*»(?=( \(ventana [^)]*\))?$)/, "");
+  const enMain = new Set(), cupo = new Map();
+  const sumar = (m, k) => m.set(k, (m.get(k) || 0) + 1);
+  if (PREVIO) for (const [k, en] of Object.entries(JSON.parse(fs.readFileSync(PREVIO, "utf8")))) for (const x of en) { enMain.add(sinPx(k) + "|" + x); sumar(cupo, forma(k) + "|" + x); }
+  const exactos = new Set();
+  if (PREVIO) for (const [k, en] of hallazgos) for (const x of en) { const f = forma(k) + "|" + x; if (enMain.has(sinPx(k) + "|" + x) && cupo.get(f) > 0) { cupo.set(f, cupo.get(f) - 1); exactos.add(k + "|" + x); } }
+  const yaEnMain = (k, x) => { if (exactos.has(k + "|" + x)) return true; const f = forma(k) + "|" + x; if (cupo.get(f) > 0) { cupo.set(f, cupo.get(f) - 1); return true; } return false; };
   const previos = [];
   for (const [k, en0] of hallazgos) {
     const en = en0.filter((x) => !/^foto /.test(x));
     const c = CONOCIDOS.find((c) => c.que.test(k) && (!c.en || en.every((x) => c.en.test(x))));
-    const nuevos = PREVIO ? en.filter((x) => !enMain.has(sinPx(k) + "|" + x)) : en;
+    const nuevos = PREVIO ? en.filter((x) => !yaEnMain(k, x)) : en;
     if (!c && nuevos.length) { fallos++; console.log("✗ " + k + " — " + nuevos.length + " vez(ces)" + (PREVIO ? " que main no tiene" : "") + ", p. ej. " + nuevos.slice(0, 3).join("; ")); }
     else previos.push((c ? "⚠ " : "⚠ ya en main · ") + k + " — " + en.length + " vez(ces), p. ej. " + en.slice(0, 2).join("; ") + (c ? " [conocido: " + c.motivo + "]" : ""));
   }
@@ -393,6 +481,7 @@ else (async () => {
     for (const l of previos.slice(0, 60)) console.log(l);
     if (previos.length > 60) console.log("  … y " + (previos.length - 60) + " más (SALIDA los guarda todos)");
   }
+  if (cortados.size) console.log("· solo lectura: se cortaron " + cortados.size + " envíos al servidor: " + [...cortados].slice(0, 6).join(", "));
   if (!vistas && !hecho.size) { console.log("✗ recortes: no se midió ninguna vista"); process.exit(1); }
   console.log(fallos ? "✗ recortes: " + fallos + " problema(s) nuevo(s) en " + vistas + " vistas" : "✓ recortes: " + vistas + " vistas sin " + (PREVIO ? "recortes nuevos respecto de main" : "textos ni íconos fuera de su caja, botones cortados ni palabras partidas"));
   process.exit(fallos ? 1 : 0);
