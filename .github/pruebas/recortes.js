@@ -216,6 +216,9 @@ function medir(raizSel, marcar) {
     const v = recorta && ((q.top < c.top - tv && q.bottom > c.top + tv) || (q.bottom > c.bottom + tv && q.top < c.bottom - tv));
     return h ? (q.right > c.right + t ? Math.round(q.right - c.right) : Math.round(c.left - q.left)) : v ? -1 : 0;
   };
+  // recorta por arriba y por abajo: tiene overflow, pero no si se desplaza de verdad en vertical (lo que queda en su borde está a medio
+  // desplazar, como el cuerpo de una ventana larga: se ve al desplazarlo)
+  const recortaV = (c) => { const s = est(c); return s.overflowY !== "visible" && !(/(auto|scroll)/.test(s.overflowY) && c.scrollHeight > c.clientHeight + 1); };
   const vistos = new Set();
   const anotar = (s, el) => { if (!vistos.has(s)) { vistos.add(s); out.push(s); if (marcar && el && el.setAttribute) el.setAttribute("data-recorte", String(out.length - 1)); } };
   // 1) textos e íconos asomados fuera de su caja
@@ -227,7 +230,7 @@ function medir(raizSel, marcar) {
     textos.push(n);
     const c = caja(pe, true); if (!c || descartado(c)) continue;
     const r = document.createRange(); r.selectNodeContents(n);
-    const cr = c.getBoundingClientRect(), rec = est(c).overflowY !== "visible" && est(c).webkitLineClamp === "none" && est(pe).webkitLineClamp === "none";
+    const cr = c.getBoundingClientRect(), rec = recortaV(c) && est(c).webkitLineClamp === "none" && est(pe).webkitLineClamp === "none";
     for (const q of r.getClientRects()) {
       if (q.width < 0.5 || q.height < 0.5) continue;
       const d = partido(q, cr, rec);
@@ -238,7 +241,7 @@ function medir(raizSel, marcar) {
     if (s.ownerSVGElement || descartado(s)) continue;
     const q = s.getBoundingClientRect(); if (q.width < 4 || q.height < 4) continue;
     const c = caja(s, false); if (!c || descartado(c)) continue;
-    const d = partido(q, c.getBoundingClientRect(), est(c).overflowY !== "visible");
+    const d = partido(q, c.getBoundingClientRect(), recortaV(c));
     if (d) anotar("ícono asomado fuera de su caja · " + cadena(s) + " en " + nombre(c), c);
   }
   // 1b) botones y campos que asoman fuera de la caja que los contiene (un formulario más ancho que su tarjeta)
@@ -246,7 +249,7 @@ function medir(raizSel, marcar) {
     if (b.matches("input, select, textarea") ? (descartado(b.parentElement) || est(b).display === "none" || est(b).visibility === "hidden" || +est(b).opacity === 0) : descartado(b)) continue;
     const q = b.getBoundingClientRect(); if (q.width < 4 || q.height < 4) continue;
     const c = caja(b, false); if (!c || descartado(c)) continue;
-    const d = partido(q, c.getBoundingClientRect(), est(c).overflowY !== "visible");
+    const d = partido(q, c.getBoundingClientRect(), recortaV(c));
     if (d) anotar("control asomado fuera de su caja" + (d > 0 ? " (" + d + " px)" : "") + " · " + cadena(b) + " en " + nombre(c), c);
   }
   // 2) botones con su contenido más ancho que ellos
