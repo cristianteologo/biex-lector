@@ -279,6 +279,47 @@ async function escena(b, { nombre, ancho, alto, movil, consulta, app, reducido, 
   await ctx.close();
 }
 
+// Una descarga lenta no debe dejar ver el lector detrás del sello antes de mostrar «Entrar».
+async function puertaContinua(b) {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
+  try {
+    await ctx.addInitScript(comoApp);
+    await ctx.addInitScript(() => {
+      window.AudioContext = window.webkitAudioContext = undefined;
+      window.huecos = 0;
+      const observar = () => {
+        const c = document.getElementById("biex-cortina"), h = document.getElementById("biex-intro");
+        if (c) window.huboCortina = true;
+        if (window.huboCortina && !c && (!h || +getComputedStyle(h).opacity < .98)) window.huecos++;
+        if (!h || !h.shadowRoot?.querySelector(".pu-fija")) requestAnimationFrame(observar);
+      };
+      requestAnimationFrame(observar);
+    });
+    await ctx.route(/\/intro\.js\?/, r => setTimeout(() => r.continue().catch(() => {}), 2100));
+    const p = await ctx.newPage();
+    await p.goto(URL_BASE + "?intro=breve#/", { waitUntil: "domcontentloaded" });
+    const logo = p.locator("#biex-cortina .bxa-logo svg");
+    const original = await logo.evaluate(el => el.outerHTML);
+    await p.locator(".pu-fija .pu-sello svg").waitFor({ timeout: 11000 });
+    if (await p.evaluate(() => window.huecos)) mal("La cortina dejó ver el lector mientras llegaba la presentación");
+    for (const [width, height] of [[390,844],[844,390],[280,560],[1280,800]]) {
+      await p.setViewportSize({ width, height });
+      await p.waitForTimeout(250);
+      const sello = p.locator(".pu-fija .pu-sello svg");
+      const rect = await sello.boundingBox(), boton = await p.locator(".pu-btn").boundingBox();
+      if (!rect || rect.width !== 128 || rect.height !== 128 || Math.abs(rect.x + 64 - width / 2) > .5 ||
+          Math.abs(rect.y + 64 - height / 2) > .5 || (await sello.evaluate(el => el.outerHTML)) !== original)
+        mal(width + " px: el sello cambia al aparecer «Entrar»");
+      if (!boton || boton.x < 0 || boton.y + boton.height > height || boton.y < height / 2 + 46)
+        mal(width + " px: el botón de entrada invade la marca o sale de la pantalla");
+    }
+    await p.locator(".sal").click();
+    await p.locator("#biex-intro").waitFor({ state: "detached", timeout: 5000 });
+    if (await p.locator("#biex-cortina, #biex-sin-barras, #biex-arranque").count()) mal("Queda una capa tras saltar la presentación");
+    else bien("Arranque con presentación lenta y giro, mismo sello y lector libre al salir");
+  } finally { await ctx.close(); }
+}
+
 (async () => {
   const lista = archivos();
   const b = await chromium.launch();
@@ -294,6 +335,7 @@ async function escena(b, { nombre, ancho, alto, movil, consulta, app, reducido, 
     { nombre: "?arranque con presentación breve", ancho: 412, alto: 915, movil: true, consulta: "?arranque&intro=breve", intro: true },
   ];
   for (const e of E) await escena(b, e);
+  await puertaContinua(b);
   await b.close();
   console.log(fallos ? "✗ " + fallos + " fallos" : "✓ arranque de la app instalada correcto");
   process.exit(fallos ? 1 : 0);
