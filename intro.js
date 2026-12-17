@@ -128,7 +128,7 @@
     // La marca queda anclada al centro. El título, la música y el botón no intervienen en su posición.
     ".pu-fija .pu-in{position:absolute;inset:0;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}" +
     ".pu-fija .pu-sello{position:absolute;left:50%;top:50%;width:128px;height:128px;margin:-64px 0 0 -64px;border:0}" +
-    ".pu-fija .pu-sello svg{display:block;width:100%;height:100%}" +
+    ".pu-fija .pu-sello svg{display:block;width:100%;height:100%;border-radius:50%;mask-image:radial-gradient(circle closest-side,black 76%,transparent 100%)}" +
     ".pu-fija .pu-tit{position:absolute;bottom:calc(50% + 76px);font-size:clamp(16px,5.5vw,32px);letter-spacing:.3em;margin:0;padding-left:.3em}" +
     ".pu-fija .pu-in .pu-btn{position:absolute;top:calc(50% + 54px);margin:0;max-width:96vw}" +
     ".pu-fija .pu-nota{position:absolute;top:calc(50% + 170px)}" +
