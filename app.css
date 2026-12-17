@@ -179,6 +179,8 @@ html.bx-sostiene #app > .pagina { flex-grow: 0; }
 /* (7-nov-2026) la altura mínima solo mientras carga: en las vistas cortas dejaba una franja vacía antes del pie */
 .pagina.pg-cargando { min-height: 68svh; display: grid; place-items: center; } /* (fluidez, 7-dic-2026) clases que pone app.js (vigilarPagina), sin :has() */
 .cargando, .vacio, .error { color: var(--tenue); padding: 60px 16px; text-align: center; font-family: var(--f-ui); }
+/* El pie y las acciones del capítulo esperan fuera de la pantalla hasta que llegue su texto. */
+.libro .hoja > .cargando { min-height: 100vh; min-height: 100dvh; }
 .cargando::before { content: ""; display: block; width: 34px; height: 34px; margin: 0 auto 14px; border-radius: 50%; border: 1px solid var(--linea); border-top-color: var(--oro); animation: giro 1s linear infinite; }
 @keyframes giro { to { transform: rotate(360deg); } }
 

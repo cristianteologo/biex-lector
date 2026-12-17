@@ -49,7 +49,8 @@
       c.setAttribute("data-hasta", String(t0 + 4900)); // el rescate de app.js no la quita antes de su plazo
       var lista = function (t) {
         var v = document.getElementById("vista"), p = v && v.firstElementChild;
-        return !!p && !p.classList.contains("cargando") && !document.documentElement.classList.contains("volviendo") && (t >= 1200 || !document.fonts || document.fonts.status === "loaded");
+        return !!p && !p.classList.contains("cargando") && !v.querySelector(".libro .cargando") &&
+          !document.documentElement.classList.contains("volviendo") && (t >= 1200 || !document.fonts || document.fonts.status === "loaded");
       };
       var mirar = function () { if (fuera) return; var t = Date.now() - t0; if ((t >= 320 && lista(t)) || t >= 4000) quitar(); else setTimeout(mirar, 60); };
       setTimeout(mirar, 60);
