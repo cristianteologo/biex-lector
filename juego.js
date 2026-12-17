@@ -10271,7 +10271,7 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
         x.motivo ? "Motivo: " + (x.motivo === "reportes" ? "la reportaron varias personas" : x.motivo) + "." : "",
       ].filter(Boolean).join(" ");
       const bRet = h("button", { type: "button", class: "jg-muro-b", onclick: async () => {
-        if (!(await confirmar("¿Retirarlo del Muro?", "Deja de verse en el Muro enseguida. Tu nota en este dispositivo no cambia y no pierdes lo que ya ganaste.", "Retirar", "Cancelar"))) return;
+        if (!(await confirmar("¿Retirarlo del Muro?", "Deja de verse en el Muro enseguida y no se puede deshacer: ese verso no se puede volver a compartir hasta 30 días después de haberlo enviado. Tu nota personal no cambia y no pierdes lo que ya ganaste.", "Retirar", "Cancelar"))) return;
         bRet.disabled = true; const r = await pedir("/muro/" + encodeURIComponent(x.id), { metodo: "DELETE" }); bRet.disabled = false;
         if (r.error) return A.avisar(mensajeMuro(r));
         A.avisar("Retirado del Muro"); art.remove(); if (alQuitar) alQuitar();
