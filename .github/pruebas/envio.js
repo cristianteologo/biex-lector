@@ -69,18 +69,30 @@ function envios() {
 // ---------------------------------------------------------------- el servidor: qué nombres del cuerpo lee cada ruta
 // En src/index.js: if (ruta === "/x" && M === "POST") { const b = await cuerpo(req…); … b.nombre … J.metodo(…, b) }. Se leen
 // los b.nombre del bloque, lo desestructurado de b y, si b pasa entero a un método de un objeto (J.ajedrezVictoria(ses.s, b)),
-// lo que ese método lee de su parámetro.
+// lo que ese método lee de su parámetro. Si el método lo pasa a su vez a otra función o método del servidor (L29: el Registro lo pasa a
+// muro.compartir, y esta a validarAporte), también se lee lo que esa lee.
 function leidosServidor(dirJuego) {
   const src = (f) => fs.readFileSync(path.join(dirJuego, "src", f), "utf8");
   const archivos = fs.readdirSync(path.join(dirJuego, "src")).filter((f) => f.endsWith(".js"));
   const metodos = new Map(); // nombre → [{ params, body }]
+  const funciones = new Map(); // funciones sueltas (export function compartir…): nombre → [{ params, body }]
   for (const f of archivos) {
     walk.full(parse(src(f), true), (n) => {
       if (n.type === "MethodDefinition" && !n.computed && n.key.type === "Identifier") { const l = metodos.get(n.key.name) || []; l.push(n.value); metodos.set(n.key.name, l); }
+      if (n.type === "FunctionDeclaration" && n.id) { const l = funciones.get(n.id.name) || []; l.push(n); funciones.set(n.id.name, l); }
     });
   }
-  const miembros = (nodo, nombre, out) => {
+  const miembros = (nodo, nombre, out, vistos = new Set()) => {
     walk.full(nodo, (n) => {
+      // el parámetro pasa entero a otra función o método del servidor: lo que esa lee de él (una vez cada una)
+      if (n.type === "CallExpression") {
+        const i = n.arguments.findIndex((a) => a.type === "Identifier" && a.name === nombre);
+        const c = n.callee, fn = c.type === "Identifier" ? c.name : c.type === "MemberExpression" && !c.computed && c.property.type === "Identifier" ? c.property.name : null;
+        if (i >= 0 && fn) for (const g of [...(funciones.get(fn) || []), ...(metodos.get(fn) || [])]) {
+          if (vistos.has(g)) continue; vistos.add(g);
+          const p = g.params[i]; if (p && p.type === "Identifier") miembros(g.body, p.name, out, vistos);
+        }
+      }
       if (n.type === "MemberExpression" && !n.computed && n.object.type === "Identifier" && n.object.name === nombre && n.property.type === "Identifier") out.add(n.property.name);
       if (n.type === "VariableDeclarator" && n.init && n.init.type === "Identifier" && n.init.name === nombre && n.id.type === "ObjectPattern") for (const p of n.id.properties) { const k = p.type === "Property" && clave(p.key); if (k) out.add(k); }
     });
