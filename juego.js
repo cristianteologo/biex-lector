@@ -2364,6 +2364,7 @@ html[data-mov="no"] .jg-ah .f,html[data-mov="no"] .jg-ah .n{animation:none}
 :root[data-theme="light"] .fin-leido.jg-fin.hecho{color:#7a5510;box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 8px 18px -12px rgba(60,45,20,.35)}
 /* B2b: la nota del final, dentro de la columna del texto (antes iba de borde a borde y se cortaba en los teléfonos) */
 .jg-fin-n{max-width:min(34em,100%);box-sizing:border-box;padding-inline:clamp(14px,4.5vw,28px);text-align:center;margin:0;overflow-wrap:anywhere}
+.jg-relee{margin:6px auto 0}
 /* Misión mundial activa: faro de participación y llamada directa a leer (Neon, 23-nov-2026) */
 .jg-tarjeta.jg-mis-mund{border-color:color-mix(in srgb,var(--oro) 48%,var(--linea-2));background:radial-gradient(125% 95% at 50% -20%,color-mix(in srgb,var(--oro) 16%,transparent),transparent 62%),var(--hoja);box-shadow:inset 0 1px 0 rgba(255,248,224,.18),0 14px 28px -20px rgba(0,0,0,.78)}
 .jg-mm-aviso{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 11px;margin:0 0 10px;border-radius:12px;border:1px solid color-mix(in srgb,var(--oro) 42%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--oro) 15%,var(--hoja-2)),color-mix(in srgb,var(--oro) 6%,var(--hoja)))}
@@ -4133,7 +4134,7 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
       h("p", { text: "El hallazgo más raro de Escudriña (1 Κοrίndsιοι 9:25; 2 Τιmόdsεος 2:5). Al hallarlo, tus próximos 30 minutos de lectura valen el doble de experiencia (el tiempo solo corre mientras lees). " + (veces ? "Lo hallaste " + plural(veces, "vez", "veces") + "." : "Sigue leyendo: cada canto que hallas eleva la probabilidad de encontrarlo.") }),
       h("a", { class: "btn chico oro", href: dest, onclick: irCitaModal(dest) }, h("span", { text: "Leer 1 Κοrίndsιοι 9:25" })))));
   }
-  const NOVEDAD = { muro: (a) => conPunto(a.txt || "Tu aporte al Muro fue aprobado"), muroEdif: (a) => conPunto(a.txt || "Tu reflexión del Muro recibió marcas de «Edificante»"), frag: (a) => (a.n === 1 ? "Hallaste un fragmento de papiro" : "Hallaste " + a.n + " fragmentos de papiro") + (a.c ? " · " + a.c + " de " + (a.meta || 70) + " en tu rollo (Tesoro)" : "") + ".", drl: (a) => "Hallaste " + a.dr + " dracmas al marcar «Leído».",
+  const NOVEDAD = { releer: (a) => conPunto(a.txt || "Recibiste un lauro por releer un capítulo"), muro: (a) => conPunto(a.txt || "Tu aporte al Muro fue aprobado"), muroEdif: (a) => conPunto(a.txt || "Tu reflexión del Muro recibió marcas de «Edificante»"), frag: (a) => (a.n === 1 ? "Hallaste un fragmento de papiro" : "Hallaste " + a.n + " fragmentos de papiro") + (a.c ? " · " + a.c + " de " + (a.meta || 70) + " en tu rollo (Tesoro)" : "") + ".", drl: (a) => "Hallaste " + a.dr + " dracmas al marcar «Leído».",
     piedra: (a) => "Hallaste " + piedraNombre(a.i) + ".", lauro: () => "Hallaste un lauro trenzado incorruptible.", unido: (a) => a.a + " llegó con tu invitación.", leyo: (a) => a.a + " leyó sus primeros 20 versos: +" + a.xp + ".",
     conf: (a) => a.a + " confirmó su lugar: sumas un peldaño de tu escalera.", marco: (a) => "¡Subiste al peldaño «" + ((marcos()[a.m - 1] || [])[1] || "") + "» de la escalera del Sembrador" + (a.v > 1 ? " (vuelta " + a.v + ")" : "") + "!" + (a.h ? " +" + a.h + " h de experiencia doble." : ""),
     lanzamiento: (a) => "¡Escudriña abrió! " + (a.p ? "Conservaste el " + String(a.p).replace(".", ",") + " % de tu avance de práctica y, por inscribirte antes, recibiste " + a.h + " horas de experiencia doble." : "Por inscribirte antes recibiste " + a.h + " horas de experiencia doble."),
@@ -11718,7 +11719,10 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
     if (!exacto) { const y = o[lc] || ""; x = ""; for (let i = 0; i < Math.max(s.length, y.length); i++) x += s[i] === "1" && vecesCar(y[i]) === 0 ? "1" : y[i] || "0"; }
     if (/[^0]/.test(x)) o[lc] = x; else delete o[lc]; A.store.set("jg:cf", o);
   }
-  const guardarMarcas = (r) => { if (!r) return; if (r.cns) for (const [k, x] of Object.entries(r.cns)) guardarCf(k, x, true); else for (const [k, x] of Object.entries(r.cfs || {})) guardarCf(k, x); };
+  // L45 (3): la vuelta de cada capítulo, su última vuelta premiada y el próximo hito, tal como los manda el servidor (rv); la página
+  // nunca los calcula por su cuenta
+  const RV = {};
+  const guardarMarcas = (r) => { if (!r) return; if (r.rv && typeof r.rv === "object") Object.assign(RV, r.rv); if (r.cns) for (const [k, x] of Object.entries(r.cns)) guardarCf(k, x, true); else for (const [k, x] of Object.entries(r.cfs || {})) guardarCf(k, x); };
   const yaLeido = (v) => LB.ok.has(R.lib + "." + R.cap + "." + v);
   const marcadoAntes = (lc, v) => nivelMarca(lc, v) >= 1;
   const marcable = (v) => (R.pal[v - 1] || 0) > 0 && !yaLeido(v) && !R.quiere.has(v);
@@ -12419,6 +12423,7 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
     const caja = document.querySelector(".hoja .fin-leido");
     if (!caja || !S.token || !R.lib || !R.pal.length) return;
     const E = estadoCap(), lc = R.lib + "." + R.cap;
+    pintarVuelta(caja, textoVuelta(lc, E.sellado));
     let firma;
     if (E.sellado) firma = "hecho";
     else if (E.listo) firma = "listo";
@@ -12444,6 +12449,23 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
     else if (E.espera > 0) nota = (E.espera === 1 ? "1 verso marcado espera" : E.espera + " versos marcados esperan") + " sus segundos de lectura: vuelve a leerlos con calma y el capítulo se habilita.";
     else nota = "Ya marcaste sus perícopas; se habilita con unos " + plural(Math.max(1, Math.ceil((E.req - E.t) / 60000)), "minuto", "minutos") + " más de lectura en este capítulo (0,85 s por palabra griega).";
     if (F.nota.textContent !== nota) F.nota.textContent = nota;
+  }
+  // L45 (3) · premios por releer: una línea bajo el final del capítulo con la vuelta y el próximo premio (solo con rv del servidor)
+  const LAURO_REL = { 7: "Siete veces", 40: "Cuarenta veces", 70: "Setenta veces", 100: "Cien veces" };
+  function textoVuelta(lc, sellado) {
+    const r = RV[lc]; if (!r || !(r.v >= 1)) return "";
+    if (!sellado && r.v >= 2 && r.v > r.p) return "Vuelta " + r.v + " de este capítulo: al marcarlo como leído recibes su premio por releer.";
+    return "Lo has leído " + plural(r.v, "vez", "veces") + ". Cada relectura suma un extra, y el próximo premio grande llega en la " + r.s + ".ª vuelta.";
+  }
+  function pintarVuelta(caja, t) {
+    let p = caja.nextElementSibling; if (!(p && p.classList.contains("jg-relee"))) p = null;
+    if (!t) { if (p) p.remove(); return; }
+    if (!p) { p = h("p", { class: "jg-mini jg-fin-n jg-relee" }); caja.after(p); }
+    if (p.textContent !== t) p.textContent = t;
+  }
+  function textoPremioRel(x) {
+    if (!x || !x.v) return "";
+    return "Premio por releer (vuelta " + x.v + "): +" + plural(x.dr, "dracma", "dracmas") + " y +" + fmt(x.xp) + " de experiencia" + (x.lauro && LAURO_REL[x.lauro] ? ", y el lauro «" + LAURO_REL[x.lauro] + "»" : "") + ".";
   }
   async function marcarCapitulo(btn) {
     if (!R.lib) return;
@@ -12472,7 +12494,7 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
     if (r.subio) hitoNivel(r.subio.nivel);
     novedadLocal("capLeido", { lib, cap, lc, xp: r.xp | 0 });
     const pul = pulido7(r.pulidas);
-    A.avisar("Capítulo marcado: " + plural((r.cf || []).length, "verso leído", "versos leídos") + "." + (pul ? " " + pul : ""));
+    A.avisar("Capítulo marcado: " + plural((r.cf || []).length, "verso leído", "versos leídos") + "." + (r.releer ? " " + textoPremioRel(r.releer) : "") + (pul ? " " + pul : ""));
     celebrar(r);
     const c = document.querySelector(".hoja .fin-leido"); if (c) delete c.dataset.jg; finCapJuego(); elegirLB();
   }
@@ -13402,6 +13424,7 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
           if (x.aciertos === n) sonar("nivel"); else if (x.aciertos) sonar("chispa");
           if (x.leido || x.subio || (x.hallazgos && x.hallazgos.length)) celebrar({ leido: x.leido, subio: x.subio, hallazgos: x.hallazgos });
           { const pul = pulido7(x.pulidas); if (pul) setTimeout(() => { A.avisar(pul); chispas(12, btnVer); }, 1200); }
+          { const rl = textoPremioRel(x.sello && x.sello.releer); if (rl) setTimeout(() => A.avisar(rl), 1800); } // L45 (3)
           { const pm = premiosMisiones(x); if (pm.length) setTimeout(() => recibir(pm), 900); }
           // V23: el verso completo de cada pregunta, en la Textual de BiEx
           completos = await Promise.all(r.preguntas.map((p) => Promise.all([A.versoLectura ? A.versoLectura(lib, cap, p.v).catch(() => null) : null, A.versoTextual ? A.versoTextual(lib, cap, p.v).catch(() => null) : null])));
