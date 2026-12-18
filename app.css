@@ -1579,6 +1579,10 @@ html.restaurando .barra, html.restaurando .barra-hoja { transition: none !import
 @media (min-width: 601px) and (max-width: 1023px) {
   .barra-hoja > .filtro-niv { min-width: 58px; }
   .barra-hoja .filtro-niv .mm-btn.mm-sin-tx { flex: none; overflow: visible; }
+  /* y antes de eso, la disposición solo con sus íconos (lo decide ajustarFiltroEtiqueta en app.js; la corrida v3 vio el botón de opciones
+     solo en un segundo renglón a 640 y 700 px con letra grande) */
+  .barra-hoja.bh-icos .seg-ico .txt { display: none; }
+  .barra-hoja.bh-icos .seg-ico button { padding-left: 11px; padding-right: 11px; }
 }
 .btn.oro .trad { color: inherit; opacity: .72; }
 @media (max-width: 600px) {

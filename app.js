@@ -1789,15 +1789,22 @@
     if (lbl) ajustarFiltroEtiqueta(lbl);
   }
   // L43 (2): mide el filtro solo cuando cambia su ancho (ResizeObserver), su texto, la letra o el tamaño; nunca al desplazar
+  const TABLETA_BH = window.matchMedia ? matchMedia("(min-width: 601px) and (max-width: 1023px)") : null;
   const roFiltro = typeof ResizeObserver === "function" ? new ResizeObserver((es) => { for (const e of es) ajustarFiltroEtiqueta(e.target, true); }) : null;
   function ajustarFiltroEtiqueta(lbl, deRO) {
     const btn = lbl.querySelector(".mm-btn"), tx = btn && btn.querySelector(".mm-tx");
     if (!tx || !lbl.isConnected) { if (roFiltro) roFiltro.unobserve(lbl); return; }
     if (!deRO && roFiltro && !lbl.dataset.ro) { lbl.dataset.ro = "1"; roFiltro.observe(lbl); }
+    const bh = TABLETA_BH && TABLETA_BH.matches ? lbl.closest(".barra-hoja") : null;
     btn.classList.remove("mm-sin-cuenta", "mm-sin-tx");
+    if (bh) bh.classList.remove("bh-icos");
     const sobra = () => tx.scrollWidth > tx.clientWidth + 1;
-    if (!sobra()) return;
-    if (tx.querySelector(".mm-cuenta")) { btn.classList.add("mm-sin-cuenta"); if (!sobra()) return; }
+    const conNombre = () => { if (!sobra()) return true; if (tx.querySelector(".mm-cuenta")) { btn.classList.add("mm-sin-cuenta"); if (!sobra()) return true; btn.classList.remove("mm-sin-cuenta"); } return false; };
+    if (conNombre()) return;
+    // L43 (2): de 601 a 1023 px (el único tramo en que la disposición lleva su nombre al lado del ícono), si el filtro no cabe ni con su
+    // nombre, la disposición queda solo con sus íconos, como en el teléfono y en el escritorio, para que todo siga en una fila
+    if (bh) { bh.classList.add("bh-icos"); if (conNombre()) return; }
+    if (tx.querySelector(".mm-cuenta")) btn.classList.add("mm-sin-cuenta");
     btn.classList.add("mm-sin-tx");
   }
   const reajustarFiltros = () => document.querySelectorAll(".filtro-niv").forEach((l) => ajustarFiltroEtiqueta(l));
