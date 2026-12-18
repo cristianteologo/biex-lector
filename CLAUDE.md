@@ -138,6 +138,10 @@ la pone solo cuando BiEx acordó ese cambio; un colaborador la pide.
   número que toca la zona tiene su halo y ninguno de más; el verso activo es el último que la tocó (AC10) y sigue mientras se ve; con sesión,
   la misma zona y el «Leído» con todos sus versos (puerto 8766; `ANCHOS=412`, `TAMS=1,9`, `VISTAS=continuo`, `SESION=1` o
   `RUTAS='1TH/5:13-24'` repasan una parte; `AUTOPRUEBA=1` comprueba que ve los halos que faltan y la flecha corrida).
+- `node .github/pruebas/banda.js`: la barra del capítulo pegada arriba tapa el texto que pasa detrás (L43, 18-dic-2026): en 640 × 900, 768 × 1024,
+  844 × 390 y 412 × 915, con los tamaños 1, 5 y 9 y en Oscuro y Pergamino, a media página la barra está pegada y la última capa de su fondo
+  tapa al menos el 88 % (antes era un cristal del 70 % y, donde el desenfoque no se pinta, los versos se leían nítidos detrás). Puerto 8766;
+  `VISTAS=768x1024`, `TAMS=1,9`, `TEMAS=dark` o `RUTAS='#/TIT/1'` repasan una parte; `AUTOPRUEBA=1` comprueba que ve el cristal del 70 %.
 - `.github/workflows/revision.yml`: la revisión automática de cada propuesta (sintaxis, JSON, sello, prueba de humo, contrato de
   datos, contrato de envío, lenguaje, archivos, nombres, CSS, Atrás, pantallas, proporciones, solapes, encabezado, zona, calidad y
   archivos protegidos).

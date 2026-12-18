@@ -2331,6 +2331,11 @@ html[data-mov="no"] .ms-u.toca, html[data-mov="no"] .ms-var.pulso::after, html[d
 /* barra del capítulo: el mismo cristal, un poco más denso */
 .barra-hoja { background: linear-gradient(180deg, var(--vidrio-luz), transparent 65%), color-mix(in srgb, var(--hoja) 70%, transparent); -webkit-backdrop-filter: blur(14px) saturate(1.7); backdrop-filter: blur(14px) saturate(1.7); box-shadow: inset 0 1px 0 var(--vidrio-filo), 0 14px 30px -24px var(--vidrio-sombra); }
 .barra-hoja .seg, .barra-hoja .filtro-niv, .barra-hoja .btn-icono, .cap-grupo .btn-cap { background: color-mix(in srgb, var(--hoja-2) 55%, transparent); box-shadow: inset 0 1px 0 var(--vidrio-filo); }
+/* L43 (banda) · pegada arriba, la barra del capítulo pasa por encima del texto: con el 70 % de cristal, donde el desenfoque no se pinta
+   (navegadores o aparatos sin composición por la tarjeta gráfica) los versos se leían nítidos detrás, en tablet y en horizontal. Pegada,
+   el cristal se vuelve casi opaco (90 %), con el mismo brillo arriba y el mismo desenfoque; suelta, no tiene texto detrás y no cambia.
+   Con :where() pesa como .barra-hoja, para que «reducir transparencia» (más abajo) la siga dejando opaca. Guarda: .github/pruebas/banda.js */
+.barra-hoja:where(.bh-pegada) { background: linear-gradient(180deg, var(--vidrio-luz), transparent 65%), color-mix(in srgb, var(--hoja) 90%, transparent); }
 /* ventanas y menús: filo de luz y sombra más profunda */
 .modal { box-shadow: var(--sombra), inset 0 1px 0 var(--vidrio-filo), 0 0 0 1px color-mix(in srgb, var(--oro) 10%, transparent); }
 .m-cab { background: linear-gradient(180deg, var(--vidrio-luz), transparent 80%), color-mix(in srgb, var(--hoja) 82%, transparent); }
