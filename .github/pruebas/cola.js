@@ -3,7 +3,8 @@
 // pestañas simuladas que comparten el almacenamiento, con la red bajo control (cae antes del servidor, se pierde la respuesta, la
 // página se cierra a medio envío). Comprueba que cada lectura llega y se cuenta UNA sola vez:
 //   1. control: con red, se cuenta una vez y la cola queda vacía;
-//   2. la página se cierra (o se recarga) con la tanda en camino y sin respuesta: al volver, se manda y se cuenta una vez;
+//   2. la página se cierra (o se recarga) con la tanda en camino y sin respuesta: al volver, se manda y se cuenta una vez, en
+//      segundos tras una recarga y al vencer el plazo de 15 s si la pestaña se cerró sin avisar;
 //   3. abrir en Análisis con una lectura guardada: no se borra antes de recuperarla;
 //   4. el servidor contó la tanda y se perdió su respuesta: al reintentar no se cuenta otra vez;
 //   5. dos pestañas: ninguna pisa lo de la otra y lo mismo no se manda dos veces;
@@ -109,16 +110,16 @@ function pestana(srv, red) {
     A: { store, avisar() {}, marcarLeido() {} }, S, R, pedir,
     window: { addEventListener: (ev, f) => { if (ev === "storage") oyentes.push(f); } },
     navigator: { locks: process.env.SIN_BLOQUEOS ? undefined : LOCKS, onLine: true }, // SIN_BLOQUEOS=1: navegadores sin navigator.locks
-    setTimeout: (f, ms) => { timers.push({ f, ms }); return timers.length; }, clearTimeout: () => {},
+    setTimeout: (f, ms) => { timers.push({ f, en: reloj + (ms || 0) }); return timers.length; }, clearTimeout: () => {},
     Date: { now: () => reloj }, ...finas,
   };
   const globales = new Set(["Object", "Array", "Math", "JSON", "Number", "String", "Boolean", "Promise", "Map", "Set", "Uint8Array", "crypto", "Error", "console", "Infinity", "NaN", "undefined", "isFinite", "parseInt"]);
   const caja = new Proxy(base, {
     has: (t, k) => typeof k === "string" && !globales.has(k),
-    get: (t, k) => (k === Symbol.unscopables ? undefined : k in t ? t[k] : () => undefined),
+    get: (t, k) => (k === Symbol.unscopables ? undefined : k in t ? t[k] : Object.assign(() => undefined, { falsa: true })), // lo demás de la página: no hace nada
     set: (t, k, v) => { t[k] = v; return true; },
   });
-  const f = new Function("caja", "with (caja) {\n" + CODIGO + "\nreturn { " + NOMBRES.map((n) => n + ": typeof " + n + " === 'function' ? " + n + " : null").join(", ") + " };\n}");
+  const f = new Function("caja", "with (caja) {\n" + CODIGO + "\nreturn { " + NOMBRES.map((n) => n + ": typeof " + n + " === 'function' && !" + n + ".falsa ? " + n + " : null").join(", ") + " };\n}");
   Object.assign(P, f(caja));
   // lo que hace la página con la cola: leer un verso (acreditar), salir del capítulo, ocultarse, cerrarse
   P.leer = (lib, cap, v, ms) => {
@@ -127,7 +128,14 @@ function pestana(srv, red) {
     P.guardarCola(false);
   };
   P.abrir = (modo) => { if (modo === "a") P.guardarCola(true); P.recuperarCola(); }; // en Análisis, capitulo() llama primero a salir()
-  P.temporizadores = async () => { while (timers.length) { const t = timers.shift(); await t.f(); } };
+  // corre los temporizadores en orden y adelanta el reloj hasta cada uno (como pasa el tiempo en la página)
+  P.temporizadores = async () => {
+    for (let i = 0; timers.length && i < 60; i++) {
+      timers.sort((a, b) => a.en - b.en); const t = timers.shift();
+      if (t.en > reloj) reloj = t.en;
+      await t.f(); await espera();
+    }
+  };
   P.cerrar = () => { P.guardarCola(true); P.enviar(true); PESTANAS.delete(P); }; // pagehide
   P.matar = () => { PESTANAS.delete(P); }; // el sistema la cierra sin avisar
   PESTANAS.add(P);
@@ -159,6 +167,25 @@ async function caso(nombre, f) {
     assert.equal(pendiente(), 1, "un envío rechazado y el cierre de la página la borraron");
     red.modo = "ok"; reloj += 5 * MIN; const u = pestana(srv, red); u.abrir("l"); await u.temporizadores(); await espera();
     assert.equal(srv.veces("JHN.11", 35), 1, "contada " + srv.veces("JHN.11", 35) + " veces"); assert.equal(pendiente(), 0);
+  });
+  fallos += await caso("al recargar con el envío de despedida sin respuesta, sale en segundos al volver la red (Neon II, 18-dic)", async (srv, red) => {
+    const t = pestana(srv, red); t.abrir("l"); reloj += 30 * MIN; t.leer("JHN", 11, 35, 15000); t.guardarCola(true);
+    red.modo = "cae"; await t.enviar(false); await espera();
+    red.modo = "cuelga"; t.cerrar(); await espera(); // la recarga: el envío de despedida sale y la página se va sin respuesta
+    assert.equal(pendiente(), 1, "la recarga la borró");
+    red.modo = "ok"; const desde = reloj;
+    const u = pestana(srv, red); u.abrir("l"); await u.temporizadores(); await espera();
+    assert.equal(srv.veces("JHN.11", 35), 1, "contada " + srv.veces("JHN.11", 35) + " veces");
+    assert.equal(pendiente(), 0, "sigue esperando");
+    assert.ok(reloj - desde <= 5000, "tardó " + Math.round((reloj - desde) / 1000) + " s en salir");
+  });
+  fallos += await caso("si la otra pestaña se cierra sin avisar con la tanda en camino, esta la manda al vencer su plazo", async (srv, red) => {
+    const t = pestana(srv, red); t.abrir("l"); reloj += 30 * MIN; t.leer("JHN", 11, 40, 15000); t.guardarCola(true);
+    red.modo = "cuelga"; t.enviar(false); await espera(); t.matar();
+    red.modo = "ok"; const desde = reloj;
+    const u = pestana(srv, red); u.abrir("l"); await u.temporizadores(); await espera();
+    assert.equal(srv.veces("JHN.11", 40), 1, "contada " + srv.veces("JHN.11", 40) + " veces"); assert.equal(pendiente(), 0);
+    assert.ok(reloj - desde <= 20000, "tardó " + Math.round((reloj - desde) / 1000) + " s en salir");
   });
   fallos += await caso("abrir en Análisis con una lectura guardada no la borra", async (srv, red) => {
     const t = pestana(srv, red); t.abrir("l"); reloj += 30 * MIN; t.leer("JHN", 11, 35, 15000); t.guardarCola(true); t.matar();

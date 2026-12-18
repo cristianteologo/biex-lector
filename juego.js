@@ -12527,11 +12527,11 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
   const REINT = new Map();
   // L40 y L41: elige la tanda en la cola compartida y la deja guardada como «en camino» con su marca, antes de mandarla. Si otra
   // pestaña tiene una tanda en camino reciente, espera; si es vieja (se cerró, se cortó la red), la manda otra vez tal cual.
-  function elegirTanda() {
+  function elegirTanda(final) {
     const p = volcarCola(), ahora = Date.now();
     let v = p.v;
     if (v) {
-      if (v.p !== PESTANA && ahora - v.s < COLA_VUELO_MS) return null;
+      if (v.p !== PESTANA && ahora - v.s < COLA_VUELO_MS) { programarReintento(COLA_VUELO_MS - (ahora - v.s)); return null; }
     } else {
       const tl = {};
       for (const [k, ms] of Object.entries(R.tl)) if (ms >= 500) tl[k] = Math.round(ms);
@@ -12540,9 +12540,16 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
       R.tl = {};
       v = { id: idEnvio(), n, l: sumaTl(tl) ? tl : null };
     }
-    v = Object.assign({}, v, { s: ahora, p: PESTANA });
+    // al cerrar la página nadie esperará la respuesta: la tanda queda libre para el próximo intento (la marca evita el doble conteo)
+    v = Object.assign({}, v, { s: final ? 0 : ahora, p: PESTANA });
     p.v = v; escribirCola(p); espejoCola(p);
     return { id: v.id, n: v.n, lote: p.c.slice(0, v.n), tl: v.l || {} };
+  }
+  // Otra pestaña tiene la tanda en camino: se vuelve a mirar cuando venza su plazo (si se cerró sin avisar, la manda esta)
+  let tReintento = 0;
+  function programarReintento(ms) {
+    if (tReintento) return;
+    tReintento = setTimeout(() => { tReintento = 0; if (!R.enviando) enviar(false); }, Math.max(500, ms + 500));
   }
   // La respuesta llegó (o el servidor rechazó la tanda por sus datos): sus n primeros salen de la cola, si siguen siendo los suyos
   function cerrarTanda(id, n, sale) {
@@ -12561,10 +12568,10 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
     let el = null;
     try {
       // entre pestañas, una sola elige a la vez (al cerrar la página no hay tiempo de esperar: la marca evita el doble conteo)
-      if (!final && navigator.locks && navigator.locks.request) await navigator.locks.request("biex-jg-cola", { ifAvailable: true }, (lk) => { if (lk) el = elegirTanda(); });
-      else el = elegirTanda();
-    } catch (e) { el = elegirTanda(); }
-    if (!el) { R.enviando = false; if (R.colaV && R.colaV.p !== PESTANA) R.ultEnvio = Date.now(); return; } // otra pestaña la está mandando
+      if (!final && navigator.locks && navigator.locks.request) await navigator.locks.request("biex-jg-cola", { ifAvailable: true }, (lk) => { if (lk) el = elegirTanda(false); else programarReintento(1000); });
+      else el = elegirTanda(final);
+    } catch (e) { el = elegirTanda(final); }
+    if (!el) { R.enviando = false; return; } // otra pestaña la está mandando: programarReintento vuelve a mirar
     R.ultEnvio = Date.now();
     const { id, n, lote, tl } = el;
     const r = await pedir("/lectura/tanda", { metodo: "POST", cuerpo: { t: lote, tl, donde: R.lib ? R.lib + "." + R.cap : "", fin: !!final, sala: SL.cod && SL.ws && SL.ws.readyState === 1 ? SL.cod : undefined, id }, keepalive: !!final && JSON.stringify(lote).length < 60000 });
