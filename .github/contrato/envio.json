@@ -118,6 +118,7 @@
  "/lectura/tanda": [
   "donde",
   "fin",
+  "id",
   "sala",
   "t",
   "tl"

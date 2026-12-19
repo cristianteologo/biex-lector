@@ -362,7 +362,7 @@
     if (r && !r.error) { guardarMarcas(r); if (S.yo) { S.yo.rpMig = true; if (r.lk) S.yo.lk = r.lk; A.store.set("jg:yo", S.yo); } if (r.n) pintarMarcados(); }
   }
   function olvidarSesion(aviso) {
-    R.cola = []; A.store.set("jg:cola", null); A.store.set("jg:hoy", null); A.store.set("jg:sie", null);
+    apartarCola(); A.store.set("jg:hoy", null); A.store.set("jg:sie", null);
     S.token = null; S.yo = null; A.store.set("jg:t", null); A.store.set("jg:yo", null); A.store.set("jg:mio", null);
     marcaPrueba(); salirSala(true); salir(); cerrarVivo(); PV.quiere = false; if (PRES_P.iv) { clearInterval(PRES_P.iv); PRES_P.iv = 0; } marcarPresenciaGlobal(0);
     if (aviso) A.avisar("Tu sesión de Escudriña terminó. Entra de nuevo con tu código, tu llave o tu cuenta.");
@@ -660,6 +660,9 @@
 .jg-cifras span{font:400 .74rem/1.3 var(--f-ui);color:var(--tinta-2)}
 /* L43: con letra 9 a 360 px, «confirmaron» se salía 1 px de su caja: en el teléfono, menos relleno a los lados y, si aun así no cabe, la palabra parte antes que salirse */
 .jg-cifras span{overflow-wrap:break-word}@media (max-width:420px){.jg-cifras{gap:6px}.jg-cifras div{padding:10px 3px}}
+.jg-cifras:not(.cuatro){--jg-cg:10px;--jg-cmin:calc(4.3rem + 12px);gap:var(--jg-cg);grid-template-columns:repeat(auto-fit,minmax(max(calc((100% - 2*var(--jg-cg))/3 - 1px),min(100%,calc((var(--jg-cmin) - ((100% - 2*var(--jg-cg))/3 - 1px))*999))),1fr))}
+@media (max-width:420px){.jg-cifras:not(.cuatro){--jg-cg:6px}}
+html[data-letra="dislexia"] .jg-cifras:not(.cuatro){--jg-cmin:calc(6.5rem + 12px)}
 .jg-misiones{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .jg-mision{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--hoja-2)}
 .jg-mision .jg-ok{width:26px;height:26px;border-radius:50%;border:1.5px solid var(--linea);display:grid;place-items:center;color:var(--sobre-oro)}
@@ -1264,6 +1267,8 @@ html[data-mov="no"] .ap-vida{display:none}
 @media (min-width:700px){.jg-lugar .jg-acciones .btn{flex:0 1 auto;min-width:15rem}.jg-lugar .lg-panel{max-width:40rem}}
 @media (max-width:360px){.jg-lugar .lg-actual{grid-template-columns:auto minmax(0,1fr)}.jg-lugar .lg-hora{grid-column:2}.jg-lugar .lg-op{grid-template-columns:1fr}}
 .jg-form>.btn{justify-content:center;min-width:0}
+.jg-form:not(.col)>input{width:0}
+.jg-form:not(.col)>.btn{margin-left:auto}
 .jg-form textarea{grid-column:1/-1}
 .jg-form:has(textarea)>.btn,.jg-form:has(textarea)>*{grid-column:1/-1}
 @media (max-width:340px){.jg-form{grid-template-columns:1fr}}
@@ -1303,13 +1308,15 @@ html.jg-con-muelle .jg-pop{bottom:calc(196px + env(safe-area-inset-bottom,0px))!
 .jg-dg p{margin:0}
 .jg-dg-yo{color:var(--tinta)}
 .jg-salas-l{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
-.jg-salas-l li{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--linea);border-radius:14px;background:color-mix(in srgb,var(--hoja-2) 70%,transparent)}
+.jg-salas-l li{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 12px;border:1px solid var(--linea);border-radius:14px;background:color-mix(in srgb,var(--hoja-2) 70%,transparent)}
 .jg-salas-l li.yo{border-color:color-mix(in srgb,var(--oro) 60%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--oro) 12%,transparent)}
 .jg-salas-l li>svg,.jg-salas-l li>.emb{width:38px;height:38px}
-.jg-salas-l .n{display:grid;gap:2px;min-width:0}
-.jg-salas-l .n b{font:600 .95rem/1.25 var(--f-ui);color:var(--tinta);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jg-salas-l li>:not(.n){flex:none}
+.jg-salas-l li>.btn{margin-left:auto}
+.jg-salas-l .n{display:grid;gap:2px;min-width:0;flex:1 1 calc(var(--jg-fx,1)*6rem)}
+.jg-salas-l .n b{font:600 .95rem/1.25 var(--f-ui);color:var(--tinta);overflow-wrap:anywhere}
 .jg-salas-l .n small{font:400 .78rem/1.3 var(--f-ui);color:var(--tinta-2)}
-.jg-salas-l:not(.quien) li:not(:has(svg)){grid-template-columns:1fr auto}
+html[data-letra="dislexia"]{--jg-fx:1.6}
 .jg-luces{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:12px 0}
 .jg-lz{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:5px;flex:1 0 auto;min-height:42px;max-width:100%;border-radius:12px;border:1px solid var(--linea);background:var(--hoja-2);color:var(--tenue);font:500 .74rem/1.15 var(--f-ui);letter-spacing:.01em;cursor:pointer;overflow:hidden;padding:7px 11px;text-align:center;white-space:nowrap;overflow-wrap:normal;word-break:normal}
 .jg-lz>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1643,14 +1650,26 @@ html.oculto .jg-sala-p i.on::after{animation-play-state:paused}
 .jg-reloj>span{display:grid;justify-items:center;min-width:64px;padding:6px 8px;border-radius:10px;border:1px solid var(--linea-2);background:color-mix(in srgb,var(--hoja-2) 80%,transparent)}
 .jg-reloj b{font:600 1.5rem/1.1 var(--f-ui);color:var(--oro-vivo);font-variant-numeric:tabular-nums}
 .jg-reloj small{font:500 .7rem/1.2 var(--f-ui);letter-spacing:.08em;text-transform:uppercase;color:var(--tenue)}
-.jg-enlace{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:center}
-.jg-enlace code{grid-column:1/-1}
-.jg-enlace .btn{min-width:0}
-.jg-enlace code{flex:1 1 220px;min-width:0;overflow-wrap:anywhere;font:500 .98rem/1.3 var(--f-ui);padding:10px 12px;border-radius:10px;border:1px dashed color-mix(in srgb,var(--oro) 60%,transparent);color:var(--oro-vivo);background:color-mix(in srgb,var(--hoja-2) 70%,transparent)}
-.jg-redes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.jg-redes .btn{min-width:0;padding-left:8px;padding-right:8px;white-space:normal;text-align:center}
+.jg-enlace{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.jg-enlace .btn{flex:1 1 0;min-width:max-content}
+.jg-enlace .btn svg{flex:none}
+.jg-enlace code{flex:1 1 100%;min-width:0;overflow-wrap:anywhere;font:500 .98rem/1.3 var(--f-ui);padding:10px 12px;border-radius:10px;border:1px dashed color-mix(in srgb,var(--oro) 60%,transparent);color:var(--oro-vivo);background:color-mix(in srgb,var(--hoja-2) 70%,transparent)}
+/* Redes (BiEx, 16 y 19-dic-2026): 3, 2 o 1 botón por fila según quepan enteros con su ícono; en una sola columna, «Correo» e «Imagen»
+   (los dos últimos, más cortos) van juntos en una fila si caben. Cuenta en 6 columnas; el ancho lo mide la propia caja (@container). */
+.jg-redes{container-type:inline-size;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.jg-redes>*{grid-column:span 6}
+@container (min-width:calc(2*(3.2rem + 42px) + 8px)){.jg-redes>:nth-last-child(-n+2){grid-column:span 3}}
+@container (min-width:calc(2*(3.9rem + 42px) + 8px)){.jg-redes>:nth-child(n){grid-column:span 3}}
+@container (min-width:calc(3*(3.9rem + 42px) + 15px)){.jg-redes>:nth-child(n){grid-column:span 2}}
+html[data-letra="dislexia"] .jg-redes>*{grid-column:span 6}
+@container (min-width:calc(2*(5rem + 42px) + 8px)){html[data-letra="dislexia"] .jg-redes>:nth-last-child(-n+2){grid-column:span 3}}
+@container (min-width:calc(2*(6.1rem + 42px) + 8px)){html[data-letra="dislexia"] .jg-redes>:nth-child(n){grid-column:span 3}}
+@container (min-width:calc(3*(6.1rem + 42px) + 15px)){html[data-letra="dislexia"] .jg-redes>:nth-child(n){grid-column:span 2}}
+.jg .jg-redes .btn.chico{min-width:0;padding-left:8px;padding-right:8px;white-space:normal;text-align:center}
 .jg-redes .btn svg,.jg-enlace .btn svg{width:16px;height:16px}
-.jg-escalera{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.jg-escalera{--jg-emin:calc(2.55rem + 10px);list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(max(calc((100% - 24px)/5 - 1px),min(calc((100% - 6px)/2 - 1px),calc((var(--jg-emin) - ((100% - 24px)/5 - 1px))*999)),min(100%,calc((var(--jg-emin) - ((100% - 6px)/2 - 1px))*999))),1fr));gap:6px}
+html[data-letra="dislexia"] .jg-escalera{--jg-emin:calc(6.1rem + 10px)}
+html[data-letra="dislexia"] .jg-escalera li span{hyphens:manual}
 .jg-escalera li{display:grid;justify-items:center;gap:1px;padding:7px 4px;border-radius:10px;border:1px solid var(--linea-2);text-align:center;opacity:.62}
 .jg-escalera li b{font:600 1.05rem/1.1 var(--f-ui);color:var(--tinta)}
 .jg-escalera li span{font:500 .66rem/1.18 var(--f-ui);color:var(--tenue);overflow-wrap:anywhere;hyphens:auto}
@@ -4047,7 +4066,7 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
     async function responder(lc, zs, si) {
       const [lib, cap] = lc.split("."), srv = zs.filter((z) => z.srv).map((z) => z.v), dev = zs.filter((z) => !z.srv);
       for (const z of zs) if (z.li) z.li.classList.add("ido");
-      if (si && dev.length) { for (const z of dev) R.cola.push([lib, +cap, z.v, z.ms, 2]); guardarCola(true); }
+      if (si && dev.length) { for (const z of dev) encolar([lib, +cap, z.v, z.ms, 2]); guardarCola(true); }
       if (dev.length) { const o = A.store.get("jg:pend", null) || {}; if (o[lc]) { o[lc].v = o[lc].v.filter((p) => !dev.some((z) => z.v === p[0])); if (!o[lc].v.length) delete o[lc]; A.store.set("jg:pend", Object.keys(o).length ? o : null); } }
       if (srv.length) await confirmarServidor(si ? { si: [[lc, srv]] } : { no: [[lc, srv]] });
       else if (si && dev.length) enviar(false);
@@ -7975,7 +7994,7 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
         e.m[lc] = pon(h0, x.v - 1, String(Math.min(9, (+(h0[x.v - 1] || 0)) + 1)));
         if (!e.c) e.c = {}; e.c[lc] = pon(e.c[lc] || "", x.v - 1, "1");
         A.store.set("jg:hoy", e);
-        if (S.token) { R.cola.push([x.c, x.cap, x.v, ms, 3]); if (!R.ultEnvio) R.ultEnvio = Date.now(); guardarCola(false); enviar(false); }
+        if (S.token) { encolar([x.c, x.cap, x.v, ms, 3]); if (!R.ultEnvio) R.ultEnvio = Date.now(); guardarCola(false); enviar(false); }
         btn.classList.remove("esp"); btn.classList.add("hecho"); btn.disabled = true; btn.setAttribute("aria-pressed", "true");
         btnT.textContent = esRep ? "Repasado" : "Leído";
         vibrar([12, 30, 16]); sonar("chispa"); chispas(12, btn, ["polvo", "aro"]);
@@ -11298,7 +11317,9 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
   // que ningún beneficio se demore ni se pierda. Lo pendiente queda guardado en el dispositivo hasta que el servidor lo recibe.
   const CADA = Number(window.BIEX_JUEGO_CADA) || 5 * MIN; // BIEX_JUEGO_CADA: solo en pruebas locales
   const R = { tlc: {}, lib: null, cap: 0, pal: [], hoy: "", acc: new Map(), accA: new Map(), pend: new Map(), hechos: new Set(), quiere: new Set(), cola: [], vis: new Map(), els: [], io: null, reloj: 0, ultTick: 0, ultAct: 0, ultEnvio: 0, ultMinEnv: 0, modDw: 0, enModal: false, enviando: false, pred: null, prueba: false, recuperada: false, completos: new Set(), tl: {}, dwM: new Map() };
-  const totalTlPend = () => Object.values(R.tl || {}).reduce((s, x) => s + (x > 0 ? x : 0), 0);
+  const sumaTl = (o) => Object.values(o || {}).reduce((s, x) => s + (x > 0 ? x : 0), 0);
+  // lo medido aquí y lo que va en la tanda en camino (si su respuesta no llega, se manda de nuevo con la misma marca)
+  const totalTlPend = () => sumaTl(R.tl) + sumaTl(R.colaV && R.colaV.l);
   const hayTl = (minMs) => totalTlPend() >= (minMs || 1);
   let PAL = null;
   function palabras() {
@@ -11317,22 +11338,82 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
   }
   const sieDe = (lc) => (A.store.get("jg:sie", null) || {})[lc] || "";
   function guardarSie(lc, s) { const o = A.store.get("jg:sie", null) || {}; o[lc] = s; A.store.set("jg:sie", o); }
+  // L40 y L41 (18-dic-2026): la cola de lo leído por enviar, sin pérdidas ni duplicados. Antes, la tanda salía de la cola guardada
+  // ANTES de la respuesta (al cerrar o recargar la página en ese momento se perdía), al abrir en Análisis la cola vacía de la memoria
+  // pisaba la guardada antes de recuperarla, cada pestaña escribía solo lo suyo encima de lo de las otras y, si la respuesta se
+  // perdía después de que el servidor contara la tanda, se mandaba otra vez y se contaba dos veces. Ahora:
+  //  · lo guardado («jg:cola», { t, c, v, k }) es la cola de todas las pestañas: cada escritura lee, suma lo nuevo y escribe;
+  //  · la tanda en camino queda guardada (v = { id, n, l }: su marca, sus primeros n elementos de c y su tiempo de lectura) y sale de
+  //    la cola solo cuando el servidor responde; si no responde, se manda otra vez con la MISMA marca y el servidor la reconoce
+  //    (biex-juego, Jugador.tanda) en lugar de contarla de nuevo;
+  //  · lo de otra cuenta (k) no se manda con la sesión actual: se aparta («jg:cola@<cuenta>») y vuelve cuando esa cuenta entra.
+  // Los lectores anteriores en caché siguen leyendo c (v y k no los usan): con ellos no se pierde nada.
+  const COLA_MS = 48 * 3600e3, COLA_VUELO_MS = 15000;
+  const idEnvio = () => { const b = new Uint8Array(12); try { crypto.getRandomValues(b); } catch (e) { for (let i = 0; i < 12; i++) b[i] = Math.floor(Math.random() * 256); } return Array.from(b, (x) => x.toString(16).padStart(2, "0")).join(""); };
+  const PESTANA = idEnvio(), COLA = { nuevos: [] };
+  const itemValido = (x) => Array.isArray(x) && (x.length === 4 || x.length === 5);
+  function leerCola(clave) {
+    const p = A.store.get(clave || "jg:cola", null), t = (p && +p.t) || 0;
+    if (!p || Date.now() - t > COLA_MS) return { t: 0, c: [], v: null, k: "" };
+    const c = Array.isArray(p.c) ? p.c.filter(itemValido) : [];
+    let v = p.v && typeof p.v.id === "string" ? { id: p.v.id, n: Math.max(0, Math.min(c.length, p.v.n | 0)), l: p.v.l && typeof p.v.l === "object" ? p.v.l : null, s: +p.v.s || 0, p: p.v.p || "" } : null;
+    if (v && !v.n && !sumaTl(v.l)) v = null;
+    return { t, c, v, k: typeof p.k === "string" ? p.k : "" };
+  }
+  function escribirCola(p, clave) {
+    const o = p.c.length || p.v ? { t: Date.now(), c: p.c } : null;
+    if (o && p.v) o.v = p.v; if (o && p.k) o.k = p.k;
+    A.store.set(clave || "jg:cola", o);
+  }
+  const cuentaCola = () => (S.yo && typeof S.yo.j === "string" && S.yo.j) || "";
+  // Une dos colas de la misma cuenta: la que tiene una tanda en camino va delante (su marca sigue valiendo para sus n primeros)
+  function unirColas(a, b) {
+    if (b.v && !a.v) [a, b] = [b, a];
+    return { t: 0, c: a.c.concat(b.c), v: a.v, k: a.k || b.k };
+  }
+  // La cola es de una cuenta: la de otra se aparta y la apartada de esta vuelve
+  function cuentaDeCola(p) {
+    const j = cuentaCola(); if (!j) return p;
+    if (p.k && p.k !== j) {
+      if (p.c.length || p.v) escribirCola(unirColas(leerCola("jg:cola@" + p.k), p), "jg:cola@" + p.k);
+      p = { t: 0, c: [], v: null, k: j };
+    }
+    const a = leerCola("jg:cola@" + j);
+    if (a.c.length || a.v) { p = unirColas(p, a); A.store.set("jg:cola@" + j, null); }
+    p.k = j; return p;
+  }
+  function espejoCola(p) { R.cola = p.c.concat(COLA.nuevos); R.colaV = p.v; }
+  // Lo nuevo de esta pestaña entra en la cola compartida (leer, sumar, escribir: nada de otra pestaña se pisa)
+  function volcarCola() {
+    clearTimeout(tGuardar);
+    const p0 = leerCola(), k0 = p0.k, n0 = p0.c.length, v0 = p0.v, p = cuentaDeCola(p0);
+    const nuevos = COLA.nuevos.length;
+    if (nuevos) { p.c.push(...COLA.nuevos); COLA.nuevos = []; }
+    // se escribe si algo cambió o, como antes, para renovar su fecha (cuenta 48 h desde la última vez), como mucho cada minuto
+    if (nuevos || p !== p0 || p.k !== k0 || p.c.length !== n0 || p.v !== v0 || Date.now() - p0.t > 60e3) escribirCola(p);
+    espejoCola(p);
+    return p;
+  }
+  function encolar(x) { COLA.nuevos.push(x); R.cola.push(x); }
   let tGuardar = 0;
   function guardarCola(ya) {
     clearTimeout(tGuardar);
-    const g = () => A.store.set("jg:cola", R.cola.length ? { t: Date.now(), c: R.cola } : null);
-    if (ya) g(); else tGuardar = setTimeout(g, 2500);
+    if (ya) volcarCola(); else tGuardar = setTimeout(volcarCola, 2500);
   }
-  // Lo que quedó sin enviar en la visita anterior (pestaña cerrada, sin conexión…)
+  // Al salir de la cuenta, lo pendiente no se borra: se aparta con su cuenta y vuelve cuando ella entre (48 h)
+  function apartarCola() {
+    const p = volcarCola();
+    if ((p.c.length || p.v) && p.k) escribirCola(unirColas(leerCola("jg:cola@" + p.k), p), "jg:cola@" + p.k);
+    A.store.set("jg:cola", null); COLA.nuevos = []; espejoCola({ c: [], v: null });
+  }
+  // Lo que quedó sin enviar en la visita anterior (pestaña cerrada, sin conexión…) ya está en la cola compartida
   function recuperarCola() {
     if (R.recuperada) return; R.recuperada = true;
-    const p = A.store.get("jg:cola", null);
-    if (!p || !Array.isArray(p.c) || !p.c.length) return;
-    if (Date.now() - (p.t || 0) > 48 * 3600e3) { A.store.set("jg:cola", null); return; }
-    const ya = new Set(R.cola.map((x) => x.join("|")));
-    R.cola.unshift(...p.c.filter((x) => Array.isArray(x) && (x.length === 4 || x.length === 5) && !ya.has(x.join("|"))));
-    setTimeout(() => enviar(false), 2500);
+    volcarCola();
+    if (R.cola.length || R.colaV) setTimeout(() => enviar(false), 2500);
   }
+  // Otra pestaña cambió la cola: se ve aquí sin escribir nada
+  window.addEventListener("storage", (ev) => { if (ev.key === "biex:jg:cola" && A) espejoCola(leerCola()); });
   // BiEx (10-nov-2026): dejar un pasaje abierto no es leerlo. La lectura cuenta mientras hay señales de presencia:
   //  · la pestaña visible y la ventana con el foco (al cambiar de ventana o de aplicación se detiene hasta el próximo gesto o foco);
   //  · un gesto reciente (desplazar, tocar, tecla, mover el puntero) dentro de una ventana de tiempo que depende de cuánto
@@ -11584,7 +11665,7 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
     let n = 0;
     for (const [lc, vs] of pendientes()) {
       const [lib, cap] = lc.split(".");
-      for (const p of vs) if (!p[2]) { R.cola.push([lib, +cap, p[0], p[1], 2]); n++; }
+      for (const p of vs) if (!p[2]) { encolar([lib, +cap, p[0], p[1], 2]); n++; }
     }
     A.store.set("jg:pend", null);
     if (R.lib) { R.pend = new Map(); estadoSellos(); }
@@ -12324,7 +12405,7 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
     }
     // M2 (BiEx, 29-nov-2026): los versos tocados «Leído» que aún esperan sus segundos ya están marcados a mano (antes se contaban
     // como «faltan por marcar» y, si quedaban fuera de la pantalla, nunca llegaban a contar); la prueba del sello los cuenta
-    const t = (R.tlc[lc] || 0) + (R.tl[lc] || 0), req = Math.round(pal * ms), falta = Math.max(0, total - hechos - espera);
+    const t = (R.tlc[lc] || 0) + (R.tl[lc] || 0) + ((R.colaV && R.colaV.l && R.colaV.l[lc]) || 0), req = Math.round(pal * ms), falta = Math.max(0, total - hechos - espera);
     const sello = !!(S.yo && S.yo.frag && "pz" in S.yo.frag); // el servidor ya tiene la prueba del sello (M2)
     return { total, hechos, espera, falta, pal, t, req, sellado: selladoHoy(lc), sello, listo: !sello && total > 0 && !falta && !espera && t >= req && !selladoHoy(lc),
       prueba: sello && total > 0 && !falta && !selladoHoy(lc) };
@@ -12415,7 +12496,7 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
     const nuevo = !conf && !(+(sie[v - 1] || 0) > 0) && !(A.leido && A.leido(lib, cap, v));
     if (!conf) { R.hoy = pon(R.hoy, v - 1, String(Math.min(9, cD + 1))); const e = espejo(); e.m[lc] = R.hoy; A.store.set("jg:hoy", e); }
     const fresco = !R.ultEnvio || Date.now() - R.ultEnvio > 120e3;
-    R.cola.push([lib, cap, v, ms, a == null ? 1 : a]);
+    encolar([lib, cap, v, ms, a == null ? 1 : a]);
     if (!R.ultEnvio) R.ultEnvio = Date.now();
     guardarCola(false);
     const antes = R.pred ? R.pred.xp : 0, suceso = predecir(lib, cap, v, ms, nuevo, conf ? Math.max(0, cD - 1) : cD, a === 0 ? 0.3 : conf ? 0.7 : 1, a === 0 ? "auto" : conf ? "conf" : "completo");
@@ -12470,20 +12551,63 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
     return suceso;
   }
   const REINT = new Map();
+  // L40 y L41: elige la tanda en la cola compartida y la deja guardada como «en camino» con su marca, antes de mandarla. Si otra
+  // pestaña tiene una tanda en camino reciente, espera; si es vieja (se cerró, se cortó la red), la manda otra vez tal cual.
+  function elegirTanda(final) {
+    const p = volcarCola(), ahora = Date.now();
+    let v = p.v;
+    if (v) {
+      if (v.p !== PESTANA && ahora - v.s < COLA_VUELO_MS) { programarReintento(COLA_VUELO_MS - (ahora - v.s)); return null; }
+    } else {
+      const tl = {};
+      for (const [k, ms] of Object.entries(R.tl)) if (ms >= 500) tl[k] = Math.round(ms);
+      const n = Math.min(400, p.c.length);
+      if (!n && !sumaTl(tl)) return null;
+      R.tl = {};
+      v = { id: idEnvio(), n, l: sumaTl(tl) ? tl : null };
+    }
+    // al cerrar la página nadie esperará la respuesta: la tanda queda libre para el próximo intento (la marca evita el doble conteo)
+    v = Object.assign({}, v, { s: final ? 0 : ahora, p: PESTANA });
+    p.v = v; escribirCola(p); espejoCola(p);
+    return { id: v.id, n: v.n, lote: p.c.slice(0, v.n), tl: v.l || {} };
+  }
+  // Otra pestaña tiene la tanda en camino: se vuelve a mirar cuando venza su plazo (si se cerró sin avisar, la manda esta)
+  let tReintento = 0;
+  function programarReintento(ms) {
+    if (tReintento) return;
+    tReintento = setTimeout(() => { tReintento = 0; if (!R.enviando) enviar(false); }, Math.max(500, ms + 500));
+  }
+  // La respuesta llegó (o el servidor rechazó la tanda por sus datos): sus n primeros salen de la cola, si siguen siendo los suyos
+  function cerrarTanda(id, n, sale) {
+    const p = cuentaDeCola(leerCola());
+    if (p.v && p.v.id === id) {
+      if (sale) { p.c.splice(0, Math.min(n, p.c.length)); p.v = null; }
+      else p.v = Object.assign({}, p.v, { s: 0 }); // se puede mandar otra vez enseguida, con la misma marca
+    }
+    escribirCola(p); espejoCola(p);
+  }
   async function enviar(final) {
     if (R.tPres) { clearTimeout(R.tPres); R.tPres = 0; }
-    if (R.enviando || (!R.cola.length && !hayTl(500)) || !S.token) return;
-    R.enviando = true; R.ultEnvio = Date.now();
-    const lote = R.cola.splice(0, 400), tl = {};
-    for (const [k, ms] of Object.entries(R.tl)) if (ms >= 500) tl[k] = Math.round(ms);
-    R.tl = {};
-    guardarCola(true);
-    const r = await pedir("/lectura/tanda", { metodo: "POST", cuerpo: { t: lote, tl, donde: R.lib ? R.lib + "." + R.cap : "", fin: !!final, sala: SL.cod && SL.ws && SL.ws.readyState === 1 ? SL.cod : undefined }, keepalive: !!final && JSON.stringify(lote).length < 60000 });
+    if (R.enviando || (!R.cola.length && !R.colaV && !hayTl(500)) || !S.token) return;
+    if (!cuentaCola() && (A.store.get("jg:cola", null) || {}).k) return; // aún no se sabe de qué cuenta es la sesión: espera a /yo
+    R.enviando = true;
+    let el = null;
+    try {
+      // entre pestañas, una sola elige a la vez (al cerrar la página no hay tiempo de esperar: la marca evita el doble conteo)
+      if (!final && navigator.locks && navigator.locks.request) await navigator.locks.request("biex-jg-cola", { ifAvailable: true }, (lk) => { if (lk) el = elegirTanda(false); else programarReintento(1000); });
+      else el = elegirTanda(final);
+    } catch (e) { el = elegirTanda(final); }
+    if (!el) { R.enviando = false; return; } // otra pestaña la está mandando: programarReintento vuelve a mirar
+    R.ultEnvio = Date.now();
+    const { id, n, lote, tl } = el;
+    const r = await pedir("/lectura/tanda", { metodo: "POST", cuerpo: { t: lote, tl, donde: R.lib ? R.lib + "." + R.cap : "", fin: !!final, sala: SL.cod && SL.ws && SL.ws.readyState === 1 ? SL.cod : undefined, id }, keepalive: !!final && JSON.stringify(lote).length < 60000 });
     R.enviando = false;
     if (r.error) {
-      if (r.error !== "sesion" && r.error !== "datos") { R.cola.unshift(...lote); guardarCola(true); for (const [k, ms] of Object.entries(tl)) R.tl[k] = (R.tl[k] || 0) + ms; }
+      // «datos»: el servidor no aceptó la tanda tal como va (no se puede contar); «sesion»: la cola ya se apartó con su cuenta
+      cerrarTanda(id, n, r.error === "datos");
       return;
     }
+    cerrarTanda(id, n, true);
     // L41 (12-dic-2026): la tanda ya renueva la presencia de quien lee (el servidor la guarda 12 min con el capítulo): el latido espera
     { const a = actividadDeRuta(); if (a.act === "Leyendo" && a.lc && a.lc === (R.lib ? R.lib + "." + R.cap : "")) Object.assign(PRES, { act: a.act, lc: a.lc, t: Date.now() }); }
     const e = espejo();
@@ -12504,7 +12628,7 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
       }
       if (x[0] === R.lib && x[1] === R.cap) { R.hechos.delete(x[2]); R.acc.delete(x[2]); R.accA.delete(x[2]); }
     }
-    if (reintento.length) { R.cola.push(...reintento); guardarCola(false); }
+    if (reintento.length) { for (const it of reintento) encolar(it); guardarCola(false); }
     if (R.lib) estadoSellos();
     if ((r.rechazados || []).some((x) => x[3] === "rapido")) pedir("/config", { sin: true }).then((c) => { if (c && !c.error) S.cfg = c; });
     for (const lc of r.pruebas || []) if (!e.p.includes(lc)) e.p.push(lc);
@@ -15071,7 +15195,7 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
     estadoSalaVence: () => ({ aviso: avisoVenceSala(), vencida: A && A.store ? A.store.get("jg:salaVencida", null) : null }),
     actividadRuta(ruta) { if (S.token) latirPresencia(false, ruta); },
     // AC16: la sesión volvió desde la copia del sitio oficial (el marco había perdido su almacenamiento)
-    retomarSesion() { if (!A) return; const t = A.store.get("jg:t", null); if (!t || t === S.token) return; S.token = t; S.yo = null; latirPresencia(true); if (A.nube) { A.nube.bajado = false; A.nube.bajar(); } if (S.cont && S.cont.isConnected) repintar(); },
+    retomarSesion() { if (!A) return; const t = A.store.get("jg:t", null); if (!t || t === S.token) return; guardarCola(true); S.token = t; S.yo = null; latirPresencia(true); if (A.nube) { A.nube.bajado = false; A.nube.bajar(); } if (S.cont && S.cont.isConnected) repintar(); },
     // AA9: hoy (marcado hoy), antes (marcado otro día), repaso (marcado hoy como repaso)
     estadoVerso: (c, cap, v) => (S.token && R.lib === c && R.cap === cap ? { hoy: yaLeido(v), antes: marcadoAntes(c + "." + cap, v), repaso: esRepaso(c, cap, v), veces: vecesDe(c + "." + cap, v), k: lecturasK() } : null),
     // el verso que se está leyendo (el del hilo de luz): referencia al cambiar de vista y para sincronizar el marcador flotante (14-nov-2026 · Argon 23-nov-2026)

@@ -364,6 +364,17 @@ html[data-mov="no"] .kp-destacada .kp-tira, html[data-mov="no"] .kp-destacada::a
 .ro-fila { display: grid; gap: 6px; margin: 10px 0 8px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--oro) 18%, transparent); }
 .ro-fila .cc-m { width: 100%; }
 .ro-fila .cc-et { white-space: normal; }
+/* L43 (2) · las cifras del capítulo nunca cortan su nombre («REORDENAMIENTO…» con la letra Para dislexia): si el nombre y la cifra no
+   caben en una fila, la cifra baja a la siguiente, a la derecha; y con Para dislexia las dos cifras se apilan antes. Sin medir nada. */
+.encab-cifras .cc-m { display: flex; flex-wrap: wrap; align-items: baseline; }
+.encab-cifras .cc-et { flex: 1 1 auto; }
+.encab-cifras .cc-m b { flex: none; margin-left: auto; }
+.encab-cifras .cc-info, .encab-cifras .cc-i-res { flex: none; }
+.encab-cifras .cc-b { flex: 0 0 100%; }
+html[data-letra="dislexia"] .encab-cifras.dos { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); width: min(100%, 32rem); }
+html[data-letra="dislexia"] .encab-cifras.dos .cc-m { max-width: 20rem; }
+html[data-letra="dislexia"] .encab-cifras { width: min(100%, 20rem); }
+@media (max-width: 340px) { .encab-cifras .cc-et { min-width: 0; } }
 .ro-nota { font-size: .78rem; line-height: 1.45; color: var(--tenue); }
 .cap:hover { border-color: var(--linea); color: var(--oro); }
 .cap[aria-current="true"] { border-color: var(--oro); color: var(--sobre-oro); background: var(--oro); }
@@ -885,7 +896,14 @@ html:not(.ed) .ley-ed { opacity: .45; }
 .filtro-niv { min-width: 0; }
 .filtro-niv .mm-btn { min-width: 0; display: inline-flex; align-items: center; }
 .filtro-niv .mm-btn .mm-tx { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* L43 (2) · la caja que recorta el nombre del filtro (por los puntos suspensivos) es del alto del renglón (1,2), y la letra Para dislexia
+   ocupa 1,82 de alto: se cortaban sus colas (g, p, y) y la revisión de recortes lo marcaba. La caja se amplía arriba y abajo sin mover
+   nada, como el título del libro */
+.filtro-niv .mm-btn .mm-tx { padding-block: .35em; margin-block: -.35em; }
 .filtro-niv .mm-btn svg { flex: none; }
+/* L43 (2) · si «Todos · 878» no cabe, primero se quita la cuenta (app.js deja solo el nombre) y, si tampoco cabe el nombre, queda solo el embudo (lo decide
+   ajustarFiltroEtiqueta en app.js al cambiar el ancho, la letra o el tamaño); el nombre completo sigue en su lista y en su aria-label */
+.filtro-niv .mm-btn.mm-sin-tx .mm-tx { display: none; }
 .filtro-niv select option { background: var(--hoja); color: var(--tinta); }
 .nota-filtro { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 6px clamp(14px, 3vw, 38px) 0; padding: 10px 14px; border: 1px dashed var(--oro-2); border-radius: 10px; font-family: var(--f-ui); font-size: .84rem; color: var(--tinta-2); }
 .nota-filtro svg { width: 16px; height: 16px; color: var(--oro); }
@@ -1557,6 +1575,18 @@ html.restaurando .barra, html.restaurando .barra-hoja { transition: none !import
   .barra-hoja .seg-modo button { padding: 6px 10px; font-size: min(.72rem, 12px); letter-spacing: .06em; }
   .cap-grupo .btn-cap { padding: 6px 10px; font-size: min(.74rem, 12.5px); letter-spacing: .05em; gap: 5px; }
 }
+/* L43 (2) · de 601 a 1023 px, con letra grande o Para dislexia, el filtro se estrechaba más que su embudo y su flecha, y la flecha
+   quedaba cortada (12 casos a 640 px en la corrida v2 de Neon II): el filtro guarda siempre el ancho del embudo y la flecha (borde 2 +
+   relleno 16 + embudo 16 + separación 6 + flecha 14 con su relleno 4 = 58 px). Es un mínimo fijo, no depende de lo que mide app.js, así
+   que la fila no oscila: si no cabe, el botón siguiente pasa de renglón, como cualquier otro */
+@media (min-width: 601px) and (max-width: 1023px) {
+  .barra-hoja > .filtro-niv { min-width: 58px; }
+  .barra-hoja .filtro-niv .mm-btn.mm-sin-tx { flex: none; overflow: visible; }
+  /* y antes de eso, la disposición solo con sus íconos (lo decide ajustarFiltroEtiqueta en app.js; la corrida v3 vio el botón de opciones
+     solo en un segundo renglón a 640 y 700 px con letra grande) */
+  .barra-hoja.bh-icos .seg-ico .txt { display: none; }
+  .barra-hoja.bh-icos .seg-ico button { padding-left: 11px; padding-right: 11px; }
+}
 .btn.oro .trad { color: inherit; opacity: .72; }
 @media (max-width: 600px) {
   .barra-hoja { gap: 8px 6px; --bh-px: 10px; padding: 8px var(--bh-px); }
@@ -1834,20 +1864,29 @@ html.restaurando .barra, html.restaurando .barra-hoja { transition: none !import
 .bh-franja { order: 9; flex: 1 0 100%; min-width: 0; display: flex; align-items: stretch; justify-content: center; gap: 10px; margin: 0 calc(-1 * var(--bh-px, clamp(12px, 2.6vw, 24px))) -10px; padding: 4px 12px 5px; position: relative; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--oro) 7%, transparent) 28%, color-mix(in srgb, var(--oro) 7%, transparent) 72%, transparent); }
 .bh-franja::before { content: ""; position: absolute; left: 6%; right: 6%; top: 0; height: 1px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--oro) 40%, transparent), transparent); pointer-events: none; }
 .bh-franja .bh-fl { display: none; }
-.bh-tit { flex: 0 1 auto; min-width: 0; min-height: 30px; display: flex; align-items: center; justify-content: center; gap: .55em; padding: 3px 10px; border: 0; border-radius: 999px; background: none; color: inherit; cursor: pointer; text-align: center; line-height: 1.2; white-space: nowrap; -webkit-tap-highlight-color: transparent; transition: background-color .2s; }
+.bh-tit { flex: 0 1 auto; min-width: 0; min-height: 30px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .55em; row-gap: 2px; padding: 3px 10px; border: 0; border-radius: 999px; background: none; color: inherit; cursor: pointer; text-align: center; line-height: 1.2; white-space: nowrap; -webkit-tap-highlight-color: transparent; transition: background-color .2s; }
 .bh-tit:hover { background: color-mix(in srgb, var(--oro) 9%, transparent); }
-.bh-tit .bh-lib { display: inline-flex; align-items: baseline; gap: .55em; min-width: 0; }
-.bh-tit .tr { font-family: var(--f-display); font-size: .98rem; font-weight: 500; color: var(--oro); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; transition: color .25s; }
+.bh-tit .bh-lib { display: inline-flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: .55em; row-gap: 0; min-width: 0; }
+.bh-tit .tr { font-family: var(--f-display); font-size: .98rem; font-weight: 500; color: var(--oro); white-space: nowrap; flex: none; transition: color .25s; }
 /* Los signos apilados de algunos nombres («ʿIḇrî́m», «YÔḥānā́n», «Fιlιppḗsιοι») suben más que el renglón: la caja que recorta (por los
    puntos suspensivos) se amplía arriba y abajo sin mover nada, para que no se corten */
 .bh-tit .tr { padding-block: .5em; margin-block: -.5em; }
-.bh-tit .es { font-family: var(--f-ui); font-size: .58rem; letter-spacing: .22em; text-transform: uppercase; color: var(--tenue); white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.bh-tit .es { font-family: var(--f-ui); font-size: .58rem; letter-spacing: .22em; text-transform: uppercase; color: var(--tenue); white-space: normal; min-width: 0; }
 .bh-tit .bh-cap { display: inline-flex; align-items: baseline; gap: .45em; color: var(--tinta-2); white-space: nowrap; flex: none; }
 /* (7-nov-2026) sin el punto entre el libro y el capítulo: rompía la simetría (pedido de BiEx); el espacio los separa */
 .bh-tit .bh-cap [lang="he"] { font-family: var(--f-texto); font-size: .82rem; }
 .bh-tit .rom { font-family: var(--f-display); font-size: .78rem; letter-spacing: .12em; }
 .bh-tit:hover .tr, .bh-tit:focus-visible .tr { color: var(--oro-vivo); }
 .bh-tit:focus-visible { outline: 2px solid var(--oro); outline-offset: -2px; }
+/* L43 (2) · El título del libro nunca se corta ni se parte (antes, «1 Dsεssαlοnικεῖς «1 TESALONICENSES»» quedaba en puntos
+   suspensivos a 390 y 412 px desde el tamaño 4). Si no cabe en un renglón, sus piezas pasan enteras al siguiente, centradas: primero el
+   capítulo, luego el nombre en español (que solo se parte entre palabras). Y en pantallas muy angostas con letra grande, la
+   transliteración y la palabra más larga del nombre bajan lo justo para caber en el ancho (--bh-tr-em y --bh-es-em: el ancho de la más
+   larga, en «em», medido con las letras de BiEx; la de dislexia es más ancha) */
+:root { --bh-tr-em: 12; --bh-es-em: 15; }
+html[data-letra="dislexia"] { --bh-es-em: 18.5; }
+.bh-tit .bh-lib .tr { font-size: min(.98rem, calc((100vw - 52px) / var(--bh-tr-em))); }
+.bh-tit .bh-lib .es { font-size: min(.74rem, calc((100vw - 52px) / var(--bh-es-em))); overflow-wrap: normal; word-break: normal; }
 @media (min-width: 1024px) {
   /* escritorio: en una fila el modo, la disposición, el filtro y las opciones; debajo, la franja con el libro y las flechas */
   .barra-hoja > .seg-modo { order: 0; } .barra-hoja > .seg-ico { order: 1; } .barra-hoja > .filtro-niv { order: 2; } .barra-hoja > .btn-cont { order: 3; } .barra-hoja > .btn-amp { order: 4; } .barra-hoja > .btn-opc { order: 5; }
@@ -2331,6 +2370,11 @@ html[data-mov="no"] .ms-u.toca, html[data-mov="no"] .ms-var.pulso::after, html[d
 /* barra del capítulo: el mismo cristal, un poco más denso */
 .barra-hoja { background: linear-gradient(180deg, var(--vidrio-luz), transparent 65%), color-mix(in srgb, var(--hoja) 70%, transparent); -webkit-backdrop-filter: blur(14px) saturate(1.7); backdrop-filter: blur(14px) saturate(1.7); box-shadow: inset 0 1px 0 var(--vidrio-filo), 0 14px 30px -24px var(--vidrio-sombra); }
 .barra-hoja .seg, .barra-hoja .filtro-niv, .barra-hoja .btn-icono, .cap-grupo .btn-cap { background: color-mix(in srgb, var(--hoja-2) 55%, transparent); box-shadow: inset 0 1px 0 var(--vidrio-filo); }
+/* L43 (banda) · pegada arriba, la barra del capítulo pasa por encima del texto: con el 70 % de cristal, donde el desenfoque no se pinta
+   (navegadores o aparatos sin composición por la tarjeta gráfica) los versos se leían nítidos detrás, en tablet y en horizontal. Pegada,
+   el cristal se vuelve casi opaco (90 %), con el mismo brillo arriba y el mismo desenfoque; suelta, no tiene texto detrás y no cambia.
+   Con :where() pesa como .barra-hoja, para que «reducir transparencia» (más abajo) la siga dejando opaca. Guarda: .github/pruebas/banda.js */
+.barra-hoja:where(.bh-pegada) { background: linear-gradient(180deg, var(--vidrio-luz), transparent 65%), color-mix(in srgb, var(--hoja) 90%, transparent); }
 /* ventanas y menús: filo de luz y sombra más profunda */
 .modal { box-shadow: var(--sombra), inset 0 1px 0 var(--vidrio-filo), 0 0 0 1px color-mix(in srgb, var(--oro) 10%, transparent); }
 .m-cab { background: linear-gradient(180deg, var(--vidrio-luz), transparent 80%), color-mix(in srgb, var(--hoja) 82%, transparent); }
@@ -2696,6 +2740,16 @@ button.dsl-ir, .dsl-no { appearance: none; background: none; border: 0; padding:
     linear-gradient(158deg, var(--clo-f1), var(--clo-f2) 40%, var(--clo-f2) 62%, var(--clo-f1)) border-box;
   box-shadow: inset 0 1px 0 rgba(255, 246, 214, .55), inset 0 -14px 22px -16px rgba(255, 224, 140, .7), 0 0 0 3px color-mix(in srgb, var(--oro) 8%, transparent), 0 16px 30px -18px color-mix(in srgb, var(--oro) 85%, transparent); }
 .btn.oro:hover { box-shadow: inset 0 1px 0 rgba(255, 246, 214, .7), inset 0 -14px 22px -14px rgba(255, 224, 140, .85), 0 0 0 4px color-mix(in srgb, var(--oro) 14%, transparent), 0 18px 34px -18px color-mix(in srgb, var(--oro) 95%, transparent); }
+/* L43 (6) · BiEx, 18 y 19-dic-2026, al ver los pares del final del capítulo: «Vamos a quitarlos de pasar al capítulo siguiente porque el
+   de ir al anterior no lo tiene y me parece que ahí sí desencaja, de resto donde está en un único botón como los que salen en Escudriña
+   ahí sí podemos dejarlo»; «Ese efecto al pasar el ratón no hay que quitarlo, hay que dejarlo, pero hacer que el botón contraparte también
+   tenga efecto porque sino queda mal». Al final del capítulo, en reposo, «Capítulo siguiente» lleva la misma sombra que «Capítulo anterior»
+   (oscura y corta, sin el halo ni el anillo dorado). Con el puntero encima, «Capítulo siguiente» conserva su resplandor dorado de siempre
+   y «Capítulo anterior» gana uno con la misma forma, en el tono del texto (claro en los temas oscuros, pardo en Pergamino), para que el
+   dorado siga siendo el principal. Los demás botones dorados, solos en su sitio, siguen como estaban */
+nav.fin-cap .btn.oro.sig { box-shadow: inset 0 1px 0 rgba(255, 246, 214, .55), inset 0 -14px 22px -16px rgba(255, 224, 140, .7), 0 12px 26px -18px var(--cl-so); }
+nav.fin-cap .btn.oro.sig:hover { box-shadow: inset 0 1px 0 rgba(255, 246, 214, .7), inset 0 -14px 22px -14px rgba(255, 224, 140, .85), 0 0 0 4px color-mix(in srgb, var(--oro) 14%, transparent), 0 18px 34px -18px color-mix(in srgb, var(--oro) 95%, transparent); }
+nav.fin-cap > .btn:not(.sig):hover { box-shadow: inset 0 1px 0 color-mix(in srgb, var(--cl-f1) 75%, transparent), inset 0 -12px 18px -14px var(--cl-f1), 0 0 0 4px color-mix(in srgb, var(--tinta-2) 13%, transparent), 0 18px 34px -18px color-mix(in srgb, var(--tinta-2) 60%, transparent); }
 .btn.oro .trad { color: inherit; opacity: .78; }
 /* 21-nov-2026 (diagnóstico de Neon): el texto claro sobre el oro del cristal medía 4,0:1 en el centro del botón; un poco más
    claro y con un halo oscuro muy suave se lee nítido sin cambiar el cristal (en el tema claro la tinta ya es oscura) */
@@ -5562,10 +5616,9 @@ html.sin-var-ms .vm-ley { opacity: .48; }
 @media (max-width: 340px) {
   .filtro-niv { height: auto; min-height: 30px; padding-top: 3px; padding-bottom: 3px; }
   .mm-btn, .filtro-niv .mm-btn { height: auto; min-height: 28px; }
-  .mm-btn .mm-tx, .filtro-niv .mm-btn .mm-tx { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; line-height: 1.2; }
+  .mm-btn .mm-tx { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; line-height: 1.2; }
   .encab-cifras .cc-et { font-size: min(.68rem, 11.5px); letter-spacing: .04em; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; line-height: 1.2; }
-  .bh-tit, .bh-tit .bh-lib { flex-wrap: wrap; white-space: normal; row-gap: 2px; }
-  .bh-tit .tr, .bh-tit .es { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; }
+  /* (L43: el título del libro ya pasa de renglón en todos los anchos sin partir palabras; ver «L43 (2)» junto a .bh-tit) */
 }
 /* L24 (2) · al volver de la palabra tocada a la vista del verso, una luz dorada sobre ella (capas sueltas en el cuerpo de la página,
    sin tocar el texto; solo opacity y transform; con «Sin animaciones», quieta y se quita) */
