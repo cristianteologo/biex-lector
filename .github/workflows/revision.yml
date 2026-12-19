@@ -235,6 +235,55 @@ jobs:
           AUTOPRUEBA=1 node .github/pruebas/solapes.js http://127.0.0.1:8766/index.html
           node .github/pruebas/solapes.js http://127.0.0.1:8766/index.html
 
+  recortes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        pantalla: [280, 360, 390, 412, 915, 768, 1024, 1200, 1280, 1366, 1440, barrido]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Recortes (ningún texto ni ícono fuera de su caja, botón cortado ni palabra partida; todas las vistas y ventanas, 16 estados)
+        # 16-dic-2026: con tamaño 9, «Para dislexia» e interlineado amplio, Escudriña cortaba botones («WhatsAp», «Compartir») y partía
+        # palabras («confirm/aron»), y ninguna prueba lo veía. BiEx: «¿es lo más completo y robusto que podemos programar para que no haya
+        # más problemas de esta clase en ninguna otra vista, resolución, dispositivo?». Detector general sobre la página entera: teléfono,
+        # teléfono en horizontal, tableta y escritorio, y un barrido de anchos de 20 en 20 px (cubre el zoom del navegador). Con sesión
+        # simulada y los nombres más largos que acepta el juego (nada va al servidor). Primero la autoprueba (estropea a propósito y
+        # comprueba que la prueba lo ve).
+        # Enfoque: las vistas que la propuesta toca reciben además los 45 estados de dos en dos (cada tamaño con cada letra). juego.js:
+        # Escudriña; app.js o app.css: inicio, libros y el capítulo en sus tres modos. La prueba completa (las 90 combinaciones en todo)
+        # la corre Neon II de vez en cuando, en Colab.
+        env:
+          PANTALLA: ${{ matrix.pantalla }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          ENFOQUE=""
+          if [ -n "$PR" ]; then
+            cambios=$(gh api "repos/$REPO/pulls/$PR/files?per_page=100" --paginate --jq '.[].filename' 2>/dev/null || true)
+            if echo "$cambios" | grep -qx 'juego.js'; then ENFOQUE="$ENFOQUE #/escudrina #/escudrina/mundo #/escudrina/tesoro #/escudrina/arbol #/escudrina/juntos #/escudrina/mas #/escudrina/ajedrez #/ranking"; fi
+            if echo "$cambios" | grep -qxE 'app\.(js|css)'; then ENFOQUE="$ENFOQUE #/ #/libros #/MRK/1 #/MRK/1/a #/JHN/3/o"; fi
+          fi
+          export ENFOQUE PARALELO=2; echo "enfoque:${ENFOQUE:- ninguno}"
+          npm i --no-save --no-audit --no-fund playwright@1 > /dev/null 2>&1
+          npx playwright install --with-deps chromium > /dev/null 2>&1
+          (python3 -m http.server 8773 > /dev/null 2>&1 &)
+          # main, para comparar: solo bloquea lo que la propuesta trae de nuevo; lo que ya estaba en main sale como aviso
+          git fetch -q --depth=1 origin "${BASE_REF:-main}" && git worktree add -q --detach _main FETCH_HEAD
+          (cd _main && python3 -m http.server 8774 > /dev/null 2>&1 &)
+          sleep 1
+          AUTOPRUEBA=1 node .github/pruebas/recortes.js http://127.0.0.1:8773/index.html
+          if [ "$PANTALLA" = barrido ]; then export BARRIDO=1; else export ANCHOS="$PANTALLA"; fi
+          echo "· primero main (referencia):"
+          SALIDA=/tmp/main.json node .github/pruebas/recortes.js http://127.0.0.1:8774/index.html > /tmp/main.txt 2>&1 || true
+          tail -n 1 /tmp/main.txt
+          [ -s /tmp/main.json ] || { echo "✗ no se pudo medir main para comparar"; cat /tmp/main.txt | tail -n 20; exit 1; }
+          echo "· esta propuesta:"
+          PREVIO=/tmp/main.json node .github/pruebas/recortes.js http://127.0.0.1:8773/index.html
+
   encabezado:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -305,7 +354,7 @@ jobs:
           node .github/pruebas/peticiones_juego.js
 
   revision:
-    needs: [protegidos, base, atras, pantallas, proporciones, solapes, encabezado, zona, calidad, traspaso]
+    needs: [protegidos, base, atras, pantallas, proporciones, solapes, recortes, encabezado, zona, calidad, traspaso]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
