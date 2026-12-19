@@ -896,6 +896,10 @@ html:not(.ed) .ley-ed { opacity: .45; }
 .filtro-niv { min-width: 0; }
 .filtro-niv .mm-btn { min-width: 0; display: inline-flex; align-items: center; }
 .filtro-niv .mm-btn .mm-tx { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* L43 (2) · la caja que recorta el nombre del filtro (por los puntos suspensivos) es del alto del renglón (1,2), y la letra Para dislexia
+   ocupa 1,82 de alto: se cortaban sus colas (g, p, y) y la revisión de recortes lo marcaba. La caja se amplía arriba y abajo sin mover
+   nada, como el título del libro */
+.filtro-niv .mm-btn .mm-tx { padding-block: .35em; margin-block: -.35em; }
 .filtro-niv .mm-btn svg { flex: none; }
 /* L43 (2) · si «Todos · 878» no cabe, primero se quita la cuenta (app.js deja solo el nombre) y, si tampoco cabe el nombre, queda solo el embudo (lo decide
    ajustarFiltroEtiqueta en app.js al cambiar el ancho, la letra o el tamaño); el nombre completo sigue en su lista y en su aria-label */
