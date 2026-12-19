@@ -142,7 +142,7 @@ la pone solo cuando BiEx acordó ese cambio; un colaborador la pide.
   la misma zona y el «Leído» con todos sus versos (puerto 8766; `ANCHOS=412`, `TAMS=1,9`, `VISTAS=continuo`, `SESION=1` o
   `RUTAS='1TH/5:13-24'` repasan una parte; `AUTOPRUEBA=1` comprueba que ve los halos que faltan y la flecha corrida).
 - `.github/workflows/revision.yml`: la revisión automática de cada propuesta (sintaxis, JSON, sello, prueba de humo, contrato de
-  datos, contrato de envío, lenguaje, archivos, nombres, CSS, Atrás, pantallas, proporciones, solapes, encabezado, zona, calidad y
+  datos, contrato de envío, lenguaje, archivos, nombres, CSS, Atrás, pantallas, proporciones, solapes, recortes, encabezado, zona, calidad y
   archivos protegidos).
 - `node .github/pruebas/traspaso.js`: el avance guardado dentro del sitio oficial (las tres vías de antes y la copia headless) llega a la
   página propia sin perder nada, con el almacenamiento dividido de verdad (sirve sus propias páginas simuladas en 8766, 8768, 8769, 8770 y
