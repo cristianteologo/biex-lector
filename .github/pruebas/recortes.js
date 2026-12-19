@@ -341,7 +341,7 @@ async function autoprueba() {
   const p = await ctx.newPage();
   await p.goto(URL + "#/escudrina/juntos"); await p.waitForSelector("#vista .jg-tarjeta", { timeout: 15000 }); await asentar(p);
   // lo de antes del arreglo (columnas fijas, la fila en rejilla, la caja de texto con su ancho propio) y un botón con ancho fijo
-  await p.addStyleTag({ content: ".jg-redes{grid-template-columns:repeat(3,minmax(0,1fr))!important}.jg-cifras:not(.cuatro){grid-template-columns:repeat(3,minmax(0,1fr))!important}" +
+  await p.addStyleTag({ content: ".jg-redes{grid-template-columns:repeat(3,minmax(0,1fr))!important}.jg-redes>*{grid-column:auto!important}.jg-cifras:not(.cuatro){grid-template-columns:repeat(3,minmax(0,1fr))!important}" +
     ".jg-salas-l li{display:grid!important;grid-template-columns:auto 1fr auto!important}.jg-form:not(.col)>input{width:auto!important}.jg-form{flex-wrap:nowrap!important}" +
     ".jg-enlace{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}.jg-enlace .btn{min-width:0!important}" });
   await p.waitForTimeout(300);
