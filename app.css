@@ -897,9 +897,8 @@ html:not(.ed) .ley-ed { opacity: .45; }
 .filtro-niv .mm-btn { min-width: 0; display: inline-flex; align-items: center; }
 .filtro-niv .mm-btn .mm-tx { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .filtro-niv .mm-btn svg { flex: none; }
-/* L43 (2) · si «Todos · 878» no cabe, primero se quita la cuenta y, si tampoco cabe el nombre, queda solo el embudo (lo decide
+/* L43 (2) · si «Todos · 878» no cabe, primero se quita la cuenta (app.js deja solo el nombre) y, si tampoco cabe el nombre, queda solo el embudo (lo decide
    ajustarFiltroEtiqueta en app.js al cambiar el ancho, la letra o el tamaño); el nombre completo sigue en su lista y en su aria-label */
-.filtro-niv .mm-btn.mm-sin-cuenta .mm-cuenta { display: none; }
 .filtro-niv .mm-btn.mm-sin-tx .mm-tx { display: none; }
 .filtro-niv select option { background: var(--hoja); color: var(--tinta); }
 .nota-filtro { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 6px clamp(14px, 3vw, 38px) 0; padding: 10px 14px; border: 1px dashed var(--oro-2); border-radius: 10px; font-family: var(--f-ui); font-size: .84rem; color: var(--tinta-2); }

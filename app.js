@@ -1778,12 +1778,11 @@
     const o = sel.options[sel.selectedIndex];
     const t = o ? (o.dataset.corto || o.textContent) : "";
     const tx = btn.querySelector(".mm-tx");
-    // L43 (2): en el filtro del capítulo, el nombre y la cuenta van aparte, para que si no caben juntos se quite primero la cuenta
-    // (y, si tampoco cabe el nombre, quede solo el embudo), nunca con puntos suspensivos ni partido en dos renglones
+    // L43 (2): en el filtro del capítulo, si el nombre y la cuenta no caben juntos se quita primero la cuenta (y, si tampoco cabe el
+    // nombre, queda solo el embudo), nunca con puntos suspensivos ni partido en dos renglones; el texto entero queda en data-completo
     const lbl = btn.parentNode && btn.parentNode.classList && btn.parentNode.classList.contains("filtro-niv") ? btn.parentNode : null;
-    const i = lbl ? t.indexOf(" · ") : -1;
-    if (i > 0) tx.replaceChildren(h("span", { class: "mm-pal", text: t.slice(0, i) }), h("span", { class: "mm-cuenta", text: t.slice(i) }));
-    else tx.textContent = t;
+    tx.textContent = t;
+    if (lbl) tx.dataset.completo = t;
     btn.hidden = sel.hidden;
     btn.disabled = sel.disabled;
     if (lbl) ajustarFiltroEtiqueta(lbl);
@@ -1796,15 +1795,18 @@
     if (!tx || !lbl.isConnected) { if (roFiltro) roFiltro.unobserve(lbl); return; }
     if (!deRO && roFiltro && !lbl.dataset.ro) { lbl.dataset.ro = "1"; roFiltro.observe(lbl); }
     const bh = TABLETA_BH && TABLETA_BH.matches ? lbl.closest(".barra-hoja") : null;
+    // el texto queda siempre como un solo texto dentro de .mm-tx (sin piezas aparte), igual que en el resto de los menús
+    const todo = tx.dataset.completo || tx.textContent, i = todo.indexOf(" · "), nombre = i > 0 ? todo.slice(0, i) : "";
     btn.classList.remove("mm-sin-cuenta", "mm-sin-tx");
     if (bh) bh.classList.remove("bh-icos");
+    tx.textContent = todo;
     const sobra = () => tx.scrollWidth > tx.clientWidth + 1;
-    const conNombre = () => { if (!sobra()) return true; if (tx.querySelector(".mm-cuenta")) { btn.classList.add("mm-sin-cuenta"); if (!sobra()) return true; btn.classList.remove("mm-sin-cuenta"); } return false; };
+    const conNombre = () => { if (!sobra()) return true; if (nombre) { tx.textContent = nombre; btn.classList.add("mm-sin-cuenta"); if (!sobra()) return true; tx.textContent = todo; btn.classList.remove("mm-sin-cuenta"); } return false; };
     if (conNombre()) return;
     // L43 (2): de 601 a 1023 px (el único tramo en que la disposición lleva su nombre al lado del ícono), si el filtro no cabe ni con su
     // nombre, la disposición queda solo con sus íconos, como en el teléfono y en el escritorio, para que todo siga en una fila
     if (bh) { bh.classList.add("bh-icos"); if (conNombre()) return; }
-    if (tx.querySelector(".mm-cuenta")) btn.classList.add("mm-sin-cuenta");
+    if (nombre) { tx.textContent = nombre; btn.classList.add("mm-sin-cuenta"); }
     btn.classList.add("mm-sin-tx");
   }
   const reajustarFiltros = () => document.querySelectorAll(".filtro-niv").forEach((l) => ajustarFiltroEtiqueta(l));
