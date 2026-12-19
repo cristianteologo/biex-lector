@@ -6903,7 +6903,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "9294e7e88b", juego: "49eaac8a21", paralelos: "f457cc105c", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "9294e7e88b", juego: "bf81aeb586", paralelos: "f457cc105c", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -12434,7 +12434,7 @@
   // (#154 medía 10 cajas en cada cuadro) y el mismo resultado en la página y dentro del marco de Wix (?incrustado=1).
   var enPieGlobal = false;
   const FLOT_IZQ = ["body > .adelante:not(.m-adelante)", ".faro-btn", ".jnm-fl", ".jg-med", ".jg-pres-pill", ".pila-sol-izq"], FLOT_DER = [".saltos-rap"], FLOT_LIBRE = [".jg-sala-p"];
-  const FIN_SEL = ".fin-leido, nav.fin-cap, .ps-cap, .jg-pres, .inst-cap";
+  const FIN_SEL = ".fin-leido, .jg-relee, nav.fin-cap, .ps-cap, .jg-pres, .inst-cap";
   let FL = { grupos: [], bh: null }, rafFl = 0, flSeq = 0, rafFlMed = 0, tFlMed = 0, flRO = null, flMO = null, enPieJgEstado = null, tFranja = 0, scrollEnPie = false;
   // la caja de un ícono en su lugar de reposo: sin la transformación que tenga ahora (.en-pie la baja 10 px y la achica, :hover la agranda)
   // Acople al texto (BiEx, 7-dic-2026: «aparecen muy rápido al principio de la página y se solapan, y desaparecen muy rápido al final
@@ -12548,7 +12548,8 @@
       if (f.classList.contains("hecho") || !f.children.length) anadir(f, "fin");
       else for (const ch of f.children) anadir(ch, "fin");
     }
-    for (const el of document.querySelectorAll("#vista .ps-cap, #vista nav.fin-cap, #vista .jg-pres, #vista .inst-cap")) anadir(el, "fin");
+    // L45 (3): la línea de la vuelta, bajo el final, también ocupa lugar (si no, los íconos se quedaban encima de su texto)
+    for (const el of document.querySelectorAll("#vista .jg-relee, #vista .ps-cap, #vista nav.fin-cap, #vista .jg-pres, #vista .inst-cap")) anadir(el, "fin");
     const hayCap = obst.length > 0;
     const pie = document.querySelector("footer.pie-a");
     if (pie) {
