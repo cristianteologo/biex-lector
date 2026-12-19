@@ -1776,10 +1776,42 @@
   }
   function etiquetaMenu(sel, btn) {
     const o = sel.options[sel.selectedIndex];
-    btn.querySelector(".mm-tx").textContent = o ? (o.dataset.corto || o.textContent) : "";
+    const t = o ? (o.dataset.corto || o.textContent) : "";
+    const tx = btn.querySelector(".mm-tx");
+    // L43 (2): en el filtro del capítulo, si el nombre y la cuenta no caben juntos se quita primero la cuenta (y, si tampoco cabe el
+    // nombre, queda solo el embudo), nunca con puntos suspensivos ni partido en dos renglones; el texto entero queda en data-completo
+    const lbl = btn.parentNode && btn.parentNode.classList && btn.parentNode.classList.contains("filtro-niv") ? btn.parentNode : null;
+    tx.textContent = t;
+    if (lbl) tx.dataset.completo = t;
     btn.hidden = sel.hidden;
     btn.disabled = sel.disabled;
+    if (lbl) ajustarFiltroEtiqueta(lbl);
   }
+  // L43 (2): mide el filtro solo cuando cambia su ancho (ResizeObserver), su texto, la letra o el tamaño; nunca al desplazar
+  const TABLETA_BH = window.matchMedia ? matchMedia("(min-width: 601px) and (max-width: 1023px)") : null;
+  const roFiltro = typeof ResizeObserver === "function" ? new ResizeObserver((es) => { for (const e of es) ajustarFiltroEtiqueta(e.target, true); }) : null;
+  function ajustarFiltroEtiqueta(lbl, deRO) {
+    const btn = lbl.querySelector(".mm-btn"), tx = btn && btn.querySelector(".mm-tx");
+    if (!tx || !lbl.isConnected) { if (roFiltro) roFiltro.unobserve(lbl); return; }
+    if (!deRO && roFiltro && !lbl.dataset.ro) { lbl.dataset.ro = "1"; roFiltro.observe(lbl); }
+    const bh = TABLETA_BH && TABLETA_BH.matches ? lbl.closest(".barra-hoja") : null;
+    // el texto queda siempre como un solo texto dentro de .mm-tx (sin piezas aparte), igual que en el resto de los menús
+    const todo = tx.dataset.completo || tx.textContent, i = todo.indexOf(" · "), nombre = i > 0 ? todo.slice(0, i) : "";
+    btn.classList.remove("mm-sin-cuenta", "mm-sin-tx");
+    if (bh) bh.classList.remove("bh-icos");
+    tx.textContent = todo;
+    const sobra = () => tx.scrollWidth > tx.clientWidth + 1;
+    const conNombre = () => { if (!sobra()) return true; if (nombre) { tx.textContent = nombre; btn.classList.add("mm-sin-cuenta"); if (!sobra()) return true; tx.textContent = todo; btn.classList.remove("mm-sin-cuenta"); } return false; };
+    if (conNombre()) return;
+    // L43 (2): de 601 a 1023 px (el único tramo en que la disposición lleva su nombre al lado del ícono), si el filtro no cabe ni con su
+    // nombre, la disposición queda solo con sus íconos, como en el teléfono y en el escritorio, para que todo siga en una fila
+    if (bh) { bh.classList.add("bh-icos"); if (conNombre()) return; }
+    if (nombre) { tx.textContent = nombre; btn.classList.add("mm-sin-cuenta"); }
+    btn.classList.add("mm-sin-tx");
+  }
+  const reajustarFiltros = () => document.querySelectorAll(".filtro-niv").forEach((l) => ajustarFiltroEtiqueta(l));
+  document.addEventListener("biex:vista-escala", () => requestAnimationFrame(reajustarFiltros));
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", () => requestAnimationFrame(reajustarFiltros));
   function menuModerno(sel) {
     if (sel.dataset.mm || sel.multiple || sel.size > 1) return;
     sel.dataset.mm = "1";
@@ -3637,7 +3669,7 @@
     const he = capH ? capH[1] : "", rom = capH && capH[2] ? capH[2] : String(cap);
     const titulo = h("button", { class: "bh-tit", type: "button", title: "Elegir capítulo y verso",
       "aria-label": nombreLibro(b) + ", capítulo " + cap + ". Elegir capítulo y verso", onclick: () => abrirModal(vistaNavegador(b, cap, versos)) },
-      h("span", { class: "bh-lib" }, h("span", { class: "tr", text: b.t || b.n }), b.t ? h("span", { class: "es", text: tradQ(b) }) : null),
+      h("span", { class: "bh-lib" }, h("span", { class: "tr", text: b.t || b.n }), b.t ? h("span", { class: "es", text: tradQ(b).replace(/^(«?\d) /, "$1\u00a0") }) : null),
       h("span", { class: "bh-cap" }, he ? h("span", { lang: "he", dir: "rtl", text: he }) : null, h("span", { class: "rom", text: rom }), h("span", { class: "bh-de", text: "· " + cap + "/" + b.caps.length })));
     const barra = h("div", { class: "barra-hoja" },
       h("div", { class: "seg seg-modo", role: "group", "aria-label": "Modo" }, btnModo("a", "Análisis"), btnModo("o", "Lectura"), btnModo("l", "Textual")),
