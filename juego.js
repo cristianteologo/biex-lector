@@ -11722,10 +11722,14 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
   // L45 (3): la vuelta de cada capítulo, su última vuelta premiada y el próximo hito, tal como los manda el servidor (rv); la página
   // nunca los calcula por su cuenta. Se guarda también en el aparato (con la cuenta a la que pertenece), para que al recargar la página
   // la línea salga en el acto, con lo último que dijo el servidor, sin esperar a la primera tanda; lo que llegue después la reemplaza.
-  const RV = {}; let rvCargado = false;
+  // rvDe: la cuenta a la que pertenece lo que hay en RV. Si entra otra cuenta sin recargar, lo de la anterior se olvida: nunca se le
+  // muestra a nadie una vuelta ni un premio que no son suyos.
+  const RV = {}; let rvDe = null;
   const rvCuenta = () => (S.yo && S.yo.j) || "";
   function rvDelAparato() {
-    if (rvCargado) return; const j = rvCuenta(); if (!j) return; rvCargado = true;
+    const j = rvCuenta(); if (rvDe === j) return;
+    if (rvDe) for (const k of Object.keys(RV)) delete RV[k];
+    rvDe = j; if (!j) return;
     const g = A.store.get("jg:rv", null);
     if (g && g.j === j && g.rv && typeof g.rv === "object") for (const [k, x] of Object.entries(g.rv)) if (!(k in RV) && x && typeof x === "object") RV[k] = x;
   }
@@ -12570,6 +12574,9 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
         for (let i = 0; i < R.pal.length; i++) if (R.pal[i] > 0 && m2[i] === "1") n++;
         if (!R.ccs) R.ccs = new Set();
         if (total && n >= Math.ceil(0.9 * total) && !R.ccs.has(lc)) { R.ccs.add(lc); P.caps++; suceso = true; }
+        // L45 (3): el último verso de una relectura (el capítulo ya tenía vuelta) va en el acto, para que la línea de la vuelta diga,
+        // antes de marcarlo, lo mismo que dirá el sello; la página no calcula la vuelta
+        if (total && n === total) { rvDelAparato(); if (RV[lc] && !(R.relLleno || (R.relLleno = new Set())).has(lc)) { R.relLleno.add(lc); suceso = true; } }
       }
     }
     if (!y.enTope && y.xpSig - y.xpNivel <= P.xp) suceso = true;
