@@ -126,6 +126,10 @@ jobs:
         # victorias del ajedrez del 23 al 29-nov ({ rival, elo } frente a { figura, turnos, modo }). .github/contrato/envio.json
         # se genera del código real del servidor con --servidor.
         run: node .github/pruebas/envio.js
+      - name: Cola de lecturas de Escudriña (nada se pierde ni se cuenta dos veces)
+        # L40 y L41 (18-dic-2026): la tanda en camino se guarda con su marca hasta la respuesta; al abrir en Análisis no se borra lo
+        # guardado; las pestañas no se pisan; al salir de la cuenta lo pendiente se aparta. Corre el código real de la cola de juego.js.
+        run: node .github/pruebas/cola.js
       - name: Lenguaje público (las reglas ya públicas, en todo texto de la página que no es traducción)
         # AO4 C (BiEx, 28-nov-2026): «verso», «Nueva Voluntad», a.H.D. y d.H.D., nunca «sorteo», ningún posesivo ante «poder»,
         # ningún «Maestro» en la interfaz y «originario», no «original», para el texto y los manuscritos.
