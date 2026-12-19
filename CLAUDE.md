@@ -130,8 +130,11 @@ la pone solo cuando BiEx acordó ese cambio; un colaborador la pide.
   (puerto 8766; `?arranque` la muestra en el navegador).
 - `node .github/pruebas/encabezado.js`: la banda del libro (L43): en el capítulo 1, de 280 a 760 px, con los tamaños 1, 5 y 9 y las letras
   Lectura clara, Para dislexia y Tinta, usa el ancho (las cifras y el anillo grandes, que no cambian con el tamaño de lectura), ninguna
-  palabra se parte entre renglones y nada se sale ni se encima; desde el capítulo 2 sigue plegada (puerto 8766; `ANCHOS=412`, `TAMS=1,9`,
-  `LETRAS=dislexia` o `RUTAS='#/MAT/1'` repasan una parte; `AUTOPRUEBA=1` comprueba que ve la banda angosta del 12-dic).
+  palabra se parte entre renglones y nada se sale ni se encima; desde el capítulo 2 sigue plegada. Y la barra del capítulo (L43 (2)): de 280
+  a 412 px, con los 9 tamaños y las tres letras, en 1 Tesalonicenses 2 y Revelación 2, el título del libro y el filtro («Todos · 878») sin
+  puntos suspensivos, sin recorte ni palabras partidas (si el filtro no cabe, quita la cuenta y luego el nombre), y en el texto del
+  capítulo ningún texto cortado (puerto 8766; `ANCHOS=412`, `TAMS=1,9`, `LETRAS=dislexia`, `RUTAS='#/MAT/1'` o `SOLO=barra` repasan una
+  parte; `AUTOPRUEBA=1` comprueba que ve la banda angosta del 12-dic y el título de la barra cortado como antes).
 - `node .github/pruebas/zona.js`: la zona de activación del verso y su flecha (L43): en tramos de versos cortos (1 Tesalonicenses 5:13–24 y
   YÔḥānā́n 11:33–37), recorridos de a pocos píxeles, de golpe y hacia arriba, en 360, 412 y 1280 px, con los tamaños 1 y 9 (y 5 en 412), en las
   dos vistas y con y sin sesión simulada: la flecha se ve solo con la zona sobre el texto, centrada en ella, quieta y sin tocar el texto; cada
