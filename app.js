@@ -5595,15 +5595,21 @@
     caja.ir = ir; caja.pagina = () => p; caja.paginas = n;
     return caja;
   }
-  // las apariciones de UNA forma de un lema (X11): se buscan libro por libro, empezando por donde más aparece el lema
-  async function aparicionesForma(li, fi, cada) {
+  // Una fila es grafía + lema + código. Una cita reúne solo las posiciones de esa fila en el verso.
+  // Se lee por libros y la búsqueda se pausa al llenar la lista visible.
+  async function* aparicionesForma(li, fi, mi, vigente) {
     const lb = T.LB[li] || [], libros = []; for (let k = 0; k < lb.length; k += 2) libros.push([lb[k], lb[k + 1]]);
     libros.sort((a, x) => x[1] - a[1]);
     for (const [bi] of libros) {
-      const b = D.libros[bi]; let A; try { A = await analisis(b.c); } catch (e) { continue; }
-      const hall = [];
-      for (const [cap, vs] of Object.entries(A.caps)) for (const [v, toks] of vs) toks.forEach((t, i) => { if (t[0] === fi && t[1] === li) hall.push([+cap, v, i]); });
-      if (hall.length && cada(b, hall) === false) return;
+      if (!vigente()) return;
+      const b = D.libros[bi]; let A;
+      try { A = await analisis(b.c); } catch (e) { yield null; continue; }
+      if (!vigente()) return;
+      for (const [cap, vs] of Object.entries(A.caps)) for (const [v, toks] of vs) {
+        const is = [];
+        toks.forEach((x, i) => { if (x[0] === fi && x[1] === li && x[2] === mi) is.push(i); });
+        if (is.length) yield { b, cap: +cap, v, is };
+      }
     }
   }
   // Selector rápido de capítulo y verso dentro del mismo libro, compartido entre la cabecera del análisis de verso y de palabra
@@ -5690,7 +5696,7 @@
       // X11/Z8 (BiEx, 13 y 14-nov-2026): todas las formas del lema, con su transliteración, por páginas que giran sobre su lomo;
       // al tocar una forma se ven los lugares donde aparece (sin salir de la ficha) y Atrás conserva lista, marca y posición
       const pagIni = Math.max(0, Math.floor(par.findIndex((r) => r[0] === t[0] && r[1] === t[2]) / 6));
-      const flMem = ctx._fl || (ctx._fl = { k: "", r: null, pag: pagIni, ref: "", scroll: 0 });
+      const flMem = ctx._fl || (ctx._fl = { k: "", r: null, pag: pagIni, ref: "", scroll: 0, cuentas: new Map() });
       const lugares = h("div", { class: "fl-lugares", hidden: true, "aria-live": "polite" });
       let formaAbierta = -1;
       const abrirForma = (r, opts) => {
@@ -5701,63 +5707,96 @@
           for (const x of $$(".fl-it.abierta", modal)) x.classList.remove("abierta");
           return;
         }
+        if (!restaurar) { flMem.ref = ""; flMem.scroll = 0; flMem.limite = 60; }
         formaAbierta = k; flMem.k = k; flMem.r = r;
         for (const x of $$(".fl-it", modal)) x.classList.toggle("abierta", x.dataset.k === formaAbierta);
         const lista = h("div", { class: "fl-refs" }), estado = h("p", { class: "nota-ui", text: "Reuniendo los lugares…" });
-        lugares.hidden = false; lugares.replaceChildren(h("h5", {}, "Dónde aparece ", spanGk(T.F[fi]), h("small", { text: " · " + fmt(r[2]) + (r[2] === 1 ? " vez" : " veces") })), lista, estado);
-        // un lugar por verso (×2 si se repite en él, iluminando todas sus apariciones al ir); como mucho 60 a la vista
-        let total = 0, cortado = false; const clave = formaAbierta, TOPE = 60;
+        const veces = (n) => fmt(n) + (n === 1 ? " vez" : " veces");
+        const cuenta = h("small", { text: " · " + veces(flMem.cuentas.get(k) ?? r[2]) });
+        lugares.hidden = false; lugares.replaceChildren(h("h5", {}, "Dónde aparece ", spanGk(T.F[fi]), cuenta),
+          h("p", { class: "nota-ui", text: T.MD[r[1]] || T.M[r[1]] }), lista, estado);
+        // También descarta la respuesta anterior si se cierra y vuelve a abrir la misma fila.
+        const vigente = () => formaAbierta === k && lista.isConnected;
+        const citas = aparicionesForma(li, fi, r[1], vigente);
+        let total = 0, vistas = 0, incompleta = false, grupo, libro, pendiente;
         const tRest = performance.now();
         const aplicarRest = () => {
-          if (!restaurar || formaAbierta !== clave || !lugares.isConnected || toqueM > tRest) return;
+          if (!restaurar || !vigente() || toqueM > tRest) return;
           const mc = $(".m-cuerpo", modal); if (!mc) return;
           const selEl = flMem.ref ? lista.querySelector(".fl-ref.sel") : null;
           if (flMem.scroll > 0 && mc.scrollHeight >= flMem.scroll + mc.clientHeight - 40) mc.scrollTop = flMem.scroll;
           if (selEl) enfocarEnModal(selEl, true);
         };
-        aparicionesForma(li, fi, (bb, hall) => {
-          if (formaAbierta !== clave) return false;
-          const porV = new Map();
-          for (const [c2, v2, i2] of hall) {
-            const k2 = c2 + ":" + v2;
-            if (porV.has(k2)) { const it = porV.get(k2); it.n++; it.is.push(i2); }
-            else porV.set(k2, { c2, v2, i2, is: [i2], n: 1 });
+        const enlace = ({ b: bb, cap: c2, v: v2, is }) => {
+          const i2 = is[0], nn = is.length;
+          const refKey = bb.c + ":" + c2 + ":" + v2, destHref = "#/" + bb.c + "/" + c2 + "/a/" + v2 + "/" + i2, esSel = flMem.ref === refKey;
+          return h("a", {
+            class: "fl-ref" + (esSel ? " sel" : ""), "data-ref": refKey, "aria-current": esSel ? "true" : null, href: destHref,
+            onclick: (e) => {
+              if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+              e.preventDefault();
+              flMem.ref = refKey;
+              for (const x of lista.querySelectorAll(".fl-ref.sel")) { x.classList.remove("sel"); x.removeAttribute("aria-current"); }
+              e.currentTarget.classList.add("sel"); e.currentTarget.setAttribute("aria-current", "true");
+              const mc = $(".m-cuerpo", modal); if (mc) flMem.scroll = Math.round(mc.scrollTop);
+              destelloSig = { c: bb.c, cap: c2, v: v2, i: i2, is: is.slice() };
+              irDesdeModal(destHref, { reabrir: true });
+            },
+          }, c2 + ":" + v2, nn > 1 ? h("small", { text: "×" + nn }) : null);
+        };
+        const mostrar = async () => {
+          estado.textContent = "Reuniendo los lugares…";
+          while (vigente()) {
+            const { value: cita, done } = pendiente || await citas.next();
+            pendiente = null;
+            if (!vigente()) return;
+            if (done) {
+              if (incompleta) estado.textContent = "Faltan libros por consultar. Vuelve a abrir la fila para intentarlo de nuevo.";
+              else {
+                // Solo al completar la consulta se puede rectificar un recuento de índice desactualizado.
+                flMem.cuentas.set(k, total);
+                cuenta.textContent = " · " + veces(total);
+                const nFila = $('.fl-it[data-k="' + k + '"] .fl-n', modal);
+                if (nFila) nFila.textContent = fmt(total);
+                if (!total) estado.textContent = "Sin coincidencias para este análisis.";
+                else estado.remove();
+              }
+              break;
+            }
+            if (!cita) { incompleta = true; continue; }
+            if (vistas === flMem.limite) { pendiente = { value: cita }; break; }
+            if (libro !== cita.b) {
+              libro = cita.b;
+              grupo = h("div", { class: "fl-lib" }, h("b", { text: libro.t || libro.n, title: nombreLibro(libro) }));
+              lista.append(grupo);
+            }
+            grupo.append(enlace(cita));
+            total += cita.is.length;
+            vistas++;
           }
-          const vs2 = [...porV.values()].slice(0, Math.max(0, TOPE - total)); total += vs2.length;
-          if (vs2.length) {
-            lista.append(h("div", { class: "fl-lib" }, h("b", { text: bb.t || bb.n, title: nombreLibro(bb) }), ...vs2.map(({ c2, v2, i2, is, n: nn }) => {
-              const refKey = bb.c + ":" + c2 + ":" + v2, destHref = "#/" + bb.c + "/" + c2 + "/a/" + v2 + "/" + i2, esSel = flMem.ref === refKey;
-              return h("a", {
-                class: "fl-ref" + (esSel ? " sel" : ""), "data-ref": refKey, "aria-current": esSel ? "true" : null, href: destHref,
-                onclick: (e) => {
-                  if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-                  e.preventDefault();
-                  flMem.ref = refKey;
-                  for (const x of lista.querySelectorAll(".fl-ref.sel")) { x.classList.remove("sel"); x.removeAttribute("aria-current"); }
-                  e.currentTarget.classList.add("sel"); e.currentTarget.setAttribute("aria-current", "true");
-                  const mc = $(".m-cuerpo", modal); if (mc) flMem.scroll = Math.round(mc.scrollTop);
-                  destelloSig = { c: bb.c, cap: c2, v: v2, i: i2, is: is.slice() };
-                  irDesdeModal(destHref, { reabrir: true });
-                },
-              }, c2 + ":" + v2, nn > 1 ? h("small", { text: "×" + nn }) : null);
-            })));
-            if (restaurar) aplicarRest();
+          if (!vigente()) return;
+          if (pendiente) {
+            estado.textContent = incompleta ? "Faltan libros por consultar. " : "";
+            estado.append(h("button", { type: "button", class: "btn chico fl-todas",
+              onclick: () => { flMem.limite += 60; mostrar(); } }, "Más citas de este análisis"));
           }
-          if (total >= TOPE) { cortado = true; return false; }
-        }).then(() => {
-          if (formaAbierta !== clave) return;
-          if (!total) { estado.textContent = "No se hallaron sus lugares."; return; }
-          estado.replaceWith(cortado ? h("a", { class: "btn chico fl-todas", href: "#/lema/" + li }, svg(ICO.lista), "Todas las apariciones en la concordancia del lema") : "");
           if (restaurar) { aplicarRest(); requestAnimationFrame(aplicarRest); setTimeout(aplicarRest, 140); }
-        });
+        };
+        mostrar();
         if (!restaurar) requestAnimationFrame(() => lugares.scrollIntoView({ block: "nearest", behavior: document.documentElement.getAttribute("data-mov") === "no" ? "auto" : "smooth" }));
       };
-      const formaEl = (r) => h("li", { class: "fl-it fl-it-fila" + (r[0] === t[0] && r[1] === t[2] ? " esta" : "") + (flMem.k === r[0] + "|" + r[1] ? " abierta" : ""), "data-k": r[0] + "|" + r[1] },
-        h("button", { type: "button", class: "fl-b", onclick: () => abrirForma(r), "aria-label": "Lugares de " + T.F[r[0]] },
-          h("span", { class: "fl-g" }, spanGk(T.F[r[0]]), h("small", { class: "fl-tl", text: T.FT[r[0]] || "" })),
-          h("span", { class: "fl-n", text: fmt(r[2]) }),
-          h("span", { class: "fl-m", text: (abreviar(T.P[r[1]], T.MC[r[1]], 0, r[4]) || T.MD[r[1]] || "") + (r[3] ? " · " + T.TR[r[3]] : "") })),
-        botonAudioMini(T.F[r[0]]));
+      const formaEl = (r) => {
+        const actual = r[0] === t[0] && r[1] === t[2], k = r[0] + "|" + r[1];
+        // En la fila del verso manda su ficha. Una glosa global no identifica el caso de una grafía ambigua.
+        const glosa = actual ? tr : T.FN[r[0]] === r[2] && r[3] ? T.TR[r[3]] : "";
+        const detalle = T.MD[r[1]] || T.M[r[1]];
+        return h("li", { class: "fl-it fl-it-fila" + (actual ? " esta" : "") + (flMem.k === k ? " abierta" : ""), "data-k": k },
+          h("button", { type: "button", class: "fl-b", onclick: () => abrirForma(r), "aria-label": "Lugares de " + T.F[r[0]] + " · " + detalle },
+            h("span", { class: "fl-g" }, spanGk(T.F[r[0]]), h("small", { class: "fl-tl", text: T.FT[r[0]] || "" })),
+            h("span", { class: "fl-n", text: fmt(flMem.cuentas.get(k) ?? r[2]) }),
+            h("span", { class: "fl-m", text: (abreviar(T.P[r[1]], T.MC[r[1]], 0, r[4]) || detalle) + (glosa ? " · " + glosa : "") })),
+          botonAudioMini(T.F[r[0]]));
+      };
       const cajonF = par.length > 1 ? cajonAudioFormas(par.map((r) => ({ f: T.F[r[0]], tl: T.FT[r[0]] || "" })), "Escuchar pronunciación de sus formas") : null;
       const tabla = h("div", {}, libroPaginas(par, 6, formaEl, { clase: "fl-libro", etiqueta: "Páginas de las formas", pag: flMem.pag, alCambiar: (p) => { flMem.pag = p; }, pagina: (nodos) => h("ol", { class: "fl-lista" }, nodos) }), cajonF, lugares);
       if (flMem.r) requestAnimationFrame(() => { if (lugares.isConnected) abrirForma(flMem.r, { restaurar: true }); });
