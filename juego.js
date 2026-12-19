@@ -1654,8 +1654,17 @@ html.oculto .jg-sala-p i.on::after{animation-play-state:paused}
 .jg-enlace .btn{flex:1 1 0;min-width:max-content}
 .jg-enlace .btn svg{flex:none}
 .jg-enlace code{flex:1 1 100%;min-width:0;overflow-wrap:anywhere;font:500 .98rem/1.3 var(--f-ui);padding:10px 12px;border-radius:10px;border:1px dashed color-mix(in srgb,var(--oro) 60%,transparent);color:var(--oro-vivo);background:color-mix(in srgb,var(--hoja-2) 70%,transparent)}
-.jg-redes{--jg-rmin:calc(3.9rem + 42px);display:grid;grid-template-columns:repeat(auto-fit,minmax(max(calc((100% - 12px)/3 - 1px),min(calc((100% - 6px)/2 - 1px),calc((var(--jg-rmin) - ((100% - 12px)/3 - 1px))*999)),min(100%,calc((var(--jg-rmin) - ((100% - 6px)/2 - 1px))*999))),1fr));gap:6px}
-html[data-letra="dislexia"] .jg-redes{--jg-rmin:calc(6.1rem + 42px)}
+/* Redes (BiEx, 16 y 19-dic-2026): 3, 2 o 1 botón por fila según quepan enteros con su ícono; en una sola columna, «Correo» e «Imagen»
+   (los dos últimos, más cortos) van juntos en una fila si caben. Cuenta en 6 columnas; el ancho lo mide la propia caja (@container). */
+.jg-redes{container-type:inline-size;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.jg-redes>*{grid-column:span 6}
+@container (min-width:calc(2*(3.2rem + 42px) + 8px)){.jg-redes>:nth-last-child(-n+2){grid-column:span 3}}
+@container (min-width:calc(2*(3.9rem + 42px) + 8px)){.jg-redes>:nth-child(n){grid-column:span 3}}
+@container (min-width:calc(3*(3.9rem + 42px) + 15px)){.jg-redes>:nth-child(n){grid-column:span 2}}
+html[data-letra="dislexia"] .jg-redes>*{grid-column:span 6}
+@container (min-width:calc(2*(5rem + 42px) + 8px)){html[data-letra="dislexia"] .jg-redes>:nth-last-child(-n+2){grid-column:span 3}}
+@container (min-width:calc(2*(6.1rem + 42px) + 8px)){html[data-letra="dislexia"] .jg-redes>:nth-child(n){grid-column:span 3}}
+@container (min-width:calc(3*(6.1rem + 42px) + 15px)){html[data-letra="dislexia"] .jg-redes>:nth-child(n){grid-column:span 2}}
 .jg .jg-redes .btn.chico{min-width:0;padding-left:8px;padding-right:8px;white-space:normal;text-align:center}
 .jg-redes .btn svg,.jg-enlace .btn svg{width:16px;height:16px}
 .jg-escalera{--jg-emin:calc(2.55rem + 10px);list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(max(calc((100% - 24px)/5 - 1px),min(calc((100% - 6px)/2 - 1px),calc((var(--jg-emin) - ((100% - 24px)/5 - 1px))*999)),min(100%,calc((var(--jg-emin) - ((100% - 6px)/2 - 1px))*999))),1fr));gap:6px}
