@@ -304,6 +304,13 @@ jobs:
           sleep 1
           AUTOPRUEBA=1 node .github/pruebas/encabezado.js http://127.0.0.1:8766/index.html
           node .github/pruebas/encabezado.js http://127.0.0.1:8766/index.html
+      - name: La barra del capítulo pegada arriba tapa el texto que pasa detrás (tablet, horizontal y teléfono; tamaños 1, 5 y 9; Oscuro y Pergamino)
+        # L43 (18-dic-2026): en la corrida v2 de las capturas, los versos se leían nítidos detrás de la barra pegada (cristal del 70 % sin
+        # desenfoque pintado). Primero la autoprueba (vuelve a poner el cristal del 70 % y comprueba que la prueba lo ve).
+        run: |
+          (python3 -m http.server 8766 > /dev/null 2>&1 &) ; sleep 1
+          AUTOPRUEBA=1 node .github/pruebas/banda.js http://127.0.0.1:8766/index.html
+          node .github/pruebas/banda.js http://127.0.0.1:8766/index.html
 
   zona:
     runs-on: ubuntu-latest
