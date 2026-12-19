@@ -11720,9 +11720,17 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
     if (/[^0]/.test(x)) o[lc] = x; else delete o[lc]; A.store.set("jg:cf", o);
   }
   // L45 (3): la vuelta de cada capítulo, su última vuelta premiada y el próximo hito, tal como los manda el servidor (rv); la página
-  // nunca los calcula por su cuenta
-  const RV = {};
-  const guardarMarcas = (r) => { if (!r) return; if (r.rv && typeof r.rv === "object") Object.assign(RV, r.rv); if (r.cns) for (const [k, x] of Object.entries(r.cns)) guardarCf(k, x, true); else for (const [k, x] of Object.entries(r.cfs || {})) guardarCf(k, x); };
+  // nunca los calcula por su cuenta. Se guarda también en el aparato (con la cuenta a la que pertenece), para que al recargar la página
+  // la línea salga en el acto, con lo último que dijo el servidor, sin esperar a la primera tanda; lo que llegue después la reemplaza.
+  const RV = {}; let rvCargado = false;
+  const rvCuenta = () => (S.yo && S.yo.j) || "";
+  function rvDelAparato() {
+    if (rvCargado) return; const j = rvCuenta(); if (!j) return; rvCargado = true;
+    const g = A.store.get("jg:rv", null);
+    if (g && g.j === j && g.rv && typeof g.rv === "object") for (const [k, x] of Object.entries(g.rv)) if (!(k in RV) && x && typeof x === "object") RV[k] = x;
+  }
+  function rvGuardar() { const j = rvCuenta(); if (!j) return; const rv = {}; for (const k of Object.keys(RV).slice(-80)) rv[k] = RV[k]; A.store.set("jg:rv", { j, rv }); }
+  const guardarMarcas = (r) => { if (!r) return; if (r.rv && typeof r.rv === "object") { rvDelAparato(); Object.assign(RV, r.rv); rvGuardar(); } if (r.cns) for (const [k, x] of Object.entries(r.cns)) guardarCf(k, x, true); else for (const [k, x] of Object.entries(r.cfs || {})) guardarCf(k, x); };
   const yaLeido = (v) => LB.ok.has(R.lib + "." + R.cap + "." + v);
   const marcadoAntes = (lc, v) => nivelMarca(lc, v) >= 1;
   const marcable = (v) => (R.pal[v - 1] || 0) > 0 && !yaLeido(v) && !R.quiere.has(v);
@@ -12453,6 +12461,7 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
   // L45 (3) · premios por releer: una línea bajo el final del capítulo con la vuelta y el próximo premio (solo con rv del servidor)
   const LAURO_REL = { 7: "Siete veces", 40: "Cuarenta veces", 70: "Setenta veces", 100: "Cien veces" };
   function textoVuelta(lc, sellado) {
+    rvDelAparato();
     const r = RV[lc]; if (!r || !(r.v >= 1)) return "";
     if (!sellado && r.v >= 2 && r.v > r.p) return "Vuelta " + r.v + " de este capítulo: al marcarlo como leído recibes su premio por releer.";
     return "Lo has leído " + plural(r.v, "vez", "veces") + ". Cada relectura suma un extra, y el próximo premio grande llega en la " + r.s + ".ª vuelta.";
