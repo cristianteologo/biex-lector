@@ -2696,12 +2696,16 @@ button.dsl-ir, .dsl-no { appearance: none; background: none; border: 0; padding:
     linear-gradient(158deg, var(--clo-f1), var(--clo-f2) 40%, var(--clo-f2) 62%, var(--clo-f1)) border-box;
   box-shadow: inset 0 1px 0 rgba(255, 246, 214, .55), inset 0 -14px 22px -16px rgba(255, 224, 140, .7), 0 0 0 3px color-mix(in srgb, var(--oro) 8%, transparent), 0 16px 30px -18px color-mix(in srgb, var(--oro) 85%, transparent); }
 .btn.oro:hover { box-shadow: inset 0 1px 0 rgba(255, 246, 214, .7), inset 0 -14px 22px -14px rgba(255, 224, 140, .85), 0 0 0 4px color-mix(in srgb, var(--oro) 14%, transparent), 0 18px 34px -18px color-mix(in srgb, var(--oro) 95%, transparent); }
-/* L43 (6) · BiEx, 18-dic-2026, al ver los pares del final del capítulo: «Vamos a quitarlos de pasar al capítulo siguiente porque el de ir
-   al anterior no lo tiene y me parece que ahí sí desencaja, de resto donde está en un único botón como los que salen en Escudriña ahí sí
-   podemos dejarlo». Al final del capítulo, «Capítulo siguiente» lleva la misma sombra que «Capítulo anterior» (oscura y corta, sin el halo
-   ni el anillo dorado); el dorado queda en su cristal. Los demás botones dorados, solos en su sitio, siguen como estaban */
+/* L43 (6) · BiEx, 18 y 19-dic-2026, al ver los pares del final del capítulo: «Vamos a quitarlos de pasar al capítulo siguiente porque el
+   de ir al anterior no lo tiene y me parece que ahí sí desencaja, de resto donde está en un único botón como los que salen en Escudriña
+   ahí sí podemos dejarlo»; «Ese efecto al pasar el ratón no hay que quitarlo, hay que dejarlo, pero hacer que el botón contraparte también
+   tenga efecto porque sino queda mal». Al final del capítulo, en reposo, «Capítulo siguiente» lleva la misma sombra que «Capítulo anterior»
+   (oscura y corta, sin el halo ni el anillo dorado). Con el puntero encima, «Capítulo siguiente» conserva su resplandor dorado de siempre
+   y «Capítulo anterior» gana uno con la misma forma, en el tono del texto (claro en los temas oscuros, pardo en Pergamino), para que el
+   dorado siga siendo el principal. Los demás botones dorados, solos en su sitio, siguen como estaban */
 nav.fin-cap .btn.oro.sig { box-shadow: inset 0 1px 0 rgba(255, 246, 214, .55), inset 0 -14px 22px -16px rgba(255, 224, 140, .7), 0 12px 26px -18px var(--cl-so); }
-nav.fin-cap .btn.oro.sig:hover { box-shadow: inset 0 1px 0 rgba(255, 246, 214, .7), inset 0 -14px 22px -14px rgba(255, 224, 140, .85), 0 0 0 3px color-mix(in srgb, var(--oro) 11%, transparent), 0 14px 28px -18px var(--cl-so); }
+nav.fin-cap .btn.oro.sig:hover { box-shadow: inset 0 1px 0 rgba(255, 246, 214, .7), inset 0 -14px 22px -14px rgba(255, 224, 140, .85), 0 0 0 4px color-mix(in srgb, var(--oro) 14%, transparent), 0 18px 34px -18px color-mix(in srgb, var(--oro) 95%, transparent); }
+nav.fin-cap > .btn:not(.sig):hover { box-shadow: inset 0 1px 0 color-mix(in srgb, var(--cl-f1) 75%, transparent), inset 0 -12px 18px -14px var(--cl-f1), 0 0 0 4px color-mix(in srgb, var(--tinta-2) 13%, transparent), 0 18px 34px -18px color-mix(in srgb, var(--tinta-2) 60%, transparent); }
 .btn.oro .trad { color: inherit; opacity: .78; }
 /* 21-nov-2026 (diagnóstico de Neon): el texto claro sobre el oro del cristal medía 4,0:1 en el centro del botón; un poco más
    claro y con un halo oscuro muy suave se lee nítido sin cambiar el cristal (en el tema claro la tinta ya es oscura) */
