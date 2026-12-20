@@ -1394,6 +1394,8 @@ html[data-letra="dislexia"]{--jg-fx:1.6}
 .jg-seg button[aria-pressed=true]{color:var(--oro-vivo);font-weight:600;border-color:color-mix(in srgb,var(--oro-vivo) 52%,transparent);background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,0) 55%),linear-gradient(180deg,color-mix(in srgb,var(--oro) 32%,transparent),color-mix(in srgb,var(--oro) 12%,transparent));box-shadow:inset 0 1px 0 rgba(255,244,210,.3),0 8px 18px -12px color-mix(in srgb,var(--oro) 80%,transparent)}
 .jg-seg+.jg-seg{margin-top:-2px}
 @media (min-width:640px){.jg-seg{display:flex}.jg-seg button{flex:1 1 0}}
+.jg-seg.jg-clas-seg{display:flex;flex-wrap:wrap}
+.jg-seg.jg-clas-seg>button{flex:1 1 auto;min-width:0;max-width:100%;overflow-wrap:break-word;word-break:normal;white-space:normal}
 .jg-lista{list-style:none;margin:0;padding:0;display:grid;gap:5px}
 .jg-fila{display:grid;grid-template-columns:1.85em 34px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;border-radius:12px}
 .jg-fila:nth-child(odd){background:color-mix(in srgb,var(--hoja-2) 86%,transparent)}
@@ -11525,7 +11527,7 @@ html[data-mov="no"] .l49-card{animation:none}
       const pais = q.ambito === "pais" ? lugar.pais || "" : "";
       const r = await pedir("/prestigio?" + new URLSearchParams({ periodo: q.periodo, pais }), { guardable: true });
       if (r.error) return zona.replaceChildren(h("p", { text: mensaje(r) }));
-      const tit = h("p", { class: "jg-mini", text: (q.periodo === "semana" ? "Esta semana (" + textoSemana() + ")" : "Desde el comienzo") + " · " + (pais ? nombrePais(pais) : "el mundo") });
+      const tit = h("p", { class: "jg-mini", text: (q.periodo === "semana" ? "Esta semana · " + textoSemana() : "Desde el comienzo") + " · " + (pais ? nombrePais(pais) : "el mundo") });
       if (!r.lista.length) return zona.replaceChildren(tit, h("p", { text: "Todavía ninguna ciudad suma prestigio aquí. ¡La tuya puede ser la primera!" }));
       zona.replaceChildren(tit, h("ol", { class: "jg-lista" }, r.lista.map((x) => h("li", { class: "jg-fila" + (x.ciudad === lugar.ciudad && x.pais === lugar.pais ? " yo" : "") },
         h("span", { class: "p", text: String(x.p) }), h("span", { class: "jg-ciu", "aria-hidden": "true" }, A.svg('<path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="10" r="2.4" fill="currentColor"/>')), h("span", { class: "n" }, x.ciudad, h("small", { text: [x.region, q.ambito === "pais" ? "" : nombrePais(x.pais), plural(x.n, "lector", "lectores")].filter(Boolean).join(" · ") }),
@@ -11560,7 +11562,7 @@ html[data-mov="no"] .l49-card{animation:none}
     // (R3, BiEx 12-nov-2026) por defecto se ven todos los rangos, cada uno en su categoría, con la fila propia siempre a la vista
     const q = { ambito: st.ambito || "pais", periodo: st.periodo || "semana", rango: st.v === 2 && Number.isInteger(st.rango) ? st.rango : -1, v: 2 };
     const zona = h("div", {}, h("p", { class: "cargando", text: "Cargando…" }));
-    const seg = (opciones, clave) => h("div", { class: "jg-seg", role: "group" }, opciones.map(([k, t]) => h("button", { type: "button", "aria-pressed": String(q[clave] === k), onclick: (e) => {
+    const seg = (opciones, clave) => h("div", { class: "jg-seg jg-clas-seg", role: "group" }, opciones.map(([k, t]) => h("button", { type: "button", "aria-pressed": String(q[clave] === k), onclick: (e) => {
       q[clave] = k; A.store.set("jg:clas", q);
       for (const b of e.currentTarget.parentNode.children) b.setAttribute("aria-pressed", String(b === e.currentTarget));
       cargar();
@@ -11573,7 +11575,7 @@ html[data-mov="no"] .l49-card{animation:none}
       if (r.error) return zona.replaceChildren(h("p", { text: mensaje(r) }));
       const ambTxt = (r.lugar && lugarDe(q.ambito)) || (q.ambito === "mundo" ? "la clasificación mundial" : "tu clasificación");
       comprobarAdelantamientos("clas:" + q.ambito + ":" + q.periodo + ":" + r.rango, r.lista, ambTxt, "#/escudrina/clasificacion", r.yo);
-      const titulo = h("p", { class: "jg-mini", text: (q.periodo === "semana" ? "Esta semana (" + textoSemana() + ")" : "Desde el comienzo") + " · " + RANGOS[r.rango] + " · " + ((r.lugar && lugarDe(q.ambito)) || (q.ambito === "mundo" ? "el mundo" : "sin datos de tu lugar")) });
+      const titulo = h("p", { class: "jg-mini", text: (q.periodo === "semana" ? "Esta semana · " + textoSemana() : "Desde el comienzo") + " · " + RANGOS[r.rango] + " · " + ((r.lugar && lugarDe(q.ambito)) || (q.ambito === "mundo" ? "el mundo" : "sin datos de tu lugar")) });
       if (!r.lista.length) return zona.replaceChildren(titulo, h("p", { text: "Todavía nadie de este rango suma experiencia aquí. ¡Puedes ser la primera persona!" }));
       const fila = (x) => { const [l, c] = embDe(x.emb), ex = resumenStatsPub(x); return h("li", { class: "jg-fila jg-fila-jug" + (x.yo ? " yo" : "") }, h("span", { class: "p", text: String(x.p) }), emblema(l, c, x.marco, x.foto),
         h("span", { class: "n" }, nombreClicable(x.apodo), h("small", { text: "nivel\u00a0" + x.nivel + (ex ? " · " + ex : "") + (x.n ? " · Primicia n.º " + x.n : "") + (q.ambito !== "ciudad" && x.ciudad ? " · " + x.ciudad : "") })), h("span", { class: "x", text: fmt(x.xp) })); };
@@ -11589,7 +11591,7 @@ html[data-mov="no"] .l49-card{animation:none}
       if (rAll && !rAll.error && Array.isArray(rAll.lista)) {
         const ambTxt = (rAll.lugar && lugarDe(q.ambito)) || (q.ambito === "mundo" ? "la clasificación general" : lugarDe(q.ambito) || "tu clasificación");
         comprobarAdelantamientos("clas:" + q.ambito + ":" + q.periodo + ":todos", rAll.lista, ambTxt, "#/escudrina/clasificacion", rAll.yo);
-        const titulo = h("p", { class: "jg-mini", text: (q.periodo === "semana" ? "Esta semana (" + textoSemana() + ")" : "Desde el comienzo") + " · todos los rangos · " + ((rAll.lugar && lugarDe(q.ambito)) || (q.ambito === "mundo" ? "el mundo" : lugarDe(q.ambito) || "")) });
+        const titulo = h("p", { class: "jg-mini", text: (q.periodo === "semana" ? "Esta semana · " + textoSemana() : "Desde el comienzo") + " · todos los rangos · " + ((rAll.lugar && lugarDe(q.ambito)) || (q.ambito === "mundo" ? "el mundo" : lugarDe(q.ambito) || "")) });
         if (!rAll.lista.length) return zona.replaceChildren(titulo, h("p", { text: "Todavía nadie suma experiencia aquí. ¡Puedes ser la primera persona!" }));
         return zona.replaceChildren(...[titulo, h("ol", { class: "jg-lista" }, rAll.lista.map(filaDe)),
           rAll.yo && !rAll.lista.some((x) => x.yo) ? h("p", { class: "jg-mini", text: "Tu puesto general: " + fmt(rAll.yo.p) + " · " + fmt(rAll.yo.xp) + " de experiencia." }) : null].filter(Boolean));
@@ -11598,7 +11600,7 @@ html[data-mov="no"] .l49-card{animation:none}
       if (q.rango !== -1) return;
       const err = rs.find((r) => r.error); if (err && rs.every((r) => r.error)) return zona.replaceChildren(h("p", { text: mensaje(err) }));
       const r0 = rs.find((r) => !r.error) || {};
-      const titulo = h("p", { class: "jg-mini", text: (q.periodo === "semana" ? "Esta semana (" + textoSemana() + ")" : "Desde el comienzo") + " · todos los rangos · " + ((r0.lugar && lugarDe(q.ambito)) || (q.ambito === "mundo" ? "el mundo" : lugarDe(q.ambito) || "")) });
+      const titulo = h("p", { class: "jg-mini", text: (q.periodo === "semana" ? "Esta semana · " + textoSemana() : "Desde el comienzo") + " · todos los rangos · " + ((r0.lugar && lugarDe(q.ambito)) || (q.ambito === "mundo" ? "el mundo" : lugarDe(q.ambito) || "")) });
       const orden = RANGOS.map((_, i) => RANGOS.length - 1 - i); // del rango más alto al primero
       const secciones = [], saltos = [];
       let mia = null;
