@@ -3338,6 +3338,72 @@ html.en-vuelta .jg-escena>*,html.en-vuelta .jg-muelle,html.en-vuelta .av-pozo i{
 .jg-muro-adm-seg{margin-top:8px}
 html[data-ligero="si"] .co-medidor,html[data-ligero="si"][data-theme="light"] .co-medidor,html[data-ligero="si"] .fr-gr svg,html[data-ligero="si"] .ap-gr-b svg,html[data-ligero="si"] .jg-med svg,html[data-ligero="si"] .jg-fan-g svg,html[data-ligero="si"] .aj-pz,html[data-ligero="si"] .aj-cas.sel .aj-pz,html[data-ligero="si"] .jg-rcp-m svg,html[data-ligero="si"] .jg-rp-ico svg,html[data-ligero="si"] .jg-premio-fig,html[data-ligero="si"] .jg-pp svg,html[data-ligero="si"] .jg-rec-sello,html[data-ligero="si"] .jg-arc-luz svg,html[data-ligero="si"] .jg-gema-viva,html[data-ligero="si"] .jg-pd-gema svg,html[data-ligero="si"] .jg-cel .arte.jg-pd-modal .jg-pd-gema svg,html[data-ligero="si"] .jg-lauro-gema svg,html[data-ligero="si"] .jg-cel .arte.jg-lauro-modal .jg-lauro-gema svg,html[data-ligero="si"] .jg-jp-emb,html[data-ligero="si"] .ap-rayos,html[data-ligero="si"] .jg-pd-titulo{filter:none}
 html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,html[data-ligero="si"].jg-con-muelle .jg-sala-p,html[data-ligero="si"] .jg-fan.epico .jg-fan-v{-webkit-backdrop-filter:none;backdrop-filter:none}
+.l49-franja{margin-top:12px;padding:11px 12px;border-radius:14px;border:1px solid color-mix(in srgb,var(--oro) 28%,var(--linea-2));background:linear-gradient(180deg,color-mix(in srgb,var(--oro) 6%,transparent),transparent)}
+.l49-franja-cab{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 10px;margin-bottom:8px}
+.l49-franja-cab b{font:600 .86rem/1.25 var(--f-ui);color:var(--tinta)}
+.l49-franja-cab small{font:500 .74rem/1.25 var(--f-ui);color:var(--tinta-2)}
+.l49-slots{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;padding:0;list-style:none}
+.l49-slots>li{flex:1 1 7.6em;min-width:0;display:flex}
+.l49-slot{display:grid;justify-items:center;align-content:center;gap:4px;width:100%;min-width:0;padding:8px 5px;border-radius:11px;border:1px dashed var(--linea-2);background:color-mix(in srgb,var(--tinta) 3%,transparent);color:var(--tinta-2);font:500 .72rem/1.45 var(--f-ui);cursor:pointer;transition:border-color .18s,background-color .18s}
+.l49-slot:hover,.l49-slot:focus-visible{border-color:color-mix(in srgb,var(--oro-vivo) 62%,transparent);color:var(--tinta)}
+.l49-slot.l49-slot-on{border-style:solid;border-color:color-mix(in srgb,var(--l49-c,var(--oro-vivo)) 66%,var(--linea-2));background:color-mix(in srgb,var(--l49-c,var(--oro)) 11%,transparent);color:var(--tinta)}
+.l49-slot-ico{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:color-mix(in srgb,var(--tinta) 5%,transparent)}
+.l49-slot-ico svg{width:26px;height:26px;display:block}
+.l49-slot-lbl{display:block;max-width:100%;line-height:1.45;overflow-wrap:normal;word-break:normal;white-space:nowrap;text-align:center}
+.l49-acc-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.l49-mios{display:grid;gap:10px}
+.l49-mios-filt{display:flex;flex-wrap:wrap;gap:6px}
+.l49-mios-filt button{min-height:34px;padding:4px 10px;border-radius:999px;border:1px solid var(--linea-2);background:transparent;color:var(--tinta-2);font:600 .76rem/1.2 var(--f-ui);cursor:pointer}
+.l49-mios-filt button[aria-pressed="true"]{border-color:color-mix(in srgb,var(--oro-vivo) 72%,transparent);background:color-mix(in srgb,var(--oro) 16%,transparent);color:var(--tinta)}
+.l49-mios-lista{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.l49-item{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 10px;border-radius:13px;border:1px solid var(--linea-2);background:color-mix(in srgb,var(--tinta) 3%,transparent)}
+.l49-item.l49-item-on{border-color:color-mix(in srgb,var(--l49-c,var(--oro-vivo)) 68%,var(--linea-2));background:color-mix(in srgb,var(--l49-c,var(--oro)) 10%,transparent)}
+.l49-item-ico{display:grid;place-items:center;width:46px;height:46px;border-radius:12px;border:1px solid color-mix(in srgb,var(--l49-c,var(--oro)) 40%,var(--linea-2));background:color-mix(in srgb,var(--l49-c,var(--oro)) 8%,transparent);overflow:hidden}
+.l49-item-ico svg{width:40px;height:40px;display:block}
+.l49-item-txt{display:grid;gap:2px;min-width:0}
+.l49-item-txt b{font:600 .86rem/1.25 var(--f-ui);color:var(--tinta);overflow-wrap:anywhere}
+.l49-item-txt small{font:400 .74rem/1.3 var(--f-ui);color:var(--tinta-2)}
+.l49-item-tag{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:999px;font:700 .62rem/1.3 var(--f-ui);letter-spacing:.08em;text-transform:uppercase;color:var(--oro-vivo);border:1px solid color-mix(in srgb,var(--oro-vivo) 48%,transparent)}
+.l49-fx{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border:0;background:transparent;padding:18px;box-sizing:border-box;overflow:hidden;pointer-events:auto}
+.l49-fx::backdrop{background:transparent}
+.l49-fx:not([open]){display:none}
+.l49-fx-bg{position:absolute;inset:0;pointer-events:none;background:radial-gradient(62% 54% at 50% 46%,color-mix(in srgb,var(--l49-c,#f5c64e) 26%,transparent),rgba(10,12,18,.68) 68%,rgba(6,8,12,.82));opacity:0;animation:l49-bg var(--l49-ms,1500ms) cubic-bezier(.2,.75,.2,1) both}
+.l49-fx-capa{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.l49-fx-onda{position:absolute;left:50%;top:46%;width:min(78vw,460px);height:min(78vw,460px);margin:calc(min(78vw,460px) / -2) 0 0 calc(min(78vw,460px) / -2);border-radius:50%;border:2px solid var(--l49-c,#f5c64e);opacity:0;animation:l49-onda var(--l49-d,1200ms) cubic-bezier(.16,.84,.24,1) var(--l49-dl,0ms) both}
+.l49-fx-anillo{position:absolute;left:50%;top:46%;width:min(88vw,520px);height:min(88vw,520px);margin:calc(min(88vw,520px) / -2) 0 0 calc(min(88vw,520px) / -2);border-radius:50%;border:1.5px dashed color-mix(in srgb,var(--l49-c,#f5c64e) 82%,#fff);opacity:0;animation:l49-anillo var(--l49-d,1600ms) cubic-bezier(.2,.75,.2,1) var(--l49-dl,0ms) both}
+.l49-fx-arco{position:absolute;left:50%;top:46%;width:min(94vw,560px);height:min(50vw,300px);margin:calc(min(50vw,300px) / -2) 0 0 calc(min(94vw,560px) / -2);border-radius:50%;border:2px solid var(--l49-c2,#fff4ce);border-bottom-color:transparent;border-left-color:transparent;opacity:0;animation:l49-arco var(--l49-d,1500ms) ease-out var(--l49-dl,0ms) both}
+.l49-fx-velo{position:absolute;inset:-10%;background:radial-gradient(48% 36% at 50% 62%,color-mix(in srgb,var(--l49-c2,#fff4ce) 34%,transparent),transparent 72%);opacity:0;animation:l49-velo var(--l49-d,1400ms) ease-out var(--l49-dl,0ms) both}
+.l49-fx-dest{position:absolute;left:50%;top:46%;width:220px;height:220px;margin:-110px 0 0 -110px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--l49-c2,#fff8df) 88%,transparent) 0%,color-mix(in srgb,var(--l49-c,#f5c64e) 42%,transparent) 42%,transparent 72%);opacity:0;animation:l49-dest var(--l49-d,900ms) ease-out var(--l49-dl,0ms) both}
+.l49-fx-mota{position:absolute;left:50%;top:46%;width:var(--l49-sz,8px);height:var(--l49-sz,8px);border-radius:var(--l49-br,50%);background:var(--l49-mc,#fff4ce);opacity:0;animation:l49-mota var(--l49-d,1300ms) cubic-bezier(.18,.8,.28,1) var(--l49-dl,0ms) both}
+.l49-card{position:relative;z-index:2;display:grid;justify-items:center;gap:8px;width:min(380px,calc(100vw - 28px));max-height:calc(100dvh - 36px);overflow:auto;padding:20px 18px 16px;box-sizing:border-box;border-radius:20px;border:1.5px solid color-mix(in srgb,var(--l49-c,var(--oro-vivo)) 68%,var(--linea-2));background:linear-gradient(180deg,color-mix(in srgb,var(--hoja,#131315) 97%,var(--l49-c,#f5c64e) 3%),var(--hoja-2,#1a1a1d));color:var(--tinta);text-align:center;box-shadow:0 22px 60px rgba(0,0,0,.46);animation:l49-card .42s cubic-bezier(.2,.82,.26,1) both}
+.l49-card-ico{display:grid;place-items:center;width:84px;height:84px;border-radius:20px;border:1.5px solid color-mix(in srgb,var(--l49-c,var(--oro-vivo)) 72%,transparent);background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--l49-c,var(--oro)) 26%,transparent),transparent 76%);overflow:hidden}
+.l49-card-ico svg{width:70px;height:70px;display:block}
+.l49-card-rar{margin:0;padding:2px 10px;border-radius:999px;border:1px solid color-mix(in srgb,var(--l49-c,var(--oro-vivo)) 62%,transparent);background:color-mix(in srgb,var(--l49-c,var(--oro)) 16%,transparent);font:700 .66rem/1.4 var(--f-ui);letter-spacing:.12em;text-transform:uppercase;color:color-mix(in srgb,var(--l49-c,var(--oro-vivo)) 68%,var(--tinta))}
+.l49-card-nom{margin:0;font:600 1.18rem/1.25 var(--f-display,var(--f-ui));color:var(--tinta)}
+.l49-card-sub{margin:0;font:400 .8rem/1.35 var(--f-ui);color:var(--tinta-2)}
+.l49-card-est{display:grid;gap:6px;width:100%;margin:4px 0 2px;padding:0;list-style:none}
+.l49-stat{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 8px;padding:7px 10px;border-radius:11px;border:1px solid var(--linea-2);background:color-mix(in srgb,var(--tinta) 4%,transparent);font:500 .8rem/1.3 var(--f-ui);text-align:left}
+.l49-stat-k{color:var(--tinta-2);flex:1 1 8em;min-width:0}
+.l49-stat-v{display:flex;align-items:baseline;gap:6px;font-variant-numeric:lining-nums tabular-nums;white-space:nowrap}
+.l49-stat-v b{color:var(--tinta);font-weight:700}
+.l49-stat-up{color:#177b52;font-weight:700}
+.l49-stat-dn{color:#b23d2a;font-weight:700}
+html[data-theme="dark"] .l49-stat-up,html[data-theme="sepia"] .l49-stat-up,html[data-theme="noche"] .l49-stat-up{color:#66e5b0}
+html[data-theme="dark"] .l49-stat-dn,html[data-theme="sepia"] .l49-stat-dn,html[data-theme="noche"] .l49-stat-dn{color:#ff9b87}
+.l49-card-pie{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:100%;margin-top:4px}
+@keyframes l49-bg{0%{opacity:0}18%{opacity:1}82%{opacity:.88}100%{opacity:0}}
+@keyframes l49-onda{0%{opacity:0;transform:scale(.18)}16%{opacity:.9}100%{opacity:0;transform:scale(var(--l49-sc,2.2))}}
+@keyframes l49-anillo{0%{opacity:0;transform:scale(.35) rotate(var(--l49-r0,0deg))}20%{opacity:.78}100%{opacity:0;transform:scale(var(--l49-sc,1.65)) rotate(var(--l49-r1,120deg))}}
+@keyframes l49-arco{0%{opacity:0;transform:scale(.45) rotate(var(--l49-r0,-25deg))}25%{opacity:.82}100%{opacity:0;transform:scale(var(--l49-sc,1.55)) rotate(var(--l49-r1,95deg))}}
+@keyframes l49-velo{0%{opacity:0;transform:translate3d(0,18%,0) scale(.85)}30%{opacity:.95}100%{opacity:0;transform:translate3d(0,-16%,0) scale(1.18)}}
+@keyframes l49-dest{0%{opacity:0;transform:scale(.2)}18%{opacity:.92}100%{opacity:0;transform:scale(var(--l49-sc,2.4))}}
+@keyframes l49-mota{0%{opacity:0;transform:translate3d(0,0,0) scale(.3) rotate(var(--l49-r0,0deg))}14%{opacity:1}100%{opacity:0;transform:translate3d(var(--l49-dx,80px),var(--l49-dy,-120px),0) scale(var(--l49-sc,1.05)) rotate(var(--l49-r1,140deg))}}
+@keyframes l49-card{0%{opacity:0;transform:translate3d(0,14px,0) scale(.94)}100%{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+@keyframes l49-flash{0%{opacity:0}35%{opacity:.28}100%{opacity:0}}
+html[data-mov="no"] .l49-fx-onda,html[data-mov="no"] .l49-fx-anillo,html[data-mov="no"] .l49-fx-arco,html[data-mov="no"] .l49-fx-velo,html[data-mov="no"] .l49-fx-mota{display:none}
+html[data-mov="no"] .l49-fx-bg{animation:l49-flash 260ms ease-out both}
+html[data-mov="no"] .l49-fx-dest{display:none}
+html[data-mov="no"] .l49-card{animation:none}
 `;
 
   // ------------------------------------------------------------------ vistas
@@ -8872,6 +8938,257 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
   const semanaClave = () => { const d = new Date(), j = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())), dia = (j.getUTCDay() + 6) % 7; j.setUTCDate(j.getUTCDate() - dia + 3); const y0 = new Date(Date.UTC(j.getUTCFullYear(), 0, 4)); return j.getUTCFullYear() + "-" + String(1 + Math.round(((j - y0) / 864e5 - 3 + ((y0.getUTCDay() + 6) % 7)) / 7)).padStart(2, "0"); };
   const ICO_FORJA = '<path d="M5 20h9M7.5 16.5h4l1 3.5h-6zM13.6 4.2l5.6 5.6-2.3 2.3-1.6-1.6-5.4 5.4-1.8-1.8 5.4-5.4-1.6-1.6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>';
   let CACHE_ARBOL = { sig: "", el: null }, CACHE_FIG = { sig: "", el: null };
+  // L49 · Accesorios visibles y accesibles en su zona, efectos variables a pantalla completa según rareza/nivel
+  // y desglose exacto de beneficios (solo los números que envía el servidor en /poder y /poder/equipar).
+  const L49_RAN_ORD = ["aura", "manto", "corona", "sello", "codice", "reliquia"];
+  const L49_BONOS_TXT = {
+    xp_lectura: "Experiencia al leer",
+    xp_cartas: "Experiencia en cartas",
+    xp_analisis: "Experiencia en pruebas",
+    cosecha: "Cosecha diaria",
+    dano_coloso: "Daño al Coloso",
+    frag_papiro: "Fragmentos de papiro",
+  };
+  let L49_FX_EL = null;
+  function l49ColorDe(id, ran, o7p) {
+    if (o7p && o7p.svg_params && o7p.svg_params.color) return o7p.svg_params.color;
+    if (ran === "aura") return AURA_C[id] || "#f5c64e";
+    if (ran === "manto") return (MANTO_C[id] || ["#d4a84a"])[0];
+    if (ran === "corona") return id === "corona-palmas" ? "#c2e058" : id === "corona-laurel" ? "#6eb85e" : "#9bc46a";
+    return id === "sello-rollo" ? "#e55b5b" : id === "sello-estrella" ? "#8bb8ff" : "#f5c64e";
+  }
+  function l49Color2De(id, ran, o7p, c1) {
+    if (o7p && o7p.svg_params && o7p.svg_params.color2) return o7p.svg_params.color2;
+    if (o7p && RAR7[o7p.rareza]) return RAR7[o7p.rareza][1];
+    return ran === "manto" ? (MANTO_C[id] || [c1, "#fff4ce"])[1] : "#fff4ce";
+  }
+  function l49NivelDe(o7p, esRaro, precio) {
+    if (o7p && ORD7[o7p.rareza]) return ORD7[o7p.rareza];
+    if (esRaro) return 4;
+    if ((precio | 0) >= 180) return 3;
+    if ((precio | 0) >= 100) return 2;
+    return 1;
+  }
+  function l49EtiquetaNivel(o7p, esRaro, nivel) {
+    if (o7p && RAR7[o7p.rareza]) return RAR7[o7p.rareza][0];
+    if (esRaro) return "Raro";
+    return nivel >= 3 ? "Selecto" : nivel === 2 ? "Fino" : "Común";
+  }
+  function l49Icono(info, tam) {
+    if (info.o7) {
+      if (ART7 && typeof ART7.arteOla7 === "function") return pieza7(info.o7, tam, "l49-pz");
+      return A.svg(muestraAcc(info.id, info.ran, info.nivel), "0 0 48 48");
+    }
+    return A.svg(muestraAcc(info.id, info.ran, info.nivel), "0 0 48 48");
+  }
+  function l49Snap(av) {
+    if (!av) return null;
+    const pd = av.poderDet && typeof av.poderDet === "object" ? av.poderDet : null;
+    const bn = av.bonos && typeof av.bonos === "object" ? av.bonos : null;
+    return {
+      poder: av.poder != null ? Number(av.poder) : null,
+      eqExtra: pd && pd.eqExtra != null ? Number(pd.eqExtra) : null,
+      sinExtra: pd && pd.sinExtra != null ? Number(pd.sinExtra) : null,
+      bonos: bn ? Object.assign({}, bn) : null,
+    };
+  }
+  function l49FilasDelta(antes, despues, def) {
+    const out = [];
+    const fmtD = (d, suf) => (d > 0 ? "+" : "−") + (suf === "%" ? pct7(Math.abs(d)) + " %" : fmt(Math.abs(Math.round(d))));
+    const poner = (lbl, a, b, suf) => {
+      if (a == null || b == null || isNaN(a) || isNaN(b)) return;
+      const d = suf === "%" ? Math.round((b - a) * 100) / 100 : Math.round(b - a);
+      if (!d) return;
+      out.push(h("li", { class: "l49-stat" },
+        h("span", { class: "l49-stat-k", text: lbl }),
+        h("span", { class: "l49-stat-v" },
+          h("span", { text: (suf === "%" ? pct7(a) + " %" : fmt(Math.round(a))) + " → " }),
+          h("b", { text: suf === "%" ? pct7(b) + " %" : fmt(Math.round(b)) }),
+          h("span", { class: d > 0 ? "l49-stat-up" : "l49-stat-dn", text: "(" + fmtD(d, suf) + ")" }))));
+    };
+    if (antes && despues) {
+      poner("Poder total", antes.poder, despues.poder, "");
+      poner("Potencia de lo puesto", antes.eqExtra, despues.eqExtra, "");
+      const fam = despues.bonos && despues.bonos.sinergia && despues.bonos.sinergia.fam ? ((O7.cat && O7.cat.familias && O7.cat.familias[despues.bonos.sinergia.fam]) || "") : "";
+      poner(fam ? "Sinergia (" + fam + ")" : "Sinergia de familia", antes.sinExtra, despues.sinExtra, "");
+      const claves = new Set([...Object.keys(L49_BONOS_TXT), ...Object.keys(antes.bonos || {}), ...Object.keys(despues.bonos || {})]);
+      for (const k of claves) {
+        if (k === "sinergia") continue;
+        const va = antes.bonos && typeof antes.bonos[k] === "number" ? antes.bonos[k] : 0;
+        const vb = despues.bonos && typeof despues.bonos[k] === "number" ? despues.bonos[k] : 0;
+        const lb = (def && def.dondeBono && def.dondeBono[k]) || L49_BONOS_TXT[k];
+        if (lb && (antes.bonos || despues.bonos)) poner(lb, va, vb, "%");
+      }
+    }
+    return out;
+  }
+  function celebrarEquiparL49(info, antes, r, quitado) {
+    if (L49_FX_EL) { L49_FX_EL.remove(); L49_FX_EL = null; }
+    const av = r && r.av ? r.av : null, despues = l49Snap(av), def = def7() || (PODER && PODER.def) || null;
+    const nivel = quitado ? 1 : Math.max(1, Math.min(5, info.nivel | 0));
+    const c1 = l49ColorDe(info.id, info.ran, info.o7), c2 = l49Color2De(info.id, info.ran, info.o7, c1);
+    const ligero = modoLigero(), quieto = sinAnim() || document.documentElement.dataset.mov === "no";
+    const durBase = [1100, 1350, 1550, 1750, 2050][nivel - 1];
+    const capa = h("div", { class: "l49-fx-capa", "aria-hidden": "true" });
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    const elegir = (arr) => arr[Math.floor(Math.random() * arr.length)];
+    // Familias combinadas aleatoriamente según nivel (solo transform/opacity; cero cruces, estrellas de 5 puntas ni rayos)
+    const familias = ["ondas", "anillos", "arcos", "velo", "destello"];
+    for (let i = familias.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [familias[i], familias[j]] = [familias[j], familias[i]]; }
+    const activas = quieto ? [] : familias.slice(0, ligero ? Math.min(nivel, 3) : nivel);
+    if (!quitado && !quieto) {
+      if (activas.includes("destello") || nivel >= 4) {
+        capa.append(h("span", { class: "l49-fx-dest", style: "--l49-d:" + Math.round(rnd(760, 1050)) + "ms;--l49-sc:" + rnd(2.1, 3.0).toFixed(2) }));
+      }
+      if (activas.includes("ondas")) {
+        const nOnd = ligero ? Math.min(2, nivel) : Math.min(3, Math.ceil(nivel * 0.7));
+        for (let i = 0; i < nOnd; i++) capa.append(h("span", { class: "l49-fx-onda", style: "--l49-d:" + Math.round(rnd(1050, 1450)) + "ms;--l49-dl:" + (i * 150) + "ms;--l49-sc:" + rnd(1.8 + nivel * 0.2, 2.5 + nivel * 0.28).toFixed(2) }));
+      }
+      if (activas.includes("anillos")) {
+        const nAn = ligero ? 1 : Math.min(3, nivel >= 5 ? 3 : 2);
+        for (let i = 0; i < nAn; i++) {
+          const r0 = Math.round(rnd(-60, 60)), r1 = r0 + (Math.random() > 0.5 ? 1 : -1) * Math.round(rnd(80, 160));
+          capa.append(h("span", { class: "l49-fx-anillo", style: "--l49-d:" + Math.round(rnd(1300, 1800)) + "ms;--l49-dl:" + (i * 110) + "ms;--l49-r0:" + r0 + "deg;--l49-r1:" + r1 + "deg;--l49-sc:" + rnd(1.25, 1.9 + nivel * 0.12).toFixed(2) }));
+        }
+      }
+      if (activas.includes("arcos")) {
+        const nAr = ligero ? 1 : Math.min(3, nivel >= 4 ? 3 : 2);
+        for (let i = 0; i < nAr; i++) {
+          const r0 = Math.round(rnd(-140, 140)), r1 = r0 + (i % 2 ? -1 : 1) * Math.round(rnd(90, 175));
+          capa.append(h("span", { class: "l49-fx-arco", style: "--l49-d:" + Math.round(rnd(1200, 1650)) + "ms;--l49-dl:" + (i * 95) + "ms;--l49-r0:" + r0 + "deg;--l49-r1:" + r1 + "deg;--l49-sc:" + rnd(1.2, 1.75).toFixed(2) }));
+        }
+      }
+      if (activas.includes("velo")) {
+        capa.append(h("span", { class: "l49-fx-velo", style: "--l49-d:" + Math.round(rnd(1150, 1550)) + "ms" }));
+      }
+      // Motas circulares o diamantes redondeados (0 estrellas de 5 puntas)
+      const totM = Math.max(4, Math.round([8, 14, 22, 30, 38][nivel - 1] * (ligero ? 0.5 : 1)));
+      const colores = [c1, c2, "#fff8e6"];
+      const dist = Math.min(window.innerWidth, window.innerHeight) * 0.48;
+      for (let i = 0; i < totM; i++) {
+        const ang = rnd(0, Math.PI * 2), rad = rnd(dist * 0.28, dist * (0.72 + nivel * 0.08));
+        const dx = Math.round(Math.cos(ang) * rad), dy = Math.round(Math.sin(ang) * rad);
+        const sz = Math.round(rnd(4, 7 + nivel * 1.1)), diam = Math.random() > 0.55;
+        const r0 = diam ? 45 : 0, r1 = diam ? 45 + Math.round(rnd(60, 180)) : 0;
+        capa.append(h("span", { class: "l49-fx-mota", style: "--l49-dx:" + dx + "px;--l49-dy:" + dy + "px;--l49-sz:" + sz + "px;--l49-br:" + (diam ? "2px" : "50%") + ";--l49-mc:" + elegir(colores) + ";--l49-d:" + Math.round(rnd(900, durBase)) + "ms;--l49-dl:" + Math.round(rnd(0, 260)) + "ms;--l49-r0:" + r0 + "deg;--l49-r1:" + r1 + "deg;--l49-sc:" + rnd(0.7, 1.35).toFixed(2) }));
+      }
+    }
+    const filas = l49FilasDelta(antes, despues, def);
+    if (!filas.length && !quitado && info.poderPieza) {
+      filas.push(h("li", { class: "l49-stat" }, h("span", { class: "l49-stat-k", text: "Potencia de la pieza" }), h("span", { class: "l49-stat-v" }, h("b", { text: fmt(info.poderPieza) }))));
+    }
+    const cerrar = () => {
+      if (!overlay.isConnected) return;
+      document.removeEventListener("keydown", onEsc);
+      try { if (overlay.open) overlay.close(); } catch (e) {}
+      overlay.remove();
+      if (L49_FX_EL === overlay) L49_FX_EL = null;
+    };
+    const onEsc = (ev) => { if (ev.key === "Escape") { ev.preventDefault(); cerrar(); } };
+    const etq = l49EtiquetaNivel(info.o7, info.esRaro, nivel);
+    const card = h("div", { class: "l49-card", role: "document", "aria-label": (quitado ? "Accesorio quitado: " : "Accesorio equipado: ") + info.nombre, onclick: (ev) => ev.stopPropagation() },
+      h("span", { class: "l49-card-ico" }, l49Icono(info, 64)),
+      h("p", { class: "l49-card-rar", text: etq + " · " + ((RAN7[info.ran] && RAN7[info.ran][0]) || info.ran) }),
+      h("h3", { class: "l49-card-nom", text: info.nombre }),
+      h("p", { class: "l49-card-sub", text: quitado ? "Guardado en el tesoro." : "Equipado en el ser interior." }),
+      filas.length ? h("ul", { class: "l49-card-est", "aria-label": "Cambios de estadísticas" }, filas) : null,
+      h("div", { class: "l49-card-pie" }, h("button", { class: "btn oro", type: "button", onclick: cerrar }, h("span", { text: "Continuar" }))));
+    const overlay = h("dialog", { class: "l49-fx", "data-l49-nivel": String(nivel), "data-l49-fx": activas.join(","), "aria-label": (quitado ? "Accesorio quitado: " : "Accesorio equipado: ") + info.nombre, style: "--l49-c:" + c1 + ";--l49-c2:" + c2 + ";--l49-ms:" + durBase + "ms", onclick: cerrar },
+      h("div", { class: "l49-fx-bg", "aria-hidden": "true" }), capa, card);
+    overlay.addEventListener("cancel", (ev) => { ev.preventDefault(); cerrar(); });
+    document.body.append(overlay);
+    try { if (typeof overlay.showModal === "function") overlay.showModal(); else overlay.setAttribute("open", ""); } catch (e) { overlay.setAttribute("open", ""); }
+    L49_FX_EL = overlay;
+    document.addEventListener("keydown", onEsc);
+    if (!quitado) { vibrar(nivel >= 4 ? [14, 50, 18, 60, 26] : nivel >= 2 ? [12, 45, 16] : 10); }
+    setTimeout(() => { if (capa.isConnected) capa.remove(); }, durBase + 380);
+    const btnC = card.querySelector("button");
+    if (btnC) setTimeout(() => { if (btnC.isConnected) btnC.focus({ preventScroll: true }); }, 40);
+  }
+  function l49InventarioDe(P, av) {
+    const inv = Array.isArray(av && av.inv) ? av.inv : [], def = (P && P.def) || def7() || {}, out = [], vistos = new Set();
+    const accMap = new Map();
+    for (const [id, ran, n, pr] of (def.acc || [])) accMap.set(id, { id, ran, nombre: n, precio: pr, esRaro: false });
+    for (const [id, ran, n] of (def.raros || RAROS_C)) accMap.set(id, { id, ran, nombre: n, precio: null, esRaro: true });
+    for (const id of inv) {
+      if (vistos.has(id)) continue;
+      vistos.add(id);
+      const o7p = c7(id);
+      if (o7p) {
+        out.push({ id, ran: o7p.ranura, nombre: o7p.nombre, o7: o7p, esRaro: false, nivel: l49NivelDe(o7p, false, o7p.precio), poderPieza: def.poderRar ? poderPieza7(o7p, pz7(av, o7p)) : o7p.poder_base });
+        continue;
+      }
+      const cl = accMap.get(id);
+      if (cl) {
+        out.push({ id, ran: cl.ran, nombre: cl.nombre, o7: null, esRaro: cl.esRaro, nivel: l49NivelDe(null, cl.esRaro, cl.precio), poderPieza: cl.esRaro ? def.poderRaro || 55 : def.poderAcc || 25 });
+      }
+    }
+    return out;
+  }
+  function abrirMisAccesoriosL49(P, rehacer, ranIni) {
+    let ran = ranIni && L49_RAN_ORD.includes(ranIni) ? ranIni : "todas";
+    if (!O7.c && S.token) cargarOla7(false).then(() => { if (document.querySelector("dialog .l49-mios")) A.reemplazarModal(fn); }).catch(() => {});
+    const fn = () => {
+      const pAct = PODER && !PODER.error ? PODER : P, av = av7() || (pAct && pAct.av) || { inv: [], acc: {} };
+      const todos = l49InventarioDe(pAct, av).sort((a, b) => b.nivel - a.nivel || a.nombre.localeCompare(b.nombre, "es"));
+      const lista = ran === "todas" ? todos : todos.filter((x) => x.ran === ran);
+      const rans = ["todas", ...L49_RAN_ORD.filter((r) => todos.some((x) => x.ran === r))];
+      const filt = h("div", { class: "l49-mios-filt", role: "group", "aria-label": "Filtrar por ranura" }, rans.map((r) => h("button", { type: "button", "aria-pressed": String(r === ran), onclick: () => {
+        if (r === ran) return; ran = r; vibrar(6); A.reemplazarModal(fn); } }, r === "todas" ? "Todas (" + todos.length + ")" : ((RAN7[r] && RAN7[r][1]) || r) + " (" + todos.filter((x) => x.ran === r).length + ")")));
+      const filas = lista.length ? h("ul", { class: "l49-mios-lista", "aria-label": "Accesorios en posesión" }, lista.map((info) => {
+        const puesta = av.acc && av.acc[info.ran] === info.id, c1 = l49ColorDe(info.id, info.ran, info.o7);
+        const sub = l49EtiquetaNivel(info.o7, info.esRaro, info.nivel) + " · " + ((RAN7[info.ran] && RAN7[info.ran][0]) || info.ran) + (info.poderPieza ? " · potencia " + fmt(info.poderPieza) : "");
+        return h("li", { class: "l49-item" + (puesta ? " l49-item-on" : ""), style: "--l49-c:" + c1 },
+          h("span", { class: "l49-item-ico", "aria-hidden": "true" }, l49Icono(info, 40)),
+          h("div", { class: "l49-item-txt" },
+            h("b", {}, info.nombre, puesta ? h("span", { class: "l49-item-tag", text: "Puesto" }) : null),
+            h("small", { text: sub })),
+          h("button", { class: "btn chico" + (puesta ? "" : " oro"), type: "button", onclick: async (e) => {
+            const b = e.currentTarget; b.disabled = true;
+            const antes = l49Snap(av7() || (pAct && pAct.av));
+            const r = await accionPoder("/poder/equipar", { ranura: info.ran, id: puesta ? null : info.id }, null);
+            if (r) { alCambiar7(r); if (rehacer) rehacer(); A.reemplazarModal(fn); celebrarEquiparL49(info, antes, r, puesta); } else b.disabled = false;
+          } }, h("span", { text: puesta ? "Quitar" : "Equipar" })));
+      })) : h("p", { class: "jg-mini", text: todos.length ? "No tienes accesorios de esta ranura todavía." : "Todavía no tienes accesorios en el tesoro. Búscalos en Tesoro o en la tienda de dracmas." });
+      return A.cajaModal(A.cabModal("Mis accesorios", "En posesión · " + todos.length),
+        h("div", { class: "l49-mios" },
+          todos.length ? filt : null,
+          filas,
+          h("div", { class: "jg-acciones" },
+            h("a", { class: "btn chico", href: "#/escudrina/tesoro", onclick: () => A.cerrarModal() }, h("span", { text: "Ir a Tesoro" })))));
+    };
+    A.abrirModal(fn);
+  }
+  function franjaAccesoriosL49(y, P, rehacer) {
+    const franja = h("div", { class: "l49-franja" });
+    const pintar = () => {
+      const pAct = PODER && !PODER.error ? PODER : P, av = av7() || (pAct && pAct.av) || { inv: [], acc: {} };
+      const items = l49InventarioDe(pAct, av), accMap = new Map(items.map((x) => [x.id, x]));
+      const totalInv = new Set(Array.isArray(av.inv) ? av.inv : []).size;
+      const puestos = L49_RAN_ORD.filter((r) => av.acc && av.acc[r]).length;
+      franja.replaceChildren(
+        h("div", { class: "l49-franja-cab" },
+          h("b", { text: "Tus accesorios" }),
+          h("small", { text: totalInv + " en posesión · " + plural(puestos, "puesto", "puestos") })),
+        h("ul", { class: "l49-slots", "aria-label": "Ranuras de accesorios" }, L49_RAN_ORD.map((r) => {
+          const idP = av.acc && av.acc[r], info = idP ? accMap.get(idP) : null, c1 = info ? l49ColorDe(info.id, r, info.o7) : "";
+          return h("li", {}, h("button", { class: "l49-slot" + (info ? " l49-slot-on" : ""), type: "button", style: c1 ? "--l49-c:" + c1 : null,
+            title: info ? info.nombre : RAN7[r][0] + " sin equipar", "aria-label": RAN7[r][0] + (info ? ": " + info.nombre : ": sin equipar"),
+            onclick: () => abrirMisAccesoriosL49(P, rehacer, r) },
+            h("span", { class: "l49-slot-ico", "aria-hidden": "true" }, info ? l49Icono(info, 26) : h("span", { text: "·" })),
+            h("span", { class: "l49-slot-lbl", text: RAN7[r][0] })));
+        })),
+        h("div", { class: "l49-acc-bar" },
+          h("button", { class: "btn chico oro", type: "button", onclick: () => abrirMisAccesoriosL49(P, rehacer, null) }, h("span", { text: totalInv ? "Mis accesorios (" + totalInv + ")" : "Ver mis accesorios" })),
+          h("a", { class: "btn chico", href: "#/escudrina/tesoro" }, h("span", { text: "Ir a Tesoro" }))));
+    };
+    pintar();
+    const av0 = av7() || (P && P.av) || {};
+    if (!O7.c && S.token && Array.isArray(av0.inv) && av0.inv.some((id) => String(id).startsWith("o7-"))) {
+      cargarOla7(false).then(() => { if (franja.isConnected) pintar(); }).catch(() => {});
+    }
+    return franja;
+  }
   // Armadura: la figura y las seis piezas en rejilla (2 × 3) con su grado en cinco cuentas; la pieza elegida muestra abajo
   // qué gana con la forja siguiente y el botón para forjarla (se elige sola la primera que ya se puede forjar).
   function tarjetaArmadura(y, P, rehacer) {
@@ -8909,7 +9226,7 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
     const cita = A.nombreLibro("EPH") + " 6:13-17";
     // «Ser interior» (BiEx, 12-nov-2026, U3): la figura que se arma es el ser interior de quien lee (Ἐfέsιοι 3:16; 2 Κοrίndsιοι 4:16)
     const citaSI = A.nombreLibro("EPH") + " 3:16";
-    const secSI = tarjeta("Tu ser interior", ico("liga"), h("div", { class: "ap-arm" }, fig, piezas), det, efe,
+    const secSI = tarjeta("Tu ser interior", ico("liga"), h("div", { class: "ap-arm" }, fig, piezas), det, efe, franjaAccesoriosL49(y, P, rehacer),
       h("p", { class: "ap-nota" }, "Su armadura: ", h("button", { class: "ap-cita", type: "button", title: "Ver lo que dice", "aria-label": "Ver " + cita, onclick: () => verCita("EPH", 6, 13, 17) },
         h("i", { class: "ap-lumbre", "aria-hidden": "true" }), cita), " · el ser interior: ", h("button", { class: "ap-cita", type: "button", title: "Ver lo que dice", "aria-label": "Ver " + citaSI, onclick: () => verCita("EPH", 3, 16, 16) },
         h("i", { class: "ap-lumbre", "aria-hidden": "true" }), citaSI), " · " + d.grados.slice(1).join(" › ") + " · desde la plata la forja pide cantos"));
@@ -9129,7 +9446,9 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
           h("span", { class: "ap-mn" }, n, esRaro ? h("em", { class: "ap-rtag", text: "Raro" }) : null),
           h("div", { class: "ap-da" }, ...daAcc(id, cita)),
           tiene ? h("button", { class: "btn chico" + (puesto ? "" : " oro"), type: "button", onclick: async (e) => { const b = e.currentTarget; b.disabled = true;
-            const r = await accionPoder("/poder/equipar", { ranura: ran, id: puesto ? null : id }, puesto ? "Te lo quitaste" : "Equipado"); if (r) rehacer(); else b.disabled = false; } }, h("span", { text: puesto ? "Quitar" : "Equipar" }))
+            const antes = l49Snap(av);
+            const r = await accionPoder("/poder/equipar", { ranura: ran, id: puesto ? null : id }, null);
+            if (r) { alCambiar7(r); rehacer(); celebrarEquiparL49({ id, ran, nombre: n, o7: null, esRaro, nivel: l49NivelDe(null, esRaro, pr), poderPieza: poderAcc7(id) }, antes, r, puesto); } else b.disabled = false; } }, h("span", { text: puesto ? "Quitar" : "Equipar" }))
             : h("button", { class: "btn chico " + (P.dr >= pr ? "dr-ok" : "dr-falta"), type: "button", "aria-label": "Comprar " + n + " por " + pr + " dracmas", onclick: (e) => comprar(e, "acc:" + id, n + ": tuyo y equipado", 14) }, h("span", { text: pr + " dr." })));
       }));
     }
@@ -9431,8 +9750,13 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
   }
   async function equipar7(e, p, puesta) {
     const b = e.currentTarget; b.disabled = true;
-    const r = await accionPoder("/poder/equipar", { ranura: p.ranura, id: puesta ? null : p.id }, puesta ? "Te quitaste el accesorio" : "Accesorio equipado");
-    if (r) alCambiar7(r); else b.disabled = false;
+    const avAnt = av7(), antes = l49Snap(avAnt), def = def7();
+    const r = await accionPoder("/poder/equipar", { ranura: p.ranura, id: puesta ? null : p.id }, null);
+    if (r) {
+      alCambiar7(r);
+      const pz = pz7(r.av || avAnt, p);
+      celebrarEquiparL49({ id: p.id, ran: p.ranura, nombre: p.nombre, o7: p, esRaro: false, nivel: l49NivelDe(p, false, p.precio), poderPieza: def ? poderPieza7(p, pz) : p.poder_base }, antes, r, puesta);
+    } else b.disabled = false;
   }
   // estados (los del servidor): En posesión, En vitrina hoy, Requiere nivel N y Fuera de vitrina hoy
   function estados7(p, av, nivel, enLaVitrina) {
@@ -9508,7 +9832,8 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
         seg.length ? h("div", { class: "ao7-sigues" }, h("small", { text: "Sigues " + (seg.length === 1 ? "esta pieza: te avisamos el día que esté" : "estas piezas: te avisamos el día que estén") + " a la venta para ti" }),
           h("div", { class: "ao7-sigues-l" }, seg.map((p) => h("button", { class: "ao7-chip ao7-chip-sigue ao7-sigue-b", type: "button", onclick: abrir(p), text: p.nombre })))) : null,
         h("div", { class: "jg-acciones ao7-pie" },
-          h("button", { class: "btn chico", type: "button", onclick: () => abrirTodos7() }, h("span", { text: "Ver todos los accesorios" })),
+          mias > 0 ? h("button", { class: "btn chico oro", type: "button", onclick: () => abrirTodos7(true) }, h("span", { text: "Mis accesorios (" + mias + ")" })) : null,
+          h("button", { class: "btn chico", type: "button", onclick: () => abrirTodos7(false) }, h("span", { text: "Ver todos los accesorios" })),
           h("small", { class: "ao7-cuenta", text: "Tienes " + mias + " de " + c.lista.length })));
       zona.style.minHeight = ""; zona.classList.remove("ao7-sinvit");
       requestAnimationFrame(() => { if (zona.isConnected) O7.alto = Math.round(zona.getBoundingClientRect().height); });
@@ -9533,26 +9858,31 @@ html[data-ligero="si"] .jg-arbol-ctl button,html[data-ligero="si"] .jg-mi-fila,h
   }
   // «Ver todos los accesorios»: una pestaña por ranura y, si son muchas, de 24 en 24 (solo lo de la pestaña activa está montado)
   const LOTE7 = 24;
-  function abrirTodos7() {
+  function abrirTodos7(soloMiasIni) {
     if (!O7.c) return;
-    let ran = A.store.get("jg:ao7Ran", O7.c.ranuras[0]), lote = 0;
+    let ran = A.store.get("jg:ao7Ran", O7.c.ranuras[0]), lote = 0, soloMias = !!soloMiasIni;
     if (!O7.c.ranuras.includes(ran)) ran = O7.c.ranuras[0];
     const fn = () => {
       const c = O7.c, av = av7() || { inv: [], acc: {} }, yy = S.yo || {}, nivel = yy.nivel | 0, dr = yy.dr | 0;
-      const lista = c.lista.filter((p) => p.ranura === ran).sort((a, b) => ORD7[a.rareza] - ORD7[b.rareza] || a.nivel - b.nivel || a.nombre.localeCompare(b.nombre, "es"));
+      const baseLista = soloMias ? c.lista.filter((p) => av.inv.includes(p.id)) : c.lista.filter((p) => p.ranura === ran);
+      const lista = baseLista.sort((a, b) => (av.acc[b.ranura] === b.id ? 1 : 0) - (av.acc[a.ranura] === a.id ? 1 : 0) || ORD7[a.rareza] - ORD7[b.rareza] || a.nivel - b.nivel || a.nombre.localeCompare(b.nombre, "es"));
       const nl = Math.max(1, Math.ceil(lista.length / LOTE7)); if (lote >= nl) lote = 0;
-      const pest = h("div", { class: "jg-seg ao7-pest", role: "group", "aria-label": "Ranuras" }, c.ranuras.map((r) => h("button", { type: "button", "aria-pressed": String(r === ran), onclick: () => {
-        if (r === ran) return; ran = r; lote = 0; A.store.set("jg:ao7Ran", r); vibrar(6); A.reemplazarModal(fn); } }, RAN7[r][1])));
+      const modoB = h("div", { class: "jg-seg fila", role: "group", "aria-label": "Vista" },
+        h("button", { type: "button", "aria-pressed": String(!soloMias), onclick: () => { if (!soloMias) return; soloMias = false; lote = 0; vibrar(6); A.reemplazarModal(fn); } }, "Todos"),
+        h("button", { type: "button", "aria-pressed": String(soloMias), onclick: () => { if (soloMias) return; soloMias = true; lote = 0; vibrar(6); A.reemplazarModal(fn); } }, "En posesión (" + c.lista.filter((p) => av.inv.includes(p.id)).length + ")"));
+      const pest = !soloMias ? h("div", { class: "jg-seg ao7-pest", role: "group", "aria-label": "Ranuras" }, c.ranuras.map((r) => h("button", { type: "button", "aria-pressed": String(r === ran), onclick: () => {
+        if (r === ran) return; ran = r; lote = 0; A.store.set("jg:ao7Ran", r); vibrar(6); A.reemplazarModal(fn); } }, RAN7[r][1]))) : null;
       const lotes = nl > 1 ? h("div", { class: "jg-seg fila ao7-lotes", role: "group", "aria-label": "Grupo" }, Array.from({ length: nl }, (_, i) => {
         const a = i * LOTE7 + 1, b = Math.min(lista.length, (i + 1) * LOTE7);
         return h("button", { type: "button", "aria-pressed": String(i === lote), "aria-label": "Piezas " + a + " a " + b, onclick: () => { if (i === lote) return; lote = i; vibrar(6); A.reemplazarModal(fn); } }, a + "–" + b);
       })) : null;
       const tiene = c.lista.filter((p) => av.inv.includes(p.id)).length;
-      return A.cajaModal(A.cabModal("Todos los accesorios", "La colección · " + c.lista.length + " piezas"),
+      return A.cajaModal(A.cabModal(soloMias ? "Mis accesorios" : "Todos los accesorios", "La colección · " + c.lista.length + " piezas"),
         h("div", { class: "ao7-todos" },
           h("p", { class: "jg-mini", text: "Tienes " + tiene + " de " + c.lista.length + ". Hoy hay " + O7.vit.vitrina.length + " en la vitrina" + (O7.vit.ciclo ? "; cada pieza vuelve una vez cada " + O7.vit.ciclo + " días" : "") + "." }),
-          pest, lotes,
-          h("ul", { class: "ao7-lista ao7-lista-todos", "aria-label": RAN7[ran][1] }, lista.slice(lote * LOTE7, (lote + 1) * LOTE7).map((p) => fila7(p, av, nivel, dr, false)))));
+          modoB, pest, lotes,
+          lista.length ? h("ul", { class: "ao7-lista ao7-lista-todos", "aria-label": soloMias ? "En posesión" : RAN7[ran][1] }, lista.slice(lote * LOTE7, (lote + 1) * LOTE7).map((p) => fila7(p, av, nivel, dr, false)))
+            : h("p", { class: "jg-mini", text: "Todavía no tienes piezas de la colección en posesión." })));
     };
     const vista = () => { const m = document.querySelector("dialog .ao7-todos"); if (!m) { O7_VISTAS.delete(vista); return; } if (!document.querySelector("dialog .ao7-ficha")) A.reemplazarModal(fn); };
     O7_VISTAS.add(vista);
