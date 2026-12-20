@@ -30,7 +30,7 @@
 //
 // Modos del nivel completo, para los puntos ciegos (BiEx, 16-dic-2026, a la propuesta de cubrirlos: «Acordado: «Te sugiero sumarlo: cubre
 // justo lo que hoy se escapa y no frena nada. ¿Lo agrego a la prueba completa?…»», y a los dos niveles: «Sí … acordado»). Ninguno corre en
-// la revisión de cada propuesta; los corre Neon II en Colab con el nivel completo:
+// la revisión de cada propuesta; se corren con el nivel completo, de vez en cuando:
 //   - MOTOR=webkit (o firefox): el motor de Safari (o de Firefox) en vez de Chromium. Firefox no simula teléfonos: mide con ratón.
 //   - PUBLICADA=1 SESION=sesion.json [url, por omisión https://bibliaexacta.pages.dev/]: la página publicada, con el contenido real del
 //     servidor y la sesión de Escudriña que quien corre la prueba inició él mismo en su navegador y guardó en su equipo (storageState de
@@ -44,7 +44,7 @@
 //     es lo que tiene la letra en píxeles: la prueba multiplica esos tamaños (hojas de estilo y estilos sueltos). Con ESCALA_RAIZ=1,
 //     también la raíz (como si la compensación no ocurriera). Sin ESTADOS, mide los tamaños 4 y 9.
 // Lo que ninguna máquina ve (cada teléfono real, su navegador dentro de cada app, la muesca y el teclado) queda en la lista de cinco
-// minutos que BiEx revisa en su teléfono una vez al mes o tras un cambio grande (equipo/lote_duet/recortes-completa-neon2.md).
+// minutos que BiEx revisa en su teléfono una vez al mes o tras un cambio grande (vive en el registro privado del proyecto).
 const MOTOR = ["webkit", "firefox"].includes(process.env.MOTOR) ? process.env.MOTOR : "chromium";
 const PUBLICADA = !!process.env.PUBLICADA, SESION = process.env.SESION || "";
 const MOVIMIENTO = !!process.env.MOVIMIENTO;
@@ -69,12 +69,12 @@ const TODOS = [
   [9, "clara", "amplio", "cinzel-dec"], [9, "calamo", "amplio", "uncial"], [9, "calamo-suave", "amplio", "casa"], [9, "tinta", "amplio", "tangerine"],
   [9, "clara", "normal", "auto"], [4, "clara", "normal", "auto"], [1, "clara", "normal", "auto"],
 ];
-// Dos niveles (BiEx, 16-dic-2026: «no interesa que se haga lenta, la podemos usar de vez en cuando y podría hacerla Neon II … también podría
+// Dos niveles (BiEx, 16-dic-2026: «no interesa que se haga lenta, la podemos usar de vez en cuando y podría hacerla […] … también podría
 // ser que la completa se haga de 2 en 2 como estándar tras determinados cambios en la página según los lugares en los que hicimos cambios»):
 //   - estándar (la revisión de cada propuesta): los 16 estados de arriba en todas las vistas, y en las vistas que la propuesta toca
 //     (ENFOQUE, lo calcula la revisión por los archivos cambiados) los 45 de PARES: cada tamaño con cada letra, con el interlineado, el
 //     tema y la letra de los títulos repartidos para que también se crucen de dos en dos;
-//   - completo (NIVEL=completo, Neon II en Colab, de vez en cuando): las 90 combinaciones que cambian medidas (9 tamaños × 5 letras × 2
+//   - completo (NIVEL=completo, de vez en cuando, fuera de la revisión): las 90 combinaciones que cambian medidas (9 tamaños × 5 letras × 2
 //     interlineados) en todas las vistas y ventanas, con el tema y la letra de los títulos rotando, y el barrido de 10 en 10 px.
 const LETRAS = ["clara", "calamo", "calamo-suave", "tinta", "dislexia"];
 const TITS = ["auto", "cinzel-dec", "uncial", "casa", "tangerine", "calamo", "calamo-suave", "tinta"];
@@ -375,7 +375,7 @@ async function medirYAnotar(p, et, raiz, sufijo) {
   for (const x of parDoble) out.push(x);
   vistas++;
   for (const [i, k0] of out.entries()) {
-    // en la publicada, el texto puede ser el apodo de otra persona: no se guarda (CLAUDE.md de biex-equipo: ningún dato de cuentas)
+    // en la publicada, el texto puede ser el apodo de otra persona: no se guarda (reglas del proyecto: ningún dato de cuentas)
     const k = (PUBLICADA ? k0.replace(/ · «.*»/, " · «…»") : k0) + (sufijo || "");
     const nuevo = !hallazgos.has(k);
     if (nuevo) hallazgos.set(k, []);

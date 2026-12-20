@@ -257,7 +257,7 @@ jobs:
         # comprueba que la prueba lo ve).
         # Enfoque: las vistas que la propuesta toca reciben además los 45 estados de dos en dos (cada tamaño con cada letra). juego.js:
         # Escudriña; app.js o app.css: inicio, libros y el capítulo en sus tres modos. La prueba completa (las 90 combinaciones en todo)
-        # la corre Neon II de vez en cuando, en Colab.
+        # se corre de vez en cuando, fuera de la revisión.
         env:
           PANTALLA: ${{ matrix.pantalla }}
           GH_TOKEN: ${{ github.token }}
