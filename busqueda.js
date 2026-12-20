@@ -467,12 +467,14 @@
   // ctx: { libros, conceptos (BQ.conceptos), griego (BQ.prepararGriego), escenas: [{t, r, k, s}], ayuda: [{p, r, k, a}] }
   BQ.buscar = function (R, q, ctx) {
     ctx = ctx || {};
-    const out = { q, cita: null, libros: [], escenas: [], ayuda: [], versos: null, filtro: null, griego: [] };
+    const out = { q, cita: null, strong: null, libros: [], escenas: [], ayuda: [], versos: null, filtro: null, griego: [] };
     const limpio = String(q || "").replace(/\s+/g, " ").trim();
     if (!limpio) return out;
     const libros = ctx.libros || [];
     // 1. cita o libro
-    const c = BQ.cita(limpio, libros);
+    const stQ = BQ.strong(limpio);
+    if (stQ) out.strong = stQ;
+    const c = stQ ? null : BQ.cita(limpio, libros);
     if (c && (c.cap || BQ.palabras(limpio).length <= 4)) out.cita = c;
     // libros por prefijo («cor» → 1 y 2 Corintios)
     const nq = claveLibro(limpio).replace(/\s+/g, "");
@@ -776,6 +778,335 @@
       }
     }
     return out;
+  };
+
+  // ---------------------------------------------------------------- códigos Strong (G/H) · L53
+  BQ.strong = function (q) {
+    let s = BQ.norm(String(q || "").trim());
+    if (!s) return null;
+    // limpia fórmulas breves de consulta sin dejar que un texto largo pase por código Strong
+    s = s.replace(/^[¿?\s]+|[¿?\s.]+$/g, "");
+    s = s.replace(/^(?:que\s+significa|significado\s+de|busca(?:r)?|ver|muestra|ficha\s+de|codigo|palabra|diccionario|lexico|numero)\s+(?:el\s+|la\s+|de\s+|del\s+)?/g, "");
+    s = s.replace(/^(?:que\s+significa|significado\s+de)\s+/g, "");
+    const tienePrefStrong = /\bstrong\b/.test(s);
+    const esComp = /\b(?:vs\.?|versus|contra|frente\s+a)\b/.test(s);
+    const sLim = s.replace(/\b(?:strong|griego|hebreo|codigo|numero|en\s+griego|en\s+hebreo)\b/g, " ")
+      .replace(/\b(?:frente\s+a|versus|vs\.?|contra|con|y|e|o)\b/g, ",")
+      .replace(/[;/+|]+/g, ",")
+      .replace(/\s*,\s*/g, ",")
+      .replace(/^,+|,+$/g, "")
+      .trim();
+    if (!sLim) return null;
+    const partes = sLim.split(",").map((p) => p.trim()).filter(Boolean);
+    if (!partes.length || partes.length > 4) return null;
+    const codigos = [], vistos = new Set();
+    let ultLang = "", ultSinLetra = false;
+    for (const p of partes) {
+      const m = /^([gh])?\s*0*(\d{1,4})([a-z])?$/i.exec(p);
+      if (!m) return null;
+      const letraExplicita = m[1] ? m[1].toUpperCase() : "";
+      const num = parseInt(m[2], 10);
+      const ext = m[3] ? m[3].toUpperCase() : "";
+      if (!num || num < 1) return null;
+      let lang = letraExplicita;
+      let sinLetra = false;
+      if (!lang) {
+        if (!tienePrefStrong && !ultLang) return null;
+        if (ultLang) { lang = ultLang; sinLetra = ultSinLetra; }
+        else if (num > 5624) lang = "H";
+        else { lang = "G"; sinLetra = true; }
+      }
+      if (lang === "G" && num > 5999) return null;
+      if (lang === "H" && num > 8999) return null;
+      ultLang = lang;
+      ultSinLetra = sinLetra;
+      const cod = lang + num + ext;
+      if (vistos.has(cod)) continue;
+      vistos.add(cod);
+      codigos.push({ cod, lang, num, ext, sinLetra });
+    }
+    if (!codigos.length) return null;
+    return { codigos, comparar: esComp && codigos.length >= 2, conector: esComp ? "vs" : "y" };
+  };
+
+  // ---------------------------------------------------------------- preguntas históricas y comparativas · L53
+  const RE_SUPER_CRONO = /[ʰ-˿⁰-ⁿᵃ-ᶿʿʾʼʹ`´'’"]/g;
+  const claveEntidad = (s) => BQ.sinMarcas(String(s || "").toLowerCase()).replace(/ñ/g, "n").replace(RE_SUPER_CRONO, "").replace(/[^a-z0-9]+/g, " ").replace(/\s+/g, " ").trim();
+  BQ.difAnios = function (a, b) {
+    const x = Math.round(Number(a)), y = Math.round(Number(b));
+    if (!isFinite(x) || !isFinite(y)) return 0;
+    if (x === y) return 0;
+    // Sin año cero entre 1 a.H.D. (-1) y 1 d.H.D. (+1)
+    if ((x < 0 && y > 0) || (x > 0 && y < 0)) return Math.abs(y - x) - 1;
+    return Math.abs(y - x);
+  };
+  BQ.fmtAnio = function (y, aprox) {
+    const n = Math.round(Number(y));
+    if (!isFinite(n)) return "";
+    const pre = aprox ? "c. " : "";
+    return n < 0 ? pre + Math.abs(n) + " a.H.D." : pre + n + " d.H.D.";
+  };
+  const fmtRangoCrono = (a, z, aprox) => {
+    const n1 = Math.round(a), n2 = Math.round(z);
+    if (n1 === n2) return BQ.fmtAnio(n1, aprox);
+    const pre = aprox ? "c. " : "";
+    if (n1 < 0 && n2 < 0) return pre + Math.abs(n1) + "–" + Math.abs(n2) + " a.H.D.";
+    if (n1 > 0 && n2 > 0) return pre + n1 + "–" + n2 + " d.H.D.";
+    return BQ.fmtAnio(n1, aprox) + " – " + BQ.fmtAnio(n2, false);
+  };
+  function parseRangoCrono(txt, eraDef) {
+    const s = String(txt || "").replace(/\s+/g, " ").trim();
+    if (!s) return null;
+    const aprox = /\bc\.|\bhacia\b/i.test(s);
+    const normEra = (e) => (/a\.?\s*H\.?\s*D\.?/i.test(e || "") ? -1 : /d\.?\s*H\.?\s*D\.?/i.test(e || "") ? 1 : eraDef || 1);
+    const dosEras = /(\d{1,4})\s*(a\.?\s*H\.?\s*D\.?|d\.?\s*H\.?\s*D\.?)\s*[–—-]\s*(?:c\.\s*)?(\d{1,4})\s*(a\.?\s*H\.?\s*D\.?|d\.?\s*H\.?\s*D\.?)/i.exec(s);
+    if (dosEras) {
+      const a = +dosEras[1] * normEra(dosEras[2]), z = +dosEras[3] * normEra(dosEras[4]);
+      return { a: Math.min(a, z), z: Math.max(a, z), aprox };
+    }
+    const unaEra = /(\d{1,4})\s*[–—-]\s*(?:c\.\s*)?(\d{1,4})\s*(a\.?\s*H\.?\s*D\.?|d\.?\s*H\.?\s*D\.?)?/i.exec(s);
+    if (unaEra) {
+      const sg = normEra(unaEra[3]), a = +unaEra[1] * sg, z = +unaEra[2] * sg;
+      return { a: Math.min(a, z), z: Math.max(a, z), aprox };
+    }
+    const uno = /(\d{1,4})\s*(a\.?\s*H\.?\s*D\.?|d\.?\s*H\.?\s*D\.?)?/i.exec(s);
+    if (uno) {
+      const y = +uno[1] * normEra(uno[2]);
+      return { a: y, z: y, aprox };
+    }
+    return null;
+  }
+  BQ.esPreguntaCrono = function (q) {
+    const nq = BQ.norm(String(q || ""));
+    if (!nq || nq.length < 4) return false;
+    return /\b(mas\s+antigu\w*|mas\s+viej\w*|vivio\s+antes|vivieron|nacio\s+antes|nacio\s+primero|escribio\s+antes|escribio\s+primero|fue\s+antes|anterior|posterior|primero|cuantos\s+anos|anos\s+separan|diferencia\s+de\s+anos|tiempo\s+entre|contemporane\w*|coincidieron|antes\s+o\s+despues|cuando\s+vivio|cuando\s+nacio|cuando\s+fallecio|cuando\s+se\s+escribio|cuando\s+escribio|en\s+que\s+epoca|en\s+que\s+siglo|en\s+que\s+ano|fechas?\s+de|de\s+que\s+ano|quien\s+escribio)\b/.test(nq) || /\bmuri[oó]\b/i.test(String(q || ""));
+  };
+  // Referentes clásicos e históricos verificados contra Encyclopaedia Britannica (y datos/cronologia.json donde coincide)
+  const REFERENTES_CLASICOS = [
+    { id: "socrates", nombre: "Sócrates", tipo: "Referente clásico", rol: "Filósofo de Atenas", a: -470, z: -399, aprox: true, periodo: "c. 470–399 a.H.D.", fuente: "Encyclopaedia Britannica (Socrates)", atlas: "atenas", alias: ["socrates", "sokrates"] },
+    { id: "platon", nombre: "Platón", tipo: "Referente clásico", rol: "Filósofo de Atenas", a: -427, z: -347, aprox: true, periodo: "428/427–348/347 a.H.D.", fuente: "Encyclopaedia Britannica (Plato)", atlas: "atenas", alias: ["platon", "plato", "platonis"] },
+    { id: "aristoteles", nombre: "Aristóteles", tipo: "Referente clásico", rol: "Filósofo griego", a: -384, z: -322, aprox: false, periodo: "384–322 a.H.D.", fuente: "Encyclopaedia Britannica (Aristotle)", atlas: "atenas", alias: ["aristoteles", "aristotle"] },
+    { id: "alejandro", nombre: "Alejandro Magno", tipo: "Referente clásico", rol: "Rey de Macedonia", a: -356, z: -323, aprox: false, periodo: "356–323 a.H.D.", fuente: "Encyclopaedia Britannica (Alexander the Great)", atlas: "atenas", alias: ["alejandro magno", "alejandro iii", "alexander the great", "alejandro"] },
+    { id: "ciro", nombre: "Kṓresh [Ciro] el Grande", tipo: "Referente histórico", rol: "Fundador del Imperio persa", a: -585, z: -529, aprox: true, periodo: "c. 590/580–529 a.H.D.", nota: "Decreto de regreso del exilio: 538 a.H.D. (datos de BiEx, 2 Crónicas).", fuente: "Encyclopaedia Britannica (Cyrus the Great) · datos de BiEx", alias: ["ciro", "ciro el grande", "ciro ii", "koresh", "cyrus"] },
+    { id: "nabucodonosor", nombre: "Nabucodonosor II", tipo: "Referente histórico", rol: "Rey de Babilonia", a: -630, z: -561, aprox: true, periodo: "c. 630–561 a.H.D.", nota: "Reinado c. 605–561 a.H.D.; caída de Yᵉrūshāláyim [Jerusalén] en 586 a.H.D.", fuente: "Encyclopaedia Britannica (Nebuchadnezzar II)", alias: ["nabucodonosor", "nabucodonosor ii", "nebuchadnezzar"] },
+    { id: "augusto", nombre: "Αὔgουsτος [Augusto]", tipo: "Referente histórico", rol: "Primer emperador romano", a: -63, z: 14, aprox: false, periodo: "63 a.H.D. – 14 d.H.D.", nota: "Su censo se menciona en Lουκᾶς [Lucas] 2:1 (c. 6–4 a.H.D.).", fuente: "Encyclopaedia Britannica (Augustus) · cronología BiEx", atlas: "roma", alias: ["augusto", "cesar augusto", "octavio", "octaviano", "augustus"] },
+    { id: "herodes", nombre: "῾Hērṓͅiδēς [Herodes] el Grande", tipo: "Referente histórico", rol: "Rey de Yehudā́h [Judea]", a: -73, z: -4, aprox: false, periodo: "73–4 a.H.D.", nota: "Reinado 37–4 a.H.D.; falleció en 4 a.H.D. (cronología BiEx).", fuente: "Encyclopaedia Britannica (Herod) · cronología BiEx", atlas: "jerusalen", alias: ["herodes", "herodes el grande", "herodes i", "herods"] },
+    { id: "tiberio", nombre: "Τιβέrιος [Tiberio]", tipo: "Referente histórico", rol: "Emperador romano", a: -42, z: 37, aprox: false, periodo: "42 a.H.D. – 37 d.H.D.", nota: "Gobernó 14–37 d.H.D.; año 15 de su mandato en Lουκᾶς 3:1 (28–29 d.H.D.).", fuente: "Encyclopaedia Britannica (Tiberius) · cronología BiEx", atlas: "roma", alias: ["tiberio", "tiberius"] },
+    { id: "filon", nombre: "Filón de Alejandría", tipo: "Referente histórico", rol: "Filósofo judío helenístico", a: -15, z: 50, aprox: true, periodo: "c. 15/10 a.H.D. – 45/50 d.H.D.", fuente: "Encyclopaedia Britannica (Philo Judaeus)", alias: ["filon", "filon de alejandria", "philo", "philo judaeus"] },
+    { id: "josefo", nombre: "Φλάβιος Ἰώσηπος [Flavio Josefo]", tipo: "Referente histórico", rol: "Historiador judío", a: 37, z: 100, aprox: true, periodo: "37/38 – c. 100 d.H.D.", nota: "Obras clave: Guerra judía (75–79 d.H.D.) y Antigüedades (93 d.H.D.).", fuente: "Encyclopaedia Britannica (Flavius Josephus) · cronología BiEx", atlas: "jerusalen", alias: ["josefo", "flavio josefo", "josephus", "flavius josephus"] },
+    { id: "neron", nombre: "Νέrōn [Nerón]", tipo: "Referente histórico", rol: "Emperador romano", a: 37, z: 68, aprox: false, periodo: "37–68 d.H.D.", nota: "Gobernó 54–68 d.H.D.; incendio de ῾Hrṓmē [Roma] en 64 d.H.D.", fuente: "Encyclopaedia Britannica (Nero) · cronología BiEx", atlas: "roma", alias: ["neron", "nero"] },
+    { id: "tito", nombre: "Τίτος [Tito]", tipo: "Referente histórico", rol: "General y emperador romano", a: 39, z: 81, aprox: false, periodo: "39–81 d.H.D.", nota: "Dirigió el asedio de Yᵉrūshāláyim [Jerusalén] en 70 d.H.D.; emperador 79–81 d.H.D.", fuente: "Encyclopaedia Britannica (Titus) · cronología BiEx", atlas: "jerusalen", alias: ["tito", "titus flavius"] },
+  ];
+  // Figuras bíblicas cuyas fechas salen directamente de datos/paralelos/libros.json y datos/cronologia.json
+  const FIGURAS_AV_DEF = [
+    { id: "fig-mosheh", av: "EXO", nombre: "Mṓsheh [Moisés]", rol: "Profeta y legislador", campo: "et", alias: ["moises", "mosheh", "moses", "moshe"], atlas: "jerusalen" },
+    { id: "fig-yehoshua", av: "JOS", nombre: "YᵉHŌshū́aʿ [Josué]", rol: "Sucesor de Mṓsheh [Moisés]", campo: "et", alias: ["josue", "yehoshua", "joshua"] },
+    { id: "fig-shemuel", av: "JDG", nombre: "Shᵉmūʾḗl [Samuel]", rol: "Profeta y juez", campo: "et", alias: ["samuel", "shemuel", "shmuel"] },
+    { id: "fig-david", av: "2SA", nombre: "Dāvî́ḏ [David]", rol: "Rey de Yiśrāʾḗl [Israel]", campo: "narra", alias: ["david", "dawid", "rey david"], atlas: "belen" },
+    { id: "fig-shelomoh", av: "1KI", nombre: "Shᵉlōmṓh [Salomón]", rol: "Rey de Yiśrāʾḗl [Israel]", campo: "narra", rangoFijo: { a: -970, z: -930, aprox: true, periodo: "c. 970–930 a.H.D." }, alias: ["salomon", "shelomoh", "shlomo", "solomon"], atlas: "jerusalen" },
+    { id: "fig-yeshayahu", av: "ISA", nombre: "YᵉshaʿYā́HŪ [Isaías]", rol: "Profeta en Yehudā́h [Judea]", campo: "et", alias: ["yeshayahu", "yesayahu", "ishayahu", "isaias", "isaiah", "profeta isaias"], atlas: "jerusalen" },
+    { id: "fig-yirmeyahu", av: "JER", nombre: "YirmᵉYā́HŪ [Jeremías]", rol: "Profeta en Yehudā́h [Judea]", campo: "et", alias: ["jeremias", "yirmeyahu", "yirmiyahu", "jeremiah"], atlas: "jerusalen" },
+    { id: "fig-yehezqel", av: "EZK", nombre: "Yᵉḥezqḗʾl [Ezequiel]", rol: "Profeta en el exilio", campo: "et", alias: ["ezequiel", "yehezqel", "ezekiel"] },
+    { id: "fig-daniyyel", av: "DAN", nombre: "Dāniyyḗʾl [Daniel]", rol: "Profeta en Bāḇél [Babilonia]", campo: "narra", rangoFijo: { a: -605, z: -530, aprox: true, periodo: "c. 605–530 a.H.D." }, alias: ["daniel", "daniyyel"] },
+    { id: "fig-ezra", av: "EZR", nombre: "ʿEzrā́ʾ [Esdras]", rol: "Escriba tras el exilio", campo: "et", rangoFijo: { a: -458, z: -430, aprox: true, periodo: "c. 458–430 a.H.D." }, alias: ["esdras", "ezra"] },
+    { id: "fig-nehemyah", av: "NEH", nombre: "NᵉḥemYā́H [Nehemías]", rol: "Gobernador de Yehudā́h [Judea]", campo: "narra", alias: ["nehemias", "nehemyah", "nehemiah"], atlas: "jerusalen" },
+    { id: "fig-hosea", av: "HOS", nombre: "HŌshḗaʿ [Oseas]", rol: "Profeta", campo: "narra", alias: ["oseas", "hoshea", "hosea"] },
+    { id: "fig-amos", av: "AMO", nombre: "ʿĀmṓs [Amós]", rol: "Profeta", campo: "narra", alias: ["amos"] },
+    { id: "fig-mikhah", av: "MIC", nombre: "Mîḵā́h [Miqueas]", rol: "Profeta", campo: "narra", alias: ["miqueas", "mikhah", "micah"] },
+    { id: "fig-malakhi", av: "MAL", nombre: "Malʾāḵî́ [Malaquías]", rol: "Profeta", campo: "et", alias: ["malaquias", "malakhi", "malachi"] },
+  ];
+  const FIGURAS_NV_DEF = [
+    { id: "fig-yeshua", nombre: "YēshŪ́aʿ", rol: "Figura central de la Nueva Voluntad", a: -6, z: 30, aprox: true, periodo: "c. 6–4 a.H.D. – 30 d.H.D.", nota: "Según la cronología de BiEx: nacimiento c. 6–4 a.H.D., resurrección c. 30 d.H.D.", fuente: "datos/cronologia.json", ruta: "#/cronologia", atlas: "jerusalen", alias: ["yeshua", "yeshua de nazaret"] },
+    { id: "fig-paulos", nombre: "Pαῦlος [Pablo] (Shāʾū́l)", rol: "Enviado y autor de cartas", a: 33, z: 62, aprox: true, periodo: "Actividad c. 33–62 d.H.D.", nota: "Cartas fechadas en BiEx entre 50 y 58 d.H.D. (J. A. T. Robinson).", fuente: "datos/cronologia.json", ruta: "#/ROM/1", atlas: "tarso", alias: ["pablo", "paulos", "saulo", "shaul", "paul"] },
+    { id: "fig-yaaqov", nombre: "Yaʿăqṓḇ [Jacobo]", rol: "Autor de carta y dirigente en Yᵉrūshāláyim", a: 47, z: 62, aprox: true, periodo: "Carta c. 47–48 · fallecimiento 62 d.H.D.", nota: "Fallecimiento registrado en 62 d.H.D. por Flavio Josefo.", fuente: "datos/cronologia.json", ruta: "#/JAS/1", atlas: "jerusalen", alias: ["jacobo", "santiago", "yaaqov", "yaaqob"] },
+    { id: "fig-yohanan", nombre: "YÔḥānā́n [Juan]", rol: "Autor de relato, cartas y Ἀpοκάlυpsις", a: 40, z: 68, aprox: true, periodo: "Escritos c. 40–68 d.H.D.", nota: "Distinto de YÔḥānā́n el inmersor (nacido c. 6–5 a.H.D., proclama 28–29 d.H.D.).", fuente: "datos/cronologia.json", ruta: "#/JHN/1", atlas: "patmos", alias: ["juan", "yohanan", "ioannes"] },
+    { id: "fig-petros", nombre: "Pέτrος [Pedrusco] (Kēfā́ʾ)", rol: "Enviado y autor de cartas", a: 30, z: 65, aprox: true, periodo: "Actividad c. 30–65 d.H.D.", nota: "Cartas fechadas en BiEx entre 61 y 65 d.H.D.", fuente: "datos/cronologia.json", ruta: "#/1PE/1", atlas: "jope", alias: ["pedro", "petros", "kefa", "cefas", "simon pedro"] },
+    { id: "fig-loukas", nombre: "Lουκᾶς [Lucas]", rol: "Autor de relato y Prάc̅ṣεις", a: 57, z: 62, aprox: true, periodo: "Escritos c. 57–62 d.H.D.", fuente: "datos/cronologia.json", ruta: "#/LUK/1", atlas: "antioquia", alias: ["lucas", "loukas", "luke"] },
+    { id: "fig-markos", nombre: "Μᾶrκος [Marcos]", rol: "Autor del relato de Μᾶrκος", a: 45, z: 60, aprox: true, periodo: "Escrito c. 45–60 d.H.D.", fuente: "datos/cronologia.json", ruta: "#/MRK/1", atlas: "jerusalen", alias: ["marcos", "markos", "mark"] },
+    { id: "fig-mattay", nombre: "Mattáy [Mateo]", rol: "Autor del relato de Mattáy", a: 40, z: 60, aprox: true, periodo: "Escrito c. 40–60 d.H.D.", fuente: "datos/cronologia.json", ruta: "#/MAT/1", atlas: "capernaum", alias: ["mateo", "mattay", "matthew"] },
+  ];
+  BQ.entidadesCrono = function (crono, librosNV, librosAV) {
+    const lista = [];
+    const avMap = (librosAV && librosAV.libros) || {};
+    const crLib = (crono && crono.libros) || {};
+    // 1. Referentes clásicos verificados
+    for (const r of REFERENTES_CLASICOS) lista.push(Object.assign({}, r, { esLibro: false, _claves: r.alias.map(claveEntidad).filter(Boolean) }));
+    // 2. Figuras de la Antigua Voluntad (leídas de datos/paralelos/libros.json)
+    for (const f of FIGURAS_AV_DEF) {
+      const av = avMap[f.av];
+      if (!av) continue;
+      const rg = f.rangoFijo || parseRangoCrono(av[f.campo] || av.et || av.narra, -1);
+      if (!rg) continue;
+      const nota = f.av === "ISA" && av.ea ? "Libro en el ámbito académico: " + av.ea + "." : (av.ea ? "Forma final / ámbito académico: " + av.ea + "." : "");
+      lista.push({
+        id: f.id,
+        nombre: f.nombre,
+        tipo: "Figura de la Antigua Voluntad",
+        rol: f.rol,
+        a: rg.a,
+        z: rg.z,
+        aprox: rg.aprox,
+        periodo: rg.periodo || fmtRangoCrono(rg.a, rg.z, rg.aprox),
+        nota,
+        fuente: "datos/paralelos/libros.json (" + f.av + ")",
+        ruta: "#/paralelos/" + f.av + "/1",
+        rutaEt: (av.tl ? av.tl + " [" + av.n + "]" : av.n),
+        atlas: f.atlas || "",
+        esLibro: false,
+        _claves: [...new Set([claveEntidad(f.nombre), ...(f.alias || []).map(claveEntidad)])].filter(Boolean),
+      });
+    }
+    // 3. Figuras de la Nueva Voluntad (leídas de datos/cronologia.json)
+    for (const f of FIGURAS_NV_DEF) {
+      lista.push(Object.assign({}, f, {
+        tipo: "Figura de la Nueva Voluntad",
+        esLibro: false,
+        _claves: [...new Set([claveEntidad(f.nombre), ...(f.alias || []).map(claveEntidad)])].filter(Boolean),
+      }));
+    }
+    // 4. Libros de la Nueva Voluntad (datos/cronologia.json)
+    for (const b of librosNV || []) {
+      const info = crLib[b.c];
+      if (!info || !info.e) continue;
+      const rg = parseRangoCrono(info.e, 1);
+      if (!rg) continue;
+      const nom = b.t ? b.t + " [" + b.n + "]" : b.n;
+      const als = [...new Set([b.n, b.t || "", ...(BQ.aliasLibros[b.c] || [])].map(claveEntidad))].filter((k) => k && k.length >= 3);
+      lista.push({
+        id: "nv-" + b.c,
+        nombre: nom,
+        tipo: "Libro de la Nueva Voluntad",
+        rol: "Escrito de la Nueva Voluntad",
+        a: rg.a,
+        z: rg.z,
+        aprox: /c\./i.test(info.e) || rg.aprox,
+        periodo: "escrito " + (/^c\./i.test(info.e) ? info.e : "c. " + info.e) + " d.H.D.",
+        nota: info.n ? "Período narrado: " + info.n : "",
+        fuente: "datos/cronologia.json",
+        ruta: "#/" + b.c + "/1",
+        rutaEt: nom,
+        esLibro: true,
+        _claves: als,
+      });
+    }
+    // 5. Libros de la Antigua Voluntad (datos/paralelos/libros.json)
+    for (const [cod, av] of Object.entries(avMap)) {
+      const rg = parseRangoCrono(av.et || av.narra, -1);
+      if (!rg) continue;
+      const nom = av.tl ? av.tl + " [" + av.n + "]" : av.n;
+      const als = [...new Set(["libro de " + av.n, av.tl || "", av.n].map(claveEntidad))].filter((k) => k && k.length >= 3);
+      lista.push({
+        id: "av-" + cod,
+        nombre: nom,
+        tipo: "Libro de la Antigua Voluntad",
+        rol: av.narra || "Escrito de la Antigua Voluntad",
+        a: rg.a,
+        z: rg.z,
+        aprox: rg.aprox,
+        periodo: fmtRangoCrono(rg.a, rg.z, rg.aprox),
+        nota: av.ea ? "Ámbito académico: " + av.ea : "",
+        fuente: "datos/paralelos/libros.json (" + cod + ")",
+        ruta: "#/paralelos/" + cod + "/1",
+        rutaEt: nom,
+        esLibro: true,
+        _claves: als,
+      });
+    }
+    return lista;
+  };
+  BQ.preguntaCrono = function (q, ctx) {
+    ctx = ctx || {};
+    const limpio = String(q || "").replace(/\s+/g, " ").trim();
+    if (!limpio) return null;
+    const nq = BQ.norm(limpio);
+    const esComp = /\b(mas\s+antigu\w*|mas\s+viej\w*|vivio\s+antes|nacio\s+antes|nacio\s+primero|escribio\s+antes|escribio\s+primero|fue\s+antes|anterior|posterior|cuantos\s+anos|anos\s+separan|diferencia\s+de\s+anos|tiempo\s+entre|contemporane\w*|coincidieron|antes\s+o\s+despues|vs\.?|versus|frente\s+a)\b/.test(nq);
+    const esCuando = /\b(cuando\s+vivio|cuando\s+nacio|cuando\s+fallecio|en\s+que\s+epoca|en\s+que\s+siglo|en\s+que\s+ano|cuando\s+se\s+escribio|cuando\s+escribio|fechas?\s+de|de\s+que\s+ano|quien\s+escribio)\b/.test(nq) || /\bmuri[oó]\b/i.test(limpio);
+    if (!esComp && !esCuando) return null;
+    const entidades = ctx.entidadesCrono || BQ.entidadesCrono(ctx.crono, ctx.libros, ctx.librosAV);
+    const qCl = " " + claveEntidad(limpio) + " ";
+    const preguntaPorLibro = /\b(libro|carta|epistola|escribio|escrito|redact\w*|compus\w*)\b/.test(nq);
+    // Buscar menciones exactas por límite de palabra, priorizando figuras salvo que se pregunte por libros
+    const cands = [];
+    for (const ent of entidades) {
+      for (const cl of ent._claves || []) {
+        if (!cl || cl.length < 3) continue;
+        const pos = qCl.indexOf(" " + cl + " ");
+        if (pos < 0) continue;
+        const pesoLibro = ent.esLibro === preguntaPorLibro ? 2 : 0;
+        const pesoLen = cl.length * 10;
+        cands.push({ ent, cl, ini: pos, fin: pos + cl.length, score: pesoLen + pesoLibro });
+      }
+    }
+    if (!cands.length) return null;
+    cands.sort((x, y) => y.score - x.score || x.ini - y.ini);
+    const hallados = [], rangos = [], ids = new Set();
+    for (const c of cands) {
+      if (ids.has(c.ent.id)) continue;
+      if (rangos.some(([a, z]) => !(c.fin <= a || c.ini >= z))) continue;
+      rangos.push([c.ini, c.fin]);
+      ids.add(c.ent.id);
+      hallados.push(c);
+    }
+    hallados.sort((x, y) => x.ini - y.ini);
+    const armarEje = (ents) => {
+      const minRaw = Math.min(...ents.map((e) => e.a));
+      const maxRaw = Math.max(...ents.map((e) => e.z));
+      const span = Math.max(20, maxRaw - minRaw);
+      const pad = Math.round(span * 0.08);
+      const min = minRaw - pad, max = maxRaw + pad;
+      return { min, max, cruzaEra: min < 0 && max > 0 };
+    };
+    const preguntaContemp = /\b(contemporane\w*|coincidieron)\b/.test(nq);
+    if (esComp && hallados.length >= 2) {
+      const a = hallados[0].ent, b = hallados[1].ent;
+      const primero = a.a <= b.a ? a : b;
+      const segundo = primero === a ? b : a;
+      const difInicio = BQ.difAnios(primero.a, segundo.a);
+      const difFin = BQ.difAnios(primero.z, segundo.z);
+      const solapeIni = Math.max(primero.a, segundo.a);
+      const solapeFin = Math.min(primero.z, segundo.z);
+      const contemporaneos = solapeIni <= solapeFin;
+      const brecha = contemporaneos ? 0 : BQ.difAnios(primero.z, segundo.a);
+      const solape = contemporaneos ? BQ.difAnios(solapeIni, solapeFin) : 0;
+      const titular = contemporaneos && preguntaContemp
+        ? "Sí: " + primero.nombre + " y " + segundo.nombre + " coincidieron en el tiempo"
+        : difInicio === 0
+          ? primero.nombre + " y " + segundo.nombre + " pertenecen a la misma época"
+          : primero.nombre + " es más antiguo que " + segundo.nombre;
+      const resumen = difInicio === 0
+        ? "Ambos períodos arrancan en fechas equivalentes (" + primero.periodo + " y " + segundo.periodo + ")."
+        : contemporaneos
+          ? primero.nombre + " (" + primero.periodo + ") comenzó unos " + difInicio + " años antes que " + segundo.nombre + " (" + segundo.periodo + "), y ambos períodos se solapan" + (solape > 0 ? " (~" + solape + " años)." : ".")
+          : primero.nombre + " (" + primero.periodo + ") precedió a " + segundo.nombre + " (" + segundo.periodo + ") por unos " + difInicio + " años entre sus inicios (y " + brecha + " años entre el cierre del primero y el inicio del segundo).";
+      return {
+        tipo: "comparar",
+        titular,
+        resumen,
+        a,
+        b,
+        primero,
+        segundo,
+        contemporaneos,
+        difInicio,
+        difFin,
+        brecha,
+        solape,
+        eje: armarEje([a, b]),
+      };
+    }
+    if (hallados.length >= 1) {
+      const a = hallados[0].ent;
+      const nTxt = a.nota ? a.nota.replace(/\.$/, "") : "";
+      const rTxt = a.rol ? a.rol.replace(/\.$/, "") : "";
+      return {
+        tipo: "cuando",
+        titular: a.nombre + " · " + a.periodo,
+        resumen: [rTxt, nTxt].filter(Boolean).join(". ") + ".",
+        a,
+        eje: armarEje([a]),
+      };
+    }
+    return null;
   };
 
   if (typeof module !== "undefined" && module.exports) module.exports = BQ;
