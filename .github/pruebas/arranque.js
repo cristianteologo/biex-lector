@@ -125,6 +125,54 @@ async function iconos(b, lista) {
   await p.close();
 }
 
+// Un ícono anterior y uno nuevo pueden tener el mismo nombre. La petición del manifiesto
+// identifica los bytes, incluso si todavía manda un trabajador anterior a este cambio.
+async function actualizarIconos(b) {
+  const u = new URL(URL_BASE);
+  if (!["localhost", "127.0.0.1"].includes(u.hostname)) throw Error("Prueba de íconos solo en local");
+  u.hostname = "localhost";
+  const m = JSON.parse(leer("manifest.webmanifest"));
+  const rutas = [...new Set([...m.icons, ...(m.shortcuts || []).flatMap(s => s.icons || []),
+    ...(m.widgets || []).flatMap(w => w.icons || [])].map(i => i.src))];
+  const lista = rutas.map(src => {
+    const ruta = src.split("?")[0];
+    if (!/^icono\/icon-(?:96|192|1024|maskable-1024)\.png$/.test(ruta)) throw Error("Ruta de ícono inesperada");
+    const h = require("crypto").createHash("sha1").update(fs.readFileSync(path.join(RAIZ, ruta))).digest("hex").slice(0, 10);
+    if (src !== ruta + "?v=" + h + "&biex-consulta=icono") throw Error("Revisar la huella del ícono " + ruta);
+    return { ruta, src, h };
+  });
+  const ctx = await b.newContext({ serviceWorkers: "allow" });
+  try {
+    const p = await ctx.newPage();
+    // Sin scripts del lector ni del juego. La página y el trabajador están en el mismo origen local.
+    await p.goto(new URL("icono/icon-96.png", u).href);
+    await p.evaluate(async () => {
+      await navigator.serviceWorker.register("../sw.js");
+      await navigator.serviceWorker.ready;
+    });
+    await p.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 6000 });
+    const probar = fase => p.evaluate(async ({ lista, fase }) => {
+      const c = await caches.open("biex-v1");
+      const medir = async r => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-1", await r.arrayBuffer())))
+        .slice(0, 5).map(n => n.toString(16).padStart(2, "0")).join("");
+      for (const { ruta, src, h } of lista) {
+        const clave = "/__copia__/" + ruta;
+        if (fase === "anterior") await c.put(clave, new Response("anterior", { headers: { "x-biex-h": "0000000000" } }));
+        let recibida = null;
+        try { recibida = await medir(await fetch("../" + src, { cache: "no-store" })); } catch (e) { /* sin red ni copia válida */ }
+        const copia = await c.match(clave);
+        if (fase === "anterior") {
+          if (recibida !== null || !copia || await copia.text() !== "anterior") throw Error(ruta + " devolvió o borró la copia anterior");
+        } else if (recibida !== h || !copia || await medir(copia) !== h) throw Error(ruta + " no coincide en " + fase);
+      }
+    }, { lista, fase });
+    await ctx.setOffline(true); await probar("anterior");
+    await ctx.setOffline(false); await probar("actualización");
+    await ctx.setOffline(true); await probar("reapertura sin red");
+    bien("El manifiesto pide los PNG por su huella y la copia anterior no suplanta la vigente");
+  } finally { await ctx.close(); }
+}
+
 // ---------------------------------------------------------------- 4 a 6: en el navegador
 // Vigía, antes de todo script de la página: cuándo aparece la cortina, si está antes que <body> y cómo es en ese instante (su primer
 // cuadro), cuándo empieza su salida (y si la vista ya tenía algo), cuándo se quita y cómo (con su fundido o de golpe) y, con presentación,
@@ -159,6 +207,16 @@ function vigia() {
     };
   };
   const mirarCortina = (c) => {
+    // No inferir el tamaño ni el instante de retirada de la superficie del sistema.
+    // Observar únicamente la opacidad del primer sello que dibuja la web.
+    R.primerSello = null;
+    const cuadro = () => {
+      if (!c.isConnected) return;
+      const l = c.querySelector(".bxa-logo");
+      if (l && +getComputedStyle(l).opacity > .01 && R.primerSello == null) R.primerSello = ahora() - R.aparece;
+      requestAnimationFrame(cuadro);
+    };
+    requestAnimationFrame(cuadro);
     new MutationObserver(() => {
       if (c.classList.contains("bxa-sale") && !R.salida) R.salida = { t: ahora() - R.aparece, lista: lista(), trans: c.style.transitionProperty };
     }).observe(c, { attributes: true, attributeFilter: ["class"] });
@@ -194,12 +252,13 @@ function vigia() {
   else { const o = new MutationObserver(() => { if (document.documentElement) { o.disconnect(); enRaiz(); } }); o.observe(document, { childList: true }); }
 }
 // la app instalada: display-mode standalone y un navegador que no se anuncia como automatizado (sin presentación en esta visita)
-function comoApp() {
+function comoApp(permitirPresentacion) {
   const mm = window.matchMedia.bind(window);
   window.matchMedia = (q) => /display-mode:\s*standalone/.test(q)
     ? { matches: true, media: q, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent() { return false; } }
     : mm(q);
   Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false, configurable: true });
+  if (permitirPresentacion === true) return;
   try { sessionStorage.setItem("biex:intro:visita", "1"); } catch (e) { /* nada */ }
 }
 
@@ -244,6 +303,9 @@ async function escena(b, { nombre, ancho, alto, movil, consulta, app, reducido, 
   // la salida
   await p.waitForFunction(() => window.__arr.quitada !== null, null, { timeout: intro ? 12000 : 7000 }).catch(() => {});
   const r = await p.evaluate(() => window.__arr);
+  if (app && r.primerSello != null && r.primerSello < 1150) mal(que + ": aparece un segundo sello antes de la espera");
+  if (app && lenta && r.primerSello == null) mal(que + ": falta el sello durante una espera larga");
+  if (app && r.salida && r.salida.t < 1150 && r.primerSello != null) mal(que + ": destello en una salida rápida");
   if (r.quitada === null) mal(que + ": la cortina sigue puesta a los " + (intro ? 12 : 7) + " s");
   else if (intro) {
     if (r.fundido !== true) mal(que + ": la presentación no entra con su fundido encima del logo");
@@ -279,10 +341,193 @@ async function escena(b, { nombre, ancho, alto, movil, consulta, app, reducido, 
   await ctx.close();
 }
 
+// Una descarga lenta no debe dejar ver el lector detrás del sello antes de mostrar «Entrar».
+async function puertaContinua(b, lenta = true) {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
+  try {
+    await ctx.addInitScript(comoApp);
+    await ctx.addInitScript(() => {
+      window.AudioContext = window.webkitAudioContext = undefined;
+      window.huecos = 0;
+      const observar = () => {
+        const c = document.getElementById("biex-cortina"), h = document.getElementById("biex-intro");
+        if (c) window.huboCortina = true;
+        if (window.huboCortina && !c && (!h || +getComputedStyle(h).opacity < .98)) window.huecos++;
+        if (!h || !h.shadowRoot?.querySelector(".pu-fija")) requestAnimationFrame(observar);
+      };
+      requestAnimationFrame(observar);
+    });
+    if (lenta) await ctx.route(/\/intro\.js\?/, r => setTimeout(() => r.continue().catch(() => {}), 2100));
+    const p = await ctx.newPage();
+    await p.goto(URL_BASE + "?intro=breve#/", { waitUntil: "domcontentloaded" });
+    const logo = p.locator("#biex-cortina .bxa-logo svg");
+    const original = lenta ? await logo.evaluate(el => el.outerHTML) : null;
+    await p.locator(".pu-fija .pu-sello svg").waitFor({ timeout: 11000 });
+    if (!lenta) {
+      await p.waitForFunction(() => {
+        const s = document.getElementById("biex-intro")?.shadowRoot?.querySelector(".pu-fija .pu-sello");
+        return s && +getComputedStyle(s).opacity > .98;
+      }, null, { timeout: 5000 });
+      await p.locator(".sal").click();
+      await p.locator("#biex-intro").waitFor({ state: "detached", timeout: 5000 });
+      bien("El sello de la puerta rápida no queda oculto al retirar la cortina");
+      return;
+    }
+    if (await p.evaluate(() => window.huecos)) mal("La cortina dejó ver el lector mientras llegaba la presentación");
+    for (const [width, height] of [[390,844],[844,390],[280,560],[1280,800]]) {
+      await p.setViewportSize({ width, height });
+      await p.waitForTimeout(250);
+      const capas = await p.locator(".pu-fija .pu-capa").evaluateAll(els => els.map(el => getComputedStyle(el).maskImage));
+      if (capas.length !== 2 || capas.some(m => m === "none")) mal(width + " px: las letras pueden cruzar el centro del sello");
+      const sello = p.locator(".pu-fija .pu-sello svg");
+      const rect = await sello.boundingBox(), boton = await p.locator(".pu-btn").boundingBox();
+      if (!rect || rect.width !== 128 || rect.height !== 128 || Math.abs(rect.x + 64 - width / 2) > .5 ||
+          Math.abs(rect.y + 64 - height / 2) > .5 || (await sello.evaluate(el => el.outerHTML)) !== original)
+        mal(width + " px: el sello cambia al aparecer «Entrar»");
+      if (!boton || boton.x < 0 || boton.y + boton.height > height || boton.y < height / 2 + 46)
+        mal(width + " px: el botón de entrada invade la marca o sale de la pantalla");
+    }
+    await p.locator(".sal").click();
+    await p.locator("#biex-intro").waitFor({ state: "detached", timeout: 5000 });
+    if (await p.locator("#biex-cortina, #biex-sin-barras, #biex-arranque").count()) mal("Queda una capa tras saltar la presentación");
+    else bien("Arranque con presentación lenta y giro, mismo sello y lector libre al salir");
+  } finally { await ctx.close(); }
+}
+
+// Tras más de tres horas la presentación vuelve a ser posible. Hacer llegar el
+// capítulo cuando la presentación ya bloqueó el desplazamiento al inicio.
+async function reanudarTrasPausa(b, modo, vista, ultimo) {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+    userAgent: require("playwright").devices["Pixel 5"].userAgent, reducedMotion: "reduce", serviceWorkers: "block" });
+  let soltar;
+  const espera = new Promise(ok => { soltar = ok; });
+  try {
+    await ctx.addInitScript(comoApp, true);
+    await ctx.addInitScript(({ vista, ultimo }) => {
+      const t = Date.now() - 181 * 60000;
+      localStorage.setItem("biex:vista", JSON.stringify({ ...vista, t }));
+      localStorage.setItem("biex:ultimo", JSON.stringify({ ...ultimo, t }));
+    }, { vista, ultimo });
+    const p = await ctx.newPage();
+    // Dejar que el capítulo se mida con una letra provisional antes de llegar la definitiva.
+    let demorada = false;
+    if (modo === "a") await p.route("**/fuentes/atkinson-next.woff2*", async r => {
+      demorada = true;
+      await espera;
+      await new Promise(ok => setTimeout(ok, 2400));
+      await r.continue();
+    });
+    await p.route("**/datos/libros/JHN.json*", async r => { await espera; await r.continue(); });
+    await p.goto(new URL("./", URL_BASE).href, { waitUntil: "domcontentloaded" });
+    await p.locator("#biex-intro").waitFor({ state: "attached", timeout: 7000 });
+    soltar();
+    await p.waitForSelector("#v51");
+    await p.waitForFunction(() => !document.querySelector("html.restaurando, html.volviendo"));
+    await p.waitForTimeout(250);
+    const a = vista.a;
+    const diferencia = async () => {
+      const r = await p.locator("#v" + a.v).boundingBox();
+      return r ? Math.abs(r.y + a.frac * r.height - a.off) : Infinity;
+    };
+    if (modo === "a" && !demorada) mal("No se ejercitó la llegada tardía de la letra de Análisis");
+    const durante = await diferencia();
+    // La presentación con movimiento reducido termina sola. «Saltar» se comprueba en puertaContinua.
+    await p.locator("#biex-intro").waitFor({ state: "detached", timeout: 16000 });
+    const despues = await diferencia();
+    if (durante > 1 || despues > 1 || new URL(p.url()).hash !== vista.h)
+      mal(modo + ": la presentación desplazó la lectura tras la pausa (" + durante + " / " + despues + " px)");
+    else bien(modo + ": tras 181 min simulados se mantiene el punto de lectura durante la presentación y al salir");
+  } finally { soltar(); await ctx.close(); }
+}
+
+// El ícono reanuda la lectura. La misma dirección abierta como enlace lleva al verso citado.
+async function reanudarCita(b, modo) {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+    reducedMotion: "reduce", serviceWorkers: "block" });
+  try {
+    await ctx.addInitScript(comoApp);
+    await ctx.addInitScript(() => { window.__anclaPrueba = JSON.parse(localStorage.getItem("biex:vista")); });
+    const inicio = new URL("./", URL_BASE).href, cita = inicio + "#/JHN/1/" + modo + "/9";
+    const abrir = async (ruta) => {
+      const p = await ctx.newPage();
+      await p.goto(ruta, { waitUntil: "domcontentloaded" });
+      await p.waitForSelector("#v51");
+      await p.waitForFunction(() => !document.querySelector("#biex-cortina, #biex-intro, html.restaurando, html.volviendo"));
+      await p.evaluate(() => document.fonts.ready.then(() => true));
+      return p;
+    };
+    const p = await abrir(cita);
+    // En Análisis las alturas se conocen al entrar en pantalla.
+    for (let i = 0; i < 3; i++) {
+      await p.locator("#v28").evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+      await p.waitForTimeout(260);
+    }
+    await p.close();
+    const q = await abrir(inicio);
+    const antes = await q.evaluate(() => window.__anclaPrueba);
+    if (!antes || !antes.a || !(antes.a.v > 15)) throw Error("No se preparó la lectura avanzada en " + modo);
+    const r = await q.locator("#v" + antes.a.v).boundingBox();
+    const dif = r ? Math.abs(r.y + antes.a.frac * r.height - antes.a.off) : Infinity;
+    if (dif > 1 || new URL(q.url()).hash !== antes.h) mal(modo + ": el ícono perdió el punto de lectura, diferencia " + dif + " px");
+    else bien(modo + ": el ícono recupera el verso visible con un margen de 1 px");
+    const ultimo = await q.evaluate(() => JSON.parse(localStorage.getItem("biex:ultimo")));
+    await q.close();
+    await reanudarTrasPausa(b, modo, antes, ultimo);
+    let previa;
+    if (modo === "a") {
+      const f = await ctx.newPage();
+      await f.route("**/datos/libros/JHN.json*", r => r.abort());
+      await f.goto(inicio);
+      await f.locator("#vista .error").waitFor({ timeout: 7000 });
+      previa = await f.evaluate(() => window.__anclaPrueba);
+      // También si expira la espera máxima de la restauración.
+      await f.waitForTimeout(5200);
+      await f.close();
+    }
+    const d = await abrir(cita);
+    const guardada = await d.evaluate(() => window.__anclaPrueba);
+    if (!guardada || !guardada.a || guardada.a.v < 16) mal(modo + ": la pantalla sin capítulo reemplazó la posición");
+    if (previa && JSON.stringify(guardada) !== JSON.stringify(previa)) mal("Una apertura fallida alteró la última vista válida");
+    const rect = await d.locator("#v9").boundingBox();
+    if (!rect || rect.y >= 844 || rect.y + rect.height <= 0) mal(modo + ": al abrir el enlace no se ve el verso 9");
+    else bien(modo + ": un enlace directo sigue mostrando el verso 9");
+    if (modo === "l") {
+      await d.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+      await d.waitForFunction(() => scrollY === 0);
+      await d.close();
+      const arriba = await abrir(inicio);
+      if (await arriba.evaluate(() => scrollY > 1 || window.__anclaPrueba.y !== 0)) mal("No se conservó el inicio del capítulo");
+      else bien("El inicio del capítulo también es una posición válida");
+    }
+  } finally { await ctx.close(); }
+}
+
+// Un guion retrasado no puede poner la puerta delante de una lectura que ya empezó.
+async function presentacionTardia(b) {
+  const ctx = await b.newContext({ viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true });
+  let liberar;
+  const espera = new Promise(ok => { liberar = ok; });
+  try {
+    await ctx.addInitScript(comoApp);
+    const p = await ctx.newPage();
+    await p.route(/\/intro\.js\?/, async r => { await espera; await r.continue(); });
+    await p.goto(URL_BASE + "?intro=breve#/JHN/1/l/9", { waitUntil: "domcontentloaded" });
+    await p.locator("#v51").waitFor();
+    await p.locator("script[data-cancelada]").waitFor({ state: "attached", timeout: 8500 });
+    await p.locator("#biex-cortina").waitFor({ state: "detached" });
+    liberar();
+    await p.waitForLoadState("load");
+    if (await p.evaluate(() => !!window.__biexIntro || !!document.querySelector("#biex-intro, #biex-cortina, #biex-sin-barras, #biex-arranque")))
+      mal("Una presentación tardía bloqueó la lectura");
+    else bien("Si la presentación supera su plazo, la lectura queda libre");
+  } finally { liberar(); await ctx.close(); }
+}
+
 (async () => {
   const lista = archivos();
   const b = await chromium.launch();
   await iconos(b, lista);
+  await actualizarIconos(b);
   const E = [
     { nombre: "?arranque en teléfono", ancho: 360, alto: 780, movil: true, consulta: "?arranque" },
     { nombre: "?arranque en teléfono", ancho: 412, alto: 915, movil: true, consulta: "?arranque" },
@@ -294,6 +539,10 @@ async function escena(b, { nombre, ancho, alto, movil, consulta, app, reducido, 
     { nombre: "?arranque con presentación breve", ancho: 412, alto: 915, movil: true, consulta: "?arranque&intro=breve", intro: true },
   ];
   for (const e of E) await escena(b, e);
+  await puertaContinua(b, false);
+  await puertaContinua(b);
+  await presentacionTardia(b);
+  for (const modo of ["l", "a"]) await reanudarCita(b, modo);
   await b.close();
   console.log(fallos ? "✗ " + fallos + " fallos" : "✓ arranque de la app instalada correcto");
   process.exit(fallos ? 1 : 0);
