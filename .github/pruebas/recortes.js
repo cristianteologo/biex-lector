@@ -61,7 +61,7 @@ const VISTAS = [[280, 653, true], [360, 780, true], [390, 844, true], [412, 915,
   .filter((v) => !process.env.ANCHOS || process.env.ANCHOS.split(",").includes(String(v[0])));
 const RUTAS = (process.env.RUTAS || "#/ #/libros #/MRK/1 #/MRK/1/a #/JHN/3/o #/cronologia #/datos #/fechas #/falacias #/planes #/planes/anual " +
   "#/lema #/lema/8 #/raices #/raices/repaso #/mapa #/constelacion #/sinopsis/EPH.2.8 #/marcadores #/app #/niveles #/fuente-q " +
-  "#/analizar #/ranking #/escudrina #/escudrina/mundo #/escudrina/tesoro #/escudrina/arbol #/escudrina/juntos #/escudrina/mas #/escudrina/ajedrez").split(" ");
+  "#/analizar #/ranking #/escudrina #/escudrina/mundo #/escudrina/tesoro #/escudrina/arbol #/escudrina/juntos #/escudrina/mas #/escudrina/ajedrez #/escudrina/clasificacion #/escudrina/prestigio").split(" ");
 const TEMAS = ["dark", "light", "indigo", "sepia"];
 // [tamaño, letra, interlineado, letra de los títulos]
 const TODOS = [
@@ -371,6 +371,8 @@ async function medirYAnotar(p, et, raiz, sufijo) {
   if (ESCALA) await p.evaluate(escalar, [ESCALA, ESCALA_RAIZ]).catch(() => {});
   if (MODO) et = et + " · " + MODO;
   const out = await p.evaluate(CODIGO + "(" + JSON.stringify(raiz || null) + ", " + !!CAPTURAS + ")");
+  const parDoble = await p.evaluate(() => [...document.querySelectorAll(".jg-mini")].filter((e) => /\)\)/.test(e.textContent || "")).map((e) => "paréntesis doble · «" + (e.textContent || "").trim().slice(0, 60) + "»"));
+  for (const x of parDoble) out.push(x);
   vistas++;
   for (const [i, k0] of out.entries()) {
     // en la publicada, el texto puede ser el apodo de otra persona: no se guarda (CLAUDE.md de biex-equipo: ningún dato de cuentas)
