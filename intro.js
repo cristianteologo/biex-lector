@@ -10,7 +10,8 @@
    lo que falte toma los valores de CFG_BASE. Todo se dibuja a la densidad real de la pantalla (hasta 3×), sin ampliar imágenes. */
 (function () {
   "use strict";
-  if (window.__biexIntro) return;
+  // Si la red tardó y el lector ya está abierto, no volver a taparlo.
+  if (window.__biexIntro || document.currentScript?.hasAttribute("data-cancelada")) return;
   window.__biexIntro = true;
 
   const guion = document.currentScript;
@@ -89,14 +90,16 @@
   // ------------------------------------------------------------------ escena
   const cortina = () => document.getElementById("biex-cortina");
   // L44 (2): la escena aparece con un fundido sobre la cortina (que en la app instalada lleva el logo de la pantalla de arranque) y la
-  // cortina se quita cuando la escena ya la cubre. Después, sin transición: la salida la anima el código cuadro a cuadro (opacidad o
-  // máscara) y una transición encima la retrasaría
+  // cortina se quita cuando la escena ya la cubre, incluso si un cuadro tardó más que el fundido.
   function entrar() {
     host.style.opacity = "1";
-    setTimeout(() => {
+    const cubierta = () => {
+      if (!host.isConnected) return;
+      if (parseFloat(getComputedStyle(host).opacity) < .99 && !fin) { requestAnimationFrame(cubierta); return; }
       host.style.transition = "none";
       const c = cortina(); if (c) c.remove(); const est = document.getElementById("biex-arranque"); if (est) est.remove();
-    }, 480);
+    };
+    setTimeout(cubierta, 480);
   }
   const host = document.createElement("div");
   host.id = "biex-intro";
@@ -113,7 +116,7 @@
     "canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}" +
     ".sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:0}" +
     ".ui{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 max(18px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));opacity:0;transition:opacity .9s .5s}" +
-    ".ui.v{opacity:1}.ui.f{opacity:0;transition:opacity .3s}" +
+    ".ui{z-index:4;pointer-events:none}.ui.v{opacity:1}.ui.v .sal{pointer-events:auto}.ui.f{opacity:0;transition:opacity .3s}.ui.f .sal{pointer-events:none}" +
     "button{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:9px;min-height:38px;padding:0 15px;border-radius:999px;border:1px solid rgba(232,207,148,.3);background:rgba(6,6,10,.42);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:rgba(236,229,214,.86);font:500 10.5px/1 'BiEx Rotulo',system-ui,sans-serif;letter-spacing:.24em;text-transform:uppercase;transition:border-color .2s,color .2s,box-shadow .3s}" +
     "button:hover{border-color:rgba(232,207,148,.75);color:#fff}button:focus-visible{outline:2px solid var(--oro,#e8cf94);outline-offset:3px}" +
     "button[hidden]{display:none}button svg{width:16px;height:16px;flex:none}.sal{margin-left:auto}" +
@@ -122,6 +125,17 @@
     ".pu-in{display:grid;justify-items:center;gap:18px;padding:24px;text-align:center}" +
     ".pu-sello{width:64px;height:64px;border:1px solid var(--oro,#e8cf94);border-radius:50%;display:grid;place-items:center;font:600 22px/1 'BiEx Titulo','Cormorant Garamond',Georgia,serif;color:var(--oro,#e8cf94)}" +
     ".pu-tit{font:300 clamp(22px,5vw,34px)/1.1 'BiEx Titulo','Cormorant Garamond',Georgia,serif;letter-spacing:.42em;margin-right:-.42em;color:#f3ead6}" +
+    // La marca queda anclada al centro. El título, la música y el botón no intervienen en su posición.
+    ".pu-fija .pu-in{position:absolute;inset:0;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}" +
+    ".pu-fija .pu-sello{position:absolute;left:50%;top:50%;width:128px;height:128px;margin:-64px 0 0 -64px;border:0}" +
+    // Reservar el centro en ambas capas de letras, también durante el fundido.
+    ".pu-fija .pu-capa{mask-image:radial-gradient(ellipse max(168px,18vw) 208px at center,transparent 74%,black 100%)}" +
+    ".pu-fija .pu-sello svg{display:block;width:100%;height:100%;border-radius:50%;mask-image:radial-gradient(circle closest-side,black 76%,transparent 100%)}" +
+    ".pu-fija .pu-tit{position:absolute;bottom:calc(50% + 76px);font-size:clamp(16px,5.5vw,32px);letter-spacing:.3em;margin:0;padding-left:.3em}" +
+    ".pu-fija .pu-in .pu-btn{position:absolute;top:calc(50% + 54px);margin:0;max-width:96vw}" +
+    ".pu-fija .pu-nota{position:absolute;top:calc(50% + 170px)}" +
+    "@media(max-height:460px){.pu-fija .pu-in .pu-btn{top:calc(50% + 48px);height:74px}.pu-fija .pu-nota{top:calc(50% + 121px)}.pu-fija .pu-tit{bottom:calc(50% + 64px);font-size:18px}}" +
+    "@media(max-height:335px){.pu-fija .pu-nota{top:calc(50% - 125px)}.pu-fija .pu-in .pu-btn{height:62px}}" +
     ".pu-btn{all:unset;box-sizing:border-box;position:relative;display:grid;place-items:center;width:260px;height:110px;margin-top:6px;color:#fff;font:500 13px/1 'BiEx Rotulo',system-ui,sans-serif;letter-spacing:.32em;text-transform:uppercase;cursor:pointer;transition:transform .35s ease,filter .35s ease}" +
     ".pu-btn::before{content:'';position:absolute;inset:0;background:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDQwIDQ0MCIgd2lkdGg9IjEwNDAiIGhlaWdodD0iNDQwIj48ZGVmcz48ZmlsdGVyIGlkPSJiIiB4PSItMjAlIiB5PSItODAlIiB3aWR0aD0iMTQwJSIgaGVpZ2h0PSIyNjAlIj48ZmVHYXVzc2lhbkJsdXIgc3RkRGV2aWF0aW9uPSIzNiIvPjwvZmlsdGVyPjxmaWx0ZXIgaWQ9ImYiIHg9Ii04JSIgeT0iLTQwJSIgd2lkdGg9IjExNiUiIGhlaWdodD0iMTgwJSIgY29sb3ItaW50ZXJwb2xhdGlvbi1maWx0ZXJzPSJzUkdCIj48ZmVUdXJidWxlbmNlIHR5cGU9ImZyYWN0YWxOb2lzZSIgYmFzZUZyZXF1ZW5jeT0iLjAwNCAuMDMiIG51bU9jdGF2ZXM9IjUiIHNlZWQ9IjgiIHJlc3VsdD0ibiIvPjxmZURpc3BsYWNlbWVudE1hcCBpbj0iU291cmNlR3JhcGhpYyIgaW4yPSJuIiBzY2FsZT0iNDgiIHhDaGFubmVsU2VsZWN0b3I9IlIiIHlDaGFubmVsU2VsZWN0b3I9IkciIHJlc3VsdD0iZCIvPjxmZVR1cmJ1bGVuY2UgdHlwZT0iZnJhY3RhbE5vaXNlIiBiYXNlRnJlcXVlbmN5PSIuMDAxMiAuMTkiIG51bU9jdGF2ZXM9IjMiIHNlZWQ9IjMiIHJlc3VsdD0iYyIvPjxmZUNvbG9yTWF0cml4IGluPSJjIiB0eXBlPSJtYXRyaXgiIHZhbHVlcz0iMCAwIDAgMCAwICAwIDAgMCAwIDAgIDAgMCAwIDAgMCAgMCAwIDAgLTQuMiAyLjkiIHJlc3VsdD0iY20iLz48ZmVDb21wb3NpdGUgaW49ImQiIGluMj0iY20iIG9wZXJhdG9yPSJpbiIgcmVzdWx0PSJzIi8+PGZlR2F1c3NpYW5CbHVyIGluPSJzIiBzdGREZXZpYXRpb249Ii4zNSIvPjwvZmlsdGVyPjxsaW5lYXJHcmFkaWVudCBpZD0iZyIgeDE9IjAiIHgyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNmM2RmYTYiIHN0b3Atb3BhY2l0eT0iMCIvPjxzdG9wIG9mZnNldD0iLjEyIiBzdG9wLWNvbG9yPSIjZjNkZmE2IiBzdG9wLW9wYWNpdHk9Ii40NSIvPjxzdG9wIG9mZnNldD0iLjQ1IiBzdG9wLWNvbG9yPSIjZTJjMjdjIiBzdG9wLW9wYWNpdHk9Ii43Ii8+PHN0b3Agb2Zmc2V0PSIuOCIgc3RvcC1jb2xvcj0iI2M5YTg2NSIgc3RvcC1vcGFjaXR5PSIuNSIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2M5YTg2NSIgc3RvcC1vcGFjaXR5PSIwIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PGVsbGlwc2UgY3g9IjUyMCIgY3k9IjIzMiIgcng9IjQ3MiIgcnk9Ijk2IiBmaWxsPSJ1cmwoI2cpIiBvcGFjaXR5PSIuMzgiIGZpbHRlcj0idXJsKCNiKSIvPjxwYXRoIGZpbHRlcj0idXJsKCNmKSIgZmlsbD0idXJsKCNnKSIgZD0iTTI0IDI0MEMxMjAgMTYwIDMyMCAxMzYgNTI4IDE0MGMyMDggNCAzOTIgMjQgNDg4IDY0Yy0zMiAxNi0xNiA0NCAwIDYwYy0xMzYgNTYtMzY4IDY4LTU2OCA2MEMyNTYgMzIwIDEwNCAyOTYgMjQgMjQwWiIvPjwvc3ZnPgo=) center/100% 100% no-repeat;animation:respira 3.6s ease-in-out infinite}" +
     "@keyframes respira{0%,100%{opacity:.8}50%{opacity:1}}" +
@@ -172,8 +186,18 @@
   const PXY = [window.scrollX || 0, window.scrollY || 0], PEL = new Map();
   [document.scrollingElement, document.documentElement, document.body].forEach((el) => { if (el && !PEL.has(el)) PEL.set(el, [el.scrollLeft, el.scrollTop]); });
   const quieto = (e) => { if (e.cancelable) e.preventDefault(); };
+  // La lectura puede llegar después de la presentación. Mientras el lector restaura
+  // el verso, no deshacer sus ajustes. Al terminar, fijar la posición que recuperó.
+  const restaurando = () => document.documentElement.classList.contains("restaurando");
+  const vuelta = new MutationObserver(cambios => {
+    if (restaurando() || !cambios.some(m => /(?:^|\s)restaurando(?:\s|$)/.test(m.oldValue || ""))) return;
+    PXY[0] = window.scrollX; PXY[1] = window.scrollY;
+    if (document.scrollingElement) PEL.set(document.scrollingElement, PXY);
+  });
+  vuelta.observe(document.documentElement, { attributeFilter: ["class"], attributeOldValue: true });
   const fijar = (e) => {
     const el = e.target;
+    if ((el === document || el === window || el === document.scrollingElement) && restaurando()) return;
     if (el === document || el === window) { if (window.scrollX !== PXY[0] || window.scrollY !== PXY[1]) window.scrollTo(PXY[0], PXY[1]); return; }
     if (el && el.nodeType === 1 && el !== host) {
       if (!PEL.has(el)) PEL.set(el, [0, 0]);
@@ -186,6 +210,7 @@
   document.addEventListener("scroll", fijar, true);
   window.addEventListener("scroll", fijar, true);
   function soltarDesplazamiento() {
+    vuelta.disconnect();
     BLOQ.forEach((b) => { if (b.v) b.el.style.setProperty("overflow", b.v, b.p); else b.el.style.removeProperty("overflow"); });
     const sb = document.getElementById("biex-sin-barras"); if (sb) sb.remove(); // (AF3) la puso el cargador mientras se preparaba
     window.removeEventListener("wheel", quieto, { capture: true });
@@ -215,7 +240,7 @@
     try { cx.imageSmoothingQuality = "high"; } catch (e) { /* navegador antiguo */ }
   }
   medir();
-  const MOVIL = W < 640;
+  let MOVIL = W < 640;
 
   // ------------------------------------------------------------------ fuentes y datos
   const FUENTES = [["BiEx Codice", "intro-codice.woff2", {}], ["BiEx Codice", "intro-codice-it.woff2", { style: "italic" }], ["BiEx Titulo", "intro-titulo.woff2", { weight: "300 700" }],
@@ -846,6 +871,13 @@
     puerta.appendChild(capa(true, MOVIL ? 6 : 9));
   }
   function mostrarPuerta() {
+    // Sin otra insignia de texto ni un segundo centro. Usar los mismos trazos en el árbol de sombra.
+    const marca = cortina()?.querySelector(".bxa-logo svg");
+    if (marca && raiz !== host) {
+      puerta.querySelector(".pu-sello").replaceChildren(marca.cloneNode(true));
+      puerta.classList.add("pu-fija");
+      cortina().biexRelevo?.(puerta.querySelector(".pu-sello"));
+    }
     letrasPuerta();
     puerta.hidden = false;
     listo = true; entrar();
@@ -1124,7 +1156,11 @@
     reloj = setTimeout(() => {
       if (fin) return;
       const k = escala(), w = Math.round(host.clientWidth * k), h = Math.round(host.clientHeight * k);
-      if (Math.abs(w - W) > 40 || Math.abs(h - H) > H * 0.25) terminar(true);
+      if (cerrada || (Math.abs(w - W) <= 40 && Math.abs(h - H) <= H * 0.25)) return;
+      if (empezada) { terminar(true); return; }
+      // Antes del gesto de entrada se puede recomponer sin cortar la presentación.
+      medir(); MOVIL = W < 640;
+      if (PLAN) { sembrar(); componer(); planear(); }
     }, 150);
   }
   window.addEventListener("resize", alCambiarTam);
@@ -1133,6 +1169,7 @@
   (async function () {
     try {
       const [, lista] = await Promise.all([fuentes, datos, plantilla]);
+      if (cerrada || fin) return;
       fijarVariaciones();
       esc.style.setProperty("--fondo", P.fondo[1]); esc.style.setProperty("--oro", P.oro);
       esc.setAttribute("aria-label", CFG.textos.aria);

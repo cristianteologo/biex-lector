@@ -179,6 +179,8 @@ html.bx-sostiene #app > .pagina { flex-grow: 0; }
 /* (7-nov-2026) la altura mínima solo mientras carga: en las vistas cortas dejaba una franja vacía antes del pie */
 .pagina.pg-cargando { min-height: 68svh; display: grid; place-items: center; } /* (fluidez, 7-dic-2026) clases que pone app.js (vigilarPagina), sin :has() */
 .cargando, .vacio, .error { color: var(--tenue); padding: 60px 16px; text-align: center; font-family: var(--f-ui); }
+/* El pie y las acciones del capítulo esperan fuera de la pantalla hasta que llegue su texto. */
+.libro .hoja > .cargando { min-height: 100vh; min-height: 100dvh; }
 .cargando::before { content: ""; display: block; width: 34px; height: 34px; margin: 0 auto 14px; border-radius: 50%; border: 1px solid var(--linea); border-top-color: var(--oro); animation: giro 1s linear infinite; }
 @keyframes giro { to { transform: rotate(360deg); } }
 
@@ -206,6 +208,9 @@ html.bx-sostiene #app > .pagina { flex-grow: 0; }
 .hero-tit h1 { margin: 0; font-family: var(--f-display); font-weight: 300; font-size: clamp(2.2rem, 6vw, 4.6rem); line-height: 1.02; letter-spacing: -.005em; max-width: 18ch; text-wrap: balance; }
 .hero-tit h1 em { color: var(--oro); font-style: italic; }
 .hero-tit p { margin: 0; color: var(--tenue); max-width: 60ch; font-size: clamp(1rem, 1.6vw, 1.12rem); }
+.hero .hero-muestra { min-height: 44px; padding: 8px 16px; font-size: .94rem; text-transform: none; letter-spacing: .02em; }
+.hero .hero-muestra [lang="grc"] { font: 500 1.14rem/1.2 var(--f-griego); overflow-wrap: anywhere; }
+.hero .seguir .seg-modo { min-width: 0; white-space: normal; letter-spacing: .12em; }
 .hero-tit p.hero-sub2 { font-size: clamp(.92rem, 1.4vw, 1.02rem); line-height: 1.55; max-width: 66ch; }
 .hero-tit p.hero-sub2 strong { color: var(--tinta); font-weight: 600; }
 .hero-enlaces { display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 8px; margin-top: 4px; max-width: 100%; }
@@ -427,6 +432,12 @@ html[data-paso="ant"] #vista .hoja > :not(.barra-hoja) { animation: entraIzq .32
 
 /* lectura: métricas armonizadas entre por versos (.vl .vt) y perícopa (.continuo p) para máxima coincidencia línea por línea */
 .lectura { padding: 14px clamp(14px, 3.4vw, 46px) 10px; max-width: 880px; margin: 0 auto; }
+/* Cita compartida. Conservar a la vista colores y notas personales. */
+.hoja .vl.tramo-compartido > .vn { box-shadow: inset 3px 0 var(--oro-vivo); }
+.hoja .vs.tramo-compartido > sup { outline: 1px solid var(--oro-vivo); outline-offset: 2px; border-radius: 3px; }
+.hoja .tramo-contexto { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 14px; padding: 12px 0; font: 500 .88rem/1.4 var(--f-ui); color: var(--oro-vivo); }
+.hoja .tramo-contexto .btn { min-height: 44px; text-align: center; letter-spacing: .03em; text-transform: none; font-size: .86rem; }
+
 .vl { display: grid; grid-template-columns: 2.35rem minmax(0, 1fr); gap: 0 11px; padding: 3px 8px 3px 0; border-radius: 10px; cursor: pointer; scroll-margin-top: 140px; transition: background-color .15s; }
 /* (14-nov-2026) solo con puntero real: en las pantallas táctiles el «hover» se quedaba pegado en el verso tocado al desplazar */ @media (hover: hover) and (pointer: fine) { .vl:hover { background: var(--oro-suave); } }
 .vl .vn { font-family: var(--f-display); font-size: 1.18rem; line-height: 1.55; text-align: right; color: var(--oro); font-variant-numeric: lining-nums; position: relative; }
@@ -3726,6 +3737,44 @@ html[data-letra="dislexia"] :is(.hero-tit h1, .seccion-cab h2, .panel h1, .panel
 .sn-chip small { color: var(--tenue); font-weight: 400; }
 .sn-ficha { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--hoja) 82%, transparent); border: 1px solid var(--linea-2); font: 400 .82rem/1.4 var(--f-ui); color: var(--tinta-2); }
 .sn-acc { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+
+/* En la Mesa el ancho disponible lo decide cada columna, también con letra grande. */
+.sn-pag { grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
+.sn-pag .sn-col, .sn-pag .sn-resumen, .sn-estudio, .sn-ejemplos { container-type: inline-size; grid-template-columns: minmax(0, 1fr); }
+.sn-pag .sn-acc { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; width: min(100%, 32rem); margin-inline: auto; }
+.sn-pag .sn-acc > .btn { min-width: 0; min-height: 44px; padding: 8px; gap: 7px; text-align: center; font: 600 .83rem/1.22 var(--f-ui); letter-spacing: .015em; text-transform: none; }
+.sn-pag .sn-acc > .btn svg { flex: none; width: 18px; height: 18px; }
+.sn-pag .sn-ficha { width: 100%; }
+.sn-pag .sn-ficha[hidden], .sn-estudio[hidden] { display: none; }
+.sn-pag .sn-chip, .sn-pag .cn-pre, .sn-pag .sn-w { min-height: 44px; min-width: 0; max-width: 100%; justify-content: center; }
+.sn-pag .sn-gr { align-items: stretch; }
+.sn-pag .sn-w { text-align: center; align-items: center; gap: 3px; padding: 7px 10px; }
+.sn-pag .sn-w span[lang="grc"] { font-size: 1.02rem; }
+.sn-w.sn-misma { box-shadow: inset 0 -3px var(--oro-vivo); }
+.sn-w[aria-current] { outline: 2px solid var(--oro-vivo); outline-offset: 1px; }
+.sn-pag :is(button, summary, a):focus-visible { outline: 2px solid var(--tinta); outline-offset: 2px; }
+.sn-pag .sn-sel-bar .mm-btn, .sn-pag .sn-sel-bar select { min-height: 44px; }
+.sn-pag .sn-sel-bar .mm-tx { white-space: normal; overflow: visible; line-height: 1.65; }
+.sn-pag .sn-sel-bar .mm-btn svg { width: 16px; height: 16px; }
+.sn-ejemplos, .sn-estudio { border: 1px solid var(--linea-2); border-radius: 16px; background: var(--hoja-2); padding-inline: 16px; }
+.sn-ejemplos[open] { padding-bottom: 16px; }
+.sn-pag :is(.sn-ejemplos, .sn-explica) summary { padding-block: 12px; min-height: 44px; cursor: pointer; color: var(--oro-vivo); font: 600 .88rem/1.45 var(--f-ui); }
+.sn-ejemplos h3 { font: 500 1.1rem/1.35 var(--f-display); margin: 12px 0 8px; color: var(--tinta); }
+.sn-ejemplos .cn-pre { font-size: .86rem; }
+.sn-formas, .sn-ejemplos .sn-presets { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); gap: 7px; }
+.sn-formas .cn-pre { font-size: 1rem; }
+.sn-estudio { padding-block: 14px; font: 400 .98rem/1.55 var(--f-texto); }
+.sn-estudio p { margin: 0; }
+.sn-estudio b[lang="grc"] { color: var(--oro-vivo); font: 500 1.25rem/1.2 var(--f-griego); }
+.sn-explica p { margin-bottom: 10px; }
+html[data-letra="dislexia"] .sn-explica { line-height: 1.8; padding-bottom: 4px; }
+@container (max-width: 25rem) {
+  .sn-sel-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sn-sel-bar > :first-child { grid-column: 1 / -1; }
+}
+@container (max-width: 16rem) {
+  .sn-pag .sn-acc { grid-template-columns: minmax(0, 1fr); }
+}
 
 /* Pulso del texto al cerrar capítulo (.ps-*) */
 .ps-cap { margin: 10px clamp(10px, 2.4vw, 24px) 6px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--oro) 32%, var(--linea-2)); background: radial-gradient(105% 85% at 0% 0%, color-mix(in srgb, var(--oro) 9%, transparent), transparent 68%), color-mix(in srgb, var(--hoja-2) 72%, transparent); overflow: hidden; }

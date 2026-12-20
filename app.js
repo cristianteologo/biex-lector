@@ -1175,7 +1175,9 @@
     if ((r === "#/" || r === "#/libros") && e.uVer !== ultimoVer) {
       const u = store.get("ultimo", null), bU = u && libroDe(u.c), btnS = $(".hero .btn.seguir", v);
       if (bU && btnS) {
-        btnS.setAttribute("href", "#/" + bU.c + "/" + u.cap + (u.modo === "a" ? "/a" : ""));
+        btnS.setAttribute("href", enlaceUltimo(u));
+        const et = $(".seg-modo", btnS);
+        if (et) et.textContent = (u.m || u.modo) === "a" ? "Seguir en Análisis" : "Seguir leyendo";
         const sl = $(".seg-l", btnS);
         if (sl) sl.replaceChildren(...etLibro(bU, u.cap + (u.v ? ":" + u.v : "")));
       }
@@ -1236,10 +1238,13 @@
   // (BiEx, 21-nov-2026: «al volver tras un rato se recarga todo y no me deja en la misma vista») la última vista de cualquier
   // sección (no solo de un capítulo) queda en «vista»: si el sistema cierra la app o la pestaña en segundo plano, «#/seguir»
   // vuelve a esa misma sección y a su posición exacta (como mucho una escritura por segundo, y siempre al ocultarse la página)
+  // Una pantalla de espera o de error no es una nueva posición de lectura.
+  const faltaCapitulo = (h) => /^#\/[1-3A-Z]{3}\/\d+/.test(h) && !document.querySelector("#vista .vl, #vista .vs, #vista .av");
   let tVista = 0;
   function anotarVista(y, a, inm, ya, psCap) {
     const hh = RP.actual || location.hash || "#/"; // RP.actual: la vista que se ve (al cambiar de dirección aún es la anterior)
     if (/^#\/(seguir|escudrina\/i\/)/.test(hh) || (!ya && performance.now() - tVista < 1000)) return;
+    if (!a && faltaCapitulo(hh)) return;
     tVista = performance.now();
     store.set("vista", { h: hh, y: y | 0, a: a && !a.tope ? a : null, i: inm ? 1 : 0, psCap: psCap ? 1 : 0, t: Date.now() });
   }
@@ -1249,8 +1254,13 @@
   // El verso que se lee queda en «ultimo» (como mucho una vez por segundo): si el sistema recarga la página o la app
   // (Android las cierra en segundo plano), «#/seguir» vuelve exactamente a él
   let tUlt = 0;
+  function enlaceUltimo(u) {
+    const modo = (u.m || u.modo) === "a" ? "/a" : (u.v ? "/l" : "");
+    return "#/" + u.c + "/" + u.cap + modo + (u.v ? "/" + u.v : "");
+  }
   function anotarUltimo() {
     if (!esc.libro || !/^#\/[1-3A-Z]{3}\/\d+/.test(location.hash) || performance.now() - tUlt < 1000) return;
+    if (faltaCapitulo(location.hash)) return;
     tUlt = performance.now();
     const u = store.get("ultimo", null); if (!u || u.c !== esc.libro || u.cap !== esc.cap) return;
     const a = capturarAncla(false);
@@ -1265,7 +1275,7 @@
     const V = store.get("vista", null);
     if (V && typeof V.h === "string" && /^#\//.test(V.h) && !/^#\/seguir/.test(V.h) && V.h.length < 300 && (+V.t || 0) >= ((u && +u.t) || 0) - 2000) {
       try { history.replaceState(history.state, "", urlHash(V.h)); } catch (e) { location.replace(urlHash(V.h)); return true; }
-      if (V.a && V.a.v != null) RP.anclaSig = V.a; else if (V.y > 0) RP.forzar = V.y;
+      if (V.a && V.a.v != null) RP.anclaSig = V.a; else if (Number.isFinite(V.y) && V.y >= 0) RP.forzar = V.y;
       if (V.i) RP.inmSig = true;
       return true;
     }
@@ -1652,14 +1662,32 @@
     if (RP.inm != null && fijarInmersivo) fijarInmersivo(RP.inm);
     saltarA(Math.min(y, max));
     if (RP.ancla || max >= y - 2) requestAnimationFrame(() => velar(false));
-    if (max >= y - 2) { clearTimeout(RP.ts); RP.ts = setTimeout(() => { if (RP.ancla) { const yb = yDeAncla(RP.ancla); if (yb != null) saltarA(yb); terminarRestauracion(); } else if (RP.objetivo === y) { saltarA(y); terminarRestauracion(); } }, 650); }
+    if (max >= y - 2) {
+      clearTimeout(RP.ts);
+      RP.ts = setTimeout(() => {
+        const a = RP.ancla;
+        // Al reanudar, una fuente tardía puede cambiar las alturas tras 650 ms de quietud.
+        // Se conserva el límite de cinco segundos y se abandona si ya se movió la persona.
+        if (a && a === RP.anclaArranque && document.fonts && document.fonts.status === "loading") {
+          document.fonts.ready.then(() => { if (RP.ancla === a && RP.objetivo != null) intentarRestaurar(); });
+          return;
+        }
+        if (a) { const yb = yDeAncla(a); if (yb != null) saltarA(yb); terminarRestauracion(); }
+        else if (RP.objetivo === y) { saltarA(y); terminarRestauracion(); }
+      }, 650);
+    }
     return true;
   }
   // el contenido llega por partes (datos, fuentes): mientras haya una posición pendiente, cada crecimiento de la página la reintenta
   if (window.ResizeObserver) { const ro = new ResizeObserver(() => { if (RP.objetivo != null) intentarRestaurar(); }); ro.observe(document.documentElement); if (document.body) ro.observe(document.body); }
-  for (const ev of ["wheel", "touchstart", "keydown"]) window.addEventListener(ev, () => { if (RP.objetivo != null) terminarRestauracion(); }, { passive: true });
+  for (const ev of ["wheel", "touchstart", "keydown"]) window.addEventListener(ev, (e) => {
+    if (RP.objetivo == null) return;
+    // «Entrar» y «Saltar» actúan sobre la presentación, sin cancelar la vuelta al verso.
+    if (RP.ancla && RP.ancla === RP.anclaArranque && e.target && e.target.id === "biex-intro") return;
+    terminarRestauracion();
+  }, { passive: true });
   // llamado al cambiar de dirección: decide si la nueva vista se restaura o empieza arriba
-  function prepararPos(esArranque) {
+  function prepararPos(esArranque, siguiendo) {
     if (RP.clave && RP.guardar) { clearTimeout(RP.tg); RP.tg = 0; anotarPos(); }
     RP.previa = RP.actual; RP.actual = location.hash || "#/";
     const conocida = claveActual();
@@ -1673,10 +1701,14 @@
     if (ic) { marcarVuelta(false); RP.irInicio = ic; RP.anclaSig = null; RP.ancla = null; RP.enSitio = false; RP.objetivo = null; RP.inm = null; RP.guardar = true; clearTimeout(RP.t); return; }
     let y = null;
     const ancla = RP.anclaSig; RP.anclaSig = null; RP.ancla = null;
+    RP.anclaArranque = esArranque && siguiendo ? ancla : null;
     const enSitio = RP.enSitio; RP.enSitio = false;
     const citaDirecta = !conocida && /^#\/[1-3A-Z]{3}\/\d+\/(?:[loa]\/)?\d+/.test(RP.actual);
     if (enSitio && ancla) { RP.anclaEnSitio = ancla; RP.objetivo = null; RP.inm = null; RP.guardar = true; clearTimeout(RP.t); return; }
-    if (citaDirecta) { RP.objetivo = null; RP.inm = null; RP.guardar = true; clearTimeout(RP.t); return; }
+    // Al retomar desde el ícono, la cita en la dirección puede estar varios versos atrás.
+    // Un enlace abierto expresamente sigue llevando a su cita, aunque haya una vista guardada.
+    const retomarCita = siguiendo && citaDirecta && (ancla || RP.forzar != null);
+    if (citaDirecta && !retomarCita) { RP.objetivo = null; RP.inm = null; RP.guardar = true; clearTimeout(RP.t); return; }
     if (ancla && !ancla.tope) { RP.ancla = ancla; y = 1; if (inmSig) RP.inm = true; }
     else if (RP.forzar != null) { y = RP.forzar; RP.forzar = null; if (inmSig) RP.inm = true; }
     else if (conocida && POS[RP.clave] != null) { const g = POS[RP.clave]; if (g && typeof g === "object") { y = g.y || 1; if (g.a) RP.ancla = g.a; RP.inm = !!g.i; RP.psCap = !!g.psCap; } else { y = g; RP.inm = false; } }
@@ -1689,7 +1721,7 @@
         if (y != null && V.psCap) RP.psCap = true;
       }
     }
-    RP.objetivo = y && y > 0 ? y : null;
+    RP.objetivo = y > 0 || (retomarCita && y === 0) ? y : null;
     if (RP.objetivo == null) RP.inm = null;
     RP.guardar = RP.objetivo == null;
     clearTimeout(RP.t);
@@ -2928,6 +2960,7 @@
     const P = destacadoDelDia();
     esc.dest = P;
     const lb = libroDe(P.c) || libroDe("JHN");
+    const ejemplo = P.p.findIndex(w => w.g && w.g.length >= 4 && w.g.length <= 12);
     const botones = P.p.map((w, i) => h("button", { type: "button", class: "il" + (prefs.heroCaja === "may" ? " may" : ""), style: "--i:" + i, "aria-pressed": "false",
       "aria-label": w.g + ": " + (w.lo || w.tr || "sin traducción fijada") + ". Abrir el análisis", onclick: () => abrirPalabraPortada(i) },
       // AL8 (22-nov-2026): bajo cada palabra, su forma en la Lectura cuando difiere de la Textual («lo»)
@@ -2975,7 +3008,21 @@
         h("div", { class: "hero-tit" },
           h("span", { class: "eyebrow", text: "Nueva Voluntad · griego koiné → español" }),
           h("h1", {}, "Del griego al español, ", h("em", { text: "palabra por palabra" }), "."),
-          h("p", { text: "Lee cada libro en su estado actual de traducción y abre cualquier palabra para ver su forma, su transliteración, su lema, su análisis morfológico completo y todas las veces que aparece." }),
+          h("p", { text: "Lee cada libro en su estado actual de traducción y abre cualquier palabra para ver su forma, su transliteración, su lema, su análisis morfológico completo y todas las veces que aparece." })),
+        // BiEx (21-nov-2026, con la propuesta de Neon): las acciones antes del códice, para que «Leer» o «Seguir leyendo» se vean
+        // sin desplazar (a 1440 × 900 quedaban debajo del pliegue)
+        h("div", { class: "acciones" },
+          // BiEx (10-nov-2026): «Seguir leyendo» en dos renglones centrados (el libro ya no se parte de forma asimétrica)
+          ub ? h("a", { class: "btn oro seguir", href: enlaceUltimo(ult) },
+            h("span", { class: "seg-t" }, h("small", {}, svg(ICO.seguir), h("span", { class: "seg-modo", text: (ult.m || ult.modo) === "a" ? "Seguir en Análisis" : "Seguir leyendo" })),
+              h("span", { class: "seg-l" }, etLibro(ub, ult.cap + (ult.v ? ":" + ult.v : ""))))) : null,
+          h("a", { class: "btn" + (ub ? "" : " oro"), href: "#/" + P.c + "/" + P.cap + "/l/" + P.v }, svg(ICO.libro), h("span", {}, "Leer ", etLibro(lb, String(P.cap)))),
+          h("a", { class: "btn", href: "#/" + P.c + "/" + P.cap + "/a/" + P.v }, svg(ICO.lupa), "Analizar palabra por palabra"),
+          h("a", { class: "btn", href: "#/libros" }, svg(ICO.rejilla), "Los 27 libros"),
+          h("a", { class: "btn", href: "#/escudrina" }, svg(ICO.juego), "Escudriña · el juego")),
+        h("div", { class: "hero-tit" },
+          !ub && ejemplo >= 0 ? h("button", { type: "button", class: "btn hero-muestra", onclick: () => abrirPalabraPortada(ejemplo) },
+            svg(ICO.lupa), "Explora ", h("span", { lang: "grc", text: P.p[ejemplo].g })) : null,
           h("p", { class: "hero-sub2" },
             h("strong", { text: "Más allá de la Nueva Voluntad." }),
             " Baja hasta las fuentes: la Antigua Voluntad verso por verso en el Texto Masorético, el Pentateuco samaritano, la Septuaginta y los rollos de Qumrā́n, lado a lado; y la biblioteca de los escritos apócrifos y gnósticos, con sus fechas y sus manuscritos. Un solo lugar, en español, para escudriñar el texto desde su origen. ",
@@ -2983,15 +3030,6 @@
               h("button", { type: "button", class: "hero-enlace", onclick: () => abrirLibros() }, svg(ICO.libros), h("span", { text: "Biblioteca" })),
               " · ",
               h("a", { class: "hero-enlace", href: "#/paralelos" }, svg(ICO.sinopsis), h("span", { text: "Textos en paralelo" }))))),
-        // BiEx (21-nov-2026, con la propuesta de Neon): las acciones antes del códice, para que «Leer» o «Seguir leyendo» se vean
-        // sin desplazar (a 1440 × 900 quedaban debajo del pliegue)
-        h("div", { class: "acciones" },
-          // BiEx (10-nov-2026): «Seguir leyendo» en dos renglones centrados (el libro ya no se parte de forma asimétrica)
-          ub ? h("a", { class: "btn oro seguir", href: "#/" + ub.c + "/" + ult.cap + (ult.m === "a" ? "/a" + (ult.v ? "/" + ult.v : "") : (ult.v ? "/l/" + ult.v : "")) }, h("span", { class: "seg-t" }, h("small", {}, svg(ICO.seguir), "Seguir leyendo"), h("span", { class: "seg-l" }, etLibro(ub, ult.cap + (ult.v ? ":" + ult.v : ""))))) : null,
-          h("a", { class: "btn" + (ub ? "" : " oro"), href: "#/" + P.c + "/" + P.cap + "/l/" + P.v }, svg(ICO.libro), h("span", {}, "Leer ", etLibro(lb, String(P.cap)))),
-          h("a", { class: "btn", href: "#/" + P.c + "/" + P.cap + "/a/" + P.v }, svg(ICO.lupa), "Analizar palabra por palabra"),
-          h("a", { class: "btn", href: "#/libros" }, svg(ICO.rejilla), "Los 27 libros"),
-          h("a", { class: "btn", href: "#/escudrina" }, svg(ICO.juego), "Escudriña · el juego")),
         h("div", { class: "codice" },
           h("div", { class: "codice-cab" },
             h("span", { class: "ref" }, h("b", { text: (lb.t || lb.n) + " " + P.cap + ":" + P.v }), " [" + lb.n + "]"),
@@ -3216,7 +3254,24 @@
   let syncMkRapido = null;
 
   let hojaHecha = ""; // libro/capítulo cuyo texto completo está puesto en la vista
-  async function vistaLibro(c, cap, modo, v, i) {
+  // Un tramo compartido es una indicación temporal. Nunca se escribe en las marcas del lector.
+  function destacarTramo(c, cap, inicio, fin) {
+    const hoja = $(".libro .hoja", vista());
+    if (!hoja) return;
+    for (const el of $$(".tramo-compartido", hoja)) el.classList.remove("tramo-compartido");
+    $(".tramo-contexto", hoja)?.remove();
+    if (!inicio || !fin || fin <= inicio) return;
+    const versos = $$(".vl[id], .vs[id]", hoja).filter(el => {
+      const n = +el.id.slice(1);
+      return n >= inicio && n <= fin;
+    });
+    if (!versos.length || versos[0].id !== "v" + inicio || versos[versos.length - 1].id !== "v" + fin) return;
+    for (const el of versos) el.classList.add("tramo-compartido");
+    versos[versos.length - 1].after(h("span", { class: "tramo-contexto" },
+      h("span", { text: "Versos " + inicio + "–" + fin }),
+      h("a", { class: "btn chico", href: "#/" + c + "/" + cap + "/l/" + inicio }, svg(ICO.cerrar), "Quitar resaltado")));
+  }
+  async function vistaLibro(c, cap, modo, v, i, fin) {
     const b = libroDe(c);
     if (!b) return noEncontrado();
     navActual("#/libros");
@@ -3228,13 +3283,14 @@
     const mismoCap = hojaHecha === c + "/" + cap && !!$(".libro", vista());
     const enSitio = RP.anclaEnSitio != null && mismoCap;
     // si el libro (y el análisis si aplica) ya está en RAM, no borrar el capítulo ni mostrar spinner de carga (0 flasheos)
-    const yaEnRam = !!cache["datos/libros/" + c + ".json"] && (modo !== "a" || (!!T && !!cache["datos/analisis/" + c + ".json"]));
-    const sinVeloCarga = enSitio || yaEnRam || (mismoCap && (modo !== "a" || (!!T && !!cache["datos/analisis/" + c + ".json"])));
+    const yaEnRam = !!DATOS_MEM["datos/libros/" + c + ".json"] && (modo !== "a" || (!!T && !!DATOS_MEM["datos/analisis/" + c + ".json"]));
+    const sinVeloCarga = enSitio || yaEnRam || mismoCap;
     const anclaS = RP.anclaEnSitio; RP.anclaEnSitio = null;
     const irIni = RP.irInicio; RP.irInicio = null;
     if (v == null) esc.vFoco = null;
     esc.libro = c; esc.cap = cap; esc.modo = modo; esc.lorg = !!prefs.lorg;
     if (mismo) {
+      if (modo === "l") destacarTramo(c, cap, v, fin);
       if (v == null) { if (irIni) { saltarA(0); velar(false); } else if (!intentarRestaurar()) { saltarA(0); velar(false); } }
       else enfocar(v, i);
       juegoCapitulo(c, cap, modo); return;
@@ -3255,9 +3311,17 @@
     let Lc, A = null;
     try {
       const pA = modo === "a" ? Promise.all([analisis(c), tablas(), lexico().catch(() => null)]) : null; // en paralelo con la lectura (el léxico da el Strong de cada palabra)
-      [Lc] = await Promise.all([lectura(c), cargarPuntuacion()]);
-      if (pA) [A] = await pA;
-    } catch (e) { clearTimeout(tCarga); vista().replaceChildren(fallo("No se pudo cargar " + nombreLibro(b) + ".")); velar(false); return; }
+      // Escuchar también los fallos de Análisis mientras todavía llega la lectura.
+      const [texto, datos] = await Promise.all([lectura(c), pA, cargarPuntuacion()]);
+      Lc = texto;
+      if (datos) [A] = datos;
+    } catch (e) {
+      clearTimeout(tCarga);
+      if (esc.libro !== c || esc.cap !== cap || esc.modo !== modo) return;
+      vista().replaceChildren(fallo("No se pudo cargar " + nombreLibro(b) + "."));
+      velar(false);
+      return;
+    }
     clearTimeout(tCarga);
     if (esc.libro !== c || esc.cap !== cap || esc.modo !== modo) return;
     const versos = Lc.caps[cap] || [];
@@ -3265,6 +3329,7 @@
     if (syncMkRapido) syncMkRapido();
     const cuerpo = modo === "a" ? cuerpoAnalisis(b, cap, A.caps[cap] || [], versos) : cuerpoLectura(b, cap, versos);
     ponerLibro(estructuraLibro(b, cap, modo, versos, cuerpo));
+    if (modo === "l" && fin) destacarTramo(c, cap, v, fin);
     hojaHecha = c + "/" + cap;
     if (enSitio) { aplicarAnclaEnSitio(anclaS); fundirTexto(); }
     store.set("ultimo", { c, cap, m: modo, v: v || null });
@@ -11391,8 +11456,37 @@
     for (const b of $$(".btn-instalar")) { b.disabled = false; const t = b.querySelector("span"); if (t) t.textContent = "Instalar BiEx"; }
     setTimeout(chipInstalar, 2500); });
   window.addEventListener("appinstalled", () => { PWA.prompt = null; PWA.instalada = true; document.documentElement.classList.remove("app-instalable"); quitarInvitaciones(); avisar("BiEx quedó instalada"); });
+  // Antes de que el trabajador tomara el control ya llegó parte del lector.
+  // Enviar solo direcciones públicas de esta sesión, nunca la lista de consultas ni los datos de la cuenta.
+  function completarPrimeraLectura() {
+    const sw = navigator.serviceWorker.controller;
+    if (!sw) return;
+    const base = new URL("./", sw.scriptURL);
+    const vistos = new Set();
+    const avisar = (nombres) => {
+      const rutas = [];
+      for (const nombre of nombres) {
+        const u = new URL(nombre, base);
+        if (u.origin !== base.origin || !u.pathname.startsWith(base.pathname)) continue;
+        const ruta = u.pathname.slice(base.pathname.length);
+        if (!/^(?:$|index\.html$|app\.css$|[\w-]+\.js$|fuentes\/|datos\/)/.test(ruta)) continue;
+        if (u.search && !/^\?v=[a-f\d]{10}$/.test(u.search)) continue;
+        const dir = ruta + u.search;
+        if (!vistos.has(dir)) { vistos.add(dir); rutas.push(dir); }
+      }
+      if (rutas.length && navigator.serviceWorker.controller === sw) sw.postMessage({ tipo: "primeraLectura", rutas });
+    };
+    avisar([location.href, ...performance.getEntriesByType("resource").map(x => x.name)]);
+    // Las peticiones empezadas antes de la activación pueden seguir en vuelo.
+    for (const [ruta, promesa] of Object.entries(cache)) promesa.then(() => avisar([ruta])).catch(() => {});
+  }
   if (puedeSW()) {
     window.addEventListener("load", () => {
+      if (!navigator.serviceWorker.controller) {
+        navigator.serviceWorker.addEventListener("controllerchange", () => {
+          try { completarPrimeraLectura(); } catch (e) { /* sigue la carga normal */ }
+        }, { once: true });
+      }
       navigator.serviceWorker.register("sw.js", { scope: "./" }).then((r) => { PWA.reg = r; }).catch(() => {});
     });
   }
@@ -15109,51 +15203,152 @@
     ["MAT.22.37", "MRK.12.30", "El mayor mandamiento"],
     ["1CO.13.4", "GAL.5.22", "Amor y fruto"],
   ];
+  // Las preguntas identifican dos citas y una grafía. Cada respuesta se lee de la aparición en el corpus.
+  const SN_FORMAS = [
+    ["JHN.1.3", "JHN.1.9", "πάντα", "¿Por qué es plural en un verso y singular en el otro?", "Observa el sujeto de ἐγένετο y la concordancia con ἄνθρωπον."],
+    ["MAT.4.8", "MAT.4.23", "βασιλείας", "¿Qué revela el artículo sobre el caso y el número?", "Compara τὰς con τῆς. El sustantivo sigue siendo femenino en ambos casos."],
+    ["MAT.5.17", "MAT.7.25", "ἦλθον", "¿Quién realiza la acción?", "En el primer pasaje habla una sola persona. En el segundo, el sujeto es οἱ ποταμοὶ."],
+    ["MAT.3.16", "MAT.10.20", "πνεῦμα", "¿Qué cambia si el artículo es el mismo?", "En el primero es objeto de εἶδεν. En el segundo identifica a quien habla, en contraste con ὑμεῖς."],
+    ["MAT.10.21", "MRK.10.24", "τέκνα", "¿De quién se habla y a quién se habla?", "Busca el sujeto de ἐπαναστήσονται y la forma de dirigirse a los presentes."],
+    ["MRK.11.22", "MRK.11.25", "ἔχετε", "¿Dónde aparece una instrucción y dónde una condición?", "Busca εἴ τι ἔχετε y compara el modo de los dos verbos."],
+    ["LUK.6.27", "JHN.13.34", "ἀγαπᾶτε", "¿Cómo influye ἵνα en el modo verbal?", "En el primer pasaje se da una instrucción directa. En el segundo, ἵνα precede a ambas apariciones."],
+  ];
+  const snCita = (r) => r.c + "." + r.cap + "." + r.v;
   function parseSinRef(s, def) {
     const m = /^([1-3A-Z]{3})\.(\d{1,3})\.(\d{1,3})$/.exec(String(s || "").toUpperCase());
     if (m && libroDe(m[1])) return { c: m[1], cap: Math.max(1, Math.min(libroDe(m[1]).caps.length, +m[2])), v: Math.max(1, +m[3]) };
     return def;
   }
-  async function vistaSinopsis(p1, p2) {
+  // La Mesa se reconstruye al volver del capítulo. Una ficha reabierta puede seguir
+  // moviéndose mientras su columna está desmontada. Recordar solo datos de esta visita.
+  const mesasVisitadas = new Map();
+  function recordarPalabraMesa(visita, lado, i) {
+    visita.actual = { lado, i };
+    const grid = document.querySelector(".sn-grid");
+    if (!grid || mesasVisitadas.get(RP.clave) !== visita) return;
+    for (const el of grid.querySelectorAll(".sn-w[aria-current]")) el.removeAttribute("aria-current");
+    grid.children[lado]?.querySelectorAll(".sn-w")[i]?.setAttribute("aria-current", "true");
+  }
+  function movimientoMesa(visita, lado) {
+    return i => {
+      recordarPalabraMesa(visita, lado, i);
+      // Al cambiar de palabra se reemplaza la cabecera y se pierde el teclado.
+      const control = document.activeElement?.getAttribute("aria-label");
+      queueMicrotask(() => {
+        if (!modal.open || !modal.querySelector(".fp-g")) return;
+        const botones = [...modal.querySelectorAll(".m-cab button:not(:disabled)")];
+        const elegido = botones.find(b => control && b.getAttribute("aria-label") === control);
+        (elegido || modal.querySelector(".m-cab button[aria-label^='Palabra ']:not(:disabled)") || modal).focus({ preventScroll: true });
+      });
+    };
+  }
+  async function vistaSinopsis(p1, p2, forma) {
     document.title = "Mesa sinóptica libre · BiEx";
     navActual("#/buscar");
+    const rutaInicial = location.hash;
     if (!T || !LX) vista().replaceChildren(cargando("Preparando la mesa sinóptica…"));
     alTope();
-    try { await Promise.all([tablas(), lexico()]); } catch (e) { vista().replaceChildren(fallo("No se pudieron cargar los datos griegos.")); return; }
+    try { await Promise.all([tablas(), lexico()]); } catch (e) {
+      if (location.hash === rutaInicial) vista().replaceChildren(fallo("No se pudieron cargar los datos griegos."));
+      return;
+    }
+    if (location.hash !== rutaInicial) return;
     let A0 = parseSinRef(p1, { c: "MAT", cap: 5, v: 3 });
     let B0 = parseSinRef(p2, p1 && !p2 ? (A0.c === "LUK" ? { c: "MAT", cap: 5, v: 3 } : { c: "LUK", cap: 6, v: 20 }) : { c: "LUK", cap: 6, v: 20 });
-    let focoClave = null;
-
+    const claveMesa = RP.clave;
+    const visita = mesasVisitadas.get(claveMesa) || {};
+    mesasVisitadas.set(claveMesa, visita);
+    if (mesasVisitadas.size > 64) mesasVisitadas.delete(mesasVisitadas.keys().next().value);
+    let focoClave = null, turno = 0;
     const zonaRes = h("div", { class: "sn-resumen" });
     const zonaGrid = h("div", { class: "sn-grid" });
-    const presets = h("div", { class: "sn-presets" }, SN_PRESETS.map(([a, b, et]) => h("button", {
-      type: "button", class: "cn-pre", text: et,
-      onclick: () => { A0 = parseSinRef(a, A0); B0 = parseSinRef(b, B0); focoClave = null; actualizarUrl(); cargarPar(); },
-    })));
-    const actualizarUrl = () => {
-      try { history.replaceState(history.state, "", urlHash("#/sinopsis/" + A0.c + "." + A0.cap + "." + A0.v + "/" + B0.c + "." + B0.cap + "." + B0.v)); } catch (e) {}
+    const estudio = h("div", { class: "sn-estudio", hidden: true });
+    const elegir = (a, b, comparar) => {
+      A0 = parseSinRef(a, A0); B0 = parseSinRef(b, B0);
+      ejemplos.open = false;
+      cargarPar(comparar);
     };
-    const crearSelector = (ref, alCambiar) => {
+    const ejemplos = h("details", { class: "sn-ejemplos" },
+      h("summary", { text: "Explorar comparaciones" }),
+      h("h3", { text: "Una forma, dos análisis" }),
+      h("div", { class: "sn-formas" }, SN_FORMAS.map(([a, b, w]) => h("button", {
+        type: "button", class: "cn-pre", onclick: () => elegir(a, b, true),
+      }, h("span", { lang: "grc", text: w })))),
+      h("h3", { text: "Por tema" }),
+      h("div", { class: "sn-presets" }, SN_PRESETS.map(([a, b, et]) => h("button", {
+        type: "button", class: "cn-pre", text: et, onclick: () => elegir(a, b, false),
+      }))));
+    ejemplos.open = !!visita.ejemplos;
+    ejemplos.addEventListener("toggle", () => { if (ejemplos.isConnected) visita.ejemplos = ejemplos.open; });
+    const rutaPar = () => "#/sinopsis/" + snCita(A0) + "/" + snCita(B0) + (forma ? "/forma" : "");
+    const actualizarUrl = () => {
+      try { history.replaceState(history.state, "", urlHash(rutaPar())); } catch (e) {}
+    };
+    const crearSelector = (ref, versos) => {
+      const alCambiar = () => cargarPar(false);
       const b = libroDe(ref.c) || D.libros[0];
       const sLib = h("select", { "aria-label": "Libro" }, librosEnOrden().map((x) => h("option", { value: x.c, selected: x.c === b.c ? true : null, text: nombreLibro(x) })));
       const sCap = h("select", { "aria-label": "Capítulo" }, Array.from({ length: b.caps.length }, (_, i) => h("option", { value: String(i + 1), selected: i + 1 === ref.cap ? true : null, text: "Cap. " + (i + 1) })));
-      const vMax = Math.max(1, ((b.caps[ref.cap - 1] || {}).v) || 40);
-      const sVer = h("select", { "aria-label": "Verso" }, Array.from({ length: vMax }, (_, i) => h("option", { value: String(i + 1), selected: i + 1 === ref.v ? true : null, text: "v. " + (i + 1) })));
+      const sVer = h("select", { "aria-label": "Verso" }, versos.map(({ v }) => h("option", { value: String(v), selected: v === ref.v, text: "v. " + v })));
       sLib.onchange = () => { ref.c = sLib.value; ref.cap = 1; ref.v = 1; alCambiar(); };
       sCap.onchange = () => { ref.cap = +sCap.value || 1; ref.v = 1; alCambiar(); };
       sVer.onchange = () => { ref.v = +sVer.value || 1; alCambiar(); };
       const campo = (et, el) => h("div", { class: "sn-campo" }, h("span", { class: "sn-campo-et", text: et }), el);
       return h("div", { class: "sn-sel-bar" }, campo("Libro", sLib), campo("Capítulo", sCap), campo("Verso", sVer));
     };
-    const cargarPar = async () => {
+    const cargarPar = async (comparar, inicial = false) => {
+      const id = ++turno;
+      zonaGrid.inert = true;
+      zonaGrid.setAttribute("aria-busy", "true");
+      estudio.hidden = true;
+      focoClave = null;
       zonaRes.replaceChildren(h("p", { class: "nota-ui", text: "Comparando lemas y raíces griegas…" }));
       try {
-        const [lA, lB, tA, tB] = await Promise.all([lectura(A0.c), lectura(B0.c), versoTokens(A0.c, A0.cap, A0.v), versoTokens(B0.c, B0.cap, B0.v)]);
+        const [lA, lB, anaA, anaB] = await Promise.all([lectura(A0.c), lectura(B0.c), analisis(A0.c), analisis(B0.c)]);
+        if (id !== turno || !zonaGrid.isConnected) return;
         const vsA = lA.caps[A0.cap] || [], vsB = lB.caps[B0.cap] || [];
         const LA = vsA.find((x) => x.v === A0.v) || vsA[0];
         const LB = vsB.find((x) => x.v === B0.v) || vsB[0];
-        if (LA) A0.v = LA.v; if (LB) B0.v = LB.v;
+        if (!LA || !LB) throw new Error("Falta el pasaje");
+        // Resolver primero la cita real, incluso cuando en el capítulo se salta un número.
+        const corregida = A0.v !== LA.v || B0.v !== LB.v;
+        A0.v = LA.v; B0.v = LB.v;
+        const tA = (anaA.caps[A0.cap] || []).find(x => x[0] === A0.v)?.[1] || [];
+        const tB = (anaB.caps[B0.cap] || []).find(x => x[0] === B0.v)?.[1] || [];
         const bA = libroDe(A0.c), bB = libroDe(B0.c);
+        const par = SN_FORMAS.find(([a, b]) => a === snCita(A0) && b === snCita(B0));
+        const buscar = ts => par && ts.find(t => T.F[t[0]] === par[2]);
+        const pa = buscar(tA), pb = buscar(tB);
+        forma = !!(comparar && pa && pb);
+        if (!inicial || corregida || (comparar && !forma)) actualizarUrl();
+        if (!inicial || visita.par !== rutaPar()) {
+          Object.assign(visita, { par: rutaPar(), actual: null, foco: null, explica: false });
+        }
+        focoClave = visita.foco;
+        let mostrarEstudio;
+        if (pa && pb) {
+          const [, , palabra, pregunta, pista] = par;
+          const explicacion = h("details", { class: "sn-explica" }, h("summary", { text: "Ver por qué" }),
+            h("p", {}, h("b", { text: refCorta(bA, A0.cap, A0.v) }), " · ", mdTok(pa)),
+            h("p", {}, h("b", { text: refCorta(bB, B0.cap, B0.v) }), " · ", mdTok(pb)),
+            h("p", { text: pista }));
+          explicacion.open = visita.explica;
+          explicacion.addEventListener("toggle", () => { if (explicacion.isConnected) visita.explica = explicacion.open; });
+          const siguiente = SN_FORMAS[(SN_FORMAS.indexOf(par) + 1) % SN_FORMAS.length];
+          const abrir = h("button", { type: "button", class: "cn-pre", text: "Comparar la forma " + palabra, onclick: () => {
+            forma = true; actualizarUrl(); visita.par = rutaPar(); mostrarEstudio();
+          } });
+          mostrarEstudio = () => {
+            estudio.hidden = false;
+            estudio.replaceChildren(...(forma ? [
+              h("p", {}, h("b", { lang: "grc", text: palabra }), " · ", pregunta), explicacion,
+              h("div", { class: "sn-acc" },
+                h("button", { class: "btn chico", type: "button", "aria-label": "Compartir pregunta", onclick: () => compartir(palabra + " · Biblia Exacta", pregunta, rutaPar()) }, svg(ICO.compartir), h("span", { text: "Compartir" })),
+                h("button", { class: "btn chico", type: "button", onclick: () => elegir(siguiente[0], siguiente[1], true) }, h("span", { text: "Otra forma" }), svg(ICO.adelante)))
+            ] : [abrir]));
+            zonaGrid.querySelectorAll(".sn-w").forEach(bt => bt.classList.toggle("sn-misma", forma && bt.firstElementChild.textContent === palabra));
+          };
+        }
         const setLA = new Set(tA.map((t) => t[1])), setLB = new Set(tB.map((t) => t[1]));
         const raizDe = (li) => (LX && LX.F && LX.F[li] != null ? LX.F[li] : li);
         const setRA = new Set(tA.map((t) => raizDe(t[1]))), setRB = new Set(tB.map((t) => raizDe(t[1])));
@@ -15178,14 +15373,14 @@
               h("a", { class: "btn chico", href: esR ? "#/raiz/" + id : "#/lema/" + id }, svg(esR ? ICO.raiz : ICO.lista), h("span", { text: esR ? "Ver raíz" : "Ver concordancia" })),
               h("a", { class: "btn chico oro", href: "#/constelacion?" + (esR ? "raiz=" : "lema=") + id }, svg(ICO.constelacion), h("span", { text: "Constelación" }))));
         };
-        const toggleFoco = (k) => { focoClave = focoClave === k ? null : k; aplicarFoco(); };
-        const colDe = (ref, b, L, toks, otro) => h("article", { class: "sn-col" },
-          crearSelector(ref, () => { focoClave = null; actualizarUrl(); cargarPar(); }),
+        const toggleFoco = (k) => { focoClave = focoClave === k ? null : k; visita.foco = focoClave; aplicarFoco(); };
+        const colDe = (ref, b, L, toks, otro, versos) => h("article", { class: "sn-col", "aria-label": refCorta(b, ref.cap, ref.v) },
+          crearSelector(ref, versos),
           h("div", { class: "sn-ref-h" },
             h("b", { text: refCorta(b, ref.cap, ref.v) }),
             h("a", { href: "#/" + b.c + "/" + ref.cap + "/l/" + ref.v, text: "Abrir en el lector ›" })),
-          L ? h("p", { class: "sn-es" }, txtVerso(L)) : h("p", { class: "nota-ui", text: "Verso no encontrado." }),
-          h("div", { class: "sn-gr" }, toks.map((t) => {
+          h("p", { class: "sn-es" }, txtVerso(L)),
+          h("div", { class: "sn-gr" }, toks.map((t, i) => {
             const li = t[1], r = raizDe(li);
             const esCom = otro.lemas.has(li), esRz = !esCom && otro.raices.has(r);
             const tr = T.TR[t[3] || 0] || glosaBreve(li) || "";
@@ -15194,8 +15389,15 @@
               class: "sn-w" + (esCom ? " comun" : esRz ? " raiz" : ""),
               "data-l": "l:" + li,
               "data-r": "r:" + r,
-              title: lemaCorto(li) + " (" + tlCorta(li) + ")",
-              onclick: () => toggleFoco(esRz ? "r:" + r : "l:" + li),
+              title: lemaCorto(li) + " (" + tlCorta(li) + ") · Abrir análisis morfológico",
+              "aria-haspopup": "dialog", "data-i": i,
+              "aria-label": T.F[t[0]] + (tr ? " · " + tr : "") + " · Análisis morfológico · " + refCorta(b, ref.cap, ref.v) + " · " + (i + 1),
+              onclick: () => {
+                const lado = ref === A0 ? 0 : 1;
+                const marcar = movimientoMesa(visita, lado);
+                recordarPalabraMesa(visita, lado, i);
+                abrirModal(vistaPalabra({ b, cap: ref.cap, v: L.v, toks, i, L, desde: "sinopsis", alMover: marcar }));
+              },
             }, h("span", { lang: "grc", text: T.F[t[0]] }), tr ? h("small", { text: tr }) : null);
           })));
         const guardarPar = () => {
@@ -15217,14 +15419,22 @@
             : h("p", { class: "nota-ui", text: "Estos dos versos no comparten lemas ni raíces griegas directas; toca cualquier palabra para consultar su lema." }),
           fichaPal,
           h("div", { class: "sn-acc" },
-            h("button", { class: "btn chico", type: "button", onclick: () => { const tmp = A0; A0 = B0; B0 = tmp; focoClave = null; actualizarUrl(); cargarPar(); } }, svg(ICO.sinopsis), h("span", { text: "Intercambiar" })),
-            h("button", { class: "btn chico oro", type: "button", onclick: guardarPar }, svg(ICO.marcador), h("span", { text: "Guardar en mi diario" }))));
+            h("button", { class: "btn chico", type: "button", onclick: () => { [A0, B0] = [B0, A0]; cargarPar(false); } }, svg(ICO.sinopsis), h("span", { text: "Intercambiar" })),
+            h("button", { class: "btn chico oro", type: "button", onclick: guardarPar }, svg(ICO.marcador), h("span", { text: "Guardar en diario" }))));
         zonaGrid.replaceChildren(
-          colDe(A0, bA, LA, tA, { lemas: setLB, raices: setRB }),
-          colDe(B0, bB, LB, tB, { lemas: setLA, raices: setRA }));
+          colDe(A0, bA, LA, tA, { lemas: setLB, raices: setRB }, vsA),
+          colDe(B0, bB, LB, tB, { lemas: setLA, raices: setRA }, vsB));
+        if (mostrarEstudio) mostrarEstudio();
         aplicarFoco();
+        if (visita.actual) recordarPalabraMesa(visita, visita.actual.lado, visita.actual.i);
       } catch (e) {
-        zonaRes.replaceChildren(fallo("No se pudieron cargar los versos seleccionados."));
+        if (id !== turno) return;
+        estudio.hidden = true;
+        zonaGrid.replaceChildren();
+        zonaRes.replaceChildren(fallo("No se pudieron cargar los versos seleccionados."),
+          h("button", { type: "button", class: "btn chico", text: "Volver a intentar", onclick: () => cargarPar(comparar) }));
+      } finally {
+        if (id === turno) { zonaGrid.inert = false; zonaGrid.removeAttribute("aria-busy"); }
       }
     };
     vista().replaceChildren(h("div", { class: "in" }, h("section", { class: "panel sn-pag" },
@@ -15232,12 +15442,12 @@
       cabPanel(
         h("span", { class: "eyebrow", text: "Comparación griega palabra por palabra" }),
         h("h1", { class: "texto", text: "Mesa sinóptica libre" }),
-        h("p", { class: "q-lead", text: "Elige dos versos cualesquiera de la Nueva Voluntad: los lemas compartidos brillan en oro y las raíces comunes en azul. Toca cualquier palabra o ficha para iluminarla en ambos pasajes." })),
+        h("p", { class: "q-lead", text: "Toca una palabra griega para abrir su análisis. Toca un lema en oro o una raíz en azul para resaltarlos en ambos versos." })),
       guiaSeccion("sinopsis"),
-      presets,
+      ejemplos, estudio,
       zonaRes,
       zonaGrid)));
-    cargarPar();
+    cargarPar(forma, true);
   }
 
   // --- Pulso del texto al cerrar cada capítulo (.ps-cap, carga perezosa al acercarse al pie)
@@ -15531,7 +15741,7 @@
     { sec: "constelacion", t: "Busca en español o griego", d: "En el buscador de arriba puedes escribir una palabra en español, una transliteración (como «agape» o «logos») o un libro para centrarlo." },
     // Mesa sinóptica libre
     { sec: "sinopsis", t: "Compara dos pasajes a la vez", d: "Elige dos versos cualesquiera o toca uno de los ejemplos de arriba: las palabras con el mismo lema griego brillan en oro y las de la misma raíz en azul.", ir: { t: "Abrir Mesa sinóptica", href: "#/sinopsis" } },
-    { sec: "sinopsis", t: "Ilumina una palabra en ambos", d: "Toca cualquier ficha dorada o palabra griega para ver dónde reaparece en el otro pasaje, abrir su concordancia o guardar el par en tu diario." },
+    { sec: "sinopsis", t: "Compara dos apariciones", d: "Toca una palabra para ver su análisis, o un lema o raíz para seguirlo en ambos versos. En «Explorar comparaciones» puedes descubrir cómo cambia el análisis de una misma forma." },
     // Atlas bíblico
     { sec: "mapa", t: "Capas históricas vivas", d: "Cambia arriba entre el mapa completo, la vida de YēshŪ́aʿ, los viajes de Pαῦlος [Pablo] o las 7 convocaciones fuera [asambleas] de Ἀpοκάlυpsις; cada punto abre sus pasajes.", ir: { t: "Abrir Atlas bíblico", href: "#/mapa" } },
     { sec: "mapa", t: "Tu progreso en el mapa", d: "Los puntos en verde señalan lugares cuyos versos ya marcaste como leídos. Pellizca con dos dedos o usa + y − para acercarte." },
@@ -17416,7 +17626,7 @@
     if (partes[0] === "libros") { esc.libro = null; return portada(true); }
     if (partes[0] === "mapa") { esc.libro = null; return vistaMapa(partes[1] || ""); }
     if (partes[0] === "constelacion" || /^constelacion\?/.test(partes[0])) { esc.libro = null; return vistaConstelacion(partes[0].includes("?") ? partes[0].split("?")[1] : ""); }
-    if (partes[0] === "sinopsis") { esc.libro = null; return vistaSinopsis(partes[1] || "", partes[2] || ""); }
+    if (partes[0] === "sinopsis") { esc.libro = null; return vistaSinopsis(partes[1] || "", partes[2] || "", partes[3] === "forma"); }
     if (partes[0] === "raices" && partes[1] === "repaso") { esc.libro = null; return vistaRepasoRaices(); }
     if (partes[0] === "raices" || /^raices\?/.test(partes[0])) { esc.libro = null; return vistaRaices(); }
     if (partes[0] === "raiz" && partes[1] != null) { esc.libro = null; return vistaRaiz(+partes[1]); }
@@ -17443,7 +17653,8 @@
     const iRaw = p2Num ? partes[3] : partes[4];
     const v = vRaw != null ? (/^\d+-\d+$/.test(vRaw) ? +vRaw.split("-")[0] : +vRaw) : null; // N1: «3-12» (un tramo compartido) abre en su primer verso
     const i = iRaw == null ? null : iRaw === "m" ? "m" : +iRaw;
-    return vistaLibro(c, cap, modo, v, i);
+    const fin = modo === "l" && /^\d{1,3}-\d{1,3}$/.test(vRaw) ? +vRaw.split("-")[1] : null;
+    return vistaLibro(c, cap, modo, v, i, fin);
   }
   // ------------------------------------------------------------------ mensajes que entran por los lados (X18 y P33, 13-nov-2026)
   // Para todos (con cuenta o sin ella): quién lee ahora, lo más leído, salas abiertas, la misión de todos y lo que viene en
@@ -17681,8 +17892,8 @@
       pasosApp++; resolverSeguir(); prepararPos(); enrutar();
     });
     if (enApp() && !EMBED && !(location.hash || "").replace(/^#\/?/, "")) { const u = store.get("ultimo", null), V = store.get("vista", null); if ((u && u.c && (!u.t || Date.now() - u.t < 60 * 864e5)) || (V && V.h && Date.now() - (+V.t || 0) < 60 * 864e5)) ponerHash("#/seguir"); }
-    resolverSeguir();
-    prepararPos(true);
+    const siguiendo = resolverSeguir();
+    prepararPos(true, siguiendo);
     enrutar();
     setTimeout(actualizarCopia, 8000);
     setTimeout(() => revisarVersion(0), 5000);
