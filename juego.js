@@ -3416,6 +3416,8 @@ html[data-mov="no"] .l49-card{animation:none}
 :root[data-theme="light"] #jg-ser-interior .ser-in.s25-on{border-radius:18px;background:radial-gradient(64% 72% at 50% 48%,rgba(54,39,20,.68),rgba(28,20,11,.88) 72%,rgba(20,15,9,.94));box-shadow:inset 0 0 0 1px rgba(154,112,38,.36),0 14px 28px -18px rgba(38,26,10,.55)}
 .jg-col-reloj{row-gap:3px;column-gap:10px}
 .jg-col-reloj-2{white-space:nowrap}
+.jg-seg.jg-tienda-seg{display:flex;flex-wrap:wrap}
+.jg-seg.jg-tienda-seg>button{flex:1 1 auto;min-width:0;max-width:100%;overflow-wrap:break-word;word-break:normal;white-space:normal}
 `;
 
   // ------------------------------------------------------------------ vistas
@@ -9576,7 +9578,7 @@ html[data-mov="no"] .l49-card{animation:none}
     const prAp = (y.apodoCambio && y.apodoCambio.precio) || 120;
     const uso = h("ul", { class: "ap-uso" }, d.uso.map(([id, n, pr, ds]) => fila(id, n, conPieza(id) ? ds + " · con tu pieza de Renuevo, sin dracmas" : ds, h("button", { class: "btn chico " + (P.dr >= pr || conPieza(id) ? "dr-ok" : "dr-falta"), type: "button", onclick: (e) => comprar(e, "uso:" + id, n + ": listo") }, h("span", { text: conPieza(id) ? "Pieza" : pr + " dr." })))),
       fila("apodo", "Cambio de apodo", "Una vez cada 3 semanas", h("a", { class: "btn chico " + (P.dr >= prAp ? "dr-ok" : "dr-falta"), href: "#/escudrina/cuenta" }, h("span", { text: prAp + " dr." }))));
-    const NOM = { aura: "Auras", manto: "Mantos", corona: "Lauros", sello: "Sellos" };
+    const NOM = { aura: "Auras", manto: "Mantos", corona: "Lauros", sello: "Sellos", codice: "Códices", reliquia: "Reliquias" };
     // Qué da cada accesorio (BiEx, 12-nov-2026): el poder al tenerlo (25; los raros de papiro, 55 desde L28: def.poderAcc y def.poderRaro), se luce en el emblema y en
     // el Árbol, y cada uno con su enseñanza (tema en palabras de Claude, con la cita para leerla en BiEx)
     // [enseñanza, libro, capítulo:versos]; los raros llevan su cita propia (RAROS_C)
@@ -9610,7 +9612,7 @@ html[data-mov="no"] .l49-card{animation:none}
     const tituloAcc = (id, cita) => { const x = DA[id], dp = "Da +" + poderAcc7(id) + " de poder."; return x && x[1] ? dp + " " + (x[0] ? x[0] + " (" + refAcc(x) + ")." : refAcc(x)) : dp + (cita ? " " + cita : ""); };
     let ran = A.store.get("jg:tiendaRan", "aura"); if (!d.ranuras.includes(ran)) ran = d.ranuras[0];
     const vitrina = h("ul", { class: "ap-vitrina", "aria-live": "polite" });
-    const pestanas = h("div", { class: "jg-seg fila", role: "group", "aria-label": "Accesorios" }, d.ranuras.map((r) => h("button", { type: "button", "aria-pressed": String(r === ran), onclick: (e) => {
+    const pestanas = h("div", { class: "jg-seg jg-tienda-seg", role: "group", "aria-label": "Accesorios" }, d.ranuras.map((r) => h("button", { type: "button", "aria-pressed": String(r === ran), onclick: (e) => {
       ran = r; A.store.set("jg:tiendaRan", r); for (const b of pestanas.children) b.setAttribute("aria-pressed", String(b === e.currentTarget)); pintarV(); vibrar(6); } }, NOM[r] || r)));
     const colorAcc = (id, r) => r === "aura" ? AURA_C[id] || "#f5c64e" : r === "manto" ? (MANTO_C[id] || ["#d4a84a"])[0] : r === "corona" ? (id === "corona-palmas" ? "#c2e058" : id === "corona-laurel" ? "#6eb85e" : "#9bc46a") : id === "sello-rollo" ? "#e55b5b" : id === "sello-estrella" ? "#8bb8ff" : "#f5c64e";
     function pintarV() {
