@@ -3412,6 +3412,17 @@ html[data-mov="no"] .l49-fx-onda,html[data-mov="no"] .l49-fx-anillo,html[data-mo
 html[data-mov="no"] .l49-fx-bg{animation:l49-flash 260ms ease-out both}
 html[data-mov="no"] .l49-fx-dest{display:none}
 html[data-mov="no"] .l49-card{animation:none}
+/* L45 (1) · Tanda C (H-04): en móvil dentro de Escudriña las píldoras flotantes (Faro / Compartir / Atrás) tapan tarjetas y cifras;
+   se ocultan hasta 600 px y Faro queda accesible en un botón compacto dentro de la cabecera */
+.jg-sub-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.jg-faro-mov{display:none;align-items:center;gap:6px;min-height:32px;padding:4px 10px;border-radius:999px;border:1px solid color-mix(in srgb,var(--oro) 44%,var(--linea));background:color-mix(in srgb,var(--hoja-2) 88%,transparent);color:var(--oro-vivo);font:600 .72rem/1 var(--f-ui);cursor:pointer;white-space:nowrap;flex:none}
+.jg-faro-mov .jg-faro-dot{width:7px;height:7px;border-radius:50%;background:var(--oro-vivo);box-shadow:0 0 8px color-mix(in srgb,var(--oro-vivo) 80%,transparent);flex:none}
+.jg-faro-mov .jg-faro-n{display:inline-grid;place-items:center;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:var(--oro-vivo);color:var(--sobre-oro,#16120b);font:700 .62rem/16px var(--f-ui);font-variant-numeric:tabular-nums}
+.jg-faro-mov[hidden]{display:none!important}
+@media (max-width:600px){
+  html.jg-con-muelle .faro-btn,html.jg-con-muelle .saltos-rap{opacity:0!important;pointer-events:none!important}
+  html.jg-con-muelle .jg-faro-mov:not([hidden]){display:inline-flex}
+}
 `;
 
   // ------------------------------------------------------------------ vistas
@@ -4569,10 +4580,37 @@ html[data-mov="no"] .l49-card{animation:none}
   };
   window.addEventListener("hashchange", alSalirRuta);
   window.addEventListener("biex:ruta", alSalirRuta);
+  function botonFaroMov() {
+    const bt = h("button", {
+      type: "button",
+      class: "jg-faro-mov",
+      hidden: true,
+      "aria-label": "Avisos del Faro",
+      onclick: () => { const b = document.getElementById("btn-faro"); if (b) b.click(); },
+    }, h("span", { class: "jg-faro-dot", "aria-hidden": "true" }), h("span", { text: "Faro" }), h("span", { class: "jg-faro-n", hidden: true }));
+    const numEl = bt.lastElementChild;
+    const sync = () => {
+      const f = document.getElementById("btn-faro");
+      const ok = !!(f && !f.hidden);
+      bt.hidden = !ok;
+      const cnt = ok ? f.querySelector(".faro-cnt") : null;
+      const n = cnt && !cnt.hidden ? String(cnt.textContent || "").trim() : "";
+      numEl.hidden = !n; numEl.textContent = n;
+      bt.setAttribute("aria-label", n ? "Avisos del Faro (" + n + ")" : "Avisos del Faro");
+    };
+    sync();
+    const f0 = document.getElementById("btn-faro");
+    if (f0 && window.MutationObserver) {
+      const mo = new MutationObserver(() => { if (!bt.isConnected) return mo.disconnect(); sync(); });
+      mo.observe(f0, { attributes: true, attributeFilter: ["hidden"], childList: true, subtree: true });
+    }
+    return bt;
+  }
   function cabeceraJuego(sec) {
     const t = TIT[sec] || TIT.hoy;
     const ayuda = sec === "hoy" ? h("a", { class: "jg-ayuda", href: "#/escudrina/guia", title: "Cómo se juega", "aria-label": "Cómo se juega: paso a paso y a tu ritmo", onclick: () => { S.guiaPaso = 0; vibrar(8); } }, ico("jugar"), h("span", { text: "Cómo se juega" })) : null;
-    return h("div", { class: "panel-cab jg-cab2" }, h("div", {}, h("small", { text: "Escudriña · El Códice Viviente" }), h("h1", { class: "texto", text: t[0] })), h("div", { class: "jg-cab-d" }, h("p", { class: "jg-mini", text: t[1] }), ayuda));
+    const fm = botonFaroMov();
+    return h("div", { class: "panel-cab jg-cab2" }, h("div", {}, h("small", { text: "Escudriña · El Códice Viviente" }), h("h1", { class: "texto", text: t[0] })), h("div", { class: "jg-cab-d" }, h("p", { class: "jg-mini", text: t[1] }), ayuda, fm));
   }
   // AA21 · Renuevo (BiEx, 14-nov-2026; אִיּוֹב [Job] 14:7): el árbol cortado vuelve a brotar. Muestra el Renuevo en curso con sus
   // misiones de la semana, o las perseverancias rotas que esperan uno (se compra en la tienda del Árbol, uno cada 2 semanas)
@@ -10726,7 +10764,7 @@ html[data-mov="no"] .l49-card{animation:none}
     },
   });
   // N1: el ícono de compartir de cada sección, junto a su ceja (lo presta el lector)
-  const cabSub = (t, sub, dest) => h("div", { class: "panel-cab" }, enlaceVolver(dest), h("h1", { class: "texto", text: t }), sub ? h("p", { class: "est-sub", text: sub }) : null);
+  const cabSub = (t, sub, dest) => h("div", { class: "panel-cab" }, h("div", { class: "jg-sub-top" }, enlaceVolver(dest), botonFaroMov()), h("h1", { class: "texto", text: t }), sub ? h("p", { class: "est-sub", text: sub }) : null);
   // ------------------------------------------------------------------ L29 · el Muro de reflexiones (AC9; decisiones 58 a 61 y 86 de BiEx)
   // Lo que los lectores comparten por elección directa (la casilla nunca viene marcada, BiEx 22-nov-2026): reflexiones escritas y versos
   // marcados, revisados por el equipo antes de verse. Se lee sin cuenta; con sesión se marca «Edificante», se reporta y se ve «Mis aportes».
