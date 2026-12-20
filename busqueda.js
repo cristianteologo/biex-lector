@@ -1109,6 +1109,434 @@
     return null;
   };
 
+  // ---------------------------------------------------------------- Mesa de Estudio Dinámico BiEx · L54
+  const RE_PREF_ESTUDIO = /^(?:por\s+favor\s+)?(?:(?:arma(?:r)?|haz(?:me)?|crea(?:r)?|prepara(?:r)?|monta(?:r)?|dame|quiero(?:\s+un)?)\s+)?(?:(?:un(?:a)?\s+)?(?:estudio|cuaderno(?:\s+de\s+estudio)?|guia(?:\s+de\s+estudio)?|panorama(?:\s+de\s+estudio)?)(?:\s+completo|\s+dinamico|\s+biblico)?\s+(?:sobre|acerca\s+de|de|del|para)|profundizar\s+(?:en|sobre)|estudiar\s+(?:el\s+tema\s+de\s+|sobre\s+|la\s+|el\s+|los\s+|las\s+)?)\s+(.+)$/i;
+  BQ.temaEstudio = function (q) {
+    const limpio = String(q || "").replace(/\s+/g, " ").trim().replace(/^[¿?\s]+|[?!.\s]+$/g, "");
+    if (!limpio || limpio.length < 4) return "";
+    const nq = BQ.norm(limpio);
+    const m = RE_PREF_ESTUDIO.exec(nq);
+    if (!m || !m[1]) return "";
+    let tema = m[1].trim();
+    // conservar tildes/mayúsculas del original buscando la cola aproximada
+    const palabrasM = tema.split(/\s+/).filter(Boolean);
+    if (palabrasM.length) {
+      const origPal = limpio.split(/\s+/);
+      const cola = origPal.slice(Math.max(0, origPal.length - palabrasM.length)).join(" ");
+      if (BQ.norm(cola) === tema) tema = cola;
+    }
+    tema = tema.replace(/^(?:el\s+tema\s+(?:de\s+|del\s+|sobre\s+)?|la\s+idea\s+de\s+|el\s+|la\s+|los\s+|las\s+|un\s+|una\s+)/i, "").trim();
+    return tema.length >= 2 ? tema : "";
+  };
+  BQ.esEstudio = (q) => Boolean(BQ.temaEstudio(q));
+
+  // Agrupación editorial por corpus/autor conforme al vocabulario de BiEx
+  const CORPUS_ESTUDIO = [
+    { id: "relatos", t: "Relatos de la vida de YēshŪ́aʿ", desc: "Lουκᾶς, Mattáy, Μᾶrκος y YÔḥānā́n", libs: ["LUK", "MAT", "MRK", "JHN"] },
+    { id: "hechos", t: "Primera comunidad (Prάc̅ṣεις)", desc: "Hechos del espíritu Santo", libs: ["ACT"] },
+    { id: "pablo", t: "Cartas de Pαῦlος [Pablo]", desc: "Escritos paulinos", libs: ["ROM", "1CO", "2CO", "GAL", "EPH", "PHP", "COL", "1TH", "2TH", "1TI", "2TI", "TIT", "PHM"] },
+    { id: "yohanan", t: "Cartas y Ἀpοκάlυpsις de YÔḥānā́n", desc: "Escritos joánicos", libs: ["1JN", "2JN", "3JN", "REV"] },
+    { id: "generales", t: "Cartas generales y ʿIḇrî́m", desc: "Yaʿăqṓḇ [Jacobo], Pέτrος [Pedrusco], Yᵉhūḏā́h y ʿIḇrî́m", libs: ["JAS", "1PE", "2PE", "JUD", "HEB"] },
+  ];
+  BQ.CORPUS_ESTUDIO = CORPUS_ESTUDIO;
+
+  // Enlaces verificados contra datos/paralelos/strong_av/*.json (G → H)
+  const RAICES_HE_G = {
+    25: [157, 160, 2617], // ἀγαπάω → אָהֵב, אַהֲבָה, חֶסֶד
+    26: [160, 2617],      // ἀγάπη → אַהֲבָה, חֶסֶד
+    5368: [157],          // φιλέω → אָהֵב
+    4151: [7307],         // πνεῦμα → רוּחַ
+    4152: [7307],         // πνευματικός → רוּחַ
+    5590: [5315, 2416, 7307], // ψυχή → נֶפֶשׁ, חַי, רוּחַ (coincide con strong_nv.json h)
+    4561: [1320],         // σάρξ → בָּשָׂר
+    859: [5547, 5545],    // ἄφεσις → סְלִיחָה, סָלַח
+    863: [5545, 5375],    // ἀφίημι → סָלַח, נָשָׂא
+    5483: [2603, 5545],   // χαρίζομαι → חָנַן, סָלַח
+    5485: [2580, 2603],   // χάρις → חֵן, חָנַן
+    4102: [530, 539],     // πίστις → אֱמוּנָה, אָמַן
+    1515: [7965],         // εἰρήνη → שָׁלוֹם
+    1514: [7965],         // εἰρηνεύω → שָׁלוֹם
+    1518: [7965],         // εἰρηνοποιός → שָׁלוֹם
+    3056: [1697],         // λόγος → דָּבָר
+    386: [6965, 2416],    // ἀνάστασις → קוּם, חַי
+    450: [6965],          // ἀνίστημι → קוּם
+    1453: [6965],         // ἐγείρω → קוּם
+    2198: [2416],         // ζάω → חַי
+    2222: [2416],         // ζωή → חַי
+    1343: [6666, 6664],   // δικαιοσύνη → צְדָקָה, צֶדֶק
+    2920: [4941],         // κρίσις → מִשְׁפָּט
+    1653: [7355, 2603],   // ἐλεέω → רָחַם, חָנַן
+    1656: [7356, 2617],   // ἔλεος → רַחֲמִים, חֶסֶד
+    3628: [7356, 7355],   // οἰκτιρμός → רַחֲמִים, רָחַם
+    4697: [7356],         // σπλαγχνίζομαι → רַחֲמִים
+    266: [2403, 2398],    // ἁμαρτία → חַטָּאת, חָטָא
+    3341: [7725],         // μετάνοια → שׁוּב
+    4678: [2451],         // σοφία → חׇכְמָה
+    225: [571],           // ἀλήθεια → אֱמֶת
+    1680: [8615],         // ἐλπίς → תִּקְוָה
+    5479: [8057],         // χαρά → שִׂמְחָה
+    3115: [750],          // μακροθυμία → אָרֵךְ
+    4335: [8605],         // προσευχή → תְּפִלָּה
+    932: [4438],          // βασιλεία → מַלְכוּת
+    4991: [3444],         // σωτηρία → יְשׁוּעָה
+    629: [1350],          // ἀπολύτρωσις → גָּאַל
+    5457: [216],          // φῶς → אוֹר
+  };
+  BQ.RAICES_HE_G = RAICES_HE_G;
+
+  // Contrastes léxicos verificados contra datos/strong_nv.json (cada par se resuelve con los datos reales del lector)
+  const PARES_CONTRASTE = [
+    [26, 5368, "Distingue la benevolencia voluntaria y firme (G26) del afecto de amistad o aprecio cercano (G5368)."],
+    [26, 5360, "Relaciona la benevolencia amplia (G26) con el afecto fraternal entre miembros de una familia (G5360)."],
+    [4151, 5590, "No confundas espíritu o soplo (G4151) con alma o ser vivo (G5590)."],
+    [4151, 4561, "Contrasta lo espiritual (G4151) con la carne o condición perecedera (G4561)."],
+    [859, 5483, "Compara el perdón como soltar una deuda (G859) con el gesto gratuito de conceder favor (G5483)."],
+    [863, 3341, "Relaciona el soltar o perdonar (G863) con el cambio de mentalidad (G3341)."],
+    [5485, 1656, "Distingue favor inmerecido (G5485) de compasión activa ante la necesidad (G1656)."],
+    [4102, 2041, "Compara confiabilidad o convicción firme (G4102) con la obra visible en la práctica (G2041)."],
+    [4102, 1680, "Diferencia la confiabilidad presente (G4102) de la expectativa firme hacia lo venidero (G1680)."],
+    [1515, 5479, "Contrasta la placidez integral (G1515) con la alegría serena (G5479)."],
+    [1515, 3115, "Relaciona la placidez (G1515) con la longanimidad paciente ante la prueba (G3115)."],
+    [1343, 2920, "Distingue rectitud equitativa (G1343) de discernimiento o sentencia judicial (G2920)."],
+    [1343, 1656, "Contrasta la justicia exigida (G1343) con la compasión que socorre (G1656)."],
+    [386, 2222, "Relaciona la puesta en pie arriba (G386) con la vida continua que brota de ella (G2222)."],
+    [3056, 4487, "Distingue el discurso o razón completa (G3056) del dicho concreto pronunciado (G4487)."],
+    [225, 4678, "Contrasta lo verdadero y veraz (G225) con la sabiduría práctica (G4678)."],
+    [4678, 1108, "Diferencia sabiduría aplicada (G4678) de comprensión informada (G1108)."],
+    [266, 3900, "Distingue la falta o desvío de fondo (G266) del tropiezo o paso en falso (G3900)."],
+    [4335, 1162, "Compara la oración general (G4335) con la súplica por una necesidad precisa (G1162)."],
+    [932, 1849, "Relaciona la realeza efectiva (G932) con la autoridad o potestad concedida (G1849)."],
+    [4991, 629, "Distingue el rescate o salvación (G4991) de la liberación mediante pago pleno (G629)."],
+    [5457, 4655, "Contrasta la luz reveladora (G5457) con la oscuridad que oculta (G4655)."],
+    [3628, 1656, "Compara la compasión entrañable (G3628) con la piedad activa hacia otro (G1656)."],
+  ];
+
+  // Número Strong limpio sin dependencias externas
+  const strongNumBq = (s) => {
+    const m = /^[GH]0*(\d+)/i.exec(String(s || ""));
+    return m ? parseInt(m[1], 10) : 0;
+  };
+  const strongCodBq = (s) => {
+    const m = /^([GH])0*(\d+)/i.exec(String(s || ""));
+    return m ? m[1].toUpperCase() + parseInt(m[2], 10) : "";
+  };
+
+  BQ.armarEstudio = function (R, temaCrudo, ctx) {
+    ctx = ctx || {};
+    const tema = String(temaCrudo || "").replace(/\s+/g, " ").trim();
+    if (!tema) return null;
+    const T = ctx.T || null;
+    const LX = ctx.LX || null;
+    const strongD = (ctx.strongNV && ctx.strongNV.d) || null;
+    const crono = ctx.crono || null;
+    const libros = ctx.libros || [];
+    const libroMap = new Map(libros.map((b) => [b.c, b]));
+    const stQ = BQ.strong(tema);
+    const vRes = ctx.versosRes || BQ.versos(R, tema, {
+      conceptos: ctx.conceptos,
+      latin: ctx.griego && ctx.griego.latin,
+      vocab: ctx._vocab,
+    });
+    const resLista = (vRes && vRes.res) ? vRes.res.filter((x, k) => k < 12 || x.cubre >= 0.34) : [];
+    const docSet = new Set(resLista.map((x) => x.d));
+    const docTop = new Set(resLista.slice(0, 60).map((x) => x.d));
+
+    const limpiarGlosa = (s) => String(s || "").replace(/\s*\[[^\]]*\]/g, "").replace(/\s*\([^)]*\)/g, "").replace(/[ⁿᵐᵇˢʰ]+/g, "").replace(/[¡!]/g, "").split(/[,;]/)[0].replace(/[\[\]]/g, "").replace(/\s+/g, " ").trim();
+    const glosaDe = (li) => {
+      if (!T || !T.LP || !T.TR) return "";
+      const formas = (T.LP[li] || []).filter((x) => x[3] && T.TR[x[3]]).slice().sort((a, b) => (b[2] || 0) - (a[2] || 0));
+      if (!formas.length) return "";
+      const limpia = formas.map((x) => limpiarGlosa(T.TR[x[3]])).filter(Boolean);
+      const neutra = limpia.find((g) => !/^(?:de|a|en|para|por|con|sin|al|del|habiendo|siendo|se\s)/i.test(g));
+      return neutra || limpia[0] || "";
+    };
+    const strongDeLi = (li) => (LX && LX.S && LX.S[li]) ? strongCodBq(LX.S[li]) : "";
+    const liDeStrong = (num) => {
+      if (!LX || !Array.isArray(LX.S)) return -1;
+      return LX.S.findIndex((s) => s && strongNumBq(s) === num);
+    };
+    const contarEn = (li, setDocs) => {
+      let n = 0;
+      for (const [d, tf] of BQ.postingsDe(R, "g", li)) if (setDocs.has(d)) n += tf;
+      return n;
+    };
+
+    // --- BLOQUE 1: Lemas originarios G/H ---
+    const candsLi = new Set();
+    if (stQ) {
+      for (const c of stQ.codigos) if (c.lang === "G") {
+        const li = liDeStrong(c.num);
+        if (li >= 0) candsLi.add(li);
+      }
+    }
+    if (vRes && Array.isArray(vRes.lemas)) for (const li of vRes.lemas) if (typeof li === "number") candsLi.add(li);
+    if (ctx.griego && ctx.griego.latin) {
+      for (const w of BQ.palabras(tema)) if (w.length >= 4 && !BQ.griego(w)) {
+        for (const li of ctx.griego.latin.get(w) || []) candsLi.add(li);
+      }
+    }
+    if (T && T.TL && (T.TRk || T.TR)) {
+      const trk = T.TRk || (T.TRk = (T.TR || []).map(BQ.norm));
+      const ws = BQ.palabras(tema).filter((w) => !BQ.griego(w) && !VACIAS_ES.has(w) && w.length >= 3);
+      if (ws.length) {
+        const esc = ws.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+        const re = new RegExp("(^|[^a-zñ])(" + esc.join("|") + ")([^a-zñ]|$)");
+        trk.forEach((x, ti) => { if (ti && re.test(x)) for (const li of T.TL[ti] || []) candsLi.add(li); });
+      }
+    }
+    const lemasB1 = [];
+    for (const li of candsLi) {
+      if (!T || !T.L || !T.L[li]) continue;
+      const totalLema = (T.LN && T.LN[li]) || 0;
+      const enTema = docSet.size ? contarEn(li, docSet) : totalLema;
+      if (enTema <= 0 && !stQ) continue;
+      const sCod = strongDeLi(li);
+      const sNum = sCod ? strongNumBq(sCod) : 0;
+      const hSet = new Set();
+      if (sNum && RAICES_HE_G[sNum]) {
+        for (const hn of RAICES_HE_G[sNum]) hSet.add(hn);
+      } else if (sNum && strongD && strongD[String(sNum)] && Array.isArray(strongD[String(sNum)].h)) {
+        for (const hn of strongD[String(sNum)].h) hSet.add(Number(hn));
+      }
+      lemasB1.push({
+        li,
+        lema: T.L[li],
+        tl: (T.LT && T.LT[li]) || "",
+        glosa: glosaDe(li),
+        strongG: sCod,
+        strongNum: sNum,
+        totalLema,
+        enTema: enTema || totalLema,
+        heNums: [...hSet].slice(0, 3),
+      });
+    }
+    const nqRaiz = new Set(BQ.terminosEs(tema));
+    lemasB1.sort((a, b) => {
+      const aDir = a.glosa && BQ.terminosEs(a.glosa).some((t) => nqRaiz.has(t)) ? 1 : 0;
+      const bDir = b.glosa && BQ.terminosEs(b.glosa).some((t) => nqRaiz.has(t)) ? 1 : 0;
+      return (bDir - aDir) || (b.enTema - a.enTema) || (b.totalLema - a.totalLema);
+    });
+    const b1_lemas = lemasB1.slice(0, 6);
+    const heUnicos = [];
+    const heVistos = new Set();
+    if (stQ) for (const c of stQ.codigos) if (c.lang === "H" && !heVistos.has(c.num)) { heVistos.add(c.num); heUnicos.push(c.num); }
+    for (const l of b1_lemas) for (const hn of l.heNums) {
+      if (!heVistos.has(hn) && heUnicos.length < 4) { heVistos.add(hn); heUnicos.push(hn); }
+    }
+
+    // --- BLOQUE 2: Desarrollo cronológico (orden de escritura en datos/cronologia.json) ---
+    const crLib = (crono && crono.libros) || {};
+    const ordenCrono = (crono && crono.ordenes && crono.ordenes.crono) || libros.map((b) => b.c);
+    const posCrono = new Map(ordenCrono.map((c, i) => [c, i]));
+    const porLibro = new Map();
+    for (const x of resLista) {
+      const [lib] = R.versos[x.d];
+      const e = porLibro.get(lib) || { cod: lib, n: 0, ej: null, fecha: "", ea: 999 };
+      e.n++;
+      if (!e.ej) e.ej = x.d;
+      porLibro.set(lib, e);
+    }
+    for (const [lib, e] of porLibro) {
+      const inf = crLib[lib];
+      e.ea = inf && inf.ea != null ? inf.ea : 50 + (posCrono.get(lib) ?? 50);
+      e.fecha = inf && inf.e ? ((/^c\./i.test(inf.e) ? inf.e : "c. " + inf.e) + " d.H.D.") : "";
+    }
+    const librosOrden = [...porLibro.values()].sort((a, b) => a.ea - b.ea || b.n - a.n);
+    const maxLibN = Math.max(1, ...librosOrden.map((x) => x.n));
+    const gruposCronoDef = (crono && crono.grupos && crono.grupos.crono) || [];
+    const b2_grupos = [];
+    for (const [tit, rango, libsG] of gruposCronoDef) {
+      const ls = libsG.map((c) => porLibro.get(c)).filter(Boolean).sort((a, b) => a.ea - b.ea);
+      const tot = ls.reduce((s, x) => s + x.n, 0);
+      if (tot > 0) b2_grupos.push({ titulo: tit, rango, total: tot, libros: ls });
+    }
+    const totalCrono = Math.max(1, resLista.length);
+
+    // --- BLOQUE 3: Versos agrupados por corpus/autor ---
+    const b3_corpus = [];
+    for (const cp of CORPUS_ESTUDIO) {
+      const sLib = new Set(cp.libs);
+      const vs = resLista.filter((x) => sLib.has(R.versos[x.d][0]));
+      if (!vs.length) continue;
+      b3_corpus.push({
+        id: cp.id,
+        titulo: cp.t,
+        desc: cp.desc,
+        total: vs.length,
+        pct: Math.round((vs.length / totalCrono) * 100),
+        versos: vs.slice(0, 3),
+      });
+    }
+
+    // --- BLOQUE 4: Contraste de conceptos cercanos ---
+    const b1Nums = new Set(b1_lemas.map((x) => x.strongNum).filter(Boolean));
+    const topNums = new Set(b1_lemas.slice(0, 2).map((x) => x.strongNum).filter(Boolean));
+    const b4_cands = [];
+    const paresVistos = new Set();
+    const armarPol = (num) => {
+      const li = liDeStrong(num);
+      if (li < 0 || !T || !T.L || !T.L[li]) return null;
+      return { li, strong: "G" + num, lema: T.L[li], tl: (T.LT && T.LT[li]) || "", glosa: glosaDe(li), total: (T.LN && T.LN[li]) || 0 };
+    };
+    for (const [ga, gb, nota] of PARES_CONTRASTE) {
+      if (!b1Nums.has(ga) && !b1Nums.has(gb)) continue;
+      const pk = ga + "-" + gb;
+      if (paresVistos.has(pk)) continue;
+      const pa = armarPol(ga), pb = armarPol(gb);
+      if (!pa || !pb) continue;
+      paresVistos.add(pk);
+      const pri = (topNums.has(ga) || topNums.has(gb) ? 3 : 0) + (b1Nums.has(ga) ? 1 : 0) + (b1Nums.has(gb) ? 1 : 0);
+      b4_cands.push({ tipo: "par", a: pa, b: pb, nota, pri });
+    }
+    b4_cands.sort((x, y) => y.pri - x.pri);
+    const b4_contrastes = b4_cands.slice(0, 3).map(({ pri, ...rest }) => rest);
+    // También conceptos vecinos presentes en los versos del tema (sin inventar nada)
+    const b1LiSet = new Set(b1_lemas.map((x) => x.li));
+    const vecinos = [];
+    if (b4_contrastes.length < 2 && T && T.LN && docTop.size && ctx.conceptos && ctx.conceptos.pal) {
+      const candVec = new Set();
+      for (const ls of ctx.conceptos.pal.values()) for (const li of ls) {
+        if (!b1LiSet.has(li) && T.LN[li] && T.LN[li] < 1200) candVec.add(li);
+      }
+      for (const li of candVec) {
+        const nTop = contarEn(li, docTop);
+        if (nTop >= 2) vecinos.push({ li, strong: strongDeLi(li), lema: T.L[li], tl: (T.LT && T.LT[li]) || "", glosa: glosaDe(li), enTema: nTop, total: T.LN[li] });
+      }
+      vecinos.sort((a, b) => b.enTema - a.enTema || a.total - b.total);
+    }
+
+    // --- BLOQUE 5: Escenarios del Atlas + estudios y manuscritos ---
+    const librosTop = [...porLibro.values()].sort((a, b) => b.n - a.n).slice(0, 4);
+    const topLibSet = new Set(librosTop.map((x) => x.cod));
+    const topCaps = new Set(resLista.slice(0, 25).map((x) => { const [l, c] = R.versos[x.d]; return l + ":" + c; }));
+    const atlas = [];
+    const nqTema = BQ.norm(tema);
+    for (const lug of ctx.atlas || []) {
+      let pt = 0;
+      if (nqTema.length >= 3 && (BQ.norm(lug.n).includes(nqTema) || BQ.norm(lug.tr).includes(nqTema))) pt += 10;
+      for (const [lc, lcap] of lug.citas || []) {
+        if (topCaps.has(lc + ":" + lcap)) pt += 4;
+        else if (topLibSet.has(lc)) pt += 1.5;
+      }
+      if (pt > 0) atlas.push({ lug, pt });
+    }
+    atlas.sort((a, b) => b.pt - a.pt || (b.lug.pri || 0) - (a.lug.pri || 0));
+
+    const escenas = [];
+    if (ctx.escenas && ctx.escenas.length) {
+      const porEsc = new Map();
+      for (const { it, s } of BQ.puntuarListas(tema, ctx.escenas, ["t", "k"])) porEsc.set(it, { kw: s, v: 0 });
+      if (resLista.length) {
+        const top = resLista.slice(0, 30), mx = top[0].s || 1;
+        for (const it of ctx.escenas) {
+          if (!it._r) it._r = BQ.rangos(it.r);
+          let sv = 0;
+          top.forEach((x, k) => { const [l, cc, vv] = R.versos[x.d]; if (it._r.some((r) => BQ.enRango(r, l, cc, vv))) sv += (x.s / mx) / (1 + k * 0.1); });
+          if (sv > 0) { const e = porEsc.get(it) || { kw: 0, v: 0 }; e.v = sv; porEsc.set(it, e); }
+        }
+      }
+      for (const [it, e] of porEsc) {
+        const sc = e.kw + 0.45 * Math.min(1.5, e.v);
+        if (sc >= 0.42) escenas.push({ it, sc });
+      }
+      escenas.sort((a, b) => b.sc - a.sc);
+    }
+
+    const estudios = [];
+    if (ctx.secciones && ctx.secciones.length) {
+      for (const x of BQ.puntuarListas(tema, ctx.secciones, ["t", "k"]).slice(0, 4)) estudios.push(x.it);
+    }
+
+    // --- BLOQUE 6: Guía de reflexión personal (sobria, abierta y basada en los datos encontrados) ---
+    const l1 = b1_lemas[0];
+    const topCrono = librosTop.slice().sort((a, b) => a.ea - b.ea);
+    const libPrimero = topCrono[0] || librosOrden[0];
+    const libUltimo = topCrono.length > 1 ? topCrono[topCrono.length - 1] : (librosOrden.length > 1 ? librosOrden[librosOrden.length - 1] : null);
+    const par0 = b4_contrastes[0];
+    const cp0 = b3_corpus[0];
+    const nomL = (cod) => { const b = libroMap.get(cod); return b ? (b.t ? b.t + " [" + b.n + "]" : b.n) : cod; };
+    const preguntas = [
+      l1
+        ? "¿Qué matiz añade estudiar «" + l1.lema + "»" + (l1.tl ? " (" + l1.tl + ")" : "") + (l1.glosa ? ", resumido como «" + l1.glosa + "»" : "") + ", frente a la idea habitual que se tiene de «" + tema + "»?"
+        : "¿Qué llama más la atención en la forma en que los versos encontrados hablan de «" + tema + "»?",
+      libPrimero && libUltimo && libPrimero.cod !== libUltimo.cod
+        ? "Al comparar " + nomL(libPrimero.cod) + (libPrimero.fecha ? " (" + libPrimero.fecha + ")" : "") + " con " + nomL(libUltimo.cod) + (libUltimo.fecha ? " (" + libUltimo.fecha + ")" : "") + ", dos libros clave donde se concentra el tema, ¿qué enfoque aporta cada uno?"
+        : cp0
+          ? "¿Por qué se concentra este tema sobre todo en " + cp0.titulo + " (" + cp0.total + " de " + resLista.length + " versos)?"
+          : "¿Con qué situación concreta de la lectura diaria conectas estos pasajes?",
+      par0
+        ? "¿En qué cambia la lectura práctica distinguir " + par0.a.lema + " (" + par0.a.strong + ") de " + par0.b.lema + " (" + par0.b.strong + ") dentro de los versos revisados?"
+        : "¿Qué paso concreto o cambio de perspectiva te invita a considerar este estudio esta semana?",
+    ];
+
+    return {
+      tema,
+      totalVersos: resLista.length,
+      res: resLista,
+      b1_lemas,
+      heNums: heUnicos,
+      b2_crono: { grupos: b2_grupos, librosOrden, maxLibN },
+      b3_corpus,
+      b4_contrastes: { pares: b4_contrastes, vecinos: vecinos.slice(0, 6) },
+      b5_contexto: { atlas: atlas.slice(0, 5).map((x) => x.lug), escenas: escenas.slice(0, 4).map((x) => x.it), estudios, librosTop },
+      b6_reflexion: { preguntas },
+    };
+  };
+
+  BQ.exportarEstudioTexto = function (est, extras) {
+    extras = extras || {};
+    const lineas = [];
+    lineas.push("# Mesa de Estudio BiEx · " + est.tema);
+    lineas.push("Generado de forma local en Biblia Exacta (" + est.totalVersos + " versos encontrados, sin servicios externos).");
+    lineas.push("");
+    lineas.push("## 1. Lemas originarios (G / H)");
+    if (est.b1_lemas.length) for (const l of est.b1_lemas) {
+      lineas.push("- " + l.lema + (l.tl ? " (" + l.tl + ")" : "") + (l.strongG ? " · " + l.strongG : "") + (l.glosa ? " — " + l.glosa : "") + " (" + l.enTema + " en el tema)");
+    } else lineas.push("- Sin lemas griegos directos.");
+    if (extras.hebreos && extras.hebreos.length) {
+      lineas.push("Raíces hebreas relacionadas:");
+      for (const hr of extras.hebreos) lineas.push("- " + hr.cod + " " + hr.lema + (hr.glosa ? " — " + hr.glosa : "") + (hr.n ? " (" + hr.n + "×)" : ""));
+    }
+    lineas.push("");
+    lineas.push("## 2. Desarrollo en el orden del tiempo (a.H.D. / d.H.D.)");
+    for (const g of est.b2_crono.grupos) {
+      lineas.push("- " + g.titulo + " (" + g.rango + "): " + g.total + " versos");
+    }
+    lineas.push("");
+    lineas.push("## 3. Versos por corpus y autor");
+    for (const cp of est.b3_corpus) {
+      lineas.push("### " + cp.titulo + " (" + cp.total + " versos, " + cp.pct + " %)");
+      for (const v of cp.versos) {
+        const ref = extras.refDe ? extras.refDe(v.d) : String(v.d);
+        const tx = extras.textoDe ? extras.textoDe(v.d) : "";
+        lineas.push("- " + ref + (tx ? ": «" + tx + "»" : ""));
+      }
+    }
+    lineas.push("");
+    lineas.push("## 4. Contraste de conceptos cercanos");
+    if (est.b4_contrastes.pares.length) for (const p of est.b4_contrastes.pares) {
+      lineas.push("- " + p.a.lema + " (" + p.a.strong + ") frente a " + p.b.lema + " (" + p.b.strong + "): " + p.nota);
+    } else if (est.b4_contrastes.vecinos.length) for (const v of est.b4_contrastes.vecinos) {
+      lineas.push("- " + v.lema + (v.strong ? " (" + v.strong + ")" : "") + (v.glosa ? " — " + v.glosa : ""));
+    } else lineas.push("- Sin pares léxicos cercanos adicionales.");
+    lineas.push("");
+    lineas.push("## 5. Escenarios del Atlas y fuentes relacionadas");
+    if (est.b5_contexto.atlas.length) lineas.push("Atlas: " + est.b5_contexto.atlas.map((l) => l.n + " [" + l.tr + "]").join(" · "));
+    if (est.b5_contexto.escenas.length) lineas.push("Escenas: " + est.b5_contexto.escenas.map((e) => e.t).join(" · "));
+    if (est.b5_contexto.estudios.length) lineas.push("Estudios: " + est.b5_contexto.estudios.map((s) => s.t).join(" · "));
+    if (extras.manuscritos && extras.manuscritos.length) lineas.push("Manuscritos: " + extras.manuscritos.join(" · "));
+    lineas.push("");
+    lineas.push("## 6. Guía de reflexión personal");
+    est.b6_reflexion.preguntas.forEach((pr, idx) => {
+      lineas.push((idx + 1) + ". " + pr);
+      const nt = (extras.notas && extras.notas[idx]) ? String(extras.notas[idx]).trim() : "";
+      if (nt) lineas.push("   Nota personal: " + nt);
+    });
+    lineas.push("");
+    lineas.push("— Biblia Exacta (BiEx) · Mesa de Estudio Dinámico local");
+    return lineas.join("\n");
+  };
+
   if (typeof module !== "undefined" && module.exports) module.exports = BQ;
   else raiz.BiExBusqueda = BQ;
 })(typeof window !== "undefined" ? window : globalThis);
