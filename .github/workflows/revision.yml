@@ -48,12 +48,12 @@ jobs:
       - uses: actions/checkout@v4
       - name: Documentos internos fuera del repositorio público
         # AM4 (BiEx, 27-nov-2026): bitácoras, aprendizajes, continuaciones y propuestas van al repositorio privado biex-equipo,
-        # nunca aquí (este repositorio es público y Cloudflare publica la raíz). Solo se admiten README.md, CLAUDE.md y los
-        # documentos de .github/.
+        # nunca aquí (este repositorio es público y Cloudflare publica la raíz). Solo se admiten README.md y los documentos de
+        # .github/ (las instrucciones para quienes trabajan en el código son internas desde el 20-dic-2026).
         run: |
           # (el arte de la Ola 7 se nombra por el id de cada pieza: «o7-codice-bitacora-lucas» no es un documento interno)
           malos=$(git ls-files | grep -v '^img/ola7/' | grep -Ei '(bitacora|bitácora|aprendizaje|continuacion|continuación|propuesta_|auditoria|auditoría|notas_internas)' || true)
-          md=$(git ls-files '*.md' | grep -Ev '^(README\.md|CLAUDE\.md|\.github/.*\.md)$' || true)
+          md=$(git ls-files '*.md' | grep -Ev '^(README\.md|\.github/.*\.md)$' || true)
           if [ -n "$malos$md" ]; then echo "Documentos internos en el repositorio público (llévalos a biex-equipo):"; echo "$malos"; echo "$md"; exit 1; fi
           echo "sin documentos internos"
       - name: Sintaxis de los scripts
