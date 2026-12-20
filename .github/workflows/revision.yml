@@ -3,13 +3,14 @@
 # (python3 wix/sellar.py no debe cambiar nada), una prueba de humo en el navegador (sin errores de consola ni desplazamiento
 # lateral, en teléfono y en escritorio), el contrato de datos, el lenguaje público, los archivos propios, los nombres sin
 # declarar, el CSS, Atrás exacto, las pantallas, las proporciones, los solapes, la calidad (404, alta definición y accesibilidad) y los archivos
-# protegidos. No usa secretos. Los trabajos van en paralelo y «revision» (el que exige la regla de la rama) solo pasa si todos pasaron.
+# protegidos, y que no quede rastro de quién trabaja. El único secreto, RASTROS (la lista privada de esa guarda), lo lee solo el
+# trabajo «rastros». Los trabajos van en paralelo y «revision» (el que exige la regla de la rama) solo pasa si todos pasaron.
 name: Revisión
 on:
   pull_request:
     branches: [main]
-    # poner o quitar la etiqueta «acordado» repite la revisión
-    types: [opened, synchronize, reopened, labeled, unlabeled]
+    # poner o quitar la etiqueta «acordado» repite la revisión; cambiar el título o la descripción, también (guarda sin rastros)
+    types: [opened, synchronize, reopened, labeled, unlabeled, edited]
 permissions:
   contents: read
   pull-requests: read
@@ -39,6 +40,36 @@ jobs:
           else
             echo "la protección empieza cuando la prueba esté en la rama base; ahora solo se prueban sus muestras"
             node .github/pruebas/protegidos.js --muestras
+          fi
+
+  rastros:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - name: Sin rastros de quién trabaja (rama con código, firma del proyecto y nada de la lista privada en textos, commits ni líneas añadidas)
+        # BiEx, 20-dic-2026: que en el lector público no aparezca nadie. La lista llega en el secreto RASTROS y nunca se imprime;
+        # si llega vacía, no pasa. Corre la copia de la prueba que está en la rama base, para que una propuesta no cambie la regla
+        # que la juzga. Las propuestas anteriores a la guarda siguen como estaban (DESDE, en la prueba).
+        env:
+          RASTROS: ${{ secrets.RASTROS }}
+          PR: ${{ github.event.pull_request.number }}
+          RAMA: ${{ github.head_ref }}
+          TITULO: ${{ github.event.pull_request.title }}
+          CUERPO: ${{ github.event.pull_request.body }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          CABEZA: ${{ github.event.pull_request.head.sha }}
+          DUENO: ${{ github.repository_owner }}
+        run: |
+          if git cat-file -e "$BASE:.github/pruebas/rastros.py" 2>/dev/null; then
+            git show "$BASE:.github/pruebas/rastros.py" > "$RUNNER_TEMP/rastros.py"
+            python3 -I "$RUNNER_TEMP/rastros.py"
+          else
+            echo "la guarda empieza cuando esté en la rama base; ahora corre la de la propuesta"
+            python3 -I .github/pruebas/rastros.py
           fi
 
   base:
@@ -365,7 +396,7 @@ jobs:
           node .github/pruebas/peticiones_juego.js
 
   revision:
-    needs: [protegidos, base, atras, pantallas, proporciones, solapes, recortes, encabezado, zona, calidad, traspaso]
+    needs: [protegidos, rastros, base, atras, pantallas, proporciones, solapes, recortes, encabezado, zona, calidad, traspaso]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
