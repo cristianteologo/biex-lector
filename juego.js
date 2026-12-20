@@ -3412,6 +3412,20 @@ html[data-mov="no"] .l49-fx-onda,html[data-mov="no"] .l49-fx-anillo,html[data-mo
 html[data-mov="no"] .l49-fx-bg{animation:l49-flash 260ms ease-out both}
 html[data-mov="no"] .l49-fx-dest{display:none}
 html[data-mov="no"] .l49-card{animation:none}
+/* L45 (1) · Tanda D (H-05, H-06, H-07, H-08): tipografía de ficha Ola 7, selectores del Muro, apodo en Hoy t8–t9 y chip en Tesoro */
+.ao7-caja-ficha .m-cab .m-tit b{text-transform:none;letter-spacing:.04em}
+.jg-muro-cita{align-items:stretch}
+@media (max-width:420px){
+  .jg-muro-cita .jg-muro-sel:not(.jg-muro-lib){flex:1 1 calc(50% - 4px);min-width:0}
+  .jg-muro-cita .jg-muro-sel:last-child{flex-basis:100%}
+  html[data-tam="8"] .jg-yo .jg-perfil,html[data-tam="9"] .jg-yo .jg-perfil{grid-template-columns:auto minmax(0,1fr)}
+  html[data-tam="8"] .jg-yo .jg-nombre,html[data-tam="9"] .jg-yo .jg-nombre{font-size:clamp(.78rem,calc(100cqi / var(--ap-ch,10) * 1.42),1.24rem)}
+  html[data-tam="8"] .jg-yo .jg-nv,html[data-tam="9"] .jg-yo .jg-nv{grid-column:2;justify-self:start;width:auto;height:auto;min-width:0;padding:3px 10px;border-radius:999px;flex-direction:row;gap:5px}
+  html[data-tam="8"] .jg-yo .jg-nv b,html[data-tam="9"] .jg-yo .jg-nv b{font-size:.95rem}
+  html[data-tam="8"] .jg-yo .jg-nv small,html[data-tam="9"] .jg-yo .jg-nv small{font-size:.66rem}
+  .jg-pp-prox{grid-template-columns:42px minmax(0,1fr)}
+  .jg-pp-prox-n{grid-column:1/-1;justify-self:start}
+}
 `;
 
   // ------------------------------------------------------------------ vistas
@@ -3893,7 +3907,7 @@ html[data-mov="no"] .l49-card{animation:none}
     const t = tarjeta(null, null, h("div", { class: "jg-perfil" },
       h("a", { class: "jg-emb", href: "#/escudrina/cuenta", "aria-label": "Editar tu emblema y tu apodo", title: "Editar" }, emblema(l, c, marcoVisible(y), y.foto ? y.inv + "." + y.foto : ""),
         h("span", { class: "jg-lapiz", "aria-hidden": "true" }, A.svg('<path d="M4 20l1.2-4.6L15.8 4.8a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M13.6 7l3.4 3.4" fill="none" stroke="currentColor" stroke-width="1.9"/>'))),
-      h("div", { class: "jg-pid" }, h("p", { class: "jg-nombre", style: "--ap-ch:" + Math.max(8, String(y.apodo || "").length), title: y.apodo, text: y.apodo }), h("div", { class: "jg-rango", text: y.rangoNombre + " · nivel " + y.nivel })),
+      h("div", { class: "jg-pid" }, h("p", { class: "jg-nombre", style: "--ap-ch:" + Math.max(8, String(y.apodo || "").length), title: y.apodo, text: y.apodo }), h("div", { class: "jg-rango", text: y.rangoNombre + " · nivel\u00a0" + y.nivel })),
       h("div", { class: "jg-nv", title: "Tu nivel" }, h("b", { text: String(y.nivel) }), h("small", { text: "nivel" }))),
       // los distintivos van en su propia fila, centrados: ya no chocan con el sello del nivel (simetría, BiEx 10-nov-2026)
       chips.length ? h("div", { class: "jg-chips jg-chips-yo" }, chips) : null,
@@ -9769,7 +9783,10 @@ html[data-mov="no"] .l49-card{animation:none}
     // densidad (nunca ampliado); el dibujo vectorial queda debajo de respaldo mientras llega o si no llega
     if (m.p.img && m.escena) {
       const raiz = BASE_JG + "img/ola7/" + encodeURIComponent(m.p.id) + "_", im = document.createElement("img");
-      im.className = "ao7-img"; im.alt = ""; im.width = im.height = m.tam; im.decoding = "async"; im.loading = "lazy";
+      const enF = !!(m.enModal || el.closest("dialog"));
+      im.className = "ao7-img"; im.alt = ""; im.width = im.height = m.tam;
+      im.decoding = enF ? "sync" : "async"; im.loading = enF ? "eager" : "lazy";
+      if (enF) im.fetchPriority = "high";
       im.sizes = m.tam + "px"; im.srcset = raiz + "256.webp 256w, " + raiz + "512.webp 512w, " + raiz + "1024.webp 1024w"; im.src = raiz + "256.webp";
       im.addEventListener("load", () => el.classList.add("ao7-conimg"), { once: true });
       im.addEventListener("error", () => { im.remove(); el.classList.remove("ao7-conimg"); }, { once: true });
