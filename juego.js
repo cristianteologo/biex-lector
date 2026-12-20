@@ -1182,6 +1182,14 @@ html[data-mov="no"] .jg-coloso::after,html[data-mov="no"] .jg-coloso-dot::after{
 @media (prefers-reduced-motion:reduce){.si-niebla,.si-mo{animation:none}.ser-in{transform:none!important}}
 html[data-mov="no"] .si-niebla,html[data-mov="no"] .si-mo{animation:none}
 html[data-mov="no"] .ser-in{transform:none!important}
+.s25-cv{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:1;opacity:0;transition:opacity .38s ease-out}
+.ser-in.s25-on .s25-cv{opacity:1}
+.ser-in.s25-on .si-fig{position:absolute;inset:0;z-index:2}
+.ser-in.s25-on .si-manto,.ser-in.s25-on .si-torso{opacity:0;pointer-events:none}
+.ser-in.s25-on .si-luces{position:absolute;inset:0;z-index:3}
+.ser-in.s25-on .si-fondo{opacity:.28;transition:opacity .38s ease-out}
+.ser-in.s25-on .si-niebla{opacity:.48}
+html[data-mov="no"] .s25-cv{transition:none}
 .av-fig{display:block;width:100%;max-width:184px;height:auto;margin:0 auto}
 .ap-piezas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 .ap-piezas li{position:relative;display:grid}
@@ -7493,8 +7501,169 @@ html[data-mov="no"] .l49-card{animation:none}
       ...Array.from({ length: 4 }, (_, i) => h("i", { class: "si-mo", style: "left:" + (24 + ((i * 37) % 52)) + "%;--t:" + (6.4 + (i % 3) * 1.7).toFixed(1) + "s;--d:" + (i * 1.6).toFixed(1) + "s" })));
     caja.style.setProperty("--si-luz", luz);
     caja.dataset.sig = JSON.stringify([av.eq || {}, acc]); // si no cambia, al ponerse al día el Árbol se conserva este mismo (sin redibujarlo)
-    setTimeout(() => vivirSer(caja), 60);
+    setTimeout(() => { vivirSer(caja); ser25DMontar(caja, luz); }, 60);
     return caja;
+  }
+  // L28 · Ser Interior 2.5D Fresnel (tríada V2: ser_base/depth/normal.webp, 55,8 KB totales).
+  // Un solo quad WebGL2 con alfa premultiplicada (sin caja negra en ningún tema), respiración aperiódica
+  // (razones irracionales φ, √2, π), paralaje suave (0,028), 60 fps / 30 fps ligero, pausa fuera de vista /
+  // oculta / con modal, cuadro estático con «Sin animaciones» y respaldo automático al SVG ante cualquier fallo.
+  const S25_TEX = { promesa: null, imgs: null };
+  function s25HexRgb(hex) {
+    const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || "").trim());
+    if (!m) return [0.96, 0.78, 0.31];
+    const n = parseInt(m[1], 16);
+    return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+  }
+  function s25CargarTexturas() {
+    if (S25_TEX.imgs) return Promise.resolve(S25_TEX.imgs);
+    if (S25_TEX.promesa) return S25_TEX.promesa;
+    const base = (typeof BASE_JG === "string" ? BASE_JG : "") + "img/ser/";
+    const cargar = (src) => new Promise((ok, mal) => {
+      const im = new Image(); im.decoding = "async";
+      im.onload = () => ok(im); im.onerror = () => mal(new Error("s25"));
+      im.src = src;
+    });
+    S25_TEX.promesa = Promise.all([cargar(base + "ser_base.webp"), cargar(base + "ser_depth.webp"), cargar(base + "ser_normal.webp")])
+      .then(([b, d, n]) => { S25_TEX.imgs = { b, d, n }; return S25_TEX.imgs; })
+      .catch(() => { S25_TEX.promesa = null; return null; });
+    return S25_TEX.promesa;
+  }
+  function ser25DMontar(caja, auraHex, intento) {
+    if (!caja || caja._s25) return;
+    if (!caja.isConnected) { if ((intento | 0) < 40) setTimeout(() => ser25DMontar(caja, auraHex, (intento | 0) + 1), 180); return; }
+    caja._s25 = true;
+    const cv = document.createElement("canvas");
+    cv.className = "s25-cv";
+    cv.setAttribute("aria-hidden", "true");
+    let gl = null;
+    try { gl = cv.getContext("webgl2", { alpha: true, antialias: false, depth: false, stencil: false, premultipliedAlpha: true, powerPreference: "low-power" }); } catch (e) { gl = null; }
+    if (!gl) return; // respaldo SVG silencioso
+    const vsSrc = "#version 300 es\nin vec2 aPos;out vec2 vUv;void main(){vUv=vec2(aPos.x*0.5+0.5,0.5-aPos.y*0.5);gl_Position=vec4(aPos,0.0,1.0);}";
+    const fsSrc = "#version 300 es\nprecision mediump float;" +
+      "in vec2 vUv;out vec4 oCol;" +
+      "uniform sampler2D uBase,uDepth,uNormal;" +
+      "uniform vec2 uTilt;uniform float uTime,uBreath,uPulse,uLight;" +
+      "uniform vec3 uAura;" +
+      "void main(){" +
+      "float d0=texture(uDepth,vUv).r;" +
+      "vec2 uv=clamp(vUv+uTilt*(d0-0.25)*0.028,0.002,0.998);" +
+      "vec3 b=texture(uBase,uv).rgb;" +
+      "float d=texture(uDepth,uv).r;" +
+      "vec3 n=normalize(texture(uNormal,uv).rgb*2.0-1.0);" +
+      "float lum=max(max(b.r,b.g),b.b);" +
+      "float a=smoothstep(0.035,0.24,lum);" +
+      "float edge=smoothstep(0.0,0.08,uv.x)*smoothstep(0.0,0.08,1.0-uv.x)*smoothstep(0.0,0.05,uv.y)*smoothstep(0.0,0.06,1.0-uv.y);" +
+      "a*=edge;" +
+      "if(a<0.008){oCol=vec4(0.0);return;}" +
+      "vec3 V=normalize(vec3(-uTilt.x*1.8,uTilt.y*1.8,1.0));" +
+      "float fres=pow(1.0-max(dot(n,V),0.0),2.25);" +
+      "vec3 L=normalize(vec3(sin(uTime*0.31)*0.45+uTilt.x*1.4,0.42+cos(uTime*0.23)*0.18,0.86));" +
+      "float spec=pow(max(dot(n,normalize(L+V)),0.0),14.0);" +
+      "float resp=1.0+uBreath*0.14;" +
+      "float cor=smoothstep(0.45,0.0,length((uv-vec2(0.5,0.29))*vec2(1.4,1.0)));" +
+      "vec3 tinta=mix(uAura,vec3(0.55,0.42,0.16),uLight*0.58);" +
+      "vec3 c=b*(0.92+uBreath*0.08)+tinta*(fres*0.85+spec*0.36+cor*uPulse*0.55);" +
+      "c=mix(c*resp,mix(tinta*0.92,b*0.65,0.42),uLight*0.48);" +
+      "float af=clamp(a*(mix(0.88,0.68,uLight)+fres*0.2+uPulse*0.12),0.0,1.0);" +
+      "oCol=vec4(c*af,af);}";
+    const comp = (t, src) => { const sh = gl.createShader(t); gl.shaderSource(sh, src); gl.compileShader(sh); if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { gl.deleteShader(sh); return null; } return sh; };
+    const vs = comp(gl.VERTEX_SHADER, vsSrc), fs = comp(gl.FRAGMENT_SHADER, fsSrc);
+    if (!vs || !fs) return;
+    const prog = gl.createProgram();
+    gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
+    gl.useProgram(prog);
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
+    const locP = gl.getAttribLocation(prog, "aPos");
+    gl.enableVertexAttribArray(locP);
+    gl.vertexAttribPointer(locP, 2, gl.FLOAT, false, 0, 0);
+    const uBase = gl.getUniformLocation(prog, "uBase"), uDepth = gl.getUniformLocation(prog, "uDepth"), uNormal = gl.getUniformLocation(prog, "uNormal");
+    const uTilt = gl.getUniformLocation(prog, "uTilt"), uTime = gl.getUniformLocation(prog, "uTime"), uBreath = gl.getUniformLocation(prog, "uBreath");
+    const uPulse = gl.getUniformLocation(prog, "uPulse"), uLight = gl.getUniformLocation(prog, "uLight"), uAura = gl.getUniformLocation(prog, "uAura");
+    const rgb = s25HexRgb(auraHex);
+    let tx = 0, ty = 0, cx = 0, cy = 0, pulse = 0, raf = 0, ult = 0, vis = true, muerto = false;
+    const subirTex = (unit, img) => {
+      const txo = gl.createTexture();
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      gl.bindTexture(gl.TEXTURE_2D, txo);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      return txo;
+    };
+    const redim = () => {
+      const dpr = Math.min(2, window.devicePixelRatio || 1), r = caja.getBoundingClientRect();
+      const w = Math.max(2, Math.round((r.width || 184) * dpr)), hh = Math.max(2, Math.round((r.height || 258) * dpr));
+      if (cv.width !== w || cv.height !== hh) { cv.width = w; cv.height = hh; }
+      gl.viewport(0, 0, cv.width, cv.height);
+    };
+    const dibujar = (ms) => {
+      if (muerto) return;
+      const t = ms * 0.001, quieto = sinAnim() || document.documentElement.dataset.mov === "no";
+      const k = 0.14;
+      cx += (quieto ? 0 : tx - cx) * k;
+      cy += (quieto ? 0 : ty - cy) * k;
+      // Respiración orgánica aperiódica (φ = 1,618, √2 = 1,414, π = 3,142)
+      const br = quieto ? 0 : (Math.sin(t * 0.91) * 0.48 + Math.sin(t * 0.91 * 1.618034 + 1.1) * 0.30 + Math.sin(t * 0.91 / 1.414214 + 2.3) * 0.22) * 0.8;
+      pulse = quieto ? 0 : Math.max(0, pulse - 0.018);
+      const esClaro = document.documentElement.dataset.theme === "light" ? 1 : 0;
+      redim();
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.useProgram(prog);
+      gl.uniform2f(uTilt, cx, cy);
+      gl.uniform1f(uTime, quieto ? 0 : t);
+      gl.uniform1f(uBreath, br);
+      gl.uniform1f(uPulse, pulse);
+      gl.uniform1f(uLight, esClaro);
+      gl.uniform3f(uAura, rgb[0], rgb[1], rgb[2]);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+    };
+    const paso = (ms) => {
+      raf = 0;
+      if (muerto || !cv.isConnected) return;
+      const quieto = sinAnim() || document.documentElement.dataset.mov === "no";
+      if (!vis || document.hidden || document.documentElement.classList.contains("con-modal") || quieto) {
+        if (quieto) dibujar(0);
+        return;
+      }
+      if (modoLigero() && ult && ms - ult < 33) { raf = requestAnimationFrame(paso); return; }
+      ult = ms;
+      dibujar(ms);
+      raf = requestAnimationFrame(paso);
+    };
+    const arrancar = () => { if (!muerto && !raf && cv.isConnected) raf = requestAnimationFrame(paso); };
+    caja._s25Pulsar = () => { pulse = 1; arrancar(); };
+    const quitar = () => { muerto = true; if (raf) { cancelAnimationFrame(raf); raf = 0; } caja.classList.remove("s25-on"); if (cv.isConnected) cv.remove(); };
+    cv.addEventListener("webglcontextlost", (ev) => { ev.preventDefault(); quitar(); }, false);
+    const onMove = (ev) => {
+      if (sinAnim() || document.documentElement.dataset.mov === "no") return;
+      const r = caja.getBoundingClientRect(); if (!r.width || !r.height) return;
+      tx = Math.max(-1, Math.min(1, ((ev.clientX - r.left) / r.width - 0.5) * 2));
+      ty = Math.max(-1, Math.min(1, ((ev.clientY - r.top) / r.height - 0.5) * 2));
+    };
+    const onLeave = () => { tx = 0; ty = 0; };
+    caja.addEventListener("pointermove", onMove, { passive: true });
+    caja.addEventListener("pointerleave", onLeave, { passive: true });
+    s25CargarTexturas().then((imgs) => {
+      if (!imgs || muerto || !caja.isConnected) return;
+      subirTex(0, imgs.b); subirTex(1, imgs.d); subirTex(2, imgs.n);
+      gl.uniform1i(uBase, 0); gl.uniform1i(uDepth, 1); gl.uniform1i(uNormal, 2);
+      caja.prepend(cv);
+      caja.classList.add("s25-on");
+      dibujar(performance.now());
+      if ("IntersectionObserver" in window) {
+        const io = new IntersectionObserver((es) => { for (const e of es) { vis = e.isIntersecting; if (vis) arrancar(); } });
+        io.observe(caja);
+      }
+      document.addEventListener("visibilitychange", () => { if (!document.hidden && vis) arrancar(); });
+      arrancar();
+    });
   }
   // Vida del ser interior: nada se repite. (BiEx, 15-nov-2026, 19:25: «no he visto sus movimientos»: la respiración movía el
   // torso menos de un píxel.) Ahora TODA la figura respira como en el resto del sitio (los libros en oro, Manuscritos): crece
