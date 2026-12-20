@@ -168,7 +168,7 @@ async function caso(nombre, f) {
     red.modo = "ok"; reloj += 5 * MIN; const u = pestana(srv, red); u.abrir("l"); await u.temporizadores(); await espera();
     assert.equal(srv.veces("JHN.11", 35), 1, "contada " + srv.veces("JHN.11", 35) + " veces"); assert.equal(pendiente(), 0);
   });
-  fallos += await caso("al recargar con el envío de despedida sin respuesta, sale en segundos al volver la red (Neon II, 18-dic)", async (srv, red) => {
+  fallos += await caso("al recargar con el envío de despedida sin respuesta, sale en segundos al volver la red (18-dic-2026)", async (srv, red) => {
     const t = pestana(srv, red); t.abrir("l"); reloj += 30 * MIN; t.leer("JHN", 11, 35, 15000); t.guardarCola(true);
     red.modo = "cae"; await t.enviar(false); await espera();
     red.modo = "cuelga"; t.cerrar(); await espera(); // la recarga: el envío de despedida sale y la página se va sin respuesta
