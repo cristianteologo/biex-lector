@@ -23,10 +23,33 @@
 // sola vez; el lector la quita de la dirección y la toma solo si allá no hay sesión). Si no responde, el lector arranca aquí como siempre.
 (function () {
   var P = "__COMPLETO__", hecho = false, t = 0, ctl = window.AbortController ? new AbortController() : null;
+  // L67 (BiEx, 20-dic-2026, decisión 100): si el lector tiene que arrancar aquí, la copia pregunta a GitHub el último commit de main (2 s
+  // como mucho) y carga todo de ese commit: jsDelivr y, si falla, githack. Si GitHub no contesta, el commit fijado al generarla. Así no
+  // hace falta ponerla al día tras cada publicación. Todo sale del mismo commit: nunca @main (jsDelivr guarda cada archivo por separado
+  // y mezclaría versiones). El repositorio sale de wix/generar_insercion.py (REPO); vacío, con --base o --base2, la copia no pregunta.
+  var R = "__REPO__";
+  function basesDe(s) { return s ? ["https://cdn.jsdelivr.net/gh/" + R + "@" + s + "/", "https://rawcdn.githack.com/" + R + "/" + s + "/"] : ["__BASE__", "__BASE2__"]; }
+  function ultimo(listo) {
+    var fin = false, c = window.AbortController ? new AbortController() : null, tt = 0;
+    var dar = function (s) { if (fin) return; fin = true; clearTimeout(tt); listo(typeof s === "string" && /^[0-9a-f]{40}$/.test(s) ? s : ""); };
+    if (!R || !window.fetch) return dar("");
+    tt = setTimeout(function () { try { c && c.abort(); } catch (e) {} dar(""); }, 2000);
+    fetch("https://api.github.com/repos/" + R + "/git/ref/heads/main", { credentials: "omit", referrerPolicy: "no-referrer", signal: c ? c.signal : undefined })
+      .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { dar(j && j.object && j.object.sha); }, function () { dar(""); });
+  }
+  // para el aviso de versión nueva del lector (vigente() de app.js): la vigente según GitHub o, si no contesta, la que ya está abierta
+  if (R) window.BIEX_VIGENTE = function () { return new Promise(function (ok) { ultimo(function (s) { ok(s ? basesDe(s) : window.BIEX_BASES); }); }); };
   function arrancar() {
     if (hecho) return; hecho = true; clearTimeout(t);
-    var poner = function () { var s = document.createElement("script"); s.src = "__BASE__app.js"; s.onerror = function () { var s2 = document.createElement("script"); s2.src = "__BASE2__app.js"; document.body.appendChild(s2); }; document.body.appendChild(s); };
-    if (document.body) poner(); else document.addEventListener("DOMContentLoaded", poner);
+    ultimo(function (s) {
+      var b = basesDe(s), listo = false;
+      window.BIEX_BASE = b[0]; window.BIEX_BASES = b;
+      // el estilo antes que el lector (sin un instante de página sin estilo), con el lector ya pedido mientras tanto
+      var js = function () { if (listo) return; listo = true; var s1 = document.createElement("script"); s1.src = b[0] + "app.js"; s1.onerror = function () { var s2 = document.createElement("script"); s2.src = b[1] + "app.js"; document.body.appendChild(s2); }; document.body.appendChild(s1); };
+      var hoja = function (i) { var l = document.createElement("link"); l.rel = "stylesheet"; l.href = b[i] + "app.css"; l.onload = js; l.onerror = function () { l.remove(); if (i) js(); else hoja(1); }; document.head.appendChild(l); };
+      var poner = function () { var p = document.createElement("link"); p.rel = "preload"; p.as = "script"; p.href = b[0] + "app.js"; document.head.appendChild(p); hoja(0); setTimeout(js, 4000); };
+      if (document.body) poner(); else document.addEventListener("DOMContentLoaded", poner);
+    });
   }
   function traspaso() {
     try {
@@ -60,7 +83,6 @@
   t = setTimeout(function () { try { ctl && ctl.abort(); } catch (e) {} arrancar(); }, 2500);
   fetch(P + "robots.txt", { method: "HEAD", cache: "no-store", credentials: "omit", signal: ctl ? ctl.signal : undefined }).then(function (r) { if (r.ok) ir(); else arrancar(); }, arrancar);
 })();</script>
-<link rel="stylesheet" href="__BASE__app.css" onerror="this.onerror=null;this.href='__BASE2__app.css'">
 <script>try { var t = localStorage.getItem("biex:tema"); if (t) { t = JSON.parse(t); if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t); } } catch (e) {}</script>
 </head>
 <body style="background:#09090a">

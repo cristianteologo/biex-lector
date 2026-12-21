@@ -1,15 +1,25 @@
 <script>
 /* BiEx · cargador del acceso al lector en el sitio oficial (15-nov-2026, A2). El código vive en el lector (wix/acceso.js): se carga
-   de Cloudflare Pages (siempre lo último) y, si no responde, de jsDelivr fijado a un commit. Así un cambio del acceso ya no exige
-   reenviar esta inserción a Wix ni cabe en su límite de 15 000 caracteres. */
+   de Cloudflare Pages (siempre lo último) y, si no responde, de jsDelivr. Así un cambio del acceso ya no exige reenviar esta inserción
+   a Wix ni cabe en su límite de 15 000 caracteres. L67 (BiEx, 20-dic-2026, decisión 100): la vía de jsDelivr pregunta antes a GitHub
+   el último commit de main (2 s como mucho) y carga de ese commit; si GitHub no contesta, el commit fijado al generarla. Nunca @main
+   (jsDelivr guarda cada archivo por separado y mezclaría versiones). Con --base2, la inserción no pregunta. */
 (function () {
   if (window.__biexAcceso) return; window.__biexAcceso = 1;
-  var C = window.BIEX_ACCESO = { base: "__BASE__", base2: "__BASE2__", completo: "__COMPLETO__", respaldo: "__RESPALDO__" };
-  var V = [C.base + "wix/acceso.js", C.base2 + "wix/acceso.js"];
-  (function cargar(i) {
-    var s = document.createElement("script"); s.src = V[i]; s.async = true;
-    s.onerror = function () { s.remove(); if (i + 1 < V.length) cargar(i + 1); };
+  var C = window.BIEX_ACCESO = { base: "__BASE__", base2: "__BASE2__", completo: "__COMPLETO__", respaldo: "__RESPALDO__" }, R = "__REPO__";
+  function poner(u, mal) {
+    var s = document.createElement("script"); s.src = u + "wix/acceso.js"; s.async = true;
+    s.onerror = function () { s.remove(); if (mal) mal(); };
     document.body.appendChild(s);
-  })(0);
+  }
+  function respaldo() {
+    var hecho = false, t = 0, c = window.AbortController ? new AbortController() : null;
+    var ir = function (s) { if (hecho) return; hecho = true; clearTimeout(t); if (/^[0-9a-f]{40}$/.test(s || "")) C.base2 = "https://cdn.jsdelivr.net/gh/" + R + "@" + s + "/"; poner(C.base2); };
+    if (!R || !window.fetch) return ir("");
+    t = setTimeout(function () { try { c && c.abort(); } catch (e) {} ir(""); }, 2000);
+    fetch("https://api.github.com/repos/" + R + "/git/ref/heads/main", { credentials: "omit", referrerPolicy: "no-referrer", signal: c ? c.signal : undefined })
+      .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { ir(j && j.object && j.object.sha); }, function () { ir(""); });
+  }
+  poner(C.base, respaldo);
 })();
 </script>
