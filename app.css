@@ -5881,3 +5881,34 @@ html[data-ligero="si"] .modal.flot.faro-flot { -webkit-backdrop-filter: blur(6px
   .bqm-lema-acc .btn { flex: 1 1 auto; justify-content: center; }
 }
 
+/* Pulido de lectura para dislexia: evitar solapes, cortes y palabras partidas en #/fechas, #/fuente-q, #/sinopsis y #/mapa */
+html[data-letra="dislexia"] .est-tabla { grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
+html[data-letra="dislexia"] .est-tabla li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 2px 8px; min-width: 0; }
+html[data-letra="dislexia"] .est-tabla li::before { grid-row: 1; grid-column: 1; margin-right: 0; }
+html[data-letra="dislexia"] .est-tabla a { grid-column: 2; min-width: 0; overflow-wrap: break-word; }
+html[data-letra="dislexia"] .est-tabla a > b, html[data-letra="dislexia"] .est-tabla a > small { min-width: 0; overflow-wrap: break-word; }
+html[data-letra="dislexia"] .est-tabla li > span { grid-column: 2; justify-self: start; font-size: .78rem; color: var(--tenue); }
+
+html[data-letra="dislexia"] .q-orden-seg button,
+html[data-letra="dislexia"] .q-sin-ctl .seg button { min-width: 0; white-space: normal; overflow-wrap: break-word; }
+html[data-letra="dislexia"] .q-orden-seg button { padding-inline: 6px; }
+html[data-letra="dislexia"] .q-todos .q-chip { min-width: 0; overflow-wrap: break-word; }
+@media (max-width: 520px) {
+  html[data-letra="dislexia"] .q-orden-seg { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html[data-letra="dislexia"] .q-orden-seg > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+@media (max-width: 380px) {
+  html[data-letra="dislexia"] .q-orden-seg { grid-template-columns: minmax(0, 1fr); }
+  html[data-letra="dislexia"] .q-sin-ctl .seg { grid-template-columns: minmax(0, 1fr); border-radius: 16px; padding: 4px; }
+  html[data-letra="dislexia"] .q-sin-ctl .seg button { border-radius: 12px; }
+}
+
+html[data-letra="dislexia"] .sn-acc > .btn { min-width: 0; white-space: normal; overflow-wrap: break-word; text-align: center; }
+@media (max-width: 520px) {
+  html[data-letra="dislexia"] .sn-acc { grid-template-columns: minmax(0, 1fr); }
+  html[data-letra="dislexia"] .sn-acc > .btn { padding-inline: 12px; }
+}
+
+@media (max-width: 480px) {
+  html[data-letra="dislexia"] .mp-pag h1 { font-size: min(2.1rem, 9.2vw); overflow-wrap: break-word; }
+}
