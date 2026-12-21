@@ -1933,6 +1933,12 @@ html[data-mov="no"] .jg-fj-fig .fa-luz.forjada{animation:none;opacity:.85}html[d
 .jg-muelle a:focus-visible{outline:2px solid var(--oro-vivo);outline-offset:-2px}
 .jg-muelle .luz{position:absolute;z-index:0;left:6px;top:6px;bottom:6px;width:calc((100% - 12px)/6);border-radius:16px;background:radial-gradient(120% 100% at 50% 0%,color-mix(in srgb,var(--oro) 36%,transparent),color-mix(in srgb,var(--oro) 10%,transparent));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--oro) 46%,transparent);transform:translate3d(calc(var(--i,0)*100%),0,0);transition:transform .4s cubic-bezier(.3,1.3,.5,1)}
 .jg-muelle a[data-n]::after{content:attr(data-n);position:absolute;top:3px;left:calc(50% + 7px);min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:var(--oro);color:var(--sobre-oro,#16120b);font:600 .62rem/16px var(--f-ui);text-align:center}
+/* Dislexia (OpenDyslexic) y pantallas muy angostas: una sola fila limpia sin solapes ni desbordes de celda en 280–1440 px y tamaños 1–9 */
+html[data-letra="dislexia"] .jg-muelle{width:min(calc(100vw - 12px),540px);padding:6px 4px}
+html[data-letra="dislexia"] .jg-muelle .luz{left:4px;width:calc((100% - 8px)/6)}
+html[data-letra="dislexia"] .jg-muelle a{padding:8px 1px 7px;letter-spacing:0!important;white-space:nowrap;font-size:min(2.85vw,.68rem)}
+@media (max-width:380px){html[data-letra="dislexia"] .jg-muelle a svg{width:21px;height:21px}}
+@media (max-width:340px){.jg-muelle{width:min(calc(100vw - 10px),440px);padding:6px 4px}.jg-muelle .luz{left:4px;width:calc((100% - 8px)/6)}.jg-muelle a{padding:8px 1px 7px;white-space:nowrap;font-size:min(3.1vw,.68rem);letter-spacing:.01em}.jg-muelle a svg{width:21px;height:21px}}
 html.con-modal .jg-muelle{opacity:0;pointer-events:none}
 html.jg-con-muelle .saltos-rap,html.jg-con-muelle .adelante{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 html.jg-con-muelle body{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
