@@ -4108,7 +4108,7 @@ html[data-mov="no"] .l49-card{animation:none}
     return tarjeta("Lectura por confirmar", ico("marca"),
       h("p", {}, "Leíste ", h("b", { text: plural(n, "verso", "versos") }), " a tu ritmo: ya sumaron el 30 % de su experiencia. Si de verdad los leíste, márcalos «Leído» (en el verso o aquí, uno por uno o por capítulo) y suma el 70 %" + (y.pc && y.pc.x ? " (+" + fmt(y.pc.x) + ")" : "") + ", con la posibilidad de hallar fragmentos de papiro y dracmas."),
       h("div", { class: "jg-acciones" }, todo, nada), det,
-      h("p", { class: "jg-mini", text: "Puedes marcarlos durante 7 días; lo que no marques se queda en su 30 %, como tú decidas. Tu estimación de lectura real (" + pq(q[0]) + " a ritmo justo, " + pq(q[1]) + " a ritmo holgado) es una fórmula bayesiana que aprende de tus respuestas «Lo leí» y «No lo leí»." }));
+      h("p", { class: "jg-mini", text: "Puedes marcarlos durante 7 días; lo que no marques se queda en su 30 %, como tú decidas. Tu ritmo estimado de lectura real (" + pq(q[0]) + " a ritmo justo, " + pq(q[1]) + " a ritmo tranquilo) se afina poco a poco con tus respuestas «Lo leí» y «No lo leí»." }));
   }
   const textoVerso = async (lib, cap, v) => {
     try { const d = await A.cargar("datos/libros/" + lib + ".json"), x = ((d.caps || {})[cap] || []).find((z) => z.v === v); const t = x ? String(x.o || x.t || "") : ""; return t.length > 170 ? t.slice(0, 168).replace(/\s+\S*$/, "") + "…" : t; }
@@ -5343,7 +5343,7 @@ html[data-mov="no"] .l49-card{animation:none}
     if (window.BiEx25D && window.BiEx25D.refrescar) window.BiEx25D.refrescar();
     const yaC = COLOSO_CACHE.d;
     const zona = h("div", { class: "jg jg-col-arena" }, yaC ? null : h("p", { class: "cargando", text: "Despertando la incursión…" }));
-    marco(cont, cabSub("El Coloso de la Tradición", "Batalla táctica cooperativa · sintoniza el Pulso de Resonancia y aprovecha cada brecha.", "#/escudrina/mundo"), A.guiaSeccion ? A.guiaSeccion("coloso") : null, zona);
+    marco(cont, cabSub("El Coloso de la Tradición", "Incursión cooperativa · observa su postura, sintoniza el Pulso y aprovecha cada brecha.", "#/escudrina/mundo"), A.guiaSeccion ? A.guiaSeccion("coloso") : null, zona);
     let rachaTac = 0, idxPost = Math.floor(Date.now() / 16000) % COLOSO_POSTURAS.length, tPost = 0, resRaf = 0, ultGolpe = null, salirInmTimer = 0, inmManualOff = false, refSync = null;
     const pararRes = () => { if (resRaf) { cancelAnimationFrame(resRaf); resRaf = 0; } };
     const aplicarInm = (escEl, btnEl, on) => {
@@ -5373,7 +5373,7 @@ html[data-mov="no"] .l49-card{animation:none}
       if (!c) {
         const ms = (S.cfg && S.cfg.colosoEn) || COLOSO_MS;
         return zona.replaceChildren(tarjeta("Incursión en preparación", ico("mundo"),
-          h("p", { text: "El Coloso de la Tradición se activa en ventanas semanales para toda la comunidad. Mientras tanto, fortalece tus atributos, tu armadura y tu fruto en Tu Árbol." }),
+          h("p", { text: "El Coloso de la Tradición aparece cada semana para que toda la comunidad lo enfrente unida. Mientras llega el próximo encuentro, fortalece tus atributos, tu armadura y tu fruto en Tu Árbol." }),
           cuentaAtras(ms, "Próxima apertura", "¡El Coloso de la Tradición ha despertado!"),
           h("div", { class: "jg-acciones" }, h("a", { class: "btn oro", href: "#/escudrina/arbol" }, ico("arbol"), h("span", { text: "Fortalecer mi Árbol" })))));
       }
@@ -6412,10 +6412,10 @@ html[data-mov="no"] .l49-card{animation:none}
         h("span", { class: "aj-ent-chip", text: venc.size + " / 13 figuras" })),
       h("h2", { class: "aj-ent-h", text: "Ajedrez Bíblico · Sendas de los Antiguos" }),
       h("p", { class: "aj-ent-p", text: enPausa
-        ? "Tienes una partida guardada en caché frente a " + part.rivalNom + " (jugada " + Math.max(1, Math.ceil((part.hist ? part.hist.length : 0) / 2)) + "). Retómala justo donde quedaste."
+        ? "Tienes una partida guardada frente a " + part.rivalNom + " (jugada " + Math.max(1, Math.ceil((part.hist ? part.hist.length : 0) / 2)) + "). Retómala justo donde quedaste."
         : compacta
           ? "13 figuras de las Escrituras —hasta Sτέfαnος [Esteban] y Pαῦlος [Pablo]—, Enigmas del Códice y piezas propias."
-          : "Enfrenta a 13 figuras bíblicas con estilos tácticos propios, resuelve Enigmas del Códice al leer tus 5 versos diarios y conserva cada jugada automáticamente en caché. Para que una victoria sume premio, piensa cada jugada dentro de la partida." }),
+          : "Enfrenta a 13 figuras bíblicas con estilos propios, resuelve Enigmas del Códice al leer tus 5 versos diarios y continúa cuando quieras: cada jugada se guarda al instante. Para que una victoria sume premio, piensa cada jugada dentro de la partida." }),
       h("div", { class: "aj-ent-pie" },
         h("span", { class: "aj-ent-meta" }, enPausa ? "Partida en curso · " : "Siguiente rival: ", h("b", { text: enPausa ? part.rivalNom : sig.nom })),
         h("a", { class: "btn oro chico", href: "#/escudrina/ajedrez" }, h("span", { text: enPausa ? "Retomar tablero" : "Abrir tablero" }), A.svg(A.ICO.der))));
@@ -6432,7 +6432,7 @@ html[data-mov="no"] .l49-card{animation:none}
     // Restauración blindada desde caché local si existe partida en curso
     let part = A.store.get("ajedrez:partida", null);
     if (part && part.fen && !part.fin && AJ_FIGURAS[part.rivalIdx | 0]) {
-      bannerCache = "Partida retomada automáticamente desde caché · jugada " + Math.max(1, Math.ceil((part.hist ? part.hist.length : 0) / 2));
+      bannerCache = "Partida retomada donde quedaste · jugada " + Math.max(1, Math.ceil((part.hist ? part.hist.length : 0) / 2));
     } else {
       const venc = new Set(prog.vencidos || []);
       const idx = Math.max(0, AJ_FIGURAS.findIndex((f) => !venc.has(f.id) && ajDesbloqueado(f, prog)));
@@ -6563,7 +6563,7 @@ html[data-mov="no"] .l49-card{animation:none}
             A.abrirModal(() => A.cajaModal(
               A.cabModal("¡Enigma del Códice resuelto!", enRes.tit + " · " + enRes.tipo),
               h("div", { class: "aj-wrap" },
-                h("p", { class: "aj-ent-p", text: "Templanza y claridad en el cálculo. Tu resolución ha quedado registrada en tu avance." }),
+                h("p", { class: "aj-ent-p", text: "Buen cálculo y serenidad. Tu respuesta ya quedó guardada en tu avance." }),
                 bloqueCitaColoso(enRes.cita),
                 h("button", { type: "button", class: "btn oro chico", onclick: () => { A.cerrarModal(); modoEnigma = null; st = AJ_ENG.desdeFen(part.fen); tabAct = "enigmas"; pintarTodo(); } }, h("span", { text: "Volver a Enigmas" })))));
             return;
@@ -6838,7 +6838,7 @@ html[data-mov="no"] .l49-card{animation:none}
         pares.push(h("span", { class: "aj-hist-par" }, h("i", { text: (i / 2 + 1) + "." }), h("span", { text: part.hist[i] }), part.hist[i + 1] ? h("span", { text: part.hist[i + 1] }) : null));
       }
       const panelHist = !modoEnigma ? h("section", { class: "aj-panel" },
-        h("div", { class: "aj-panel-h" }, h("h3", { text: "Registro de jugadas" }), h("small", { text: "Guardado automático en caché" })),
+        h("div", { class: "aj-panel-h" }, h("h3", { text: "Registro de jugadas" }), h("small", { text: "Se guarda al instante" })),
         pares.length ? h("div", { class: "aj-hist" }, pares) : h("p", { class: "jg-mini", text: "Toca una pieza blanca para ver sus casillas legales. Cada jugada queda guardada al instante aunque cierres o reinicies tu dispositivo." })) : null;
 
       const ajCitaBonita = (cita) => {
@@ -6864,7 +6864,7 @@ html[data-mov="no"] .l49-card{animation:none}
 
       return h("div", { class: "aj-arena" },
         h("div", { class: "aj-col-tab" },
-          bannerCache && !modoEnigma ? h("div", { class: "aj-cache-av" }, h("span", {}, h("b", { text: "Caché activa · " }), bannerCache)) : null,
+          bannerCache && !modoEnigma ? h("div", { class: "aj-cache-av" }, h("span", {}, h("b", { text: "Partida guardada · " }), bannerCache)) : null,
           barraRiv,
           capsRiv,
           h("div", { class: "aj-marco" }, tabEl),
@@ -6950,7 +6950,7 @@ html[data-mov="no"] .l49-card{animation:none}
 
     raiz.append(tabsEl, cuerpo);
     document.title = "Ajedrez Bíblico · Escudriña · BiEx";
-    marco(cont, cabSub("Ajedrez Bíblico", "Sendas de los Antiguos · 13 figuras de las Escrituras · 100 % sin conexión.", "#/escudrina/mundo"), A.guiaSeccion ? A.guiaSeccion("ajedrez") : null, raiz);
+    marco(cont, cabSub("Ajedrez Bíblico", "Sendas de los Antiguos · 13 figuras de las Escrituras · funciona incluso sin conexión.", "#/escudrina/mundo"), A.guiaSeccion ? A.guiaSeccion("ajedrez") : null, raiz);
     pintarTodo();
     // Si la partida cargada desde caché se quedó en turno de negras, reanudar IA suavemente
     if (!modoEnigma && !part.fin && st.t < 0) {
@@ -8539,7 +8539,7 @@ html[data-mov="no"] .l49-card{animation:none}
     const histBl = prevLista.length
       ? h("div", { class: "ap-vp-hist", "aria-label": "Puntajes de poder previos" }, prevLista.map((x) =>
           h("span", { class: "ap-vp-hchip" }, "Nv. " + fmt(x.nv) + " · ", h("b", { text: fmt(x.p) }), x.t ? " · " + fmtDiaP(x.t) : "")))
-      : h("p", { class: "jg-mini", style: "margin:0;text-align:center", text: "Tus puntajes previos de poder se guardarán aquí automáticamente al subir para que compares tu avance." });
+      : h("p", { class: "jg-mini", style: "margin:0;text-align:center", text: "Cada vez que subas de nivel, aquí quedará guardado tu puntaje anterior para que veas cuánto has avanzado." });
     // Rutas reales de costo vs ganancia de poder
     const rutas = [];
     if ((av.pts | 0) > 0) {
@@ -9010,7 +9010,7 @@ html[data-mov="no"] .l49-card{animation:none}
     const tag = "Corte " + CORTES[res.corte] + " · próx. " + PROX[res.corte];
     if (res.estado === "completa") {
       caja.replaceChildren(
-        h("div", { class: "lk-proy-cab" }, h("span", { class: "lk-proy-tit", text: "Proyección estadística" }), h("span", { class: "lk-proy-corte", text: tag })),
+        h("div", { class: "lk-proy-cab" }, h("span", { class: "lk-proy-tit", text: "Estimación de lectura" }), h("span", { class: "lk-proy-corte", text: tag })),
         h("div", { class: "lk-proy-hero" },
           h("div", { class: "lk-proy-hero-izq" }, h("small", { text: "Estado de la lectura" }), h("b", { text: "¡Meta cumplida!" })),
           h("span", { class: "lk-proy-meta", text: "100 % completada" })),
@@ -9019,11 +9019,11 @@ html[data-mov="no"] .l49-card{animation:none}
     }
     if (res.estado === "sin_ritmo") {
       caja.replaceChildren(
-        h("div", { class: "lk-proy-cab" }, h("span", { class: "lk-proy-tit", text: "Proyección estadística" }), h("span", { class: "lk-proy-corte", text: tag })),
+        h("div", { class: "lk-proy-cab" }, h("span", { class: "lk-proy-tit", text: "Estimación de lectura" }), h("span", { class: "lk-proy-corte", text: tag })),
         h("div", { class: "lk-proy-hero" },
           h("div", { class: "lk-proy-hero-izq" }, h("small", { text: "Esperando tu ritmo de hoy" }), h("b", { text: fmt(res.faltan || 7957) + " versos por delante" })),
           h("span", { class: "lk-proy-meta", text: "4 cortes diarios" })),
-        h("p", { class: "lk-proy-pie", text: "Lee unos versos hoy y estimaremos en cuánto tiempo alcanzarás la lectura completa de la Nueva Voluntad." }));
+        h("p", { class: "lk-proy-pie", text: "Lee unos versos hoy y calcularemos en cuánto tiempo completarías la lectura de la Nueva Voluntad." }));
       return;
     }
     const ritmoTxt = res.mu.toFixed(1).replace(".", ",") + " versos/día";
@@ -9031,24 +9031,24 @@ html[data-mov="no"] .l49-card{animation:none}
     const horqVal = tieneHorq ? fmtDuracionDias(res.diasOpt) + " – " + fmtDuracionDias(res.diasCons) : fmtDuracionDias(Math.max(1, Math.round(res.dias * 0.85))) + " – " + fmtDuracionDias(Math.round(res.dias * 1.2));
     const tieneImp = res.ahorro >= 1 && res.dias <= 3650;
     caja.replaceChildren(
-      h("div", { class: "lk-proy-cab" }, h("span", { class: "lk-proy-tit", text: "Proyección estadística · lectura n.º " + res.sig }), h("span", { class: "lk-proy-corte", text: tag })),
+      h("div", { class: "lk-proy-cab" }, h("span", { class: "lk-proy-tit", text: "Estimación · lectura n.º " + res.sig }), h("span", { class: "lk-proy-corte", text: tag })),
       h("div", { class: "lk-proy-hero" },
         h("div", { class: "lk-proy-hero-izq" }, h("small", { text: "Tiempo restante estimado" }), h("b", { text: fmtDuracionDias(res.dias) })),
         res.fechaMeta ? h("span", { class: "lk-proy-meta", text: "Meta: " + res.fechaMeta }) : null),
       h("div", { class: "lk-proy-grid" },
         h("div", { class: "lk-proy-cel" },
-          h("small", { text: "Ritmo ponderado" }),
+          h("small", { text: "Ritmo habitual" }),
           h("b", { text: ritmoTxt }),
-          h("span", { text: "Muestra de " + plural(res.diasBase, "día", "días") })),
+          h("span", { text: "Basado en " + plural(res.diasBase, "día", "días") })),
         h("div", { class: "lk-proy-cel" },
-          h("small", { text: "Horquilla probable" }),
+          h("small", { text: "Rango estimado" }),
           h("b", { text: horqVal }),
           h("span", { text: "Según tu constancia reciente" })),
         h("div", { class: "lk-proy-cel imp" },
           h("small", { text: "Impulso +" + res.salto + " versos/día" }),
           h("b", { text: tieneImp ? "Adelantas " + fmtDuracionDias(res.ahorro) : "Meta en " + fmtDuracionDias(res.diasImp) }),
           h("span", { text: "Llegarías en " + fmtDuracionDias(res.diasImp) }))),
-      h("p", { class: "lk-proy-pie", text: "Media exponencial ponderada con control de picos · se recalcula 4 veces al día (00:00, 06:00, 12:00 y 18:00)." }));
+      h("p", { class: "lk-proy-pie", text: "Calculado según tu ritmo real de lectura, suavizando los días de pausa o lectura intensa · se actualiza 4 veces al día (00:00, 06:00, 12:00 y 18:00)." }));
   }
   // AD2 + Neon › Argon (23-nov-2026): lecturas completas de la Nueva Voluntad en Tesoro, con proyección estadística 4×/día y desglose local por libro (%)
   function tarjetaLecturas(y) {
@@ -9088,7 +9088,7 @@ html[data-mov="no"] .l49-card{animation:none}
         }));
       };
       const sumLoc = lista.reduce((a, b) => a + (b.l || 0), 0);
-      const notaSinc = hechos > sumLoc ? h("p", { class: "jg-mini lk-libs-nota", text: "Tu total exacto (" + fmt(hechos) + " versos) está guardado en tu cuenta. El desglose por libro en este dispositivo refleja los capítulos abiertos aquí y se sincroniza al visitar cada capítulo." }) : null;
+      const notaSinc = hechos > sumLoc ? h("p", { class: "jg-mini lk-libs-nota", text: "Tu total exacto (" + fmt(hechos) + " versos) ya está guardado en tu cuenta. Aquí ves los capítulos que has abierto en este dispositivo; el resto se irá reflejando al entrar en cada uno." }) : null;
       const det = h("details", { class: "jg-pc lk-libs" },
         h("summary", {}, h("span", { text: L.k ? "Progreso por libro · lectura n.º " + sig : "Progreso por libro" }), h("small", { text: iniciados + " de " + lista.length + " iniciados" })),
         notaSinc, cont);
@@ -10550,7 +10550,7 @@ html[data-mov="no"] .l49-card{animation:none}
         h("div", { class: "jg-rcu-campo" }, h("span", { text: "Capítulos que leíste hace poco" }), caps.map((c) => c.el)),
         campo("¿Quién te invitó?", invito, h("span", { class: "jg-check" }, nadie, h("span", { text: "Nadie me invitó" }))),
         h("div", { class: "jg-rcu-dos" }, campo("Tu compañía", comp), campo("Una sala que creaste", sala)),
-        h("div", { class: "jg-aviso tenue" }, "Si los datos coinciden, el equipo lo revisa. Aprobado, la cuenta queda avisada durante 72 horas (si no fuiste tú, se puede cancelar desde ella) y después llega aquí, a este aparato, con un código nuevo: el anterior deja de servir."),
+        h("div", { class: "jg-aviso tenue" }, "Si los datos coinciden, el equipo revisa tu solicitud. Una vez aprobada, la cuenta recibe un aviso durante 72 horas (por si no fuiste tú y quieres cancelarla) y luego pasa a este dispositivo con un código nuevo; el anterior deja de servir."),
         h("button", { class: "btn oro", type: "button", onclick: enviar }, h("span", { text: "Enviar para revisión" })), pista);
       return h("div", { class: "jg-cel jg-rcu" },
         h("p", { text: "¡Recibido! El equipo lo revisa a mano. Si se aprueba, la cuenta queda avisada durante 72 horas y después podrás recibirla aquí, en este aparato." }),
@@ -11693,7 +11693,7 @@ html[data-mov="no"] .l49-card{animation:none}
           return h("div", { class: "jg-vib-pref" },
             h("span", { class: "jg-vib-tit", text: "Gráficos ligeros (30 fps)" }),
             segL,
-            h("p", { class: "jg-mini", text: "Tope de 30 cuadros por segundo en efectos 2.5D y sombras simplificadas, sin detener animaciones. Si eliges «Sin animaciones» en Apariencia, ese modo manda por encima." }));
+            h("p", { class: "jg-mini", text: "Aligera las sombras y suaviza los efectos visuales a 30 cuadros por segundo para ahorrar batería sin detener las animaciones. Si activaste «Sin animaciones» en Apariencia, esa opción tiene prioridad." }));
         })()),
       tarjeta("Sesiones", null, h("div", { class: "jg-acciones" },
         h("button", { class: "btn", type: "button", onclick: async () => { if (await confirmar("¿Salir de Escudriña en este dispositivo?", "Para volver necesitarás tu código, tu llave o tu cuenta.", "Salir")) { olvidarSesion(false); A.irA("#/escudrina"); } } }, h("span", { text: "Salir en este dispositivo" })),
@@ -12956,11 +12956,11 @@ html[data-mov="no"] .l49-card{animation:none}
     F.btn.classList.toggle("oro", !!(E.listo || E.prueba)); F.btn.disabled = !(E.listo || E.prueba);
     const tb = E.prueba ? "Pasar la prueba y marcarlo como leído" : "Marcar el capítulo como leído"; if (F.t.textContent !== tb) F.t.textContent = tb;
     let nota;
-    if (E.listo) nota = "Todas sus perícopas ya están marcadas a mano: márcalo como leído.";
+    if (E.listo) nota = "Todas sus secciones (perícopas) ya están marcadas: puedes sellar el capítulo como leído.";
     else if (E.prueba) nota = "Todos sus versos están marcados a mano" + (E.espera ? " (" + (E.espera === 1 ? "1 esperaba" : E.espera + " esperaban") + " sus segundos de lectura)" : "") + ": responde su prueba de comprensión y el capítulo queda marcado como leído. Si no sale, puedes repetirla con otras preguntas.";
-    else if (E.falta > 0) nota = "Se habilita cuando marques a mano todas sus perícopas (con el botón de cada perícopa o con «Leído» en cada verso): " + (E.falta === 1 ? "falta 1 verso" : "faltan " + E.falta + " versos") + " por marcar" + (E.espera ? " (otros " + E.espera + " ya están marcados y esperan sus segundos)" : "") + ".";
+    else if (E.falta > 0) nota = "Se habilita al marcar todas sus secciones (con el botón de cada perícopa o con «Leído» en cada verso): " + (E.falta === 1 ? "falta 1 verso" : "faltan " + E.falta + " versos") + " por marcar" + (E.espera ? " (otros " + E.espera + " ya están marcados y esperan sus segundos)" : "") + ".";
     else if (E.espera > 0) nota = (E.espera === 1 ? "1 verso marcado espera" : E.espera + " versos marcados esperan") + " sus segundos de lectura: vuelve a leerlos con calma y el capítulo se habilita.";
-    else nota = "Ya marcaste sus perícopas; se habilita con unos " + plural(Math.max(1, Math.ceil((E.req - E.t) / 60000)), "minuto", "minutos") + " más de lectura en este capítulo (0,85 s por palabra griega).";
+    else nota = "Ya marcaste todas sus secciones; se habilita con unos " + plural(Math.max(1, Math.ceil((E.req - E.t) / 60000)), "minuto", "minutos") + " más de lectura en este capítulo (0,85 s por palabra griega).";
     if (F.nota.textContent !== nota) F.nota.textContent = nota;
   }
   // L45 (3) · premios por releer: una línea bajo el final del capítulo con la vuelta y el próximo premio (solo con rv del servidor)
@@ -14769,7 +14769,7 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
     const nom = nombreSalaDe(hist.c, hist.nombre);
     A.store.set("jg:salaVencida", { c: hist.c, nombre: nom, en: Date.now() });
     A.store.set("jg:miSalaHist", null);
-    A.avisar("Tu sala " + (nom ? "«" + nom + "»" : hist.c) + " se cerró automáticamente tras 7 días sin actividad. Puedes crear una nueva en Juntos.");
+    A.avisar("Tu sala " + (nom ? "«" + nom + "»" : hist.c) + " se cerró tras 7 días sin actividad. Puedes crear una nueva en Juntos.");
     try { document.dispatchEvent(new Event("biex:faro")); } catch (e) {}
     if (S.cont && /^#\/escudrina\/juntos\b/.test(location.hash)) repintar();
   }
@@ -14967,8 +14967,8 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
         renPista) : null;
       const avVence = soyAnf ? avisoVenceSala() : null;
       const cajaAv = avVence ? h("div", { class: "jg-sala-av", role: "note" },
-        h("b", { text: "Aviso de cierre automático · falta " + avVence.faltaTxt }),
-        h("span", { text: "Las salas sin actividad se cierran automáticamente a los 7 días. Lee un verso en compañía para mantenerla viva, o podrás crear una nueva cuando cierre." })) : null;
+        h("b", { text: "Tu sala cerrará pronto · falta " + avVence.faltaTxt }),
+        h("span", { text: "Las salas sin actividad se cierran a los 7 días. Lee un verso en compañía para mantenerla viva, o podrás crear una nueva cuando cierre." })) : null;
       return A.cajaModal(A.cabModal(nomAct ? nomAct : "Sala " + SL.cod, nomAct ? "Sala " + SL.cod + " · Lectura en compañía" : "Lectura en compañía"), h("div", { class: "jg flot-cel" },
         h("p", { class: "jg-mini", text: "Cuando al menos dos personas de la sala leen el mismo capítulo, cada verso les da un 25 % más de experiencia (crear la sala no basta)." }), cajaAv, lista,
         cajaNom,
@@ -15197,7 +15197,7 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
       if (nom) guardarNomSala(r.cod, nom, false);
       guardarHistMiSala({ c: r.cod, nombre: nom || r.nombre || "", creadaEn: Date.now(), vence: Date.now() + 7 * 864e5, soyAnf: true });
       entrarSala(r.cod);
-      A.avisar((cerroPrev ? "Se cerró automáticamente tu sala anterior. " : "") + (nom ? "Sala «" + nom + "» (" + r.cod + ")" : "Sala " + r.cod) + (r.abierta !== false ? " abierta: aparece en la lista y puedes invitar a quien quieras" : " creada: entra quien tenga su enlace"));
+      A.avisar((cerroPrev ? "Se cerró tu sala anterior. " : "") + (nom ? "Sala «" + nom + "» (" + r.cod + ")" : "Sala " + r.cod) + (r.abierta !== false ? " abierta: aparece en la lista y puedes invitar a quien quieras" : " creada: entra quien tenga su enlace"));
       repintar();
       syncSalasTrasEvento();
     };
@@ -15206,7 +15206,7 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
     const vencida = A.store.get("jg:salaVencida", null);
     const cajaVenc = !SL.cod && vencida && vencida.c ? h("div", { class: "jg-sala-av", role: "status" },
       h("b", { text: "Tu sala anterior se cerró por inactividad (7 días)" }),
-      h("span", { text: (vencida.nombre ? "«" + vencida.nombre + "» (" + vencida.c + ")" : "La sala " + vencida.c) + " completó 7 días sin actividad y se cerró automáticamente. Crea una nueva abajo cuando quieras volver a leer en compañía." }),
+      h("span", { text: (vencida.nombre ? "«" + vencida.nombre + "» (" + vencida.c + ")" : "La sala " + vencida.c) + " cumplió 7 días sin actividad y se cerró. Crea una nueva abajo cuando quieras volver a leer en compañía." }),
       h("div", { class: "jg-sala-av-pie" }, h("button", { class: "btn chico", type: "button", onclick: () => { A.store.set("jg:salaVencida", null); repintar(); } }, h("span", { text: "Entendido" })))) : null;
     if (SL.cod) {
       const nomAct = nombreSalaDe(SL.cod, SL.nombre);
@@ -15236,8 +15236,8 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
         renPista) : null;
       const avV = soyAnf ? avisoVenceSala() : null;
       const cajaAvV = avV ? h("div", { class: "jg-sala-av", role: "note" },
-        h("b", { text: "Cierre automático próximo · falta " + avV.faltaTxt }),
-        h("span", { text: "Tu sala se cerrará automáticamente al cumplir 7 días sin actividad. Lee un verso aquí para mantenerla activa o crea una nueva cuando cierre." })) : null;
+        h("b", { text: "Tu sala cerrará pronto · falta " + avV.faltaTxt }),
+        h("span", { text: "Tu sala se cerrará al cumplir 7 días sin actividad. Lee un verso aquí para mantenerla activa o crea una nueva cuando cierre." })) : null;
       return tarjeta("Leer en compañía", ico("sala"), h("p", {}, "Estás activo en ", h("b", { text: nomAct ? "«" + nomAct + "» (" + SL.cod + ")" : "la sala " + SL.cod }), " con " + plural(SL.miembros.length, "persona", "personas") + ". El bono del +25 % suma únicamente por tu sala activa."),
         cajaAvV,
         h("div", { class: "jg-acciones" }, h("button", { class: "btn oro", type: "button", onclick: abrirSala }, ico("sala"), h("span", { text: "Abrir la sala" }))),
@@ -15246,7 +15246,7 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
           h("div", { class: "jg-sala-extra-c" },
             nomIn,
             h("label", { class: "jg-check" }, ab, h("span", { text: "Sala abierta (aparece en la lista de salas y cualquiera puede entrar)" })),
-            h("p", { class: "jg-mini", text: "Al crear una nueva sala, tu sala previa se cierra automáticamente." }),
+            h("p", { class: "jg-mini", text: "Al crear una nueva sala, la anterior se cierra." }),
             h("div", { class: "jg-acciones" }, h("button", { class: "btn chico oro", type: "button", onclick: crear }, ico("sala"), h("span", { text: "Crear nueva sala" }))),
             formEntrar, pista)));
     }
@@ -15600,7 +15600,7 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
     const pintar = (j) => {
       if (!zona.isConnected) return;
       if (!j || j.error) {
-        return zona.replaceChildren(h("p", { class: "jg-mini jg-jp-priv", text: "Este lector mantiene su perfil reservado o aún no tiene datos públicos disponibles." }));
+        return zona.replaceChildren(h("p", { class: "jg-mini jg-jp-priv", text: "Este lector prefirió mantener su perfil privado, o todavía no tiene actividad pública." }));
       }
       const [l, c] = embDe(j.emb);
       const poder = Math.max(0, j.poder | 0);
