@@ -25,7 +25,7 @@ import subprocess
 import sys
 
 DESDE = 274
-FIRMA = "Biblia Exacta"
+FIRMAS = ("Biblia Exacta", "BiEx")  # la de las sesiones y el nombre de perfil de la cuenta, que ponen la web y los conectores
 ROBOT = ("github-actions[bot]", "41898282+github-actions[bot]@users.noreply.github.com")
 WEB = ("GitHub", "noreply@github.com")  # firmante de lo que se hace desde la web de GitHub
 CODIGO = re.compile(r"^[a-z][0-9]/")
@@ -72,14 +72,14 @@ def buscar(texto, entradas, permitidos):
 
 
 def firma_valida(papel, nombre, correo, web, dueno):
-    """La firma del proyecto (nombre FIRMA con el correo privado de la cuenta dueña), el robot de GitHub Actions o, en lo que
-    se hace desde la web de GitHub, el firmante de GitHub y la cuenta dueña como autora."""
+    """La firma del proyecto (un nombre de FIRMAS con el correo privado de la cuenta dueña), el robot de GitHub Actions o, en lo
+    que se hace desde la web de GitHub, el firmante de GitHub. El usuario de la cuenta como nombre no vale (BiEx, 21-dic-2026)."""
     propio = re.fullmatch(r"\d+\+" + re.escape(dueno) + r"@users\.noreply\.github\.com", correo or "", re.IGNORECASE)
     if (nombre, correo) == ROBOT:
         return True
     if web and papel == "firmante":
         return True
-    if propio and (nombre == FIRMA or (web and nombre.lower() == dueno.lower())):
+    if propio and nombre in FIRMAS:
         return True
     return False
 
@@ -135,7 +135,9 @@ def muestras():
         ({"commits": [c("Arreglo\n\nCo-hecho por Zorzal")]}, False),
         ({"commits": [c(a=("Zorzal", "z@x.org"))]}, False),
         ({"commits": [c(a=("dueno", yo[1]))]}, False),  # desde la línea de comandos, con el usuario en lugar de la firma
-        ({"commits": [c(a=("dueno", yo[1]), f=WEB)]}, True),  # lo que se hace desde la web de GitHub
+        ({"commits": [c(a=("dueno", yo[1]), f=WEB)]}, False),  # el usuario como nombre, tampoco desde la web
+        ({"commits": [c(a=("BiEx", yo[1]), f=WEB)]}, True),  # lo que se hace desde la web de GitHub, con el nombre de perfil
+        ({"commits": [c(a=("BiEx", yo[1]), f=("BiEx", yo[1]))]}, True),  # un conector que firma como la cuenta
         ({"commits": [c(a=("Otra", "otra@x.org"), f=WEB)]}, False),
         ({"commits": [c(a=ROBOT, f=ROBOT)]}, True),
         ({"commits": [c(a=("Biblia Exacta", "123+otro@users.noreply.github.com"))]}, False),
