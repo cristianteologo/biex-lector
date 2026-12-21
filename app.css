@@ -364,6 +364,17 @@ html[data-mov="no"] .kp-destacada .kp-tira, html[data-mov="no"] .kp-destacada::a
 .ro-fila { display: grid; gap: 6px; margin: 10px 0 8px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--oro) 18%, transparent); }
 .ro-fila .cc-m { width: 100%; }
 .ro-fila .cc-et { white-space: normal; }
+/* L43 (2) · las cifras del capítulo nunca cortan su nombre («REORDENAMIENTO…» con la letra Para dislexia): si el nombre y la cifra no
+   caben en una fila, la cifra baja a la siguiente, a la derecha; y con Para dislexia las dos cifras se apilan antes. Sin medir nada. */
+.encab-cifras .cc-m { display: flex; flex-wrap: wrap; align-items: baseline; }
+.encab-cifras .cc-et { flex: 1 1 auto; }
+.encab-cifras .cc-m b { flex: none; margin-left: auto; }
+.encab-cifras .cc-info, .encab-cifras .cc-i-res { flex: none; }
+.encab-cifras .cc-b { flex: 0 0 100%; }
+html[data-letra="dislexia"] .encab-cifras.dos { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); width: min(100%, 32rem); }
+html[data-letra="dislexia"] .encab-cifras.dos .cc-m { max-width: 20rem; }
+html[data-letra="dislexia"] .encab-cifras { width: min(100%, 20rem); }
+@media (max-width: 340px) { .encab-cifras .cc-et { min-width: 0; } }
 .ro-nota { font-size: .78rem; line-height: 1.45; color: var(--tenue); }
 .cap:hover { border-color: var(--linea); color: var(--oro); }
 .cap[aria-current="true"] { border-color: var(--oro); color: var(--sobre-oro); background: var(--oro); }
@@ -895,7 +906,14 @@ html:not(.ed) .ley-ed { opacity: .45; }
 .filtro-niv { min-width: 0; }
 .filtro-niv .mm-btn { min-width: 0; display: inline-flex; align-items: center; }
 .filtro-niv .mm-btn .mm-tx { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* L43 (2) · la caja que recorta el nombre del filtro (por los puntos suspensivos) es del alto del renglón (1,2), y la letra Para dislexia
+   ocupa 1,82 de alto: se cortaban sus colas (g, p, y) y la revisión de recortes lo marcaba. La caja se amplía arriba y abajo sin mover
+   nada, como el título del libro */
+.filtro-niv .mm-btn .mm-tx { padding-block: .35em; margin-block: -.35em; }
 .filtro-niv .mm-btn svg { flex: none; }
+/* L43 (2) · si «Todos · 878» no cabe, primero se quita la cuenta (app.js deja solo el nombre) y, si tampoco cabe el nombre, queda solo el embudo (lo decide
+   ajustarFiltroEtiqueta en app.js al cambiar el ancho, la letra o el tamaño); el nombre completo sigue en su lista y en su aria-label */
+.filtro-niv .mm-btn.mm-sin-tx .mm-tx { display: none; }
 .filtro-niv select option { background: var(--hoja); color: var(--tinta); }
 .nota-filtro { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 6px clamp(14px, 3vw, 38px) 0; padding: 10px 14px; border: 1px dashed var(--oro-2); border-radius: 10px; font-family: var(--f-ui); font-size: .84rem; color: var(--tinta-2); }
 .nota-filtro svg { width: 16px; height: 16px; color: var(--oro); }
@@ -1567,6 +1585,18 @@ html.restaurando .barra, html.restaurando .barra-hoja { transition: none !import
   .barra-hoja .seg-modo button { padding: 6px 10px; font-size: min(.72rem, 12px); letter-spacing: .06em; }
   .cap-grupo .btn-cap { padding: 6px 10px; font-size: min(.74rem, 12.5px); letter-spacing: .05em; gap: 5px; }
 }
+/* L43 (2) · de 601 a 1023 px, con letra grande o Para dislexia, el filtro se estrechaba más que su embudo y su flecha, y la flecha
+   quedaba cortada (12 casos a 640 px en la corrida v2 de Neon II): el filtro guarda siempre el ancho del embudo y la flecha (borde 2 +
+   relleno 16 + embudo 16 + separación 6 + flecha 14 con su relleno 4 = 58 px). Es un mínimo fijo, no depende de lo que mide app.js, así
+   que la fila no oscila: si no cabe, el botón siguiente pasa de renglón, como cualquier otro */
+@media (min-width: 601px) and (max-width: 1023px) {
+  .barra-hoja > .filtro-niv { min-width: 58px; }
+  .barra-hoja .filtro-niv .mm-btn.mm-sin-tx { flex: none; overflow: visible; }
+  /* y antes de eso, la disposición solo con sus íconos (lo decide ajustarFiltroEtiqueta en app.js; la corrida v3 vio el botón de opciones
+     solo en un segundo renglón a 640 y 700 px con letra grande) */
+  .barra-hoja.bh-icos .seg-ico .txt { display: none; }
+  .barra-hoja.bh-icos .seg-ico button { padding-left: 11px; padding-right: 11px; }
+}
 .btn.oro .trad { color: inherit; opacity: .72; }
 @media (max-width: 600px) {
   .barra-hoja { gap: 8px 6px; --bh-px: 10px; padding: 8px var(--bh-px); }
@@ -1844,20 +1874,29 @@ html.restaurando .barra, html.restaurando .barra-hoja { transition: none !import
 .bh-franja { order: 9; flex: 1 0 100%; min-width: 0; display: flex; align-items: stretch; justify-content: center; gap: 10px; margin: 0 calc(-1 * var(--bh-px, clamp(12px, 2.6vw, 24px))) -10px; padding: 4px 12px 5px; position: relative; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--oro) 7%, transparent) 28%, color-mix(in srgb, var(--oro) 7%, transparent) 72%, transparent); }
 .bh-franja::before { content: ""; position: absolute; left: 6%; right: 6%; top: 0; height: 1px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--oro) 40%, transparent), transparent); pointer-events: none; }
 .bh-franja .bh-fl { display: none; }
-.bh-tit { flex: 0 1 auto; min-width: 0; min-height: 30px; display: flex; align-items: center; justify-content: center; gap: .55em; padding: 3px 10px; border: 0; border-radius: 999px; background: none; color: inherit; cursor: pointer; text-align: center; line-height: 1.2; white-space: nowrap; -webkit-tap-highlight-color: transparent; transition: background-color .2s; }
+.bh-tit { flex: 0 1 auto; min-width: 0; min-height: 30px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .55em; row-gap: 2px; padding: 3px 10px; border: 0; border-radius: 999px; background: none; color: inherit; cursor: pointer; text-align: center; line-height: 1.2; white-space: nowrap; -webkit-tap-highlight-color: transparent; transition: background-color .2s; }
 .bh-tit:hover { background: color-mix(in srgb, var(--oro) 9%, transparent); }
-.bh-tit .bh-lib { display: inline-flex; align-items: baseline; gap: .55em; min-width: 0; }
-.bh-tit .tr { font-family: var(--f-display); font-size: .98rem; font-weight: 500; color: var(--oro); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; transition: color .25s; }
+.bh-tit .bh-lib { display: inline-flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: .55em; row-gap: 0; min-width: 0; }
+.bh-tit .tr { font-family: var(--f-display); font-size: .98rem; font-weight: 500; color: var(--oro); white-space: nowrap; flex: none; transition: color .25s; }
 /* Los signos apilados de algunos nombres («ʿIḇrî́m», «YÔḥānā́n», «Fιlιppḗsιοι») suben más que el renglón: la caja que recorta (por los
    puntos suspensivos) se amplía arriba y abajo sin mover nada, para que no se corten */
 .bh-tit .tr { padding-block: .5em; margin-block: -.5em; }
-.bh-tit .es { font-family: var(--f-ui); font-size: .58rem; letter-spacing: .22em; text-transform: uppercase; color: var(--tenue); white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.bh-tit .es { font-family: var(--f-ui); font-size: .58rem; letter-spacing: .22em; text-transform: uppercase; color: var(--tenue); white-space: normal; min-width: 0; }
 .bh-tit .bh-cap { display: inline-flex; align-items: baseline; gap: .45em; color: var(--tinta-2); white-space: nowrap; flex: none; }
 /* (7-nov-2026) sin el punto entre el libro y el capítulo: rompía la simetría (pedido de BiEx); el espacio los separa */
 .bh-tit .bh-cap [lang="he"] { font-family: var(--f-texto); font-size: .82rem; }
 .bh-tit .rom { font-family: var(--f-display); font-size: .78rem; letter-spacing: .12em; }
 .bh-tit:hover .tr, .bh-tit:focus-visible .tr { color: var(--oro-vivo); }
 .bh-tit:focus-visible { outline: 2px solid var(--oro); outline-offset: -2px; }
+/* L43 (2) · El título del libro nunca se corta ni se parte (antes, «1 Dsεssαlοnικεῖς «1 TESALONICENSES»» quedaba en puntos
+   suspensivos a 390 y 412 px desde el tamaño 4). Si no cabe en un renglón, sus piezas pasan enteras al siguiente, centradas: primero el
+   capítulo, luego el nombre en español (que solo se parte entre palabras). Y en pantallas muy angostas con letra grande, la
+   transliteración y la palabra más larga del nombre bajan lo justo para caber en el ancho (--bh-tr-em y --bh-es-em: el ancho de la más
+   larga, en «em», medido con las letras de BiEx; la de dislexia es más ancha) */
+:root { --bh-tr-em: 12; --bh-es-em: 15; }
+html[data-letra="dislexia"] { --bh-es-em: 18.5; }
+.bh-tit .bh-lib .tr { font-size: min(.98rem, calc((100vw - 52px) / var(--bh-tr-em))); }
+.bh-tit .bh-lib .es { font-size: min(.74rem, calc((100vw - 52px) / var(--bh-es-em))); overflow-wrap: normal; word-break: normal; }
 @media (min-width: 1024px) {
   /* escritorio: en una fila el modo, la disposición, el filtro y las opciones; debajo, la franja con el libro y las flechas */
   .barra-hoja > .seg-modo { order: 0; } .barra-hoja > .seg-ico { order: 1; } .barra-hoja > .filtro-niv { order: 2; } .barra-hoja > .btn-cont { order: 3; } .barra-hoja > .btn-amp { order: 4; } .barra-hoja > .btn-opc { order: 5; }
@@ -2341,6 +2380,11 @@ html[data-mov="no"] .ms-u.toca, html[data-mov="no"] .ms-var.pulso::after, html[d
 /* barra del capítulo: el mismo cristal, un poco más denso */
 .barra-hoja { background: linear-gradient(180deg, var(--vidrio-luz), transparent 65%), color-mix(in srgb, var(--hoja) 70%, transparent); -webkit-backdrop-filter: blur(14px) saturate(1.7); backdrop-filter: blur(14px) saturate(1.7); box-shadow: inset 0 1px 0 var(--vidrio-filo), 0 14px 30px -24px var(--vidrio-sombra); }
 .barra-hoja .seg, .barra-hoja .filtro-niv, .barra-hoja .btn-icono, .cap-grupo .btn-cap { background: color-mix(in srgb, var(--hoja-2) 55%, transparent); box-shadow: inset 0 1px 0 var(--vidrio-filo); }
+/* L43 (banda) · pegada arriba, la barra del capítulo pasa por encima del texto: con el 70 % de cristal, donde el desenfoque no se pinta
+   (navegadores o aparatos sin composición por la tarjeta gráfica) los versos se leían nítidos detrás, en tablet y en horizontal. Pegada,
+   el cristal se vuelve casi opaco (90 %), con el mismo brillo arriba y el mismo desenfoque; suelta, no tiene texto detrás y no cambia.
+   Con :where() pesa como .barra-hoja, para que «reducir transparencia» (más abajo) la siga dejando opaca. Guarda: .github/pruebas/banda.js */
+.barra-hoja:where(.bh-pegada) { background: linear-gradient(180deg, var(--vidrio-luz), transparent 65%), color-mix(in srgb, var(--hoja) 90%, transparent); }
 /* ventanas y menús: filo de luz y sombra más profunda */
 .modal { box-shadow: var(--sombra), inset 0 1px 0 var(--vidrio-filo), 0 0 0 1px color-mix(in srgb, var(--oro) 10%, transparent); }
 .m-cab { background: linear-gradient(180deg, var(--vidrio-luz), transparent 80%), color-mix(in srgb, var(--hoja) 82%, transparent); }
@@ -2706,6 +2750,16 @@ button.dsl-ir, .dsl-no { appearance: none; background: none; border: 0; padding:
     linear-gradient(158deg, var(--clo-f1), var(--clo-f2) 40%, var(--clo-f2) 62%, var(--clo-f1)) border-box;
   box-shadow: inset 0 1px 0 rgba(255, 246, 214, .55), inset 0 -14px 22px -16px rgba(255, 224, 140, .7), 0 0 0 3px color-mix(in srgb, var(--oro) 8%, transparent), 0 16px 30px -18px color-mix(in srgb, var(--oro) 85%, transparent); }
 .btn.oro:hover { box-shadow: inset 0 1px 0 rgba(255, 246, 214, .7), inset 0 -14px 22px -14px rgba(255, 224, 140, .85), 0 0 0 4px color-mix(in srgb, var(--oro) 14%, transparent), 0 18px 34px -18px color-mix(in srgb, var(--oro) 95%, transparent); }
+/* L43 (6) · BiEx, 18 y 19-dic-2026, al ver los pares del final del capítulo: «Vamos a quitarlos de pasar al capítulo siguiente porque el
+   de ir al anterior no lo tiene y me parece que ahí sí desencaja, de resto donde está en un único botón como los que salen en Escudriña
+   ahí sí podemos dejarlo»; «Ese efecto al pasar el ratón no hay que quitarlo, hay que dejarlo, pero hacer que el botón contraparte también
+   tenga efecto porque sino queda mal». Al final del capítulo, en reposo, «Capítulo siguiente» lleva la misma sombra que «Capítulo anterior»
+   (oscura y corta, sin el halo ni el anillo dorado). Con el puntero encima, «Capítulo siguiente» conserva su resplandor dorado de siempre
+   y «Capítulo anterior» gana uno con la misma forma, en el tono del texto (claro en los temas oscuros, pardo en Pergamino), para que el
+   dorado siga siendo el principal. Los demás botones dorados, solos en su sitio, siguen como estaban */
+nav.fin-cap .btn.oro.sig { box-shadow: inset 0 1px 0 rgba(255, 246, 214, .55), inset 0 -14px 22px -16px rgba(255, 224, 140, .7), 0 12px 26px -18px var(--cl-so); }
+nav.fin-cap .btn.oro.sig:hover { box-shadow: inset 0 1px 0 rgba(255, 246, 214, .7), inset 0 -14px 22px -14px rgba(255, 224, 140, .85), 0 0 0 4px color-mix(in srgb, var(--oro) 14%, transparent), 0 18px 34px -18px color-mix(in srgb, var(--oro) 95%, transparent); }
+nav.fin-cap > .btn:not(.sig):hover { box-shadow: inset 0 1px 0 color-mix(in srgb, var(--cl-f1) 75%, transparent), inset 0 -12px 18px -14px var(--cl-f1), 0 0 0 4px color-mix(in srgb, var(--tinta-2) 13%, transparent), 0 18px 34px -18px color-mix(in srgb, var(--tinta-2) 60%, transparent); }
 .btn.oro .trad { color: inherit; opacity: .78; }
 /* 21-nov-2026 (diagnóstico de Neon): el texto claro sobre el oro del cristal medía 4,0:1 en el centro del botón; un poco más
    claro y con un halo oscuro muy suave se lee nítido sin cambiar el cristal (en el tema claro la tinta ya es oscura) */
@@ -5572,10 +5626,9 @@ html.sin-var-ms .vm-ley { opacity: .48; }
 @media (max-width: 340px) {
   .filtro-niv { height: auto; min-height: 30px; padding-top: 3px; padding-bottom: 3px; }
   .mm-btn, .filtro-niv .mm-btn { height: auto; min-height: 28px; }
-  .mm-btn .mm-tx, .filtro-niv .mm-btn .mm-tx { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; line-height: 1.2; }
+  .mm-btn .mm-tx { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; line-height: 1.2; }
   .encab-cifras .cc-et { font-size: min(.68rem, 11.5px); letter-spacing: .04em; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; line-height: 1.2; }
-  .bh-tit, .bh-tit .bh-lib { flex-wrap: wrap; white-space: normal; row-gap: 2px; }
-  .bh-tit .tr, .bh-tit .es { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; }
+  /* (L43: el título del libro ya pasa de renglón en todos los anchos sin partir palabras; ver «L43 (2)» junto a .bh-tit) */
 }
 /* L24 (2) · al volver de la palabra tocada a la vista del verso, una luz dorada sobre ella (capas sueltas en el cuerpo de la página,
    sin tocar el texto; solo opacity y transform; con «Sin animaciones», quieta y se quita) */
@@ -5634,3 +5687,242 @@ html[data-ligero="si"] .dsl,
 html[data-ligero="si"] .cc-pop,
 html[data-ligero="si"] .mm-pop,
 html[data-ligero="si"] .modal.flot.faro-flot { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+
+/* L53 · Buscador: fichas Strong (G/H) y respuestas cronológicas comparativas */
+.bqs-uno { display: grid; gap: 10px; min-width: 0; }
+.bqs-par { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); gap: 12px; min-width: 0; }
+.bqs-carga { margin: 0; }
+.bqs-ficha { display: grid; gap: 9px; align-content: start; min-width: 0; padding: 14px 15px; border-radius: 15px;
+  border: 1px solid color-mix(in srgb, var(--oro) 38%, var(--linea-2));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--oro) 9%, var(--hoja)), color-mix(in srgb, var(--hoja-2) 86%, transparent)); }
+.bqs-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; min-width: 0; }
+.bqs-cod { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; font: 600 .7rem/1.25 var(--f-ui); letter-spacing: .04em; border: 1px solid transparent; }
+.bqs-cod-g { background: color-mix(in srgb, var(--oro) 16%, transparent); border-color: color-mix(in srgb, var(--oro) 44%, transparent); color: var(--oro-vivo); }
+.bqs-cod-h { background: color-mix(in srgb, #6aa7d8 16%, transparent); border-color: color-mix(in srgb, #6aa7d8 44%, transparent); color: #9fc9ec; }
+:root[data-theme="light"] .bqs-cod-h { color: #1d5785; background: color-mix(in srgb, #1d5785 11%, transparent); border-color: color-mix(in srgb, #1d5785 32%, transparent); }
+.bqs-cnt { font: 500 .74rem/1.25 var(--f-ui); color: var(--tenue); font-variant-numeric: tabular-nums; }
+.bqs-lema-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; min-width: 0; }
+.bqs-lema { font-size: clamp(1.32rem, 1.15rem + .8vw, 1.65rem); line-height: 1.25; font-weight: 500; color: var(--tinta); overflow-wrap: anywhere; }
+.bqs-lema.he { font-family: var(--f-he, "Ezra SIL", "SBL Hebrew", "Noto Sans Hebrew", serif); font-size: clamp(1.5rem, 1.28rem + .95vw, 1.95rem); line-height: 1.35; }
+.bqs-tl { font: 500 .96rem/1.3 var(--f-texto); color: var(--oro-vivo); letter-spacing: .01em; overflow-wrap: anywhere; }
+.bqs-pos { display: inline-flex; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--linea-2); background: color-mix(in srgb, var(--hoja) 72%, transparent); font: 500 .72rem/1.25 var(--f-ui); color: var(--tinta-2); }
+.bqs-sig { margin: 0; font: 400 .9rem/1.48 var(--f-ui); color: var(--tinta); overflow-wrap: anywhere; }
+.bqs-sig b { color: var(--oro-vivo); font-weight: 600; }
+.bqs-nota { margin: 0; font: 400 .76rem/1.45 var(--f-ui); color: var(--tenue); overflow-wrap: anywhere; }
+.bqs-pron { min-width: 0; }
+.bqs-pron .fp-aud-btn { min-height: 30px; }
+.bqs-vs { display: grid; gap: 6px; min-width: 0; padding-top: 6px; border-top: 1px solid var(--linea-2); }
+.bqs-sub-et { font: 600 .68rem/1.2 var(--f-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--tenue); }
+.bqs-vs-lista { display: grid; gap: 6px; min-width: 0; }
+.bqs-v { display: grid; gap: 2px; min-width: 0; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--linea-2); background: color-mix(in srgb, var(--hoja) 72%, transparent); color: inherit; text-decoration: none; transition: border-color .18s; }
+.bqs-v:hover, .bqs-v:focus-visible { border-color: color-mix(in srgb, var(--oro) 48%, transparent); }
+.bqs-v b { font: 600 .78rem/1.38 var(--f-texto); color: var(--oro-vivo); overflow-wrap: break-word; }
+.bqs-v-tx { font: 400 .82rem/1.5 var(--f-lectura); color: var(--tinta-2); padding-bottom: 2px; min-width: 0; max-width: 100%; overflow-wrap: break-word; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.bqs-vs-chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.bqs-v-chip { display: inline-block; min-height: 30px; padding: 6px 11px; border-radius: 999px; border: 1px solid var(--linea-2); background: color-mix(in srgb, var(--hoja) 76%, transparent); font: 500 .78rem/1.3 var(--f-texto); word-spacing: .03em; color: var(--tinta); text-decoration: none; overflow-wrap: anywhere; }
+.bqs-v-chip:hover, .bqs-v-chip:focus-visible { border-color: var(--oro); color: var(--oro-vivo); }
+.bqs-det { border: 1px solid var(--linea-2); border-radius: 11px; background: color-mix(in srgb, var(--hoja) 64%, transparent); min-width: 0; }
+.bqs-det > summary { cursor: pointer; list-style: none; padding: 8px 11px; min-height: 34px; display: flex; align-items: center; justify-content: space-between; font: 500 .76rem/1.25 var(--f-ui); color: var(--tinta-2); }
+.bqs-det > summary::-webkit-details-marker { display: none; }
+.bqs-det > summary::after { content: "▾"; font-size: .78rem; color: var(--tenue); }
+.bqs-det[open] > summary::after { content: "▴"; }
+.bqs-det-c { padding: 4px 11px 10px; border-top: 1px solid var(--linea-2); display: grid; gap: 6px; font-size: .8rem; overflow-wrap: anywhere; }
+.bqs-acc { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; padding-top: 4px; }
+.bqs-acc .btn { min-height: 32px; flex: 0 1 auto; text-transform: none; letter-spacing: .02em; }
+.bqs-alt { font-size: .74rem; }
+
+.bqc-card { display: grid; gap: 11px; min-width: 0; padding: 15px 16px; border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--oro) 42%, var(--linea-2));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--oro) 11%, var(--hoja)), color-mix(in srgb, var(--hoja-2) 88%, transparent)); }
+.bqc-tit { margin: 0; font: 600 clamp(1.04rem, .96rem + .4vw, 1.22rem)/1.32 var(--f-texto); text-transform: none; letter-spacing: 0; color: var(--tinta); overflow-wrap: anywhere; }
+.bqc-metricas { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
+.bqc-badge { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px; font: 600 .74rem/1.25 var(--f-ui); font-variant-numeric: tabular-nums;
+  background: color-mix(in srgb, var(--oro) 18%, transparent); border: 1px solid color-mix(in srgb, var(--oro) 46%, transparent); color: var(--oro-vivo); }
+.bqc-badge-suave { background: color-mix(in srgb, var(--hoja) 72%, transparent); border-color: var(--linea-2); color: var(--tinta-2); font-weight: 500; }
+.bqc-res { margin: 0; font: 400 .9rem/1.5 var(--f-ui); color: var(--tinta); overflow-wrap: anywhere; }
+.bqc-linea { display: grid; gap: 10px; min-width: 0; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--linea-2); background: color-mix(in srgb, var(--hoja) 72%, transparent); }
+.bqc-eje { display: flex; justify-content: space-between; align-items: center; gap: 6px; font: 500 .68rem/1.2 var(--f-ui); color: var(--tenue); font-variant-numeric: tabular-nums; }
+.bqc-pista { display: grid; gap: 4px; min-width: 0; }
+.bqc-pista-cab { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 3px 10px; min-width: 0; }
+.bqc-ent-n { font: 600 .84rem/1.3 var(--f-texto); color: var(--tinta); overflow-wrap: anywhere; }
+.bqc-ent-f { font: 500 .74rem/1.25 var(--f-ui); color: var(--oro-vivo); font-variant-numeric: tabular-nums; }
+.bqc-carril { position: relative; height: 11px; border-radius: 999px; background: color-mix(in srgb, var(--linea-2) 55%, transparent); overflow: hidden; }
+.bqc-era-lin { position: absolute; top: 0; bottom: 0; width: 1.5px; background: color-mix(in srgb, var(--tenue) 70%, transparent); }
+.bqc-barra { position: absolute; top: 0; bottom: 0; border-radius: 999px; min-width: 6px; }
+.bqc-barra-a { background: linear-gradient(90deg, var(--oro), var(--oro-vivo)); }
+.bqc-barra-b { background: linear-gradient(90deg, #5692c4, #8fc0e8); }
+:root[data-theme="light"] .bqc-barra-b { background: linear-gradient(90deg, #275e8c, #4987b8); }
+.bqc-ent-r { font: 400 .72rem/1.3 var(--f-ui); color: var(--tenue); overflow-wrap: anywhere; }
+.bqc-nota { margin: 0; font: 400 .76rem/1.44 var(--f-ui); color: var(--tinta-2); overflow-wrap: anywhere; }
+.bqc-acc { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; }
+.bqc-acc .btn { min-height: 32px; text-transform: none; letter-spacing: .02em; }
+.bqc-fuente { margin: 0; font: 400 .68rem/1.4 var(--f-ui); color: var(--tenue); overflow-wrap: anywhere; }
+.bqc-otros { border: 1px solid var(--linea-2); border-radius: 12px; background: color-mix(in srgb, var(--hoja-2) 60%, transparent); min-width: 0; }
+.bqc-otros > summary { cursor: pointer; list-style: none; min-height: 36px; padding: 8px 12px; display: flex; align-items: center; justify-content: space-between; font: 500 .78rem/1.25 var(--f-ui); color: var(--tinta-2); }
+.bqc-otros > summary::-webkit-details-marker { display: none; }
+.bqc-otros > summary::after { content: "▾"; color: var(--tenue); }
+.bqc-otros[open] > summary::after { content: "▴"; }
+.bqc-otros-c { padding: 4px 12px 12px; border-top: 1px solid var(--linea-2); display: grid; gap: 10px; }
+@media (max-width: 420px) {
+  .bqs-ficha, .bqc-card { padding: 12px; }
+  .bqs-acc .btn, .bqc-acc .btn { flex: 1 1 auto; justify-content: center; }
+}
+
+/* L54 · Pestañas limpias del buscador (.bqt-*) y Mesa de Estudio Dinámico en 6 bloques (.bqm-*) */
+.bqt-head { display: grid; gap: 10px; min-width: 0; }
+.bqt-barra { display: flex; flex-wrap: nowrap; align-items: center; gap: 5px; min-width: 0; max-width: 100%; overflow-x: auto; padding: 2px 1px 4px; -webkit-overflow-scrolling: touch; touch-action: pan-x; scroll-snap-type: x proximity; }
+.bqt-tab { appearance: none; flex: none; scroll-snap-align: start; display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 5px 10px; border-radius: 999px;
+  border: 1px solid var(--linea-2); background: color-mix(in srgb, var(--hoja-2) 78%, transparent); color: var(--tinta-2);
+  font: 500 .75rem/1.2 var(--f-ui); letter-spacing: .01em; text-transform: none; white-space: nowrap; cursor: pointer; transition: border-color .16s, background-color .16s, color .16s; }
+.bqt-tab:hover, .bqt-tab:focus-visible { border-color: color-mix(in srgb, var(--oro) 58%, transparent); color: var(--tinta); }
+.bqt-tab.activa, .bqt-tab[aria-selected="true"] { border-color: var(--oro); background: color-mix(in srgb, var(--oro) 18%, var(--hoja)); color: var(--oro-vivo); font-weight: 600; }
+.bqt-n { font-style: normal; font-size: .66rem; font-variant-numeric: tabular-nums; padding: 1px 5px; border-radius: 999px; background: color-mix(in srgb, var(--tinta) 10%, transparent); color: inherit; }
+.bqt-panel { display: grid; gap: 20px; min-width: 0; }
+.bqt-panel[hidden] { display: none; }
+.bqm-cta { justify-self: start; min-height: 34px; text-transform: none; letter-spacing: .02em; }
+
+.bqm-mesa { display: grid; gap: 14px; min-width: 0; }
+.bqm-mesa .btn { min-height: 32px; text-transform: none; letter-spacing: .015em; }
+.bqm-cab { display: grid; gap: 10px; min-width: 0; padding: 15px 16px; border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--oro) 46%, var(--linea-2));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--oro) 12%, var(--hoja)), color-mix(in srgb, var(--hoja-2) 88%, transparent)); }
+.bqm-cab-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.bqm-eyebrow { font: 600 .68rem/1.25 var(--f-ui); letter-spacing: .12em; text-transform: uppercase; color: var(--oro-vivo); }
+.bqm-salir { font-size: .74rem; }
+.bqm-tit { margin: 0; font: 600 clamp(1.18rem, 1rem + .7vw, 1.48rem)/1.25 var(--f-texto); text-transform: none; letter-spacing: 0; color: var(--tinta); overflow-wrap: anywhere; }
+.bqm-stats { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.bqm-pill { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--linea-2); background: color-mix(in srgb, var(--hoja) 72%, transparent); font: 500 .74rem/1.25 var(--f-ui); font-variant-numeric: tabular-nums; color: var(--tinta-2); }
+.bqm-nav { display: flex; flex-wrap: nowrap; gap: 6px; min-width: 0; max-width: 100%; overflow-x: auto; padding: 2px 0 2px; -webkit-overflow-scrolling: touch; touch-action: pan-x; }
+.bqm-nav-b { appearance: none; flex: none; min-height: 28px; padding: 4px 10px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--oro) 34%, var(--linea-2)); background: color-mix(in srgb, var(--hoja) 70%, transparent); color: var(--tinta); font: 500 .72rem/1.2 var(--f-ui); white-space: nowrap; cursor: pointer; }
+.bqm-nav-b:hover, .bqm-nav-b:focus-visible { border-color: var(--oro); color: var(--oro-vivo); }
+
+.bqm-blq { display: grid; gap: 11px; min-width: 0; padding: 14px 15px; scroll-margin-top: 84px; border-radius: 15px; border: 1px solid var(--linea-2); background: color-mix(in srgb, var(--hoja-2) 66%, var(--hoja)); }
+.bqm-blq-cab { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
+.bqm-blq-cab > div { display: grid; gap: 4px; min-width: 0; }
+.bqm-num { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--oro) 55%, transparent); background: color-mix(in srgb, var(--oro) 16%, transparent); color: var(--oro-vivo); font: 600 .78rem/1 var(--f-ui); font-variant-numeric: tabular-nums; }
+.bqm-blq-cab h4 { margin: 0; font: 600 .96rem/1.32 var(--f-texto); text-transform: none; letter-spacing: 0; color: var(--tinta); overflow-wrap: anywhere; }
+.bqm-sub { margin: 0; font: 400 .76rem/1.44 var(--f-ui); color: var(--tenue); overflow-wrap: anywhere; }
+
+.bqm-lemas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 9px; min-width: 0; }
+.bqm-lema-card { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--linea-2); background: color-mix(in srgb, var(--hoja) 82%, transparent); }
+.bqm-lema-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; }
+.bqm-lema-nom { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 9px; min-width: 0; }
+.bqm-gr { font-size: 1.18rem; line-height: 1.35; font-weight: 500; color: var(--tinta); overflow-wrap: anywhere; }
+.bqm-tl { font: 500 .86rem/1.35 var(--f-texto); color: var(--oro-vivo); overflow-wrap: anywhere; }
+.bqm-gl { margin: 0; font: 400 .8rem/1.4 var(--f-ui); color: var(--tinta-2); overflow-wrap: anywhere; }
+.bqm-lema-acc { display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; margin-top: auto; padding-top: 4px; }
+.bqm-lema-acc .btn { flex: 0 1 auto; }
+
+.bqm-he-lista { display: grid; gap: 7px; min-width: 0; }
+.bqm-he-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 195px), 1fr)); gap: 8px; min-width: 0; }
+.bqm-he-item { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; min-width: 0; padding: 10px 11px; border-radius: 11px; border: 1px solid color-mix(in srgb, #6aa7d8 28%, var(--linea-2)); background: color-mix(in srgb, var(--hoja) 78%, transparent); }
+:root[data-theme="light"] .bqm-he-item { border-color: color-mix(in srgb, #1d5785 24%, var(--linea-2)); }
+.bqm-he-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; width: 100%; }
+.bqm-he-pal.he { font-family: var(--f-he, "Ezra SIL", "SBL Hebrew", "Noto Sans Hebrew", serif); font-size: 1.22rem; line-height: 1.3; color: var(--tinta); }
+.bqm-he-gl { font: 400 .74rem/1.35 var(--f-ui); color: var(--tinta-2); overflow-wrap: anywhere; }
+.bqm-he-item .bqs-v-chip { margin-top: auto; }
+
+.bqm-crono-g { display: grid; gap: 9px; min-width: 0; }
+.bqm-crono-row { display: grid; gap: 4px; min-width: 0; }
+.bqm-crono-txt { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; min-width: 0; }
+.bqm-crono-txt b { font: 600 .8rem/1.3 var(--f-texto); color: var(--tinta); overflow-wrap: anywhere; }
+.bqm-crono-meta { font: 500 .72rem/1.25 var(--f-ui); color: var(--tenue); font-variant-numeric: tabular-nums; }
+.bqm-barra-bg { height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--linea-2) 55%, transparent); overflow: hidden; }
+.bqm-barra-fill { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--oro), var(--oro-vivo)); }
+.bqm-lib-chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.bqm-lib-chip { display: inline-grid; gap: 1px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--linea-2); background: color-mix(in srgb, var(--hoja) 76%, transparent); text-decoration: none; color: inherit; min-width: 0; max-width: 100%; }
+.bqm-lib-chip:hover, .bqm-lib-chip:focus-visible { border-color: var(--oro); }
+.bqm-lib-chip b { font: 600 .78rem/1.25 var(--f-texto); color: var(--oro-vivo); overflow-wrap: anywhere; }
+.bqm-lib-chip span { font: 500 .68rem/1.2 var(--f-ui); color: var(--tenue); font-variant-numeric: tabular-nums; }
+
+.bqm-cp-lista { display: grid; gap: 8px; min-width: 0; }
+.bqm-cp { border: 1px solid var(--linea-2); border-radius: 12px; background: color-mix(in srgb, var(--hoja) 76%, transparent); min-width: 0; }
+.bqm-cp > summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; padding: 9px 12px; }
+.bqm-cp > summary::-webkit-details-marker { display: none; }
+.bqm-cp-t { display: grid; gap: 1px; min-width: 0; }
+.bqm-cp-t b { font: 600 .84rem/1.28 var(--f-texto); color: var(--tinta); overflow-wrap: anywhere; }
+.bqm-cp-t small { font: 400 .72rem/1.25 var(--f-ui); color: var(--tenue); overflow-wrap: anywhere; }
+.bqm-cp-n { flex: none; font: 600 .72rem/1.2 var(--f-ui); font-variant-numeric: tabular-nums; color: var(--oro-vivo); padding: 3px 8px; border-radius: 999px; background: color-mix(in srgb, var(--oro) 14%, transparent); }
+.bqm-cp-c { display: grid; gap: 8px; padding: 4px 12px 12px; border-top: 1px solid var(--linea-2); min-width: 0; }
+.bqm-cp-vs { display: grid; gap: 7px; min-width: 0; }
+.bqm-v-fila > .bqs-v b { display: block; padding: 3px 44px 0 0; min-height: 28px; line-height: 1.38; overflow-wrap: break-word; }
+
+.bqm-pares { display: grid; gap: 9px; min-width: 0; }
+.bqm-par { display: grid; gap: 8px; min-width: 0; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--linea-2); background: color-mix(in srgb, var(--hoja) 80%, transparent); }
+.bqm-par-polos { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; gap: 8px; min-width: 0; }
+.bqm-polo { display: grid; gap: 4px; align-content: start; justify-items: start; min-width: 0; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--linea-2); background: color-mix(in srgb, var(--hoja-2) 60%, transparent); color: inherit; text-decoration: none; }
+.bqm-polo:hover, .bqm-polo:focus-visible { border-color: var(--oro); }
+.bqm-polo-gr { font-size: 1.08rem; line-height: 1.25; color: var(--tinta); overflow-wrap: anywhere; }
+.bqm-polo-gl { font: 400 .74rem/1.3 var(--f-ui); color: var(--tinta-2); overflow-wrap: anywhere; }
+.bqm-vs-tag { align-self: center; font: 600 .68rem/1 var(--f-ui); text-transform: uppercase; letter-spacing: .08em; color: var(--tenue); }
+.bqm-par-nota { margin: 0; font: 400 .8rem/1.44 var(--f-ui); color: var(--tinta-2); overflow-wrap: anywhere; }
+.bqm-vec { display: grid; gap: 6px; min-width: 0; }
+
+.bqm-ctx-sub, .bqm-ms-caja { display: grid; gap: 6px; min-width: 0; }
+.bqm-chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.bqm-est-lista { display: grid; gap: 6px; min-width: 0; }
+.bqm-est-it { display: grid; gap: 2px; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--linea-2); background: color-mix(in srgb, var(--hoja) 78%, transparent); color: inherit; text-decoration: none; }
+.bqm-est-it:hover, .bqm-est-it:focus-visible { border-color: var(--oro); }
+.bqm-est-it b { font: 600 .82rem/1.3 var(--f-texto); color: var(--tinta); overflow-wrap: anywhere; }
+.bqm-est-it small { font: 400 .72rem/1.25 var(--f-ui); color: var(--tenue); }
+.bqm-ms-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 8px; min-width: 0; }
+.bqm-ms-card { display: grid; gap: 3px; padding: 10px 11px; border-radius: 11px; border: 1px solid var(--linea-2); background: color-mix(in srgb, var(--hoja) 78%, transparent); color: inherit; text-decoration: none; }
+.bqm-ms-card:hover, .bqm-ms-card:focus-visible { border-color: var(--oro); }
+.bqm-ms-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.bqm-ms-n { font: 600 .82rem/1.28 var(--f-texto); color: var(--tinta); }
+.bqm-ms-co { font: 400 .72rem/1.3 var(--f-ui); color: var(--tenue); overflow-wrap: anywhere; }
+
+.bqm-preg-lista { margin: 0; padding: 0 0 0 18px; display: grid; gap: 11px; min-width: 0; }
+.bqm-preg { display: grid; gap: 6px; min-width: 0; }
+.bqm-preg p { margin: 0; font: 500 .86rem/1.46 var(--f-ui); color: var(--tinta); overflow-wrap: anywhere; }
+.bqm-nota { width: 100%; min-width: 0; box-sizing: border-box; resize: vertical; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--linea-2); background: color-mix(in srgb, var(--hoja) 90%, transparent); color: var(--tinta); font: 400 .84rem/1.45 var(--f-ui); }
+.bqm-nota:focus-visible { outline: 2px solid var(--oro); outline-offset: 1px; border-color: var(--oro); }
+.bqm-exp-acc, .bqm-acc-lin { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; }
+.bqm-pie { margin: 0; font: 400 .7rem/1.4 var(--f-ui); color: var(--tenue); overflow-wrap: anywhere; }
+
+@media (max-width: 480px) {
+  .bqm-cab, .bqm-blq { padding: 12px; }
+  .bqm-par-polos { grid-template-columns: minmax(0, 1fr); }
+  .bqm-vs-tag { justify-self: start; }
+  .bqm-cta { justify-self: stretch; justify-content: center; }
+  .bqm-exp-acc .btn { flex: 1 1 auto; justify-content: center; }
+}
+@media (max-width: 320px) {
+  .bqm-lema-acc .btn { flex: 1 1 auto; justify-content: center; }
+}
+
+/* Pulido de lectura para dislexia: evitar solapes, cortes y palabras partidas en #/fechas, #/fuente-q, #/sinopsis y #/mapa */
+html[data-letra="dislexia"] .est-tabla { grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
+html[data-letra="dislexia"] .est-tabla li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 2px 8px; min-width: 0; }
+html[data-letra="dislexia"] .est-tabla li::before { grid-row: 1; grid-column: 1; margin-right: 0; }
+html[data-letra="dislexia"] .est-tabla li > span { grid-row: 1; grid-column: 2; justify-self: start; font-size: .78rem; color: var(--tenue); }
+html[data-letra="dislexia"] .est-tabla a { grid-row: 2; grid-column: 1 / -1; min-width: 0; font-size: min(1.04rem, 4.85vw); }
+html[data-letra="dislexia"] .est-tabla a > small { font-size: min(.64rem, 3.6vw); letter-spacing: .04em !important; }
+@media (max-width: 480px) {
+  html[data-letra="dislexia"] .est-fechas { padding: 16px 14px; }
+}
+
+html[data-letra="dislexia"] .q-orden-seg button,
+html[data-letra="dislexia"] .q-sin-ctl .seg button { min-width: 0; white-space: normal; overflow-wrap: break-word; }
+html[data-letra="dislexia"] .q-orden-seg button { padding-inline: 6px; }
+html[data-letra="dislexia"] .q-todos .q-chip { min-width: 0; overflow-wrap: break-word; }
+@media (max-width: 520px) {
+  html[data-letra="dislexia"] .q-orden-seg { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html[data-letra="dislexia"] .q-orden-seg > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  html[data-letra="dislexia"] .q-sin-ctl .seg { grid-template-columns: minmax(0, 1fr); border-radius: 16px; padding: 4px; }
+  html[data-letra="dislexia"] .q-sin-ctl .seg button { border-radius: 12px; }
+  html[data-letra="dislexia"] .q-todos { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 380px) {
+  html[data-letra="dislexia"] .q-orden-seg { grid-template-columns: minmax(0, 1fr); }
+}
+
+html[data-letra="dislexia"] .sn-acc > .btn { min-width: 0; white-space: normal; overflow-wrap: break-word; text-align: center; }
+@media (max-width: 520px) {
+  html[data-letra="dislexia"] .sn-acc { grid-template-columns: minmax(0, 1fr); }
+  html[data-letra="dislexia"] .sn-acc > .btn { padding-inline: 12px; }
+}
+
+@media (max-width: 480px) {
+  html[data-letra="dislexia"] .mp-pag h1 { font-size: min(2.1rem, 9.2vw); overflow-wrap: break-word; }
+}

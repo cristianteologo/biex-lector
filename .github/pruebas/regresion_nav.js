@@ -935,6 +935,43 @@ async function probarInstalarEnSuSitio(browser) {
   console.log("✓ L43 (1) y L62: la invitación a instalar va debajo de los botones del inicio y al final del capítulo (con margen), sin encimarse, con botones de un renglón y desplazándose con la página; sale también en los avisos de los lados; «Ahora no» la aparta (412, 1280 y 1440 px)");
 }
 
+// Una misma grafía y un mismo lema pueden tener varios casos, incluso en el mismo verso.
+async function probarReferenciasPorAnalisis(browser) {
+  const p = await browser.newPage({ viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true });
+  try {
+    await p.addInitScript(() => localStorage.setItem("biex:intro:visto", "1"));
+    await p.goto(URL + "#/1CO/13/a", { waitUntil: "domcontentloaded" });
+    const fila = p.locator(".modal[open] .fl-it.esta");
+    const caja = p.locator(".modal[open] .fl-lugares");
+    const citas = caja.locator(".fl-ref");
+    for (const [verso, i, caso, primera] of [[13, 6, "nominativo", "#/MAT/6/a/32/3"], [11, 16, "acusativo", "#/MAT/2/a/18/10"]]) {
+      await p.locator('#v' + verso + ' .pal[data-i="' + i + '"]').click();
+      const glosa = await p.locator(".modal[open] .fp-tr").evaluate((el) => el.lastChild.textContent);
+      if (!((await fila.locator(".fl-m").textContent()).endsWith(" · " + glosa))) throw new Error("τὰ: la fila no conserva la glosa de 1CO 13:" + verso);
+      await fila.locator(".fl-b").click();
+      if (await citas.first().getAttribute("href") !== primera) throw new Error("τὰ: primera referencia de " + caso + " incorrecta");
+      if (verso === 13) {
+        // En JHN 10:4 la primera τὰ es acusativo y la segunda es nominativo.
+        const mixta = caja.locator('[data-ref="JHN:10:4"]');
+        while (true) {
+          await p.waitForFunction(() => !document.querySelector(".modal[open] .fl-lugares")?.textContent.includes("Reuniendo"));
+          if (await mixta.count() || !await caja.locator("button.fl-todas").count()) break;
+          await caja.locator("button.fl-todas").click();
+        }
+        if (!(await mixta.count()) || await mixta.getAttribute("href") !== "#/JHN/10/a/4/9" || await mixta.locator("small").count()) throw new Error("τὰ: se mezclaron las dos posiciones de JHN 10:4");
+        await mixta.click();
+        await p.waitForSelector('#v4 .pal.destello[data-i="9"]');
+        if (await p.locator('#v4 .pal.destello[data-i="1"]').count()) throw new Error("τὰ: se iluminó también el acusativo");
+        await p.goBack();
+        await caja.locator('[data-ref="JHN:10:4"].sel').waitFor();
+      }
+      await p.goBack();
+      await fila.waitFor({ state: "hidden" });
+    }
+    console.log("✓ Dónde aparece: τὰ por caso, glosa de la ficha, posición exacta y regreso");
+  } finally { await p.close(); }
+}
+
 async function probarFormasDelLemaMultiYVolver(browser) {
   const errores = [];
   const ctx = await browser.newContext({
@@ -1058,6 +1095,7 @@ async function probarVariantesTextuales(browser) {
     await probarInstalarEnSuSitio(b);
     await probarLeidoYFlotantesMultiPantalla(b);
     await probarFormasDelLemaMultiYVolver(b);
+    await probarReferenciasPorAnalisis(b);
     await probarVariantesTextuales(b);
   } finally {
     await b.close();

@@ -178,7 +178,7 @@ const URL = process.argv[2] || "http://127.0.0.1:8766/index.html";
       if (!ok) fallos++;
       console.log((ok ? "✓ " : "✗ ") + nom + " " + et + " · " + f0[0] + "@" + f0[1].toFixed(1) + " (y " + f0[2] + ") → " + [f1, f2].map((f) => f[0] + "@" + f[1].toFixed(1) + " (y " + f[2] + ")").join(" | "));
     }
-    // Neon (2-dic-2026): Antigua Voluntad («Citado en la Nueva Voluntad:» aterriza en el verso exacto y Atrás vuelve al mismo kp-vN) y Apócrifos
+    // 2-dic-2026: Antigua Voluntad («Citado en la Nueva Voluntad:» aterriza en el verso exacto y Atrás vuelve al mismo kp-vN) y Apócrifos
     {
       const et = "Antigua Voluntad · cita exacta y Atrás";
       if (!process.env.SOLO || et.includes(process.env.SOLO)) {
