@@ -5885,9 +5885,12 @@ html[data-ligero="si"] .modal.flot.faro-flot { -webkit-backdrop-filter: blur(6px
 html[data-letra="dislexia"] .est-tabla { grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
 html[data-letra="dislexia"] .est-tabla li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 2px 8px; min-width: 0; }
 html[data-letra="dislexia"] .est-tabla li::before { grid-row: 1; grid-column: 1; margin-right: 0; }
-html[data-letra="dislexia"] .est-tabla a { grid-column: 2; min-width: 0; overflow-wrap: break-word; }
-html[data-letra="dislexia"] .est-tabla a > b, html[data-letra="dislexia"] .est-tabla a > small { min-width: 0; overflow-wrap: break-word; }
-html[data-letra="dislexia"] .est-tabla li > span { grid-column: 2; justify-self: start; font-size: .78rem; color: var(--tenue); }
+html[data-letra="dislexia"] .est-tabla li > span { grid-row: 1; grid-column: 2; justify-self: start; font-size: .78rem; color: var(--tenue); }
+html[data-letra="dislexia"] .est-tabla a { grid-row: 2; grid-column: 1 / -1; min-width: 0; font-size: min(1.04rem, 4.85vw); }
+html[data-letra="dislexia"] .est-tabla a > small { font-size: min(.64rem, 3.6vw); letter-spacing: .04em !important; }
+@media (max-width: 480px) {
+  html[data-letra="dislexia"] .est-fechas { padding: 16px 14px; }
+}
 
 html[data-letra="dislexia"] .q-orden-seg button,
 html[data-letra="dislexia"] .q-sin-ctl .seg button { min-width: 0; white-space: normal; overflow-wrap: break-word; }
