@@ -2920,6 +2920,8 @@ html[data-mov="no"] .jg-jp-hero::before,html[data-mov="no"] .jg-jp-hero::after,h
 .aj-tab-b{appearance:none;border:1px solid transparent;border-radius:10px;padding:8px 6px;background:transparent;color:var(--tinta-2);font:600 min(.72rem,4.2vw)/1.15 var(--f-ui);letter-spacing:.06em;text-transform:uppercase;cursor:pointer;transition:background-color .2s,color .2s,border-color .2s}
 .aj-tab-b[aria-selected="true"]{color:var(--oro-vivo);border-color:color-mix(in srgb,var(--oro) 54%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--oro) 18%,var(--hoja-2)),color-mix(in srgb,var(--oro) 8%,var(--hoja)))}
 .aj-tab-b:focus-visible{outline:2px solid var(--oro-vivo);outline-offset:2px}
+/* Dislexia (OpenDyslexic): pestañas de Ajedrez sin desborde horizontal ni roce vertical en 280–1440 px */
+html[data-letra="dislexia"] .aj-tab-b{padding:8px 2px;letter-spacing:0!important;font-size:min(.72rem,3.3vw);line-height:1.42}
 
 .aj-arena{display:grid;gap:14px;align-items:start}
 @media (min-width:900px){.aj-arena{grid-template-columns:minmax(320px,min(468px,calc(100dvh - 440px))) minmax(0,1fr);gap:18px}}
