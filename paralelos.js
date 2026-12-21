@@ -1512,7 +1512,7 @@
     filas.push(sec("kp-fbiex", "Traducción de BiEx",
       h("div", { class: "kp-fbiex-c" },
         h("span", { class: "kp-fbiex-sello", text: "En preparación · Diccionario de BiEx" }),
-        h("p", { class: "kp-fs-pend", text: "En camino. Esta entrada forma parte del diccionario propio de BiEx, revisado desde la raíz y la gramática; en cuanto quede aprobada verás aquí su sentido exacto y sus matices." }))));
+        h("p", { class: "kp-fs-pend", text: "En marcha. Esta entrada forma parte del diccionario propio de BiEx, revisado desde la raíz y la gramática; en cuanto quede aprobada verás aquí su sentido exacto y sus matices." }))));
 
     // 4. Notas del aparato sobre esta palabra (evidencia textual antes de la base en inglés)
     const notas = (V.ap || []).filter((a) => a[0] === src && (src === "lxx" ? String(a[3]).includes("«" + t[0] + "»") : String(a[1]) === String(pid)));
