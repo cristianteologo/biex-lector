@@ -1810,6 +1810,10 @@ html[data-letra="dislexia"] .jg-escalera li span{hyphens:manual}
 .jg-yo>.jg-esq.e1{left:3px;top:3px}.jg-yo>.jg-esq.e2{right:3px;top:3px;transform:scaleX(-1)}
 .jg-yo{border-color:color-mix(in srgb,var(--et,var(--oro)) 55%,transparent)}
 .jg-etapa{margin-top:3px;font:600 .7rem/1.2 var(--f-ui);letter-spacing:.12em;text-transform:uppercase;color:var(--et,var(--oro-vivo))}
+:root[data-theme="light"] .jg-yo{border-color:color-mix(in srgb,var(--et-l,var(--oro)) 48%,var(--linea-2))}
+:root[data-theme="light"] .jg-etapa{color:var(--et-l,var(--oro-vivo))}
+:root[data-theme="light"] .jg-yo>.jg-esq svg [stroke="var(--et)"]{stroke:var(--et-l,var(--oro))}
+:root[data-theme="light"] .jg-yo>.jg-esq svg [fill="var(--et)"]{fill:var(--et-l,var(--oro))}
 .jg-yo.etapa-2 .jg-emb::before,.jg-yo.etapa-3 .jg-emb::before,.jg-yo.etapa-4 .jg-emb::before,.jg-yo.etapa-5 .jg-emb::before{content:"";position:absolute;inset:-26%;border-radius:50%;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,color-mix(in srgb,var(--et) 45%,transparent),transparent);will-change:opacity;animation:jg-aura-et 5.3s ease-in-out infinite alternate}
 .jg-yo.etapa-4 .jg-emb::before,.jg-yo.etapa-5 .jg-emb::before{animation-duration:4.1s}
 @keyframes jg-aura-et{0%{opacity:.45}100%{opacity:1}}
@@ -1932,12 +1936,12 @@ html[data-mov="no"] .jg-fj-fig .fa-luz.forjada{animation:none;opacity:.85}html[d
 html.con-modal .jg-muelle{opacity:0;pointer-events:none}
 html.jg-con-muelle .saltos-rap,html.jg-con-muelle .adelante{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 html.jg-con-muelle body{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
-html.jg-con-muelle.jg-con-sala body{padding-bottom:calc(124px + env(safe-area-inset-bottom,0px))}
+html.jg-con-muelle.jg-con-sala body{padding-bottom:calc(134px + env(safe-area-inset-bottom,0px))}
 /* BiEx (16-dic-2026): sin espacio vacío al final de la página, encima de la barra: con la barra, el body ya guarda su lugar (y el borde
    seguro del teléfono), así que el pie no suma otro relleno abajo; queda un respiro de 14 px (16 con la píldora de la sala) */
 html.jg-con-muelle #pie-b>div{padding-bottom:0}
-/* AL6 (22-nov-2026) + #110: píldora de Sala compacta y traslúcida acoplada limpiamente sobre el muelle */
-html.jg-con-muelle .jg-sala-p{bottom:calc(80px + env(safe-area-inset-bottom,0px));height:28px;margin:-28px auto 0;padding:0 12px;font-size:.74rem;letter-spacing:.01em;-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);background:linear-gradient(180deg,color-mix(in srgb,var(--hoja-2) 86%,transparent),color-mix(in srgb,var(--hoja) 92%,transparent))}
+/* AL6 (22-nov-2026) + #110 + L45 (1) (H-02): píldora de Sala separada por encima del muelle y sus insignias */
+html.jg-con-muelle .jg-sala-p{bottom:calc(92px + env(safe-area-inset-bottom,0px));height:28px;margin:-28px auto 0;padding:0 12px;font-size:.74rem;letter-spacing:.01em;-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);background:linear-gradient(180deg,color-mix(in srgb,var(--hoja-2) 94%,transparent),color-mix(in srgb,var(--hoja) 98%,transparent))}
 .jg-sala-av{display:grid;gap:6px;padding:11px 13px;border-radius:13px;border:1px solid color-mix(in srgb,#e5a94c 48%,var(--linea-2));background:color-mix(in srgb,#e5a94c 10%,var(--hoja-2));font:400 .83rem/1.45 var(--f-ui);color:var(--tinta)}
 .jg-sala-av b{color:var(--oro-vivo);font-weight:600}
 .jg-sala-av-pie{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -3906,8 +3910,8 @@ html[data-mov="no"] .l49-card{animation:none}
     // Tehillim [Salmos] 1:3): marco con filigrana de vid en las esquinas, cada etapa con su metal; desde la segunda, un aura que
     // respira tras el emblema; desde la cuarta, motas de luz; en la quinta, destellos rubí. Todo quieto salvo la opacidad.
     const poder = (y.av && y.av.poder) | 0, et = poder >= 2400 ? 5 : poder >= 1200 ? 4 : poder >= 600 ? 3 : poder >= 250 ? 2 : 1;
-    const ETN = ["", "Semilla", "Brote", "Raíz honda", "Copa", "Fruto"], ETC = ["", "#c9813f", "#c3ccd8", "#f0c04a", "#ffe39a", "#ff7d93"];
-    t.classList.add("etapa-" + et); t.style.setProperty("--et", ETC[et]);
+    const ETN = ["", "Semilla", "Brote", "Raíz honda", "Copa", "Fruto"], ETC = ["", "#c9813f", "#c3ccd8", "#f0c04a", "#ffe39a", "#ff7d93"], ETCL = ["", "#8a4c14", "#425062", "#7f5c0f", "#6b4b09", "#9c1d38"];
+    t.classList.add("etapa-" + et); t.style.setProperty("--et", ETC[et]); t.style.setProperty("--et-l", ETCL[et]);
     const esq = (cl) => h("span", { class: "jg-esq " + cl, "aria-hidden": "true" }, A.svg('<path d="M3 41C3 21 21 3 41 3" fill="none" stroke="var(--et)" stroke-width="1.6" stroke-linecap="round"/><path d="M9 41C9 25 25 9 41 9" fill="none" stroke="var(--et)" stroke-opacity=".5" stroke-width="1"/>' +
       '<path d="M15 24c3-6 9-8 13-5-4 4-9 6-13 5zM24 15c5-4 11-3 13 1-5 2-10 2-13-1z" fill="var(--et)" fill-opacity=".75"/><circle cx="8" cy="20" r="1.6" fill="var(--et)"/>', "0 0 44 44"));
     t.prepend(esq("e1"), esq("e2"));

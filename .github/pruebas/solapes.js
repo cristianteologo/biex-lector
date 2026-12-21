@@ -395,6 +395,46 @@ else (async () => {
         await ventana("Aa", "#/MRK/3", clic(".btn-aa"));
         await ventana("buscar", "#/MRK/4", clic(".btn-buscar"));
         await ventana("quién lee", "#/MRK/1", clic(".jg-pres-pill"));
+        // L45 (1) · Tanda A: contraste de .jg-etapa en Pergamino (H-01) y holgura de .jg-sala-p sobre .jg-muelle (H-02)
+        if (w <= 420 || w === 1280) {
+          await p.evaluate(() => { location.hash = "#/escudrina"; }); await asentar();
+          const tA = await p.evaluate(() => {
+            const out = [], doc = document.documentElement, prevT = doc.dataset.theme || "dark";
+            const rgb = (s) => { const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/.exec(s || ""); if (!m) return null; if (m[4] !== undefined && parseFloat(m[4]) < 0.1) return null; return [+m[1], +m[2], +m[3]]; };
+            const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+            const cr = (a, b) => { const l1 = lum(a), l2 = lum(b); return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05); };
+            const mu = document.querySelector(".jg-muelle");
+            let sp = document.querySelector(".jg-sala-p"); const creada = !sp;
+            if (creada && mu) {
+              sp = document.createElement("button"); sp.className = "jg-sala-p"; sp.type = "button";
+              sp.textContent = "Sala prueba · conectando…";
+              const pb = document.getElementById("pie-b"); pb ? pb.before(sp) : document.body.append(sp);
+            }
+            doc.classList.add("jg-con-sala");
+            for (const tm of ["dark", "light"]) {
+              doc.dataset.theme = tm;
+              if (mu && sp) {
+                const mr = mu.getBoundingClientRect(), sr = sp.getBoundingClientRect();
+                const gap = Math.round(mr.top - sr.bottom);
+                if (mr.height > 0 && sr.height > 0 && gap < 4) out.push({ k: "píldora de sala sobre el muelle (" + tm + ")", m: "píldora de sala (.jg-sala-p) demasiado cerca o encima de .jg-muelle en " + tm + " (holgura " + gap + " px, mín. 4 px)" });
+              }
+              if (tm === "light") {
+                const et = document.querySelector(".jg-etapa"), hj = et && et.closest(".jg-yo");
+                if (et && hj) {
+                  const fg = rgb(getComputedStyle(et).color);
+                  const bg = rgb(getComputedStyle(hj).backgroundColor) || rgb(getComputedStyle(document.body).backgroundColor) || [245, 240, 230];
+                  const r = fg ? cr(fg, bg) : 0;
+                  if (r < 4.5) out.push({ k: "contraste .jg-etapa en Pergamino", m: "etapa (.jg-etapa) con bajo contraste en Pergamino (" + r.toFixed(2) + ":1, mín. 4,5:1)" });
+                }
+              }
+            }
+            if (creada && sp) sp.remove();
+            doc.classList.remove("jg-con-sala");
+            doc.dataset.theme = prevT;
+            return out;
+          });
+          anotar(et + " #/escudrina (L45 A)", tA);
+        }
       }
       await ctx.close();
     }
