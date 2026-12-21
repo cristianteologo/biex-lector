@@ -38,3 +38,4 @@ Fechas de escritura de la línea del tiempo: John Arthur Thomas Robinson [J. A. 
 Traducción, transliteración y análisis: BiEx – Biblia Exacta ©™. Todos los derechos reservados.
 
 Paisajes sonoros (`datos/audio/ambiente/`): composiciones instrumentales bajo dirección de BiEx – Biblia Exacta (2026), de distribución gratuita junto al lector.
+
