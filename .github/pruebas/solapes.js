@@ -14,8 +14,11 @@
 require("./aislar"); // ninguna prueba llama al servidor real del juego ni al sitio publicado (aislar.js)
 const { chromium } = require("playwright");
 const URL = process.argv[2] || "http://127.0.0.1:8766/index.html";
-const VISTAS = [[360, 780, true], [412, 915, true], [1280, 800, false]]
-  .filter((v) => !process.env.ANCHOS || process.env.ANCHOS.split(",").includes(String(v[0])));
+// L43 (auditoría estética, tablet, zoom y horizontal): 768 × 1024 y 640 × 900 (tablet y zoom) corren con el trabajo de 1280, y 844 × 390
+// (teléfono en horizontal) con el de 412; con los tamaños 1, 5 y 9 para no alargar el trabajo. [ancho, alto, táctil, trabajo, tamaños]
+const VISTAS = [[360, 780, true], [412, 915, true], [1280, 800, false],
+  [768, 1024, true, 1280, [1, 5, 9]], [640, 900, true, 1280, [1, 5, 9]], [844, 390, true, 412, [1, 5, 9]]]
+  .filter((v) => !process.env.ANCHOS || process.env.ANCHOS.split(",").includes(String(v[3] || v[0])));
 const TAMS = (process.env.TAMS || "1,2,3,4,5,6,7,8,9").split(",").map(Number);
 const SOLO = process.env.SOLO || "";
 const LECTURA = ["#/MRK/1", "#/JHN/3/o", "#/MRK/1/a"];
@@ -333,8 +336,8 @@ else if (process.env.AUTOPRUEBA) autoprueba().catch((e) => { console.log("✗ " 
 else (async () => {
   const b = await chromium.launch(); const hallazgos = new Map(); let vistas = 0;
   const anotar = (donde, lista) => { vistas++; for (const { k, m } of lista) { if (!hallazgos.has(k)) hallazgos.set(k, { m, en: [] }); hallazgos.get(k).en.push(donde); } };
-  const pasar = async ([w, h, movil]) => {
-    for (const tam of TAMS) {
+  const pasar = async ([w, h, movil, , tams]) => {
+    for (const tam of (tams && !process.env.TAMS ? tams : TAMS)) {
       const ctx = await b.newContext({ viewport: { width: w, height: h }, isMobile: movil, hasTouch: movil, reducedMotion: "reduce", bypassCSP: true });
       await simularJuego(ctx);
       await ctx.addInitScript(([tam, yo]) => {
@@ -350,7 +353,7 @@ else (async () => {
           localStorage.setItem("biex:planes", JSON.stringify({ act: "anual", hechos: {}, ini: {}, fechas: {} }));
         } catch (e) {}
       }, [tam, JUEGO_YO]);
-      const p = await ctx.newPage(); const et = w + " px · tamaño " + tam;
+      const p = await ctx.newPage(); const et = (w > 700 && w < 1000 || h < 500 ? w + "×" + h : w + " px") + " · tamaño " + tam;
       p.on("pageerror", (e) => anotar(et, [{ k: "error de la página · " + e.message, m: "error de la página · " + e.message }]));
       await p.goto(URL + "#/"); await p.waitForSelector("#vista > *");
       const puesto = await p.evaluate(() => document.documentElement.dataset.tam);

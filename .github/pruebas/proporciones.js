@@ -337,7 +337,7 @@ function medir([raizSel, LIM]) {
     }
     if (r.height > LIM.avisoAltoMax) mal("aviso alto · " + cadena(el), "aviso flotante demasiado alto (" + Math.round(r.height) + " px) · " + cadena(el));
   }
-  // 15) Neon (2-dic-2026) · Cero regla lateral (barra vertical ni conflicto scrollbar-color que desactiva ::-webkit-scrollbar en Chrome 121+)
+  // 15) 2-dic-2026 · Cero regla lateral (barra vertical ni conflicto scrollbar-color que desactiva ::-webkit-scrollbar en Chrome 121+)
   if (!raizSel) {
     const csR = getComputedStyle(document.documentElement);
     const canal = window.innerWidth - document.documentElement.clientWidth;
@@ -519,7 +519,7 @@ else (async () => {
         await p.evaluate((r) => { location.hash = r; }, r); await asentar();
         registrar(et + " " + r, await p.evaluate(medir, [null, LIM]).catch((e) => ({ hall: [{ k: "no se pudo medir " + r, m: "no se pudo medir " + r + ": " + e.message }], datos: [] })));
       }
-      // #117 (Neon, 2-dic-2026) · Guardas permanentes para puntos ciegos críticos:
+      // #117 (2-dic-2026) · Guardas permanentes para puntos ciegos críticos:
       // A) Con sesión de Escudriña: botón Compartir visible en Escudriña + simetría/espacio al final del capítulo en Lectura y en Modo Contemplar
       if (soloEscudrina && !rutasCustom && (tam === 1 || tam === 9)) {
         await p.evaluate(() => { location.hash = "#/escudrina"; }); await asentar();
@@ -618,7 +618,7 @@ else (async () => {
           await p.evaluate(() => { const b = document.querySelector(".btn-cont-salir"); if (b) b.click(); });
           await p.waitForTimeout(200);
         }
-        // #117 (Neon, 2-dic-2026): Antigua Voluntad (capas+Friedman por defecto, créditos replegados, ranking, ficha de análisis y perícopas en Enfoque) + Apócrifos
+        // #117 (2-dic-2026): Antigua Voluntad (capas+Friedman por defecto, créditos replegados, ranking, ficha de análisis y perícopas en Enfoque) + Apócrifos
         if ((tema === "dark" && tam === 5) || (tema === "light" && tam === 1)) {
           await p.evaluate(() => { localStorage.removeItem("biex:kp:pref"); location.hash = "#/paralelos/GEN/1"; });
           await p.waitForSelector("#kp-v1", { timeout: 8000 }).catch(() => {}); await asentar();
