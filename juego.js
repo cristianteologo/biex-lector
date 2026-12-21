@@ -3418,6 +3418,36 @@ html[data-mov="no"] .l49-fx-onda,html[data-mov="no"] .l49-fx-anillo,html[data-mo
 html[data-mov="no"] .l49-fx-bg{animation:l49-flash 260ms ease-out both}
 html[data-mov="no"] .l49-fx-dest{display:none}
 html[data-mov="no"] .l49-card{animation:none}
+/* L45 (1) · Tanda C (H-04): en móvil dentro de Escudriña las píldoras flotantes (Faro / Compartir / Atrás) tapan tarjetas y cifras;
+   se ocultan hasta 600 px y Faro queda accesible en un botón compacto dentro de la cabecera */
+.jg-sub-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.jg-faro-mov{display:none;align-items:center;gap:6px;min-height:32px;padding:4px 10px;border-radius:999px;border:1px solid color-mix(in srgb,var(--oro) 44%,var(--linea));background:color-mix(in srgb,var(--hoja-2) 88%,transparent);color:var(--oro-vivo);font:600 .72rem/1 var(--f-ui);cursor:pointer;white-space:nowrap;flex:none}
+.jg-faro-mov .jg-faro-dot{width:7px;height:7px;border-radius:50%;background:var(--oro-vivo);box-shadow:0 0 8px color-mix(in srgb,var(--oro-vivo) 80%,transparent);flex:none}
+.jg-faro-mov .jg-faro-n{display:inline-grid;place-items:center;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:var(--oro-vivo);color:var(--sobre-oro,#16120b);font:700 .62rem/16px var(--f-ui);font-variant-numeric:tabular-nums}
+.jg-faro-mov[hidden]{display:none!important}
+@media (max-width:600px){
+  html.jg-con-muelle .faro-btn,html.jg-con-muelle .saltos-rap{opacity:0!important;pointer-events:none!important}
+  html.jg-con-muelle .jg-faro-mov:not([hidden]){display:inline-flex}
+}
+/* L45 (1) · Tanda D (H-05, H-06, H-07, H-08): tipografía de ficha Ola 7 (en el constructor de la caja), selectores del Muro, apodo en Hoy t8–t9 y chip en Tesoro */
+.jg-muro-cita{align-items:stretch}
+@media (max-width:420px){
+  .jg-muro-cita .jg-muro-sel:not(.jg-muro-lib){flex:1 1 calc(50% - 4px);min-width:0}
+  .jg-muro-cita .jg-muro-sel:last-child{flex-basis:100%}
+  html[data-tam="8"] .jg-yo .jg-perfil,html[data-tam="9"] .jg-yo .jg-perfil{grid-template-columns:auto minmax(0,1fr)}
+  html[data-tam="8"] .jg-yo .jg-nombre,html[data-tam="9"] .jg-yo .jg-nombre{font-size:clamp(.78rem,calc(100cqi / var(--ap-ch,10) * 1.42),1.24rem)}
+  html[data-tam="8"] .jg-yo .jg-nv,html[data-tam="9"] .jg-yo .jg-nv{grid-column:2;justify-self:start;width:auto;height:auto;min-width:0;padding:3px 10px;border-radius:999px;flex-direction:row;gap:5px}
+  html[data-tam="8"] .jg-yo .jg-nv b,html[data-tam="9"] .jg-yo .jg-nv b{font-size:.95rem}
+  html[data-tam="8"] .jg-yo .jg-nv small,html[data-tam="9"] .jg-yo .jg-nv small{font-size:.66rem}
+  .jg-pp-prox{grid-template-columns:42px minmax(0,1fr)}
+  .jg-pp-prox-n{grid-column:1/-1;justify-self:start}
+}
+/* L45 (1) · Tanda E (H-12, H-14, H-16): fondo cálido para Ser 2.5D en Pergamino, reloj del Coloso sin punto medio inicial y pestañas de Tienda */
+:root[data-theme="light"] #jg-ser-interior .ser-in.s25-on{border-radius:18px;background:radial-gradient(64% 72% at 50% 48%,rgba(54,39,20,.68),rgba(28,20,11,.88) 72%,rgba(20,15,9,.94));box-shadow:inset 0 0 0 1px rgba(154,112,38,.36),0 14px 28px -18px rgba(38,26,10,.55)}
+.jg-col-reloj{row-gap:3px;column-gap:10px}
+.jg-col-reloj-2{white-space:nowrap}
+.jg-seg.jg-tienda-seg{display:flex;flex-wrap:wrap}
+.jg-seg.jg-tienda-seg>button{flex:1 1 auto;min-width:0;max-width:100%;overflow-wrap:break-word;word-break:normal;white-space:normal}
 `;
 
   // ------------------------------------------------------------------ vistas
@@ -3899,7 +3929,7 @@ html[data-mov="no"] .l49-card{animation:none}
     const t = tarjeta(null, null, h("div", { class: "jg-perfil" },
       h("a", { class: "jg-emb", href: "#/escudrina/cuenta", "aria-label": "Editar tu emblema y tu apodo", title: "Editar" }, emblema(l, c, marcoVisible(y), y.foto ? y.inv + "." + y.foto : ""),
         h("span", { class: "jg-lapiz", "aria-hidden": "true" }, A.svg('<path d="M4 20l1.2-4.6L15.8 4.8a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M13.6 7l3.4 3.4" fill="none" stroke="currentColor" stroke-width="1.9"/>'))),
-      h("div", { class: "jg-pid" }, h("p", { class: "jg-nombre", style: "--ap-ch:" + Math.max(8, String(y.apodo || "").length), title: y.apodo, text: y.apodo }), h("div", { class: "jg-rango", text: y.rangoNombre + " · nivel " + y.nivel })),
+      h("div", { class: "jg-pid" }, h("p", { class: "jg-nombre", style: "--ap-ch:" + Math.max(8, String(y.apodo || "").length), title: y.apodo, text: y.apodo }), h("div", { class: "jg-rango", text: y.rangoNombre + " · nivel\u00a0" + y.nivel })),
       h("div", { class: "jg-nv", title: "Tu nivel" }, h("b", { text: String(y.nivel) }), h("small", { text: "nivel" }))),
       // los distintivos van en su propia fila, centrados: ya no chocan con el sello del nivel (simetría, BiEx 10-nov-2026)
       chips.length ? h("div", { class: "jg-chips jg-chips-yo" }, chips) : null,
@@ -4575,10 +4605,37 @@ html[data-mov="no"] .l49-card{animation:none}
   };
   window.addEventListener("hashchange", alSalirRuta);
   window.addEventListener("biex:ruta", alSalirRuta);
+  function botonFaroMov() {
+    const bt = h("button", {
+      type: "button",
+      class: "jg-faro-mov",
+      hidden: true,
+      "aria-label": "Avisos del Faro",
+      onclick: () => { const b = document.getElementById("btn-faro"); if (b) b.click(); },
+    }, h("span", { class: "jg-faro-dot", "aria-hidden": "true" }), h("span", { text: "Faro" }), h("span", { class: "jg-faro-n", hidden: true }));
+    const numEl = bt.lastElementChild;
+    const sync = () => {
+      const f = document.getElementById("btn-faro");
+      const ok = !!(f && !f.hidden);
+      bt.hidden = !ok;
+      const cnt = ok ? f.querySelector(".faro-cnt") : null;
+      const n = cnt && !cnt.hidden ? String(cnt.textContent || "").trim() : "";
+      numEl.hidden = !n; numEl.textContent = n;
+      bt.setAttribute("aria-label", n ? "Avisos del Faro (" + n + ")" : "Avisos del Faro");
+    };
+    sync();
+    const f0 = document.getElementById("btn-faro");
+    if (f0 && window.MutationObserver) {
+      const mo = new MutationObserver(() => { if (!bt.isConnected) return mo.disconnect(); sync(); });
+      mo.observe(f0, { attributes: true, attributeFilter: ["hidden"], childList: true, subtree: true });
+    }
+    return bt;
+  }
   function cabeceraJuego(sec) {
     const t = TIT[sec] || TIT.hoy;
     const ayuda = sec === "hoy" ? h("a", { class: "jg-ayuda", href: "#/escudrina/guia", title: "Cómo se juega", "aria-label": "Cómo se juega: paso a paso y a tu ritmo", onclick: () => { S.guiaPaso = 0; vibrar(8); } }, ico("jugar"), h("span", { text: "Cómo se juega" })) : null;
-    return h("div", { class: "panel-cab jg-cab2" }, h("div", {}, h("small", { text: "Escudriña · El Códice Viviente" }), h("h1", { class: "texto", text: t[0] })), h("div", { class: "jg-cab-d" }, h("p", { class: "jg-mini", text: t[1] }), ayuda));
+    const fm = botonFaroMov();
+    return h("div", { class: "panel-cab jg-cab2" }, h("div", {}, h("small", { text: "Escudriña · El Códice Viviente" }), h("h1", { class: "texto", text: t[0] })), h("div", { class: "jg-cab-d" }, h("p", { class: "jg-mini", text: t[1] }), ayuda, fm));
   }
   // AA21 · Renuevo (BiEx, 14-nov-2026; אִיּוֹב [Job] 14:7): el árbol cortado vuelve a brotar. Muestra el Renuevo en curso con sus
   // misiones de la semana, o las perseverancias rotas que esperan uno (se compra en la tienda del Árbol, uno cada 2 semanas)
@@ -5239,7 +5296,7 @@ html[data-mov="no"] .l49-card{animation:none}
       if (!k.prox) { el.replaceChildren(A.svg(A.ICO.tiempo), h("span", { text: k.cg >= k.max ? "Cargas llenas: " + k.max + " de " + k.max + " listas para atacar" : "Una carga cada 3 h, hasta " + k.max })); return false; }
       const a = restaTexto(k.prox), b = restaTexto(k.lleno);
       if (prox.textContent !== a) prox.textContent = a;
-      if (k.cg + 1 < k.max) { if (!lleno.isConnected) tx2.replaceChildren(" · todas en ", lleno); if (lleno.textContent !== b) lleno.textContent = b; } else if (tx2.textContent) tx2.replaceChildren();
+      if (k.cg + 1 < k.max) { if (!lleno.isConnected) tx2.replaceChildren(h("span", { class: "jg-col-reloj-2" }, "Todas en ", lleno)); if (lleno.textContent !== b) lleno.textContent = b; } else if (tx2.textContent) tx2.replaceChildren();
       return true;
     };
     if (poner()) { const iv = setInterval(() => { if (!el.isConnected) { clearInterval(iv); return; } if (!document.hidden && !poner()) clearInterval(iv); }, 30e3); }
@@ -9541,6 +9598,22 @@ html[data-mov="no"] .l49-card{animation:none}
         : '<circle cx="11.5" cy="24.5" r="1.5" fill="#fffaf0"/><circle cx="36.5" cy="24.5" r="1.5" fill="#fffaf0"/><circle cx="16" cy="13.8" r="1.35" fill="#fffaf0"/><circle cx="32" cy="13.8" r="1.35" fill="#fffaf0"/>';
       return s + '<path d="M18.5 40.8c3.2 1.8 7.8 1.8 11 0" fill="none" stroke="#f5cb62" stroke-width="1.9" stroke-linecap="round"/>' + ad;
     }
+    if (ran === "codice") {
+      return '<rect x="7" y="10" width="34" height="28" rx="3" fill="#4f3318" stroke="#d9a538" stroke-width="1.2"/>' +
+        '<path d="M9.5 12.5h13.5c1 0 1 .6 1 1.4v21.6c0-.8-1-1.4-2-1.4H9.5z" fill="#f3e8ce" stroke="#9f7a38" stroke-width=".7"/>' +
+        '<path d="M38.5 12.5H25c-1 0-1 .6-1 1.4v21.6c0-.8 1-1.4 2-1.4h12.5z" fill="#ebe0c3" stroke="#9f7a38" stroke-width=".7"/>' +
+        '<path d="M24 12.5v23" stroke="#8a5a18" stroke-width="1.4"/>' +
+        '<path d="M12.5 17.5h8.2M12.5 21.5h8.2M12.5 25.5h6.4M27.3 17.5h8.2M27.3 21.5h8.2M27.3 25.5h6.4" stroke="#8d6e3a" stroke-width="1" stroke-linecap="round" opacity=".78"/>' +
+        '<path d="M22.5 34.5L24 41.5L25.5 34.5" fill="#b83b32"/>';
+    }
+    if (ran === "reliquia") {
+      return '<path d="M15.5 38h17l-1.8 3.2H17.3z" fill="#8e621c" stroke="#f2cf78" stroke-width=".8"/>' +
+        '<path d="M19 38v-4.5c-4.4-1.6-6.8-6-6.2-11.2.4-3.4 2.4-6.3 5.2-7.8l-.8-3.2h13.6l-.8 3.2c2.8 1.5 4.8 4.4 5.2 7.8.6 5.2-1.8 9.6-6.2 11.2V38z" fill="#c9932e" stroke="#5e3a0a" stroke-width="1.1"/>' +
+        '<path d="M16 11.3h16l-1.4-2.8H17.4z" fill="#f0c862" stroke="#6b440e" stroke-width=".8"/>' +
+        '<circle cx="24" cy="7.5" r="2.1" fill="#fff0be" stroke="#7d5414" stroke-width=".8"/>' +
+        '<path d="M13.5 22.8Q24 25.6 34.5 22.8" fill="none" stroke="#fff3c8" stroke-width="1.2" opacity=".88"/>' +
+        '<circle cx="24" cy="24.2" r="2.4" fill="#32b89a" stroke="#fff4cb" stroke-width=".8"/>';
+    }
     return '<circle cx="24" cy="24" r="19" fill="#d9a538" stroke="#5e3a0a" stroke-width="1.2"/><circle cx="24" cy="24" r="16.2" fill="none" stroke="#fff3c8" stroke-width=".85" stroke-dasharray="1.8 2" opacity=".75"/>' +
       (id === "sello-estrella"
         ? '<circle cx="24" cy="24" r="14.4" fill="#121c36" stroke="#7a5212" stroke-width=".8"/><path d="M12.5 30.2Q24 27 35.5 30.2" fill="none" stroke="#f2c866" stroke-width="1.5" stroke-linecap="round"/><path d="M16.5 33.6Q24 31.6 31.5 33.6" fill="none" stroke="#f2c866" stroke-width=".9" opacity=".6" stroke-linecap="round"/><circle cx="24" cy="21.5" r="7.2" fill="#ffe8a8" opacity=".24"/><circle cx="24" cy="21.5" r="4.5" fill="#ffeeb8" opacity=".65"/><circle cx="24" cy="21.5" r="2.6" fill="#fffef8"/>'
@@ -9562,7 +9635,7 @@ html[data-mov="no"] .l49-card{animation:none}
     const prAp = (y.apodoCambio && y.apodoCambio.precio) || 120;
     const uso = h("ul", { class: "ap-uso" }, d.uso.map(([id, n, pr, ds]) => fila(id, n, conPieza(id) ? ds + " · con tu pieza de Renuevo, sin dracmas" : ds, h("button", { class: "btn chico " + (P.dr >= pr || conPieza(id) ? "dr-ok" : "dr-falta"), type: "button", onclick: (e) => comprar(e, "uso:" + id, n + ": listo") }, h("span", { text: conPieza(id) ? "Pieza" : pr + " dr." })))),
       fila("apodo", "Cambio de apodo", "Una vez cada 3 semanas", h("a", { class: "btn chico " + (P.dr >= prAp ? "dr-ok" : "dr-falta"), href: "#/escudrina/cuenta" }, h("span", { text: prAp + " dr." }))));
-    const NOM = { aura: "Auras", manto: "Mantos", corona: "Lauros", sello: "Sellos" };
+    const NOM = { aura: "Auras", manto: "Mantos", corona: "Lauros", sello: "Sellos", codice: "Códices", reliquia: "Reliquias" };
     // Qué da cada accesorio (BiEx, 12-nov-2026): el poder al tenerlo (25; los raros de papiro, 55 desde L28: def.poderAcc y def.poderRaro), se luce en el emblema y en
     // el Árbol, y cada uno con su enseñanza (tema en palabras de Claude, con la cita para leerla en BiEx)
     // [enseñanza, libro, capítulo:versos]; los raros llevan su cita propia (RAROS_C)
@@ -9596,7 +9669,7 @@ html[data-mov="no"] .l49-card{animation:none}
     const tituloAcc = (id, cita) => { const x = DA[id], dp = "Da +" + poderAcc7(id) + " de poder."; return x && x[1] ? dp + " " + (x[0] ? x[0] + " (" + refAcc(x) + ")." : refAcc(x)) : dp + (cita ? " " + cita : ""); };
     let ran = A.store.get("jg:tiendaRan", "aura"); if (!d.ranuras.includes(ran)) ran = d.ranuras[0];
     const vitrina = h("ul", { class: "ap-vitrina", "aria-live": "polite" });
-    const pestanas = h("div", { class: "jg-seg fila", role: "group", "aria-label": "Accesorios" }, d.ranuras.map((r) => h("button", { type: "button", "aria-pressed": String(r === ran), onclick: (e) => {
+    const pestanas = h("div", { class: "jg-seg jg-tienda-seg", role: "group", "aria-label": "Accesorios" }, d.ranuras.map((r) => h("button", { type: "button", "aria-pressed": String(r === ran), onclick: (e) => {
       ran = r; A.store.set("jg:tiendaRan", r); for (const b of pestanas.children) b.setAttribute("aria-pressed", String(b === e.currentTarget)); pintarV(); vibrar(6); } }, NOM[r] || r)));
     const colorAcc = (id, r) => r === "aura" ? AURA_C[id] || "#f5c64e" : r === "manto" ? (MANTO_C[id] || ["#d4a84a"])[0] : r === "corona" ? (id === "corona-palmas" ? "#c2e058" : id === "corona-laurel" ? "#6eb85e" : "#9bc46a") : id === "sello-rollo" ? "#e55b5b" : id === "sello-estrella" ? "#8bb8ff" : "#f5c64e";
     function pintarV() {
@@ -9775,7 +9848,10 @@ html[data-mov="no"] .l49-card{animation:none}
     // densidad (nunca ampliado); el dibujo vectorial queda debajo de respaldo mientras llega o si no llega
     if (m.p.img && m.escena) {
       const raiz = BASE_JG + "img/ola7/" + encodeURIComponent(m.p.id) + "_", im = document.createElement("img");
-      im.className = "ao7-img"; im.alt = ""; im.width = im.height = m.tam; im.decoding = "async"; im.loading = "lazy";
+      const enF = !!(m.enModal || el.closest("dialog"));
+      im.className = "ao7-img"; im.alt = ""; im.width = im.height = m.tam;
+      im.decoding = enF ? "sync" : "async"; im.loading = enF ? "eager" : "lazy";
+      if (enF) im.fetchPriority = "high";
       im.sizes = m.tam + "px"; im.srcset = raiz + "256.webp 256w, " + raiz + "512.webp 512w, " + raiz + "1024.webp 1024w"; im.src = raiz + "256.webp";
       im.addEventListener("load", () => el.classList.add("ao7-conimg"), { once: true });
       im.addEventListener("error", () => { im.remove(); el.classList.remove("ao7-conimg"); }, { once: true });
@@ -9950,7 +10026,7 @@ html[data-mov="no"] .l49-card{animation:none}
     if (tiene) return h("button", { class: cl + (puesta ? "" : "oro"), type: "button", onclick: (e) => equipar7(e, p, puesta) }, h("span", { text: puesta ? "Quitar" : "Equipar" }));
     if (!aLaVenta7(p.id, av) || nivel < p.nivel || !S.token) return null;
     return h("button", { class: cl + (dr >= p.precio ? "dr-ok" : "dr-falta"), type: "button", "aria-label": "Comprar " + p.nombre + " por " + p.precio + " dracmas", onclick: (e) => comprar7(e, p) },
-      h("span", { text: grande ? "Comprar · " + fmt(p.precio) + " dr." : fmt(p.precio) + " dr." }));
+      h("span", { text: grande ? "Comprar · " + fmt(p.precio) + "\u00a0dr." : fmt(p.precio) + "\u00a0dr." }));
   }
   function fila7(p, av, nivel, dr, enLaVitrina) {
     const puesta = av.acc[p.ranura] === p.id, abrir = () => { pedirGiro7(); ficha7(p); };
@@ -9959,7 +10035,7 @@ html[data-mov="no"] .l49-card{animation:none}
     return h("li", { class: "ao7-fila" + (puesta ? " ao7-puesta" : "") + (!enLaVitrina && enVitrina7(p.id) ? " ao7-hoy" : ""), style: "--ao7-rc:" + RAR7[p.rareza][1] }, fig,
       h("div", { class: "ao7-txt" },
         h("button", { class: "ao7-nom", type: "button", onclick: abrir, text: p.nombre }),
-        h("small", { class: "ao7-meta" }, h("b", { text: RAR7[p.rareza][0] }), " · " + RAN7[p.ranura][0] + " · nivel " + p.nivel + " · ", h("span", { class: "ao7-pz", text: "poder " + (av.inv.includes(p.id) && def7() ? fmt(poderPieza7(p, pz7(av, p))) : rango7(p)) }), enLaVitrina ? "" : " · " + fmt(p.precio) + " dr.")),
+        h("small", { class: "ao7-meta" }, h("b", { text: RAR7[p.rareza][0] }), " · " + RAN7[p.ranura][0] + " · nivel " + p.nivel + " · ", h("span", { class: "ao7-pz", text: "poder " + (av.inv.includes(p.id) && def7() ? fmt(poderPieza7(p, pz7(av, p))) : rango7(p)) }), enLaVitrina ? "" : " · " + fmt(p.precio) + "\u00a0dr.")),
       h("div", { class: "ao7-acc" }, estados7(p, av, nivel, enLaVitrina), boton7(p, av, nivel, dr, false)));
   }
   // «Nueva vitrina en X h» (dato del servidor: prox); el texto cambia en su sitio, solo cuando cambia lo que dice
@@ -10137,6 +10213,7 @@ html[data-mov="no"] .l49-card{animation:none}
           ...extra,
           !tiene && O7.vit && O7.vit.prox > Date.now() ? h("p", { class: "jg-mini ao7-nota", text: "Nueva vitrina en " + enCuanto7(O7.vit.prox - Date.now()) + "." }) : null));
       caja.classList.add("ao7-caja-ficha");
+      const tb7 = caja.querySelector(".m-tit b"); if (tb7) { tb7.style.textTransform = "none"; tb7.style.letterSpacing = ".04em"; }
       return caja;
     };
     const vista = () => { if (!G7.abierta || !G7.abierta.isConnected || G7.meta.get(G7.abierta).p !== p) { O7_VISTAS.delete(vista); return; } A.reemplazarModal(fn); };
@@ -10732,7 +10809,7 @@ html[data-mov="no"] .l49-card{animation:none}
     },
   });
   // N1: el ícono de compartir de cada sección, junto a su ceja (lo presta el lector)
-  const cabSub = (t, sub, dest) => h("div", { class: "panel-cab" }, enlaceVolver(dest), h("h1", { class: "texto", text: t }), sub ? h("p", { class: "est-sub", text: sub }) : null);
+  const cabSub = (t, sub, dest) => h("div", { class: "panel-cab" }, h("div", { class: "jg-sub-top" }, enlaceVolver(dest), botonFaroMov()), h("h1", { class: "texto", text: t }), sub ? h("p", { class: "est-sub", text: sub }) : null);
   // ------------------------------------------------------------------ L29 · el Muro de reflexiones (AC9; decisiones 58 a 61 y 86 de BiEx)
   // Lo que los lectores comparten por elección directa (la casilla nunca viene marcada, BiEx 22-nov-2026): reflexiones escritas y versos
   // marcados, revisados por el equipo antes de verse. Se lee sin cuenta; con sesión se marca «Edificante», se reporta y se ve «Mis aportes».
@@ -14536,7 +14613,7 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
         h("div", { class: "jg-acciones" }, h("button", { class: "btn chico", type: "button", onclick: () => copiar(c.cod, "Código copiado") }, ico("copiar"), h("span", { text: "Copiar el código" })),
           h("button", { class: "btn chico oro", type: "button", onclick: async () => compartir("Escudriña · compañía «" + nomComp + "»", "Únete a mi compañía «" + nomComp + "» en Escudriña: leemos juntos la Nueva Voluntad traducida palabra por palabra del griego.", await enlaceSeccion("#/escudrina/c/" + c.cod)) }, ico("compartir"), h("span", { text: "Compartir el enlace" }))),
         c.mia ? h("button", { class: "btn chico jg-cod-nuevo", type: "button", onclick: async () => { const x = await pedir("/compania/codigo", { metodo: "POST", cuerpo: {} }); if (x.error) return A.avisar(mensaje(x)); actualizarYo(x.yo); A.avisar("Código nuevo: el anterior ya no sirve"); repintar(); } }, "Cambiar el código") : null),
-      tarjeta("Esta semana", null, h("ol", { class: "jg-lista" }, r.miembros.map((x) => { const [l, cc] = embDe(x.emb), ex = resumenStatsPub(x); return h("li", { class: "jg-fila jg-fila-jug" + (x.yo ? " yo" : "") }, h("span", { class: "p", text: String(x.p) }), emblema(l, cc, x.marco, x.foto),
+      tarjeta("Esta semana", null, h("ol", { class: "jg-lista" }, (Array.isArray(r.miembros) ? r.miembros : []).map((x) => { const [l, cc] = embDe(x.emb), ex = resumenStatsPub(x); return h("li", { class: "jg-fila jg-fila-jug" + (x.yo ? " yo" : "") }, h("span", { class: "p", text: String(x.p) }), emblema(l, cc, x.marco, x.foto),
         h("span", { class: "n" }, nombreClicable(x.apodo), h("small", { text: plural(x.v, "verso", "versos") + " · nivel " + x.nivel + (ex ? " · " + ex : "") })), h("span", { class: "x", text: fmt(x.x) })); })),
         h("p", { class: "jg-mini", text: "Se actualiza cada media hora mientras leen, y al cerrar la lectura." })),
       h("div", { class: "jg-acciones" }, h("a", { class: "btn chico", href: "#/escudrina/companias" }, h("span", { text: "Clasificación de compañías" })), salir));
@@ -15562,7 +15639,7 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
           return h("li", {},
             h("div", {},
               h("b", { text: nombreLC(lc) }),
-              h("small", { class: "jg-pres-quien" }, ...quien.flatMap((q, i) => i ? [", ", q] : [q]), mas > 0 ? (quien.length ? " y " : "") + plural(mas, "persona más", "personas más").replace(/^1 persona más$/, quien.length ? "1 más" : "1 persona") : quien.length ? null : plural(cnt, "persona", "personas"))),
+              h("small", { class: "jg-pres-quien" }, ...quien.flatMap((q, i) => i ? [", ", q] : [q]), mas > 0 ? (quien.length ? " y " : "") + plural(mas, "persona más", "personas más").replace(/^1 persona más$/, quien.length ? "1\u00a0más" : "1\u00a0persona") : quien.length ? null : plural(cnt, "persona", "personas"))),
             h("div", { class: "jg-pres-acc" },
               destC ? irB(destC, "Ir a " + nombreLC(lc)) : null,
               S.token ? h("button", { type: "button", class: "btn chico oro", onclick: (e) => { A.cerrarModal(); acompanar(lc, e.currentTarget); } }, h("span", { text: "Acompañar" })) : null));
