@@ -469,7 +469,7 @@
     const conmutar = (k, et, ico, titulo, despues) => h("button", { type: "button", class: "kp-btn kp-btn-s kp-sw", "data-sw": k, "aria-pressed": String(P[k] === "si"), title: titulo,
       onclick: (e) => { P[k] = P[k] === "si" ? "no" : "si"; guardar(); e.currentTarget.setAttribute("aria-pressed", String(P[k] === "si")); if (despues) despues(); else alCambiar(); } }, X.svg(ico), et);
     const todosAbiertos = () => { const xs = [...ctx.tabla.querySelectorAll(".kp-per-c")]; return xs.length > 0 && xs.every((x) => !x.hidden); };
-    const bEnf = conmutar("enf", "Enfoque", X.ICO.contemplar || X.ICO.libro, "Una perícopa a la vez: al abrir una, las demás se pliegan");
+    const bEnf = conmutar("enf", "Enfoque", X.ICO.contemplar || X.ICO.libro, "Una perícopa (párrafo del códice) a la vez: al abrir una, las demás se pliegan");
     const bPleg = h("button", { type: "button", class: "kp-btn kp-btn-s", onclick: () => {
       const abrir = !todosAbiertos();
       if (abrir && P.enf === "si") {
@@ -485,7 +485,7 @@
     return h("div", { class: "kp-herr" },
       X.elegirTextos(P, () => { releer(); alCambiar(); }),
       h("div", { class: "kp-herr-d" },
-        conmutar("morf", "Interlineal", X.ICO.lista, "Sobre cada palabra, su análisis (morfología) en colores y su número de Strong"),
+        conmutar("morf", "Interlineal", X.ICO.lista, "Muestra sobre cada palabra su clase gramatical en colores y su número de diccionario Strong"),
         bEnf,
         bPleg,
         h("button", { type: "button", class: "kp-btn kp-btn-s", onclick: () => configuracion(alCambiar) }, X.svg(X.ICO.opciones), "Configuración"),
@@ -502,10 +502,10 @@
       h("span", {}, h("b", { text: t }), h("small", { text: nota })));
     const cuerpo = h("div", { class: "kp-conf" },
       h("section", {}, h("h3", { class: "kp-fs-t", text: "Lectura" }),
-        grupo("strong", "Números de Strong sobre cada palabra", [["si", "Ver"], ["no", "Ocultar"]], "El número del diccionario de Strong de cada palabra hebrea (H) y griega (G), para buscarla en cualquier léxico."),
-        grupo("morf", "Interlineal: el análisis sobre cada palabra", [["no", "Ocultar"], ["si", "Ver"]], "Arriba de cada palabra, su análisis en colores según su clase (verbo, sustantivo, preposición…): en el hebreo, los códigos de la Biblia hebrea morfológica de Open Scriptures (OSHB); en el griego, los de la Septuaginta, al estilo de Robinson. Debajo, el número de Strong."),
-        grupo("enf", "Enfoque", [["no", "Todas las perícopas"], ["si", "Una perícopa a la vez"]], "Para leer sin distracciones: al abrir una perícopa, las demás se pliegan."),
-        grupo("ap", "Aparato de cada verso", [["no", "Cerrado"], ["si", "Abierto"]]),
+        grupo("strong", "Números de Strong sobre cada palabra", [["si", "Ver"], ["no", "Ocultar"]], "El número de diccionario de cada palabra hebrea (H) y griega (G), útil para buscarla en concordancias y léxicos."),
+        grupo("morf", "Interlineal (análisis sobre cada palabra)", [["no", "Ocultar"], ["si", "Ver"]], "Muestra encima de cada palabra su categoría gramatical por color (verbo, sustantivo, preposición…) y, debajo, su número Strong."),
+        grupo("enf", "Enfoque", [["no", "Todas las perícopas"], ["si", "Una perícopa a la vez"]], "Para leer sin distracciones: al abrir una perícopa (sección del códice), las demás se pliegan."),
+        grupo("ap", "Aparato crítico de cada verso", [["no", "Cerrado"], ["si", "Abierto"]], "Notas que explican de dónde proviene el texto y en qué difieren otros manuscritos antiguos."),
         grupo("esc", "Escritura del hebreo", [["cuad", "Cuadrada"], ["ms", "Del manuscrito"]], "«Del manuscrito»: el Pentateuco samaritano en su alfabeto y los pasajes paleohebreos de los rollos en letra fenicia."),
         grupo("tl", "Transliteración en las fichas", [["no", "Solo en las fichas"], ["si", "También en «Palabras»"]])),
       h("section", {}, h("h3", { class: "kp-fs-t", text: "Crítica textual" }),
@@ -517,7 +517,7 @@
         capa("nv", "Citas en la Nueva Voluntad", "Los versos que la Nueva Voluntad cita expresamente, con el enlace a cada cita."),
         capa("nombres", "El Nombre y los títulos de Dios", "Resalta el Nombre, YHVH, y Yā́H, su forma abreviada, con un trazo dorado, y los títulos " + TITULOS.map(([x]) => tlHe(x, { mayuscula: true, terminoSuelto: true })).join(", ") + ", cada uno con su color: la alternancia entre el Nombre y el título ʾĔlōhî́m fue el primer indicio de la hipótesis documentaria (Jean Astruc, 1753 d.H.D.)."),
         capa("letras", "Letras y signos especiales del códice", "Letras grandes, pequeñas y suspendidas, puntos extraordinarios y la נ invertida que copiaron los escribas."),
-        capa("hapax", "Palabras únicas (hapax)", "Lemas que aparecen una sola vez en toda la Antigua Voluntad."),
+        capa("hapax", "Palabras únicas (hapax)", "Lemas (palabras base) que aparecen una sola vez en toda la Antigua Voluntad."),
         grupo("dh", "Hipótesis documentaria (en la tŌrā́H)", [["no", "Sin marcar"], ["friedman", "Friedman"], ["driver", "Driver"]], "Cada fuente con su color y su forma, como en la Biblia Latinoamérica: J (Yahvista), E (Elohísta), P (Sacerdotal), R (Redactor) y las deuteronomistas. Friedman (1997), con la división de los versos partidos de Kimball; la de Driver (1891–1913) está en preparación.")),
       h("div", { class: "kp-conf-pie" }, h("button", { type: "button", class: "kp-btn", onclick: () => { P = Object.assign({}, PREF0); guardar(); alCambiar(); X.cerrarModal(); } }, "Restablecer")));
     X.abrirModal(() => X.cajaModal(X.cabModal("Configuración", "Textos en paralelo"), cuerpo));
@@ -641,7 +641,7 @@
     const ap = h("div", { class: "kp-ap", hidden: true });
     const pal = h("div", { class: "kp-palv", hidden: true });
     let apListo = false, palListo = false;
-    const btnAp = h("button", { type: "button", class: "kp-vb", "aria-expanded": "false", title: "Aparato del verso", onclick: () => abrirAp(ap.hidden) }, h("span", { text: "Aparato" }), h("b", { text: String(nAp) }));
+    const btnAp = h("button", { type: "button", class: "kp-vb", "aria-expanded": "false", title: "Aparato crítico: diferencias entre manuscritos antiguos", onclick: () => abrirAp(ap.hidden) }, h("span", { text: "Aparato" }), h("b", { text: String(nAp) }));
     const btnPal = h("button", { type: "button", class: "kp-vb", "aria-expanded": "false", title: "Análisis de cada palabra", onclick: () => abrirPal(pal.hidden) }, h("span", { text: "Palabras" }));
     function abrirAp(abrir) { if (abrir && !apListo) { ap.append(...aparato(ctx, v, V)); apListo = true; } ap.hidden = !abrir; btnAp.setAttribute("aria-expanded", String(abrir)); }
     function abrirPal(abrir) { if (abrir && !palListo) { pal.append(...tarjetas(ctx, v, V)); palListo = true; } pal.hidden = !abrir; btnPal.setAttribute("aria-expanded", String(abrir)); }
@@ -1095,8 +1095,8 @@
       });
       return (lema ? "Donde el texto impreso lee «" + lema + "», " : "") + frases.join("; ") + ".";
     }).filter(Boolean);
-    if (!partes.length) return "Nota del aparato de Swete: compara el texto con otros manuscritos griegos (las letras mayúsculas son las siglas de los códices; ver «Cómo leer»).";
-    return "Lectura del aparato (automática): " + partes.join(" ") + " Las letras son siglas de los códices: A Alexandrinus, B Vaticanus, F Ambrosianus, ℵ Sinaiticus…";
+    if (!partes.length) return "Nota del aparato crítico: compara el texto con otros manuscritos griegos (las letras mayúsculas son las siglas de los códices; ver «Cómo leer»).";
+    return "Lectura explicada: " + partes.join(" ") + " Las letras son siglas de los códices: A Alexandrinus, B Vaticanus, F Ambrosianus, ℵ Sinaiticus…";
   }
   function aparato(ctx, v, V) {
     const { lib, c } = ctx;
@@ -1425,13 +1425,13 @@
     const colorPos = pk ? "var(--kp-c-" + pk.toLowerCase() + ")" : "var(--oro)";
     cuerpo.style.setProperty("--kp-fc", colorPos);
     const strongNum = d.num ? (d.he ? "H" + sinLetra(d.num) : "G" + d.num) : "";
-    const strongExt = d.he && /[A-Z]$/.test(String(d.num || "")) ? "STEPBible: H" + d.num : "";
+    const strongExt = d.he && /[A-Z]$/.test(String(d.num || "")) ? "extendido H" + d.num : "";
     const nd = d.he && d.num ? NOMBRES_DIOS[parseInt(d.num, 10)] : null;
 
     // 1. Tarjeta de identidad (resumen visual inmediato con código de color mnemotécnico)
     const chips = [
       h("span", { class: "kp-fchip kp-fchip-pos" }, h("i", { "aria-hidden": "true" }), posEt),
-      strongNum ? h("span", { class: "kp-fchip kp-fchip-st", title: strongExt || "Número de Strong" }, strongNum, strongExt ? h("small", { text: " · " + strongExt }) : null) : null,
+      strongNum ? h("span", { class: "kp-fchip kp-fchip-st", title: strongExt ? "Código Strong " + strongExt : "Número de diccionario Strong" }, strongNum, strongExt ? h("small", { text: " · " + strongExt }) : null) : null,
       h("span", { class: "kp-fchip kp-fchip-src kp-tx-" + src }, h("i", { class: "kp-pt kp-pt-" + src, "aria-hidden": "true" }), CORTO_COL[src] || NOMBRE_COL[src]),
       nd ? h("span", { class: "kp-fchip kp-fchip-dios" }, nd === "yhvh" || nd === "yah" ? "El Nombre · YHVH" : "Título divino") : null,
       d.he && src === "tm" && t[3] & 2048 ? h("span", { class: "kp-fchip kp-fchip-hapax", text: "Hapax · única" }) : null,
@@ -1451,12 +1451,12 @@
           h("span", { class: "kp-fh-et", text: "Cómo suena (transliteración)" }),
           h("div", { class: "kp-fh-val" },
             h("i", { class: "kp-tl kp-fh-pron", text: tlHe(src === "q" ? t[0].replace(/◌/g, "") : t[0]) }),
-            h("small", { class: "kp-fs-nota2", text: "automática, por revisar" })))
+            h("small", { class: "kp-fs-nota2", text: "guía provisional de lectura" })))
       : h("div", { class: "kp-fh-cel" },
           h("span", { class: "kp-fh-et", text: "Forma en el verso" }),
           h("div", { class: "kp-fh-val" },
             h("span", { lang: "grc", class: "kp-gr kp-fh-orig", text: t[0] }),
-            d.num ? h("small", { class: "kp-fs-nota2", text: d.aprox ? "análisis aproximado por forma" : "análisis automático por forma" }) : null));
+            d.num ? h("small", { class: "kp-fs-nota2", text: d.aprox ? "análisis orientativo (varias opciones)" : "análisis orientativo por la forma" }) : null));
     filas.push(h("section", { class: "kp-fh", "aria-label": "Identidad de la palabra" },
       h("div", { class: "kp-fchips" }, chips),
       h("div", { class: "kp-fh-rej" }, celdaLema, celdaSonido)));
@@ -1488,35 +1488,35 @@
         h("span", { class: "kp-fm-pos", text: m.pos }),
         m.rasgos.length ? h("span", { class: "kp-fm-rasgos" }, m.rasgos.map((r) => h("span", { class: "kp-fm-tag", text: r }))) : null))));
     } else {
-      morfNodos.push(h("p", { class: "kp-fs-nota", text: !d.he && d.num ? "La forma coincide sin acentos con una de la Nueva Voluntad; sin morfología segura todavía." : "Sin morfología disponible todavía." }));
+      morfNodos.push(h("p", { class: "kp-fs-nota", text: !d.he && d.num ? "La forma coincide sin acentos con una de la Nueva Voluntad; todavía no tiene análisis gramatical seguro." : "Todavía sin análisis gramatical." }));
     }
     if (d.he && src === "tm") {
       if (t[3] & 32) morfNodos.push(h("p", { class: "kp-fcall" }, "Lo escrito (", T("כְּתִיב"), "): así está escrito en el códice; a su lado va lo que se lee."));
       if (t[3] & 64) morfNodos.push(h("p", { class: "kp-fcall" }, "Lo leído (", T("קְרֵי"), "): así se lee, según la nota de los escribas en el margen."));
-      if (t[3] & 2048) morfNodos.push(h("p", { class: "kp-fcall kp-fcall-hapax", text: "Palabra única (hapax): su lema aparece una sola vez en toda la Antigua Voluntad." }));
-      if (t[3] & 4096) morfNodos.push(h("p", { class: "kp-fcall", text: "Lleva una letra o un signo especial del códice: ver el aparato del verso." }));
+      if (t[3] & 2048) morfNodos.push(h("p", { class: "kp-fcall kp-fcall-hapax", text: "Palabra única (hapax): su lema (palabra base) aparece una sola vez en toda la Antigua Voluntad." }));
+      if (t[3] & 4096) morfNodos.push(h("p", { class: "kp-fcall", text: "Lleva una letra o un signo especial del códice: ver el aparato crítico del verso." }));
     }
     if (d.he && src !== "tm") morfNodos.push(...comparaTM(V, src, t, d));
     if (!d.he) {
-      morfNodos.push(h("p", { class: "kp-fcall", text: d.num ? (d.aprox ? "Análisis automático aproximado: esta forma tiene más de un análisis en la Nueva Voluntad o coincide sin acentos; se tomó el más frecuente." : "Análisis automático por la forma: así se analiza esta misma forma en la Nueva Voluntad (STEPBible).") + " La Septuaginta aún no tiene un análisis propio revisado." : "Forma sin análisis todavía: no aparece en la Nueva Voluntad. Se sumará con el análisis propio de la Septuaginta." }));
+      morfNodos.push(h("p", { class: "kp-fcall", text: d.num ? (d.aprox ? "Análisis orientativo: esta forma admite más de una lectura en la Nueva Voluntad o coincide sin acentos; mostramos la más frecuente." : "Análisis orientativo por la forma: coincide con el análisis de esta misma palabra en la Nueva Voluntad.") + " La Septuaginta aún espera su análisis propio revisado." : "Forma sin análisis todavía: no aparece en la Nueva Voluntad y se sumará con el análisis propio de la Septuaginta." }));
     }
     filas.push(sec("kp-fmorf", "Estructura gramatical", ...morfNodos));
 
     if (!d.he && e && e.h && e.h.length) {
       filas.push(sec("kp-fheq", "En la Septuaginta suele traducir",
         h("div", { class: "kp-fheq-l" }, e.h.map((x) => h("span", { class: "kp-fheq-c" }, he(x)))),
-        h("small", { class: "kp-fs-cred", text: "Según el léxico de Abbott-Smith (1922 d.H.D., dominio público), por STEPBible." })));
+        h("small", { class: "kp-fs-cred", text: "Según el léxico de Abbott-Smith (1922 d.H.D., dominio público), en la edición de STEPBible." })));
     }
 
     // 3. Traducción de BiEx (destacada en oro)
     filas.push(sec("kp-fbiex", "Traducción de BiEx",
       h("div", { class: "kp-fbiex-c" },
-        h("span", { class: "kp-fbiex-sello", text: "En preparación · Strong de BiEx" }),
-        h("p", { class: "kp-fs-pend", text: "Por traducir. Esta entrada forma parte del Strong de BiEx, corregido por morfología y raíces; al aprobarse mostrará aquí su traducción exacta, raíz, morfemas y precisiones." }))));
+        h("span", { class: "kp-fbiex-sello", text: "En preparación · Diccionario de BiEx" }),
+        h("p", { class: "kp-fs-pend", text: "En camino. Esta entrada forma parte del diccionario propio de BiEx, revisado desde la raíz y la gramática; en cuanto quede aprobada verás aquí su sentido exacto y sus matices." }))));
 
     // 4. Notas del aparato sobre esta palabra (evidencia textual antes de la base en inglés)
     const notas = (V.ap || []).filter((a) => a[0] === src && (src === "lxx" ? String(a[3]).includes("«" + t[0] + "»") : String(a[1]) === String(pid)));
-    if (notas.length) filas.push(sec("kp-fap", "Notas del aparato", h("ul", { class: "kp-ap-l" }, notas.map((a) => { const ex = explicar(a, V); return h("li", { class: "kp-ap-e" }, h("div", { class: "kp-ap-tec" }, h("span", { class: "kp-ap-cat", text: CAT[a[2]] || a[2] }), texto(a[3])), ex ? h("div", { class: "kp-ap-llano" }, ex) : null); }))));
+    if (notas.length) filas.push(sec("kp-fap", "Notas del aparato crítico", h("ul", { class: "kp-ap-l" }, notas.map((a) => { const ex = explicar(a, V); return h("li", { class: "kp-ap-e" }, h("div", { class: "kp-ap-tec" }, h("span", { class: "kp-ap-cat", text: CAT[a[2]] || a[2] }), texto(a[3])), ex ? h("div", { class: "kp-ap-llano" }, ex) : null); }))));
 
     // 5. Uso y frecuencia (barras visuales + chips de versos navegables sin romper el modal)
     if (e && d.he) {
@@ -1591,18 +1591,18 @@
       const s = e.s || {};
       const filaB = (et, val) => val ? h("div", { class: "kp-fbase-f" }, h("dt", { text: et }), h("dd", { lang: "en" }, val)) : null;
       const items = [
-        filaB("Glosa breve (STEPBible)", e.g),
+        filaB("Glosa breve (significado resumido)", e.g),
         filaB("Strong (1890)", s.d),
-        filaB("Formación según Strong", s.de ? texto(s.de) : null),
-        filaB("Opciones de Strong (King James)", s.u),
+        filaB("Origen y formación (Strong)", s.de ? texto(s.de) : null),
+        filaB("Traducciones clásicas en inglés (Strong)", s.u),
       ].filter(Boolean);
-      filas.push(sec("kp-fbase", "Base léxica de referencia (sin revisar, en inglés)",
+      filas.push(sec("kp-fbase", "Referencia léxica provisional (en inglés)",
         items.length ? h("dl", { class: "kp-fbase-dl" }, items) : null,
-        h("p", { class: "kp-fs-cred", text: "Strong (1890), dominio público · número extendido y glosa: STEPBible, CC BY 4.0 · lema y morfología: OSHB, CC BY 4.0. La base no explica el sentido: lo decide la revisión de BiEx." })));
+        h("p", { class: "kp-fs-cred", text: "Strong (1890), dominio público · código extendido y glosa: STEPBible, CC BY 4.0 · lema y morfología: OSHB, CC BY 4.0. Esta base no fija el sentido: lo decide la revisión de BiEx." })));
     } else if (e && !d.he) {
-      filas.push(sec("kp-fbase", "Base léxica de referencia (sin revisar, en inglés)",
-        e.g ? h("dl", { class: "kp-fbase-dl" }, h("div", { class: "kp-fbase-f" }, h("dt", { text: "Glosa breve (STEPBible)" }), h("dd", { lang: "en", text: e.g }))) : null,
-        h("p", { class: "kp-fs-cred", text: "STEPBible TBESG y TAGNT, CC BY 4.0." })));
+      filas.push(sec("kp-fbase", "Referencia léxica provisional (en inglés)",
+        e.g ? h("dl", { class: "kp-fbase-dl" }, h("div", { class: "kp-fbase-f" }, h("dt", { text: "Glosa breve (significado resumido)" }), h("dd", { lang: "en", text: e.g }))) : null,
+        h("p", { class: "kp-fs-cred", text: "Atribución de referencia: STEPBible TBESG y TAGNT, CC BY 4.0." })));
     }
     cuerpo.replaceChildren(...filas);
     if (actBtn) requestAnimationFrame(() => { if (actBtn.isConnected) destelloAV(actBtn); });
@@ -1631,7 +1631,7 @@
     const cuerpo = h("div", { class: "kp-ff kp-gu" },
       sec("vista", "La página de un vistazo",
         p("Cada texto tiene su color, el mismo en todas partes: ", ["tm", "lxx", "sp", "q", "es"].map((k, i) => [i ? " · " : "", h("i", { class: "kp-pt kp-pt-" + k, "aria-hidden": "true" }), " " + CORTO_COL[k]]), ". Arriba eliges cuáles ver, en cualquier combinación (también desde la Biblioteca); si un texto no existe en el libro, la página lo dice."),
-        p(h("b", { text: "Bosquejo. " }), "La tira de § muestra las perícopas del capítulo y su tamaño: toca una para ir a ella. ", h("b", { text: "Enfoque: " }), "una perícopa a la vez, para leer sin distracciones. ", h("b", { text: "Interlineal: " }), "sobre cada palabra, su análisis en el color de su clase (verbo, sustantivo, preposición…) y su número de Strong; tocar la palabra abre su ficha completa.")),
+        p(h("b", { text: "Bosquejo. " }), "La tira de § muestra las perícopas (párrafos antiguos del códice) del capítulo y su extensión: toca una para ir directo a ella. ", h("b", { text: "Enfoque: " }), "muestra una sola perícopa a la vez para leer sin distracciones. ", h("b", { text: "Interlineal: " }), "coloca sobre cada palabra su clase gramatical con un color propio (verbo, sustantivo, preposición…) y su número de diccionario Strong; al tocarla se abre su ficha completa.")),
       sec("hipotesis", "La hipótesis documentaria",
         p("Propone que la tŌrā́H se formó uniendo varias fuentes: J, que llama a Dios por su Nombre, YHVH; E, que lo llama ʾĔlōhî́m; P, la sacerdotal; D, la deuteronómica (con sus capas deuteronomistas), y R, la mano del redactor que las unió. Al elegirla en la configuración, cada palabra hebrea toma el color de su fuente, cada verso lleva su sigla y la línea en español cambia de forma (cursiva para E, versalitas para P, subrayado para R, negrita para las deuteronómicas), como en la Biblia Latinoamérica."),
         p("La división es la de Richard Elliott Friedman (Who Wrote the Bible?, 2.ª ed., 1997); en los versos partidos entre dos fuentes, el punto exacto lo propuso Christopher V. Kimball, de forma provisional. Es una hipótesis académica, discutida y revisada desde los años setenta; aquí se muestra como herramienta de estudio, no como un hecho.")),
@@ -1654,7 +1654,7 @@
           [h("span", { class: "kp-mu kp-m-c", lang: "he", text: "אבג" }), "Corregida: por el editor o por un escriba antiguo."],
           [h("i", { text: "vacat" }), "Espacio que el escriba dejó en blanco a propósito (marca un párrafo)."]])),
       sec("aparato", "El aparato crítico",
-        p("Cada verso tiene su aparato: las notas que explican de dónde sale el texto y qué leen otros manuscritos. Cada nota trae su forma técnica, como la escriben los eruditos, y debajo la misma nota «en palabras sencillas»."),
+        p("El aparato crítico reúne las notas que muestran de dónde viene el texto y qué leen otros manuscritos antiguos. Cada nota conserva su notación académica y, justo debajo, su explicación en palabras sencillas."),
         dl([[h("b", { text: "]" }), "Separa la palabra del texto impreso (a la izquierda) de lo que leen otros manuscritos (a la derecha)."],
           [h("b", { text: "om" }), "omite: esos manuscritos no tienen la palabra."], [h("b", { text: "pr" }), "antepone: la ponen antes."], [h("b", { text: "+" }), "añade."],
           [h("b", { text: "A, B, F, ℵ…" }), "Siglas de los códices griegos: A Alexandrinus (siglo V), B Vaticanus (siglo IV), F Ambrosianus (siglo V), ℵ Sinaiticus (siglo IV)…"],
@@ -1665,11 +1665,11 @@
         p("Las perícopas son los párrafos que ya trae el códice: un espacio que deja abierta la línea (párrafo abierto, ", T("פְּתוּחָה"), ", marcado ", he("פ"), ") o un espacio dentro de la línea (párrafo cerrado, ", T("סְתוּמָה"), ", marcado ", he("ס"), "). Son la división más antigua del texto, anterior a los capítulos (siglo XIII d.H.D.) y a los versos numerados (siglo XVI d.H.D.). Cada una lleva el signo § y sus primeras palabras en hebreo, como se nombraban antiguamente; se pliega y se despliega con un toque.")),
       sec("numeracion", "Por qué cambia la numeración de los versos",
         p("Los capítulos y los versos se numeraron mucho después de escritos los textos, y no todas las tradiciones cortaron igual. La Biblia hebrea cuenta como verso 1 el título de muchos salmos (las Biblias en español no lo numeran); termina Joel en el capítulo 4 y Malaquías en el 3; en Éxodo 7–8 y en otros pasajes corta los versos en otro lugar. La Septuaginta numera los salmos uno menos desde el 10 hasta el 147, reordena la segunda mitad de Jeremías y los capítulos finales de Éxodo, y tiene versos que el hebreo no tiene."),
-        p("Aquí cada verso va en la numeración hebrea; al lado, si difiere, se indica cómo se numera en la Septuaginta y en las Biblias en español (según la tabla TVTMS de STEPBible). La línea de Jünemann se busca con la numeración española.")),
+        p("Aquí cada verso va en la numeración hebrea; al lado, si difiere, se indica cómo se numera en la Septuaginta y en las Biblias en español. La línea de Jünemann se busca con la numeración española.")),
       sec("capas", "Las capas de estudio",
         p(h("b", { text: "El Nombre y los títulos de Dios. " }), "YHVH (", he("יהוה"), ") es el Nombre propio de Dios, y Yā́H (", he("יָהּ"), ") su forma abreviada (contracta), que aparece sobre todo en los cantos; ", TITULOS.map(([x], k) => [k ? (k === TITULOS.length - 1 ? " y " : ", ") : "", he(x), " (", h("i", { class: "kp-tl", text: tlHe(x, { mayuscula: true, terminoSuelto: true }) }), ")"]), " son títulos que lo describen, no nombres. En 1753 d.H.D. Jean Astruc observó que unos pasajes de Bᵉrēʾshî́ṯ [Génesis] llaman a Dios por su Nombre y otros por el título ʾĔlōhî́m: de ahí nació la hipótesis documentaria, que reparte el Pentateuco en fuentes (J, E, P y D). La capa subraya el Nombre con un trazo dorado y cada título con su propio color."),
         p(h("b", { text: "Números de Strong. " }), "El número de cada palabra en el diccionario de James Strong (1890 d.H.D.): H para el hebreo y el arameo, G para el griego. Se ocultan en la configuración."),
-        p(h("b", { text: "Hapax. " }), "Palabras cuyo lema aparece una sola vez en toda la Antigua Voluntad: su sentido se deduce del contexto y de las lenguas hermanas.")),
+        p(h("b", { text: "Hapax (palabras únicas). " }), "Palabras cuyo lema (forma de diccionario) aparece una sola vez en toda la Antigua Voluntad: su sentido se deduce del contexto y de las lenguas hermanas.")),
       sec("revision", "La revisión y sus porcentajes",
         p("Cada texto se cotejó por computadora con otra digitalización independiente; cada diferencia va a una cola y se revisa una por una con evidencia (la foto del códice, el escaneo del impreso o el sentido gramatical). «Revisado uno por uno» cuenta las palabras ya decididas así; crece con cada tanda. Mientras tanto, la sección queda «En preparación»."),
         h("p", { class: "kp-ff-aviso", text: D.fuentes.aviso })));

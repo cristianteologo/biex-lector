@@ -2708,7 +2708,7 @@
           fila("Paréntesis ( )", null, grupo("par", [[true, "Mostrar"], [false, "Ocultar"]])),
           fila("Signos < >", null, grupo("ang", [[true, "Mostrar"], [false, "Ocultar"]])),
           fila("Letras voladas y asteriscos (ᵐ ⁿ ᶠ *)", null, grupo("sup", [[true, "Mostrar"], [false, "Ocultar"]])),
-          fila("Variantes de manuscritos (• / ••)", "Marca con 1 punto (•) o doble punto (••) cada palabra con variante en los declarantes antiguos (Lectura, Textual y Análisis), conservando las bandas violetas en pasajes añadidos.", grupo("varMs", [[true, "Mostrar"], [false, "Ocultar"]]), leyendaVariantesEl()),
+          fila("Variantes de manuscritos (• / ••)", "Señala con un punto (•) o dos (••) cada palabra donde los manuscritos antiguos tienen diferencias (variantes textuales), conservando las bandas violetas en los pasajes añadidos.", grupo("varMs", [[true, "Mostrar"], [false, "Ocultar"]]), leyendaVariantesEl()),
           h("div", { class: "ap-pie" }, h("button", { class: "btn chico", type: "button", onclick: () => { Object.assign(prefs, OPC0); cambio(); pintarModal(); } }, "Restablecer")), esc.libro && esc.cap ? h("div", { class: "ap-exp" }, h("button", { class: "btn chico", type: "button", onclick: () => abrirExportar("cap") }, svg(ICO.descargar), h("span", { text: "Exportar este capítulo a Obsidian (.md)" })),
             // AF2 (BiEx, 21-nov-2026): el griego del capítulo entero, listo para pegar
             h("button", { class: "btn chico", type: "button", onclick: () => copiarGriego(libroDe(esc.libro), esc.cap, 1, 1e4, "capitulo") }, svg(ICO.copiar), h("span", { text: "Copiar el griego de este capítulo" }))) : null));
@@ -3073,7 +3073,7 @@
       const tira = (cls, txt, et, dir) => h("span", { class: "kp-tira " + cls, dir: dir || null }, h("b", { class: "kp-dif", text: txt }), h("small", { text: et }));
       const el = h("a", { class: "herr kp-destacada", href: "#/paralelos/DEU/32/8" },
         h("h3", {}, "Textos en paralelo", h("span", { class: "kp-sello", text: "Nuevo" })),
-        h("p", { text: "Toda la Antigua Voluntad en el Texto Masorético, la Septuaginta, el Pentateuco samaritano y los rollos de Qumrā́n, con Jünemann en español: perícopa por perícopa, el análisis de cada palabra y un aparato explicado." }),
+        h("p", { text: "Toda la Antigua Voluntad lado a lado —Texto Masorético, Septuaginta, Pentateuco samaritano y rollos de Qumrā́n, junto a Jünemann en español—: párrafo por párrafo del códice, con análisis de cada palabra y diferencias entre manuscritos explicadas." }),
         h("div", { class: "kp-tiras", "aria-hidden": "true" },
           tira("kp-he", "יִשְׂרָאֵל", "Masorético", "rtl"), tira("kp-gr", "θεοῦ", "Septuaginta"), tira("kp-sam", "ࠉࠔࠓࠀࠋ", "Samaritano", "rtl"), tira("kp-he", "אלוהים", "Qumrā́n", "rtl")),
         h("span", { class: "herr-ir rota" }, h("span", { class: "herr-tx" }, "Observa ", h("bdi", { lang: "he", dir: "rtl", text: "דְּבָרִים" }), " [Deuteronomio] 32:8"), svg(ICO.der)));
@@ -3119,18 +3119,18 @@
           item(ICO.buscar, "Buscador inteligente", "Escribe como lo recuerdes: una escena, un nombre, una cita, una palabra griega o una pregunta. Entiende también las palabras de otras traducciones.", "bq", 2),
           animIco(hr(ICO.planes, "Planes de lectura", "La Nueva Voluntad en orden χrοnοlόgικο en 30, 90 días o un año, los relatos de la vida de YēshŪ́aʿ y las cartas: marca cada lectura y sigue donde quedaste.", "Elegir un plan", "#/planes"), "herr-ico-planes"),
           (() => { const el = hr(ICO.historial, "Historial", "Las últimas 24 citas que consultaste, capítulos y versos, para volver a ellas con un toque.", "Abrir", "#/"); el.addEventListener("click", (e) => { e.preventDefault(); encima(() => abrirHistorial()); }); return el; })(),
-          hr(ICO.marcador, "Mis marcadores y diario", "Los versos que marcaste con tus colores, tus notas y tu diario cronológico de estudio sincronizado con la nube.", "Abrir", "#/marcadores"),
-          hr(ICO.sinopsis, "Mesa sinóptica libre", "Compara cualquier par de versos lado a lado con sus lemas y raíces griegas compartidas iluminadas en vivo.", "Comparar versos", "#/sinopsis"),
-          hr(ICO.nube, "Instalar y leer sin conexión", "BiEx como aplicación con su propio ícono y todo su contenido guardado en tu dispositivo para usarlo sin internet.", "Abrir", "#/app"),
+          hr(ICO.marcador, "Mis marcadores y diario", "Los versos que marcaste con tus colores, tus notas y tu diario de estudio, ordenado por fecha y guardado en tu cuenta.", "Abrir", "#/marcadores"),
+          hr(ICO.sinopsis, "Mesa sinóptica libre", "Pon dos versos lado a lado y observa en color las palabras base (lemas) y raíces griegas que comparten.", "Comparar versos", "#/sinopsis"),
+          hr(ICO.nube, "Instalar y leer sin conexión", "Instala BiEx como aplicación con su propio ícono y guarda el contenido en tu dispositivo para usarlo sin internet.", "Abrir", "#/app"),
           hr(ICO.balanza, "Falacias lógicas", "Para conversar sobre la Escritura con altura: los errores de razonamiento más comunes y cómo responder sin contiendas innecesarias.", "Aprender", "#/falacias")),
         cat("El griego a fondo",
-          item(ICO.lupa, "Análisis morfológico", "Forma, transliteración, lema, tiempo, voz, modo, caso, función en la oración y ediciones de cada palabra.", "an", 1),
-          hr(ICO.constelacion, "Constelación del léxico", "Red visual interactiva de raíces griegas, lemas, referencias cruzadas y tus notas en tus colores.", "Explorar el mapa", "#/constelacion"),
-          hr(ICO.lista, "Concordancia", "Todas las apariciones de un lema en la Nueva Voluntad, con su forma, su traducción y su verso. También por su código Strong.", "Buscar una palabra", "#/lema"),
+          item(ICO.lupa, "Análisis morfológico", "Estudia cada palabra griega a fondo: cómo suena, su forma de diccionario (lema), su función gramatical y cómo aparece en los manuscritos.", "an", 1),
+          hr(ICO.constelacion, "Constelación del léxico", "Mapa visual para recorrer familias de palabras griegas, pasajes conectados entre sí y tus notas por color.", "Explorar el mapa", "#/constelacion"),
+          hr(ICO.lista, "Concordancia", "Reúne todas las veces que una palabra base (lema) aparece en la Nueva Voluntad, con su traducción y cada verso. También busca por número Strong.", "Buscar una palabra", "#/lema"),
           hr(ICO.raiz, "Diccionario de raíces", "Las palabras de la Nueva Voluntad reunidas por su raíz: prefijos visibles, formación, origen hebreo o arameo, tabla de formas y cómo se traduce cada una.", "Explorar las raíces", "#/raices"),
-          hr(ICO.tarjetas, "Repaso de raíces · 1 min", "Tarjetas breves de repaso espaciado con las familias griegas más importantes de la Nueva Voluntad, sincronizadas con tu cuenta.", "Repasar hoy", "#/raices/repaso"),
-          hr(ICO.filtros, "Búsqueda morfológica", "Combina rasgos: los aoristos pasivos de un libro, los participios de un lema, los genitivos de un capítulo…", "Buscar", "#/buscar"),
-          hr(ICO.texto, "Analizar texto griego", "Escribe o pega cualquier pasaje en griego y toca cada palabra: su lema, su morfología, su código Strong, su pronunciación y su raíz.", "Analizar un texto", "#/analizar")),
+          hr(ICO.tarjetas, "Repaso de raíces · 1 min", "Tarjetas breves que vuelven justo antes de que las olvides, para aprender las familias griegas clave a tu ritmo.", "Repasar hoy", "#/raices/repaso"),
+          hr(ICO.filtros, "Búsqueda morfológica", "Busca por estructura gramatical en griego: por ejemplo, todos los verbos en aoristo pasivo de un libro o los participios de una palabra.", "Buscar", "#/buscar"),
+          hr(ICO.texto, "Analizar texto griego", "Escribe o pega cualquier pasaje en griego y toca cada palabra para ver su forma de diccionario (lema), su gramática, su número Strong, cómo suena y su raíz.", "Analizar un texto", "#/analizar")),
         cat("Historia del texto",
           tarjetaParalelos(),
           item(ICO.manuscrito, "Manuscritos antiguos", "Cada verso en los papiros y códices más antiguos: qué dicen, en qué difieren y su transcripción letra por letra.", "ms", 3),
@@ -3142,7 +3142,7 @@
           hr(ICO.podio, "Ranking de traducciones", "Las 16 ediciones bíblicas menos mal traducidas al español, según la comparación de BiEx con los textos más antiguos.", "Ver el ranking", "#/ranking")),
         cat("Juego y app",
           hr(ICO.juego, "Escudriña · el juego", "Cada verso que lees de verdad te da experiencia: misiones pequeñas cada día, hallazgos raros, clasificaciones por ciudad, departamento o estado y país, y tu árbol de la siembra. Se entra con un apodo.", "Jugar", "#/escudrina"),
-          (() => { const el = hr(ICO.descargar, "Exportar a Obsidian", "Capítulos, estudios y tus marcadores como notas .md con el mejor formato: propiedades, avisos plegables, colores de BiEx y versos enlazables.", "Exportar", "#/"); el.addEventListener("click", (e) => { e.preventDefault(); encima(() => abrirExportar()); }); return el; })(),
+          (() => { const el = hr(ICO.descargar, "Exportar a Obsidian", "Guarda capítulos, estudios y tus marcadores como notas listas para Obsidian (.md), conservando los colores de BiEx y los enlaces a cada verso.", "Exportar", "#/"); el.addEventListener("click", (e) => { e.preventDefault(); encima(() => abrirExportar()); }); return el; })(),
           hr(ICO.guia, "Guía animada", "Todo lo que puedes hacer, en pocos pasos, con imágenes en movimiento y textos breves que se pueden escuchar.", "Ver la guía", "#/guia"),
           // S (BiEx, 30-nov-2026): el buzón público; abre la ventana para proponer (lo más pedido está en su página)
           (() => { const el = hr(ICO.pide, "¿Qué texto o función necesitas?", "Propónla aquí: un texto o manuscrito, una herramienta u otra cosa. Lo más pedido se publica y se apoya con un toque.", "Proponer", "#/escudrina/pide");
@@ -3626,7 +3626,7 @@
     const ir = (m) => "#/" + b.c + "/" + cap + (m === "a" ? "/a" : "");
     // Tres modos (BiEx, 10-nov-2026): Análisis · Lectura (la traducción en el orden natural del español, para leer de corrido;
     // ruta /o y prefs.lorg) · Textual (la misma traducción en el orden del griego, con todas sus piezas)
-    const MODO_T = { a: "Análisis: cada palabra con su forma, su lema y su morfología", o: "Lectura: la traducción en el orden natural del español, para leer de corrido", l: "Textual: la traducción en el orden del griego, palabra por palabra y con todas sus piezas" };
+    const MODO_T = { a: "Análisis: cada palabra griega con su forma, su lema (forma de diccionario) y su morfología", o: "Lectura: la traducción en el orden natural del español, para leer de corrido", l: "Textual: la traducción en el orden del griego, palabra por palabra y con todas sus piezas" };
     const activo = (m) => (m === "a" ? modo === "a" : modo !== "a" && (m === "o") === !!prefs.lorg);
     const btnModo = (m, t) => h("button", { type: "button", class: "m-" + m, "aria-label": t, "aria-pressed": activo(m) ? "true" : "false", title: MODO_T[m], onclick: () => {
       if (activo(m)) return;
@@ -5239,7 +5239,7 @@
             h("div", { class: "di-ent-pie" },
               linkRef ? h("a", { class: "btn chico", href: "#/" + linkRef.c + "/" + linkRef.cap + "/l/" + linkRef.v }, svg(ICO.libro), h("span", { text: refCorta(libroDe(linkRef.c), linkRef.cap, linkRef.v) })) : (e.ref ? h("span", { class: "chip", text: e.ref }) : h("span")),
               h("button", { class: "btn chico", type: "button", onclick: () => { const st = leerEstudio(); st.diario[e.id] = { id: e.id, borrado: true, t: Date.now() }; guardarEstudio(st); avisar("Entrada borrada"); pintarDiario(); } }, svg(ICO.papelera), h("span", { text: "Quitar" }))));
-        }))) : [h("p", { class: "nota-ui", text: "Tu diario cronológico reunirá aquí tus reflexiones libres y todos los versos que marques o anotes." })];
+        }))) : [h("p", { class: "nota-ui", text: "Tu diario de estudio reunirá aquí, por fecha, tus reflexiones libres y todos los versos que marques o anotes." })];
       zonaDiario.replaceChildren(formDiario, secPares, ...linea);
     };
     const cambiarModo = (m) => {
@@ -5256,7 +5256,7 @@
     vista().replaceChildren(h("div", { class: "in" }, h("section", { class: "panel mk-pag" },
       barraVolver(),
       h("div", { class: "panel-cab" }, h("span", { class: "eyebrow", text: "Tu estudio · marcadores, notas y diario" }), h("h1", { class: "texto", text: "Mis marcadores y diario" }),
-        h("p", { class: "q-lead", text: "Los versos que marcaste con tus colores, tus notas y tu diario cronológico de estudio. Todo se sincroniza automáticamente con tu cuenta." })),
+        h("p", { class: "q-lead", text: "Los versos que marcaste con tus colores, tus notas y tu diario de estudio por fecha. Todo se guarda y sincroniza con tu cuenta." })),
       zonaGrafo,
       tabsModo,
       ctlLibros,
@@ -5838,16 +5838,16 @@
               if (r) requestAnimationFrame(() => { const m = p.querySelector(".pal-sel"); if (m) destello(m); });
               return p;
             })() : null),
-            h("div", { class: "bloque" }, h("h4", { text: "Análisis morfológico" }), h("dl", { class: "dl" }, filas)),
+            h("div", { class: "bloque" }, h("h4", { text: "Análisis gramatical (morfología)" }), h("dl", { class: "dl" }, filas)),
             h("div", { class: "bloque" }, h("h4", { text: "Ediciones" }), h("p", { class: "nota-ui", text: sin.length ? "No figura en: " + sin.join(", ") + "." : "Presente en las ocho ediciones cotejadas (" + T.ediciones.join(", ") + ")." })),
             h("div", { class: "bloque" }, h("h4", { text: "En los manuscritos antiguos" }), msPalabra(ctx))),
           h("div", { class: "fp-pal" },
-            h("div", { class: "bloque" }, h("h4", { text: "Lema" }),
+            h("div", { class: "bloque" }, h("h4", { text: "Lema (forma de diccionario)" }),
               h("div", { class: "lema-l" }, h("span", { class: "g", lang: "grc", text: T.L[li] }), h("small", { text: T.LT[li] })),
               h("p", { class: "nota-ui", text: fmt(T.LN[li]) + " veces en la Nueva Voluntad; esta forma, " + fmt(T.FN[t[0]]) + "." })),
             h("div", { class: "bloque" }, h("h4", { text: "Raíz y formación" }), cajaLx),
-            h("div", { class: "bloque" }, h("h4", { text: "Strong (1890)" }), cajaSt),
-            h("div", { class: "bloque" }, h("h4", { text: "Diccionarios" }), cajaDic),
+            h("div", { class: "bloque" }, h("h4", { text: "Diccionario Strong (1890)" }), cajaSt),
+            h("div", { class: "bloque" }, h("h4", { text: "Diccionarios de griego" }), cajaDic),
             h("div", { class: "bloque" }, h("h4", { text: "Formas del lema · " + fmt(par.length) + (par.length === 1 ? " forma" : " formas") }), tabla),
             pares.length ? h("div", { class: "bloque" }, h("h4", {}, h("a", { class: "h4-enl", href: "#/lema/" + li, text: "Dónde aparece" }), h("small", { class: "h4-n", text: " · por libro" })), h("div", { class: "barras enl" }, pares.slice(0, 10).map(([bi, k]) => {
               const bb = D.libros[bi];
@@ -6491,14 +6491,14 @@
       h("p", { class: "ms-intro" }, "Así se lee este verso en los manuscritos griegos más antiguos que se conservan, frente al texto base (edición crítica): cada diferencia va con su notación de aparato crítico y, debajo, explicada. ",
         resumen.length + (resumen.length === 1 ? " manuscrito lo conserva" : " manuscritos lo conservan") + (vars.length ? "; " + vars.length + (vars.length === 1 ? " diferencia." : " diferencias.") : "; coinciden con el texto base.")),
       h("div", { class: "bloque" }, h("h4", { text: "En el tiempo · desliza por siglo o toca una sigla" }), crono, eje),
-      h("div", { class: "bloque" }, h("h4", { text: "El texto base · toca una palabra para ver su diferencia o su lupa interlineal" }), texto, lupa,
+      h("div", { class: "bloque" }, h("h4", { text: "El texto base · toca una palabra para ver qué manuscritos la respaldan o en qué difieren" }), texto, lupa,
         vars.length ? h("div", { class: "nota-ui ms-ley", role: "group", "aria-label": "Colores por tipo de diferencia" },
           btnLey("om", "v-om", h("span", { class: "ms-w v-om", text: "omitida" }), "omitida"),
           btnLey("sust", "v-sust", h("span", { class: "ms-w v-sust", text: "cambiada" }), "cambiada"),
           btnLey("orden", "v-orden", h("span", { class: "ms-w v-orden", text: "de otro orden" }), "de otro orden"),
           btnLey("add", "v-add", [h("span", { class: "ms-add-s" }, signo("add", false)), " añadido"], "añadido"),
           vars.some((x) => String(x[2] || "").includes(DESC)) ? h("span", { class: "ms-ley-desc" }, h("span", { class: "ms-desc", text: DESC }), " letra que no se puede identificar") : null) : null),
-      h("div", { class: "bloque" }, h("h4", { text: "Diferencias · aparato crítico" }), lista, vars.length ? leyendaSignos() : null),
+      h("div", { class: "bloque" }, h("h4", { text: "Diferencias entre manuscritos (aparato crítico)" }), lista, vars.length ? leyendaSignos() : null),
       h("div", { class: "bloque" }, h("h4", {}, "Cada manuscrito"),
         // X4: qué significa el porcentaje de cada manuscrito
         h("p", { class: "nota-ui ms-pct", text: "El porcentaje es la parte de las palabras de este verso que se alcanza a leer en cada manuscrito: 100 % es el verso completo; menos, que el papiro o el pergamino está roto o dañado en ese lugar. Una raya (—) indica que el manuscrito no contiene el verso. No mide su calidad ni su antigüedad." }),
@@ -6942,7 +6942,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "a4de85a074", juego: "25f9aeddb9", paralelos: "f457cc105c", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "4de5c9dde2", juego: "6ebdd53691", paralelos: "ef7680764d", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -7641,7 +7641,7 @@
       return h("div", { class: "bq-grupo-ej" }, h("h4", { text: t }), caja);
     });
     return h("div", { class: "bq-inicio" },
-      h("p", { class: "nota-ui", text: "Escribe como lo recuerdes, aunque no sea con las palabras de BiEx: el buscador entiende escenas, citas, códigos Strong (G26, H7965), preguntas cronológicas, comparaciones y estudios completos («estudio sobre el perdón»). Para buscar solo en un libro, termina con «en Marcos», «en Romanos»…" }),
+      h("p", { class: "nota-ui", text: "Escribe como lo recuerdes, aunque no uses las palabras exactas de BiEx: entiende escenas, citas, números Strong (G26, H7965), preguntas sobre fechas y épocas, comparaciones y estudios completos («estudio sobre el perdón»). Si quieres buscar en un solo libro, añade al final «en Marcos», «en Romanos»…" }),
       grupos);
   }
   const STHE_CACHE = new Map();
@@ -7733,9 +7733,9 @@
               h("span", { class: "bqs-lema", lang: "grc", text: lemaOrig }),
               tlExacta ? h("span", { class: "bqs-tl", text: tlExacta }) : null) : null,
             !e && li < 0 ? h("p", { class: "nota-ui", text: "Este número (" + c.cod + ") no está en el diccionario base de 1890." }) : null,
-            glsTxt.length ? h("p", { class: "bqs-sig" }, h("b", { text: "Glosa (significado breve): " }), glsTxt.join(", "))
+            glsTxt.length ? h("p", { class: "bqs-sig" }, h("b", { text: "Glosa breve (significado resumido): " }), glsTxt.join(", "))
               : e && e.d ? h("p", { class: "bqs-sig" }, h("b", { text: "Resumen base (inglés): " }), h("span", { lang: "en", text: e.d })) : null,
-            li >= 0 ? h("p", { class: "bqs-nota", text: "Lema (forma base del verbo o sustantivo) en la Nueva Voluntad." }) : null,
+            li >= 0 ? h("p", { class: "bqs-nota", text: "Lema (forma base de diccionario) en la Nueva Voluntad." }) : null,
             pronEl,
             e && e.bx ? notaBx(e.bx, "Strong") : null,
             versosEl.childNodes.length ? versosEl : null,
@@ -7796,9 +7796,9 @@
             h("bdi", { class: "bqs-lema he", lang: "he", dir: "rtl", text: lemaHe }),
             posEs ? h("span", { class: "bqs-pos", text: posEs }) : null) : null,
           !e ? h("p", { class: "nota-ui", text: "No encontré " + c.cod + " en el Strong de la Antigua Voluntad." }) : null,
-          e && e.g ? h("p", { class: "bqs-sig" }, h("b", { text: "Glosa breve (inglés): " }), h("span", { lang: "en", text: e.g }))
+          e && e.g ? h("p", { class: "bqs-sig" }, h("b", { text: "Glosa breve (significado resumido, inglés): " }), h("span", { lang: "en", text: e.g }))
             : st && st.d ? h("p", { class: "bqs-sig" }, h("b", { text: "Resumen base (inglés): " }), h("span", { lang: "en", text: st.d })) : null,
-          e ? h("p", { class: "bqs-nota", text: "Lema (forma base) en la Antigua Voluntad. Por traducir al Strong de BiEx." }) : null,
+          e ? h("p", { class: "bqs-nota", text: "Lema (forma base de diccionario) en la Antigua Voluntad. En preparación para el diccionario de BiEx." }) : null,
           otrosSub,
           notaCrit,
           versosHe,
@@ -7833,8 +7833,8 @@
       ? h("div", { class: "bqc-metricas" },
         h("span", { class: "bqc-badge", text: cr.difInicio === 0 ? "Misma época" : "~" + fmt(cr.difInicio) + " años entre inicios" }),
         cr.contemporaneos
-          ? h("span", { class: "bqc-badge bqc-badge-suave", text: "Períodos contemporáneos" + (cr.solape > 0 ? " (~" + fmt(cr.solape) + " años)" : "") })
-          : h("span", { class: "bqc-badge bqc-badge-suave", text: "~" + fmt(cr.brecha) + " años entre cierre e inicio" }))
+          ? h("span", { class: "bqc-badge bqc-badge-suave", text: "Coincidieron en el tiempo" + (cr.solape > 0 ? " (unos " + fmt(cr.solape) + " años)" : "") })
+          : h("span", { class: "bqc-badge bqc-badge-suave", text: "~" + fmt(cr.brecha) + " años de distancia entre uno y otro" }))
       : h("div", { class: "bqc-metricas" },
         h("span", { class: "bqc-badge", text: cr.a.tipo || "Referencia histórica" }));
     const pistas = cr.tipo === "comparar" ? [filaBarra(cr.primero, "bqc-barra-a"), filaBarra(cr.segundo, "bqc-barra-b")] : [filaBarra(cr.a, "bqc-barra-a")];
@@ -7857,7 +7857,7 @@
     }
     const fuentes = [...new Set([cr.primero || cr.a, cr.segundo].filter(Boolean).map((e) => e.fuente).filter(Boolean))].join(" · ");
     return h("section", { class: "bq-g bqc-caja" },
-      h("h3", { text: cr.tipo === "comparar" ? "Respuesta cronológica" : "Referencia cronológica" }),
+      h("h3", { text: cr.tipo === "comparar" ? "En el orden del tiempo" : "Época y fechas" }),
       h("article", { class: "bqc-card" },
         h("h4", { class: "bqc-tit", text: cr.titular }),
         metricas,
@@ -7913,11 +7913,11 @@
     };
     const estadoAsync = { hebreos: [], manuscritos: [] };
 
-    const secEst = h("section", { class: "bqm-mesa", "aria-label": "Mesa de Estudio Dinámico" });
+    const secEst = h("section", { class: "bqm-mesa", "aria-label": "Mesa de Estudio" });
     const navItems = [
       ["bqm-b1", "1 · Lemas"],
       ["bqm-b2", "2 · Tiempo"],
-      ["bqm-b3", "3 · Corpus"],
+      ["bqm-b3", "3 · Escritos"],
       ["bqm-b4", "4 · Contrastes"],
       ["bqm-b5", "5 · Atlas y fuentes"],
       ["bqm-b6", "6 · Reflexión"],
@@ -7928,7 +7928,7 @@
     };
     const cab = h("header", { class: "bqm-cab" },
       h("div", { class: "bqm-cab-top" },
-        h("span", { class: "bqm-eyebrow", text: "Mesa de Estudio Dinámico · 100\u00A0% local" }),
+        h("span", { class: "bqm-eyebrow", text: "Mesa de Estudio · Biblia Exacta" }),
         onVolverTodo ? h("button", { type: "button", class: "btn chico bqm-salir", onclick: onVolverTodo, text: "Ver búsqueda" }) : null),
       h("h3", { class: "bqm-tit", text: est.tema }),
       h("div", { class: "bqm-stats" },
@@ -7945,7 +7945,7 @@
         h("span", { class: "bqm-num", text: "1" }),
         h("div", {},
           h("h4", { text: "Lemas originarios (griego y hebreo)" }),
-          h("p", { class: "bqm-sub", text: "Un lema es la forma base de diccionario; la glosa es su significado breve en el texto." }))),
+          h("p", { class: "bqm-sub", text: "El lema es la palabra base que aparece en el diccionario; la glosa es su significado resumido en el texto." }))),
       est.b1_lemas.length ? h("div", { class: "bqm-lemas" }, est.b1_lemas.map((l) => {
         const irLema = "#/lema/" + l.li;
         return h("article", { class: "bqm-lema-card" },
@@ -7955,11 +7955,11 @@
           h("div", { class: "bqm-lema-nom" },
             h("span", { class: "bqm-gr", lang: "grc", text: l.lema }),
             l.tl ? h("span", { class: "bqm-tl", text: l.tl }) : null),
-          l.glosa ? h("p", { class: "bqm-gl", text: "Glosa breve: " + l.glosa }) : null,
+          l.glosa ? h("p", { class: "bqm-gl", text: "Glosa breve (significado resumido): " + l.glosa }) : null,
           h("div", { class: "bqm-lema-acc" },
             h("a", { class: "btn chico oro", href: irLema, onclick: abrirRes(irLema) }, svg(ICO.seguir), h("span", { text: "Ficha completa" })),
             l.strongG ? h("button", { type: "button", class: "btn chico", onclick: () => elegir(l.strongG), text: "Ver " + l.strongG }) : null));
-      })) : h("p", { class: "nota-ui", text: "No se detectaron lemas griegos directos para este tema." }),
+      })) : h("p", { class: "nota-ui", text: "No aparecieron palabras griegas directas para esta búsqueda." }),
       cajaHe);
 
     if (est.heNums && est.heNums.length) {
@@ -7985,12 +7985,12 @@
               h("span", { class: "bqs-cod bqs-cod-h", text: codR }),
               h("bdi", { class: "bqm-he-pal he", lang: "he", dir: "rtl", text: lemaHe }),
               h("span", { class: "bqs-cnt", text: fmt(grp.totalN) + "×" })),
-            glEn ? h("small", { class: "bqm-he-gl" }, "Glosa breve (inglés): ", h("span", { lang: "en", text: glEn })) : null,
+            glEn ? h("small", { class: "bqm-he-gl" }, "Glosa breve (significado resumido, inglés): ", h("span", { lang: "en", text: glEn })) : null,
             rutaAv ? h("a", { class: "bqs-v-chip", href: rutaAv, onclick: abrirRes(rutaAv), text: "En paralelo: " + refEt }) : null));
         });
         if (itemsHe.length) {
           cajaHe.replaceChildren(
-            h("small", { class: "bqs-sub-et", text: "Raíces hebreas en la Antigua Voluntad (por traducir al Strong de BiEx)" }),
+            h("small", { class: "bqs-sub-et", text: "Raíces hebreas en la Antigua Voluntad (en preparación para el diccionario de BiEx)" }),
             h("div", { class: "bqm-he-grid" }, itemsHe));
         }
       }).catch(() => {});
@@ -8003,7 +8003,7 @@
         h("span", { class: "bqm-num", text: "2" }),
         h("div", {},
           h("h4", { text: "Desarrollo en el orden del tiempo" }),
-          h("p", { class: "bqm-sub", text: "Distribución de los versos según la cronología de escritura registrada en BiEx (" + ERA_A + " / " + ERA_D + ")." }))),
+          h("p", { class: "bqm-sub", text: "Cómo aparece este tema a lo largo del tiempo, según las fechas de escritura en BiEx (" + ERA_A + " / " + ERA_D + ")." }))),
       est.b2_crono.grupos.length ? h("div", { class: "bqm-crono-g" }, est.b2_crono.grupos.map((g) => {
         const pct = Math.max(4, Math.round((g.total / maxGrupo) * 100));
         return h("div", { class: "bqm-crono-row" },
@@ -8022,13 +8022,13 @@
       h("div", { class: "bqm-acc-lin" },
         h("a", { class: "btn chico", href: "#/cronologia", onclick: abrirRes("#/cronologia") }, svg(ICO.tiempo), h("span", { text: "Abrir línea del tiempo" }))));
 
-    // Bloque 3 · Versos agrupados por corpus y autor
+    // Bloque 3 · Versos agrupados por autor y colección
     const blq3 = h("section", { class: "bqm-blq bqm-b3" },
       h("div", { class: "bqm-blq-cab" },
         h("span", { class: "bqm-num", text: "3" }),
         h("div", {},
-          h("h4", { text: "Versos por corpus y autor" }),
-          h("p", { class: "bqm-sub", text: "Pasajes clave agrupados por colección para leer sin perder el hilo." }))),
+          h("h4", { text: "Versos por autor y colección" }),
+          h("p", { class: "bqm-sub", text: "Pasajes clave agrupados por escritor y grupo de libros para leer sin perder el hilo." }))),
       est.b3_corpus.length ? h("div", { class: "bqm-cp-lista" }, est.b3_corpus.map((cp, ci) => {
         const det = h("details", { class: "bqm-cp", open: ci < 2 });
         const listaVs = h("div", { class: "bqm-cp-vs" }, cp.versos.map((vx) => {
@@ -8057,7 +8057,7 @@
             h("div", { class: "bqm-barra-bg", "aria-hidden": "true" }, h("span", { class: "bqm-barra-fill", style: "width:" + Math.max(4, cp.pct) + "%" })),
             listaVs));
         return det;
-      })) : h("p", { class: "nota-ui", text: "Aún no hay versos agrupados para esta búsqueda." }));
+      })) : h("p", { class: "nota-ui", text: "Todavía no hay versos agrupados para esta búsqueda." }));
 
     // Bloque 4 · Contraste de conceptos cercanos
     const paresNodes = est.b4_contrastes.pares.map((p) => h("article", { class: "bqm-par" },
@@ -8086,10 +8086,10 @@
         h("span", { class: "bqm-num", text: "4" }),
         h("div", {},
           h("h4", { text: "Contraste de conceptos cercanos" }),
-          h("p", { class: "bqm-sub", text: "Distinciones entre términos griegos que suelen confundirse al leer en español." }))),
+          h("p", { class: "bqm-sub", text: "Matices entre palabras griegas que a menudo se confunden al traducirse al español." }))),
       paresNodes.length ? h("div", { class: "bqm-pares" }, paresNodes) : null,
       vecNodes,
-      !paresNodes.length && !vecNodes ? h("p", { class: "nota-ui", text: "No se encontraron pares léxicos contrastivos adicionales para este tema." }) : null);
+      !paresNodes.length && !vecNodes ? h("p", { class: "nota-ui", text: "No hay otros contrastes directos registrados para este tema." }) : null);
 
     // Bloque 5 · Atlas, escenas, estudios y manuscritos
     const cajaMs = h("div", { class: "bqm-ms-caja" });
@@ -8098,7 +8098,7 @@
         h("span", { class: "bqm-num", text: "5" }),
         h("div", {},
           h("h4", { text: "Escenarios del Atlas, estudios y manuscritos" }),
-          h("p", { class: "bqm-sub", text: "Contexto geográfico, secciones explicativas y declarantes antiguos de los libros clave." }))),
+          h("p", { class: "bqm-sub", text: "Lugares del mapa, estudios relacionados y manuscritos antiguos de los libros clave." }))),
       est.b5_contexto.atlas.length ? h("div", { class: "bqm-ctx-sub" },
         h("small", { class: "bqs-sub-et", text: "Lugares del Atlas relacionados" }),
         h("div", { class: "bqm-chips" }, est.b5_contexto.atlas.map((lug) => h("a", { class: "bqs-v-chip", href: "#/mapa/" + lug.id, onclick: abrirRes("#/mapa/" + lug.id), text: lug.n + " [" + lug.tr + "]" })))) : null,
@@ -8138,7 +8138,7 @@
         h("span", { class: "bqm-num", text: "6" }),
         h("div", {},
           h("h4", { text: "Guía de reflexión personal" }),
-          h("p", { class: "bqm-sub", text: "Tus notas se guardan solo en este dispositivo y no alteran el texto traducido." }))),
+          h("p", { class: "bqm-sub", text: "Tus notas quedan guardadas solo en este dispositivo, sin modificar el texto bíblico." }))),
       h("ol", { class: "bqm-preg-lista" }, est.b6_reflexion.preguntas.map((pr, idx) => {
         const ta = h("textarea", {
           class: "bqm-nota",
@@ -8195,7 +8195,7 @@
             } catch (e) { avisar("No se pudo descargar el archivo"); }
           },
         }, svg(ICO.descargar), h("span", { text: "Descargar .txt" }))),
-      h("p", { class: "bqm-pie", text: "Ensamblado al instante en tu dispositivo sobre datos verificados de BiEx, sin inteligencia artificial externa ni cambios a la traducción." }));
+      h("p", { class: "bqm-pie", text: "Armado al instante en tu dispositivo a partir de la traducción y los léxicos de BiEx, sin alterar nunca el texto bíblico." }));
 
     secEst.append(cab, blq1, blq2, blq3, blq4, blq5, blq6);
     return secEst;
@@ -8527,7 +8527,7 @@
             const rt = m ? "#/paralelos/" + m[1] + "/" + m[2] + "/" + m[3] + "/" + codR + "/1" : "";
             nodos.push(h("div", { class: "bqm-he-item" },
               h("div", { class: "bqm-he-top" }, h("span", { class: "bqs-cod bqs-cod-h", text: codR }), h("bdi", { class: "bqm-he-pal he", lang: "he", dir: "rtl", text: e.l || "" }), h("span", { class: "bqs-cnt", text: fmt(grp.totalN) + "×" })),
-              e.g ? h("small", { class: "bqm-he-gl" }, "Glosa breve (inglés): ", h("span", { lang: "en", text: e.g })) : null,
+              e.g ? h("small", { class: "bqm-he-gl" }, "Glosa breve (significado resumido, inglés): ", h("span", { lang: "en", text: e.g })) : null,
               rt ? h("a", { class: "bqs-v-chip", href: rt, onclick: abrirRes(rt), text: "Abrir " + (bAv ? (bAv.tl ? bAv.tl + " [" + bAv.n + "]" : bAv.n) : m[1]) + " " + m[2] + ":" + m[3] }) : null));
           });
           const qn = X.BQ.terminosEs(qBase);
@@ -8574,7 +8574,7 @@
         const caja = h("div", { class: "bqt-ms" }, h("p", { class: "nota-ui", text: "Buscando manuscritos antiguos de los libros clave…" }));
         testigos().then((Tg) => {
           const ms = testigosParaLibros(Tg, librosTopBq, X.BQ);
-          if (!ms.length) { caja.replaceChildren(h("p", { class: "nota-ui", text: "No se encontraron papiros o códices destacados para estos libros." })); return; }
+          if (!ms.length) { caja.replaceChildren(h("p", { class: "nota-ui", text: "No tenemos papiros o códices destacados cargados para estos libros todavía." })); return; }
           caja.replaceChildren(h("div", { class: "bqm-ms-grid" }, ms.map((x) => {
             const pos = x.ej != null ? X.R.versos[x.ej] : null;
             const rt = pos ? "#/" + pos[0] + "/" + pos[1] + "/l/" + pos[2] + "/m" : "#/" + x.lib + "/1/l/1/m";
@@ -8678,7 +8678,7 @@
         st.bq = h("div", { class: "bq" }, h("label", { class: "bq-campo" }, svg(ICO.buscar), inp, borrar, h("span", { class: "bq-linea", "aria-hidden": "true" })), alcDet, estado, res);
         buscarYa();
       }
-      return cajaModal(cabModal("Buscar", "Escenas, citas, Strong, cronología o estudios"),
+      return cajaModal(cabModal("Buscar", "Escenas, citas, Strong, fechas o estudios"),
         st.bq,
         h("div", { class: "m-pie m-pie-bq" },
           h("button", { class: "btn chico", type: "button", onclick: cerrarModal }, svg(ICO.atras), "Volver"),
@@ -8938,12 +8938,12 @@
     const n = String(parseInt(String(cod || "").replace(/^G0*/, ""), 10) || ""), e = n && D0 && D0.d ? D0.d[n] : null;
     const R = (D0 && D0.rotulos) || {};
     const fila = (et, x, en) => h("p", { class: "lx-st-b" }, h("span", { class: "lx-st-et", text: et }), en ? h("span", { lang: "en", text: x }) : x);
-    const ayuda = e && (e.d || e.de || e.u) ? h("details", { class: "lx-st-ayuda" }, h("summary", { text: R.d || "Desarrollado de ayuda (Open Scriptures)" }),
+    const ayuda = e && (e.d || e.de || e.u) ? h("details", { class: "lx-st-ayuda" }, h("summary", { text: "Definición y formación (texto ampliado)" }),
       e.d ? fila("Definición (inglés): ", e.d, true) : null,
       e.de ? fila("Formación (inglés): ", e.de, true) : null,
-      e.u ? fila("Opciones de la King James (inglés): ", e.u, true) : null) : null;
+      e.u ? fila("Traducciones clásicas en inglés: ", e.u, true) : null) : null;
     return [
-      fila("Traducción de BiEx: ", h("i", { text: "Por traducir. Esta entrada es parte del Strong de BiEx en preparación, corregido por morfología y raíces; la traducción, la raíz y los morfemas, las opciones evaluadas y las precisiones se publican aquí al aprobarse." })),
+      fila("Traducción de BiEx: ", h("i", { text: "En camino. Esta entrada forma parte del diccionario propio de BiEx, revisado desde la raíz y la gramática; en cuanto quede aprobada verás aquí su sentido exacto y sus matices." })),
       e ? null : h("p", { class: "nota-ui", text: "Este número (" + strongN(cod) + ") no está en el diccionario de Strong de 1890: se añadió después para palabras de otras ediciones." }),
       e && e.l ? fila("Lema según Strong: ", h("span", { lang: "grc", text: e.l })) : null,
       ...(e ? cuerpoStrong(D0, e, 1) : []),
@@ -9126,7 +9126,7 @@
   }
   function fichaDic(e, av, k) {
     return [
-      e.g ? h("p", { class: "dic-gl" }, h("span", { class: "dic-gl-et", text: "Glosa breve: " }), h("span", { lang: "en", text: e.g })) : null,
+      e.g ? h("p", { class: "dic-gl" }, h("span", { class: "dic-gl-et", text: "Glosa breve (significado resumido): " }), h("span", { lang: "en", text: e.g })) : null,
       entradaDic("Abbott-Smith", "el griego de la Nueva Voluntad · 1922", e.a, { av, k, lsj: false }),
       entradaDic("Liddell-Scott-Jones", "todo el griego antiguo · 1940", e.l, { av, k, lsj: true }),
       notaBx(e.bx, "el diccionario"),
@@ -10592,11 +10592,11 @@
   // ------------------------------------------------------------------ diccionario de raíces
   const HILOS_ORO = [
     { k: "αγαπαω", sub: "benevolencia", tit: "Benevolencia que decide y permanece", nota: "De las exhortaciones tempranas de las cartas de Pαῦlος [Pablo] hasta convertirse en el eje de YÔḥānā́n [Juan]: una familia breve pero decisiva." },
-    { k: "πειθω", sub: "confiabilidad · fe", tit: "Persuadir, confiar y ser fiel", nota: "En griego, persuadir, confiar y permanecer fiel nacen del mismo tronco: recorre cómo se despliegan en orden de escritura." },
-    { k: "χαιρω", sub: "gozo · gracia", tit: "Gozo, gracia y gratitud", nota: "Alegría, favor gratuito y agradecimiento brotan de la misma raíz griega; sigue su huella desde las primeras cartas hasta los relatos de la vida de YēshŪ́aʿ." },
+    { k: "πειθω", sub: "confiabilidad", tit: "Persuadir, confiar y ser confiable", nota: "En griego, persuadir, confiar y mantenerse confiable nacen del mismo tronco: recorre cómo se despliegan en el orden en que se escribieron los libros." },
+    { k: "χαιρω", sub: "gozo · favor", tit: "Gozo, favor y gratitud", nota: "Alegría, favor gratuito y agradecimiento brotan de la misma raíz griega; sigue su huella desde las primeras cartas hasta los relatos de la vida de YēshŪ́aʿ." },
     { k: "δικη", sub: "justicia · rectitud", tit: "Justicia y rectitud", nota: "Una de las familias más amplias del vocabulario griego: irrumpe con fuerza en Gαlάται [Gálatas] y ῾Hrōmαῖοι [Romanos] y atraviesa los demás libros." },
-    { k: "πνεω", sub: "soplo · espíritu", tit: "Soplo y espíritu", nota: "Del aliento a la vida en el espíritu: observa dónde se intensifica desde las cartas a las convocaciones fuera [asambleas] hasta Prάξsεις [Hechos] y los relatos." },
-    { k: "βασιλευς", sub: "rey · reino", tit: "Rey y reino", nota: "Predomina en los relatos sobre YēshŪ́aʿ [Jesús] y reaparece en las cartas y en Ἀpοκάlυpsις [Revelación] como horizonte final." },
+    { k: "πνεω", sub: "soplo · espíritu", tit: "Soplo y espíritu", nota: "Del aliento a la vida en el espíritu: observa dónde se intensifica desde las cartas a las convocaciones fuera [asambleas] hasta Prάc̅ṣεις [Hechos del espíritu Santo] y los relatos." },
+    { k: "βασιλευς", sub: "rey · realeza", tit: "Rey y realeza", nota: "Predomina en los relatos sobre YēshŪ́aʿ y reaparece en las cartas y en Ἀpοκάlυpsις [Revelación] como horizonte final." },
     { k: "καλεω", sub: "llamar · asamblea", tit: "Llamar, asamblea y consuelo", nota: "Llamamiento, convocación fuera [asamblea] y aliento cercano comparten un mismo origen griego: descubre en qué libros se concentra." },
     { k: "αληθης", sub: "veracidad · verdad", tit: "Veracidad y fidelidad a lo real", nota: "Presente desde las primeras cartas hasta alcanzar su máxima densidad en el relato y las cartas de YÔḥānā́n [Juan]." },
   ];
@@ -10685,9 +10685,9 @@
     };
     const hoBloque = hilosRes.length ? h("section", { class: "tarjeta ho-bloque", "aria-label": "Hilos de oro" },
       h("div", { class: "ho-cab" },
-        h("span", { class: "eyebrow", text: "Hilos de oro · recorridos cronológicos" }),
+        h("span", { class: "eyebrow", text: "Hilos de oro · a lo largo del tiempo" }),
         h("h2", { text: "Ocho raíces a través del tiempo" }),
-        h("p", { class: "nota-ui", text: "Sigue cómo nacen, se expanden y culminan ocho familias griegas fundamentales en el orden en que se escribieron los libros." })),
+        h("p", { class: "nota-ui", text: "Observa cómo nacen, crecen y culminan ocho familias griegas esenciales, siguiendo el orden en que se escribieron los libros." })),
       h("div", { class: "ho-tira", role: "group", "aria-label": "Elegir un hilo de oro" }, hilosRes.map((ho, j) => {
         const b2 = h("button", { type: "button", class: "ho-btn", "aria-pressed": String(j === 0), onclick: () => pintarHilo(j) },
           h("b", { lang: "grc", text: lemaCorto(ho.r) }),
@@ -10854,7 +10854,7 @@
     vista().replaceChildren(h("div", { class: "in" }, h("section", { class: "panel" },
       barraVolver(),
       cabPanel( h("span", { class: "eyebrow", text: "Analizador" }), h("h1", { text: "Analizar texto griego" }),
-        h("p", { class: "nota-ui", text: "Escribe o pega cualquier pasaje en griego. Cada palabra muestra todos sus análisis posibles en la Nueva Voluntad: su lema, su morfología, su código Strong, cómo se traduce y su raíz." })),
+        h("p", { class: "nota-ui", text: "Escribe o pega cualquier pasaje en griego. Cada palabra muestra todos sus análisis posibles en la Nueva Voluntad: su lema (forma de diccionario), su gramática, su código Strong, cómo se traduce y su raíz." })),
       h("div", { class: "tarjeta an-entrada" }, area, h("div", { class: "m-pie" }, h("button", { class: "btn chico oro", type: "button", onclick: analizar }, svg(ICO.lupa), "Analizar"), h("button", { class: "btn chico", type: "button", onclick: ejemplo }, svg(ICO.libro), "Probar con un verso"), h("button", { class: "btn chico", type: "button", onclick: () => { area.value = ""; analizar(); area.focus(); } }, "Borrar"))),
       h("div", { class: "columnas an-cols" }, h("div", { class: "tarjeta" }, resumen, salida), ficha),
       fijasCaja)));
@@ -10940,7 +10940,7 @@
     const selOrd = h("select", { id: "bc-orden", "aria-label": "Orden de las piezas", onchange: (e) => { orden = e.target.value; } }, h("option", { value: "seguido", text: "En este orden" }), h("option", { value: "cualquiera", text: "En cualquier orden" }));
     const ejBtns = h("div", { class: "chips bc-ej" }, PRESETS.map((pr) => h("button", { type: "button", class: "chip", onclick: () => { piezas.length = 0; for (const x of pr.p) piezas.push(Object.assign({ lema: "", pos: "", case: "", tense: "", mood: "", maxDist: 2 }, x)); orden = pr.ord; selOrd.value = orden; pintarPiezas(); correr(); } }, pr.t)));
     pintarPiezas();
-    return h("div", { class: "bc-wrap" }, h("p", { class: "nota-ui", text: "Combina de 2 a 4 palabras o rasgos gramaticales y la distancia máxima entre ellas dentro del mismo verso griego." }), ejBtns, h("div", { class: "bc-ctrl" }, h("label", {}, "Libros", selLib), h("label", {}, "Orden", selOrd)), listaEl, h("div", { class: "bc-acc" }, h("button", { type: "button", class: "btn chico", onclick: () => { if (piezas.length < 4) { piezas.push({ lema: "", pos: "", case: "", tense: "", mood: "", maxDist: 2 }); pintarPiezas(); } } }, "+ Añadir pieza"), h("button", { type: "button", class: "btn oro", onclick: correr }, svg(ICO.buscar), h("span", { text: "Buscar construcción" }))), barra, salida);
+    return h("div", { class: "bc-wrap" }, h("p", { class: "nota-ui", text: "Combina de 2 a 4 palabras o rasgos gramaticales y elige cuántas palabras puede haber entre ellas dentro de un mismo verso griego." }), ejBtns, h("div", { class: "bc-ctrl" }, h("label", {}, "Libros", selLib), h("label", {}, "Orden", selOrd)), listaEl, h("div", { class: "bc-acc" }, h("button", { type: "button", class: "btn chico", onclick: () => { if (piezas.length < 4) { piezas.push({ lema: "", pos: "", case: "", tense: "", mood: "", maxDist: 2 }); pintarPiezas(); } } }, "+ Añadir pieza"), h("button", { type: "button", class: "btn oro", onclick: correr }, svg(ICO.buscar), h("span", { text: "Buscar construcción" }))), barra, salida);
   }
 
 
@@ -10987,7 +10987,7 @@
       salida.replaceChildren(h("p", { class: "nota-ui", text: hall.length ? fmt(hall.length) + " palabras cumplen la búsqueda. Toca una para ver su análisis." : "Ninguna palabra cumple esa combinación." }), lista, mas);
     };
     return h("div", { class: "tarjeta", id: "morfologica" }, h("h2", { text: "Búsqueda morfológica" }),
-      h("p", { class: "nota-ui", text: "Combina rasgos gramaticales para encontrar todas las palabras que los cumplen, con su verso." }),
+      h("p", { class: "nota-ui", text: "Combina rasgos gramaticales —como tiempo verbal, caso o categoría— para encontrar todas las palabras de la Nueva Voluntad que los cumplen, junto con su verso." }),
       h("div", { class: "filtros-m" },
         h("label", {}, "Lema", lema),
         sel("fm-clase", "Categoría", Object.fromEntries(Object.entries(CLASE).filter(([k]) => k !== "X"))),
@@ -11602,7 +11602,7 @@
   // (o a mano), se puede pausar, se puede escuchar en voz alta y respeta «Sin animaciones» (entonces muestra cada escena quieta).
   const PASOS_GUIA = [
     { t: "La biblioteca", d: "Desliza el dedo por la franja: verás el nombre originario de cada libro. Suelta para abrirlo.", e: "franja", ir: ["Ir a la biblioteca", "#/libros"] },
-    { t: "En orden cronológico", d: "Los libros aparecen según los acontecimientos y la fecha en que se escribieron. Puedes cambiar el orden cuando quieras.", e: "orden", ir: ["Ver los libros", "#/libros"] },
+    { t: "En orden χrοnοlόgικο", d: "Los libros aparecen según los acontecimientos y la fecha en que se escribieron. Puedes cambiar el orden cuando quieras.", e: "orden", ir: ["Ver los libros", "#/libros"] },
     { t: "Leer un capítulo", d: "Toca un verso y se abre su griego, palabra por palabra.", e: "verso", ir: ["Leer Μᾶrκος [Marcos] 1", "#/MRK/1"] },
     { t: "Cada palabra, a fondo", d: "Toca una palabra: su forma, su transliteración, su lema, su tiempo y su caso, y todas las veces que aparece.", e: "palabra", ir: ["Analizar Μᾶrκος [Marcos] 1", "#/MRK/1/a"] },
     { t: "Lee a tu manera", d: "Con los colores de la edición BiEx, con todas las ampliaciones, solo la primera o solo la palabra base.", e: "corchetes", ir: ["Opciones del texto", "opciones"] },
@@ -12569,7 +12569,7 @@
       bt.disabled = false;
     } }, h("span", { text: "Comprobar actualización" }));
     const btnRep = h("button", { class: "btn chico oro", type: "button", onclick: async (ev) => {
-      const bt = ev.currentTarget; bt.disabled = true; diagEst.textContent = "Limpiando caché antigua y actualizando la aplicación…";
+      const bt = ev.currentTarget; bt.disabled = true; diagEst.textContent = "Renovando la copia guardada y actualizando la aplicación…";
       try {
         if (window.caches && caches.keys) {
           const ks = await caches.keys();
@@ -12580,10 +12580,10 @@
           await Promise.all(regs.map((r) => r.update().catch(() => {})));
         }
       } catch (e) {}
-      avisar("Caché renovada · recargando versión reciente");
+      avisar("Copia renovada · abriendo la versión reciente");
       setTimeout(() => location.reload(), 380);
     } }, h("span", { text: "Reparar caché y recargar" }));
-    const diagTarj = tarjeta(ICO.actualizar, "Actualizar versión y reparar caché", "Renueva únicamente los archivos del programa guardados por el navegador. Tus notas, marcadores, planes, partidas y cuenta permanecen intactos.",
+    const diagTarj = tarjeta(ICO.actualizar, "Actualizar versión y reparar caché", "Si notas algo desactualizado, renueva la copia guardada en tu navegador. Tus notas, marcadores, planes, partidas y cuenta quedan intactos.",
       h("div", { class: "app-diag" }, diagEst, h("div", { class: "app-botones" }, btnComp, btnRep)));
     // AA12 (BiEx, 23-nov-2026): guía de widget de escritorio (nativo en Windows 11 con Edge) y accesos rápidos por plataforma
     const guiaWd = (tit, et, pasos, abierto) => h("details", { open: abierto ? "" : null },
@@ -13706,7 +13706,7 @@
     "2TI": "Voluntad final de fidelidad: guardar el depósito, resistir con temple y aprovechar toda Escritura inspirada.",
     HEB: "Contrasta sombras y realidad plena, llamando a acercarse con confianza y correr con perseverancia.",
     "1PE": "Fortalece a lectores extranjeros y probados recordando su identidad como cantos [bloques] viviendo.",
-    "2PE": "Advierte contra distorsiones de las Escrituras y anima a añadir virtud, conocimiento y dominio propio.",
+    "2PE": "Advierte contra distorsiones de las Escrituras y anima a añadir virtud, comprensión y dominio propio.",
     "1JN": "Distingue luz y oscuridad: conocer de verdad se demuestra caminando en verdad y benevolencia.",
     "2JN": "Equilibrio breve entre firmeza en la enseñanza verdadera y hospitalidad con discernimiento.",
     "3JN": "Contrasta el servicio generoso con el afán de protagonismo dentro de la comunidad.",
@@ -13877,7 +13877,7 @@
           h("a", { class: "btn oro chico", href: "#/" + dias[i][0].b.c + "/" + dias[i][0].c }, svg(ICO.libro), h("span", { text: "Leer" })),
           h("button", { class: "btn chico", type: "button", onclick: () => { location.hash = "#/" + dias[i][0].b.c + "/" + dias[i][0].c; setTimeout(() => ponerContemplar(true), 260); } }, svg(ICO.contemplar), h("span", { text: "Leer en Contemplar" })),
           h("button", { class: "btn chico", type: "button", onclick: () => { marcarDia(pl, i, true); avisar("¡Día " + (i + 1) + " completado! Avance guardado."); pintar(); } }, svg('<path d="M6 12.5l4 4 8-9" ' + L1 + '/>'), h("span", { text: "Marcar como leído" }))))
-        : h("div", { class: "pl-sig", "data-sec": "Estado del plan" }, h("b", { text: "Plan terminado. ¡Bien hecho!" }), h("p", { class: "nota-ui", text: "Alcanzaste los 4 hitos de este plan. Puedes elegir otro plan o reiniciar cuando desees repasarlo." }));
+        : h("div", { class: "pl-sig", "data-sec": "Estado del plan" }, h("b", { text: "Plan terminado. ¡Bien hecho!" }), h("p", { class: "nota-ui", text: "Alcanzaste los 4 hitos de este plan. Puedes elegir otro o reiniciarlo cuando quieras repasarlo." }));
       const hitosDef = HITOS_PLAN[pl.id] || [];
       const hitos = hitosDef.length ? h("section", { class: "pl-hitos", "data-sec": "Hitos y aprendizajes" },
         h("div", { class: "pl-hitos-cab" }, h("h2", { text: "Hitos y aprendizajes del camino" }), h("small", { text: hitosDef.filter(([p]) => pct >= p).length + " de " + hitosDef.length + " desbloqueados" })),
@@ -15413,8 +15413,8 @@
         viajeBox.replaceChildren(
           h("div", { class: "cn-viaje-cab" },
             h("div", { class: "cn-viaje-tit" },
-              h("span", { class: "cn-viaje-et", text: "Viaje por la red · elige destino" }),
-              h("p", { class: "nota-ui", text: viajeAviso || ("Origen: «" + viajeOrigen.et + "». Toca otra estrella en la esfera o elige un destino sugerido:") })),
+              h("span", { class: "cn-viaje-et", text: "Viaje por la red · elige adónde ir" }),
+              h("p", { class: "nota-ui", text: viajeAviso || ("Origen: «" + viajeOrigen.et + "». Toca otra estrella en la esfera o elige una sugerida:") })),
             h("button", { type: "button", class: "btn chico", onclick: limpiarViaje }, h("span", { text: "Cancelar" }))),
           sugs.length ? h("div", { class: "cn-viaje-sug" }, sugs.map(({ n: dn, d }) =>
             h("button", { type: "button", class: "cn-viaje-chip", onclick: () => trazarViaje(dn) },
@@ -15430,7 +15430,7 @@
               h("span", { class: "cn-viaje-et", text: "Viaje por la red · " + saltos + (saltos === 1 ? " salto" : " saltos") }),
               h("p", { class: "nota-ui", text: "Puente dorado más corto desde «" + rutaLista[0].et + "» hasta «" + rutaLista[rutaLista.length - 1].et + "»." })),
             h("div", { class: "cn-viaje-acc" },
-              h("button", { type: "button", class: "btn chico", onclick: () => iniciarViaje(rutaLista[0]) }, h("span", { text: "Otro destino" })),
+              h("button", { type: "button", class: "btn chico", onclick: () => iniciarViaje(rutaLista[0]) }, h("span", { text: "Otra estrella" })),
               h("button", { type: "button", class: "btn chico", onclick: limpiarViaje }, h("span", { text: "Limpiar" })))),
           h("div", { class: "cn-viaje-ruta", role: "list" }, rutaLista.flatMap((nd, idx) => [
             idx ? h("span", { class: "cn-viaje-fl", "aria-hidden": "true", text: "→" }) : null,
@@ -15887,9 +15887,9 @@
     ["MAT.5.3", "LUK.6.20", "Bienaventuranzas"],
     ["JHN.1.1", "1JN.1.1", "Principio y lόgος"],
     ["MAT.3.16", "MRK.1.10", "El bautismo"],
-    ["ROM.3.28", "JAS.2.24", "Fe y obras"],
+    ["ROM.3.28", "JAS.2.24", "Confiabilidad y obras"],
     ["MAT.22.37", "MRK.12.30", "El mayor mandamiento"],
-    ["1CO.13.4", "GAL.5.22", "Amor y fruto"],
+    ["1CO.13.4", "GAL.5.22", "Benevolencia y fruto"],
   ];
   function parseSinRef(s, def) {
     const m = /^([1-3A-Z]{3})\.(\d{1,3})\.(\d{1,3})$/.exec(String(s || "").toUpperCase());
@@ -16014,7 +16014,7 @@
       cabPanel(
         h("span", { class: "eyebrow", text: "Comparación griega palabra por palabra" }),
         h("h1", { class: "texto", text: "Mesa sinóptica libre" }),
-        h("p", { class: "q-lead", text: "Elige dos versos cualesquiera de la Nueva Voluntad: los lemas compartidos brillan en oro y las raíces comunes en azul. Toca cualquier palabra o ficha para iluminarla en ambos pasajes." })),
+        h("p", { class: "q-lead", text: "Elige dos versos cualesquiera de la Nueva Voluntad: las palabras base (lemas) compartidas brillan en oro y las raíces comunes en azul. Toca cualquier palabra o ficha para verla iluminada en ambos pasajes." })),
       guiaSeccion("sinopsis"),
       presets,
       zonaRes,
@@ -16024,7 +16024,7 @@
 
   // --- Pulso del texto al cerrar cada capítulo (.ps-cap, carga perezosa al acercarse al pie)
   function bloquePulsoCapitulo(b, cap) {
-    const sub = h("small", { text: "Toca para ver las 5 raíces clave, joyas singulares y tiempos verbales de " + nombreLibro(b) + " " + cap });
+    const sub = h("small", { text: "Toca para ver las 5 raíces más frecuentes, las palabras poco comunes y los tiempos verbales de " + nombreLibro(b) + " " + cap });
     const cuerpo = h("div", { class: "ps-cuerpo" }, h("p", { class: "nota-ui", text: "Analizando el pulso léxico del capítulo…" }));
     const abrirRest = !!(RP.psCap || (restaurando() && RP.clave && POS[RP.clave] && typeof POS[RP.clave] === "object" && POS[RP.clave].psCap));
     const det = h("details", { class: "ps-cap", open: abrirRest ? true : null },
@@ -16065,17 +16065,17 @@
         const maxRz = Math.max(1, topRz[0] ? topRz[0][1] : 1);
         const topRaras = [...raras.entries()].sort((a, b) => a[1] - b[1]).slice(0, 6);
         const vTot = verb.aor + verb.pres + verb.part + verb.imp + verb.otros;
-        sub.textContent = fmt(totTok) + " palabras griegas · " + (topRaras.length ? fmt(topRaras.length) + (topRaras.length === 1 ? " joya singular" : " joyas singulares") : "vocabulario consolidado") + (topRz[0] ? " · raíz líder: " + tlCorta(topRz[0][0]) : "");
+        sub.textContent = fmt(totTok) + " palabras griegas · " + (topRaras.length ? fmt(topRaras.length) + (topRaras.length === 1 ? " palabra poco común" : " palabras poco comunes") : "vocabulario habitual") + (topRz[0] ? " · raíz más frecuente: " + tlCorta(topRz[0][0]) : "");
         const colRz = h("div", { class: "ps-blk" },
-          h("h4", { text: "Raíces que pulsan en este capítulo" }),
+          h("h4", { text: "Raíces que más se repiten en este capítulo" }),
           topRz.length ? h("ul", { class: "ps-raices" }, topRz.map(([r, n]) => h("li", {},
             h("div", { class: "ps-rz-top" },
               h("a", { href: "#/raiz/" + r }, h("span", { lang: "grc", text: lemaCorto(r) }), h("small", { text: tlCorta(r) + (glosaBreve(r) ? " · " + glosaBreve(r) : "") })),
               h("em", { text: fmt(n) + "×" })),
             h("div", { class: "ps-bar", "aria-hidden": "true" }, h("i", { style: "width:" + (100 * n / maxRz).toFixed(1) + "%" })))))
-            : h("p", { class: "nota-ui", text: "Capítulo breve sin repetición de raíces conceptuales." }));
+            : h("p", { class: "nota-ui", text: "Capítulo breve sin repetición notable de raíces." }));
         const colRaras = h("div", { class: "ps-blk" },
-          h("h4", { text: "Joyas singulares (≤ 3 veces en la Nueva Voluntad)" }),
+          h("h4", { text: "Palabras poco comunes (≤ 3 veces en la Nueva Voluntad)" }),
           topRaras.length ? h("div", { class: "ps-raras" }, topRaras.map(([li, n]) => h("a", { class: "ps-rara", href: "#/lema/" + li },
             h("strong", { lang: "grc", text: lemaCorto(li) }),
             h("span", { text: tlCorta(li) + (glosaBreve(li) ? " · " + glosaBreve(li) : "") }),
@@ -16294,7 +16294,7 @@
     { sec: "lectura", t: "Griego al toque", d: "No necesitas saber griego: toca cualquier verso mientras lees para ver cada palabra traducida, cómo se pronuncia y su significado exacto." },
     { sec: "lectura", t: "Tres formas de leer", d: "Arriba del capítulo puedes alternar entre Lectura (párrafos limpios), Textual (verso a verso) y Análisis (cada palabra griega desglosada)." },
     { sec: "lectura", t: "Modo Contemplar", d: "Toca el ícono perlado de Contemplar en la barra del capítulo para ocultar botones y leer con calma, como en una hoja impresa sin distracciones.", ir: { t: "Ajustes de lectura", acc: "apariencia" } },
-    { sec: "lectura", t: "Marcadores en los colores que quieras", d: "Resalta versos por tema (promesas, fe, historia, preguntas…) y guarda notas propias: todo se reúne en tu Diario sincronizado.", ir: { t: "Mis marcadores", href: "#/marcadores" } },
+    { sec: "lectura", t: "Marcadores en los colores que quieras", d: "Resalta versos por tema (promesas, confiabilidad, historia, preguntas…) y guarda notas propias: todo se reúne en tu Diario sincronizado.", ir: { t: "Mis marcadores", href: "#/marcadores" } },
     { sec: "lectura", t: "Tarjetas HD para compartir", d: "Dentro de cualquier verso pulsa «Tarjeta HD» para generar una imagen nítida con el texto de BiEx y su griego originario." },
     { sec: "lectura", t: "Compara con Jünemann", d: "El ícono del rollo, encima del Faro mientras lees, abre la perícopa en la traducción clásica de Jünemann para contrastarla al instante." },
     // Análisis palabra por palabra
@@ -16318,7 +16318,7 @@
     { sec: "mapa", t: "Capas históricas vivas", d: "Cambia arriba entre el mapa completo, la vida de YēshŪ́aʿ, los viajes de Pαῦlος [Pablo] o las 7 convocaciones fuera [asambleas] de Ἀpοκάlυpsις; cada punto abre sus pasajes.", ir: { t: "Abrir Atlas bíblico", href: "#/mapa" } },
     { sec: "mapa", t: "Tu progreso en el mapa", d: "Los puntos en verde señalan lugares cuyos versos ya marcaste como leídos. Pellizca con dos dedos o usa + y − para acercarte." },
     // Repaso de raíces · 1 min
-    { sec: "repaso", t: "Un minuto que fija familias enteras", d: "Cada tarjeta muestra una raíz griega de la Nueva Voluntad. Al evaluar si la recordaste, el sistema espaciado programa su próximo repaso en 1, 2, 4, 8 o 16 días.", ir: { t: "Abrir Repaso", href: "#/raices/repaso" } },
+    { sec: "repaso", t: "Un minuto que fija familias enteras", d: "Cada tarjeta muestra una raíz griega de la Nueva Voluntad. Según qué tan fácil la recuerdes, vuelve a aparecer en 1, 2, 4, 8 o 16 días.", ir: { t: "Abrir Repaso", href: "#/raices/repaso" } },
     { sec: "repaso", t: "Sincronizado con tu cuenta", d: "Tus cajas de repaso se guardan en tu dispositivo y se sincronizan con la nube al entrar en Escudriña, para continuar desde cualquier pantalla." },
     // Escudriña › Hoy
     { sec: "escudrina", t: "Aprender leyendo a tu ritmo", d: "Al leer un capítulo en BiEx y tocar «Leído» cuando termines un verso, sumas experiencia, dracmas y avanzas tus misiones sin presión." },
@@ -16331,9 +16331,9 @@
     { sec: "coloso", t: "Un esfuerzo en comunidad", d: "Todos los lectores debilitan juntos al mismo Coloso durante la incursión. Tus cargas se recargan leyendo y cada golpe queda registrado." },
     // Escudriña › Ajedrez Bíblico
     { sec: "ajedrez", t: "Dos modos para entrenar la mente", d: "Enfrenta a 13 figuras bíblicas con dificultad progresiva o resuelve los Enigmas del Códice (que se abren tras leer 5 versos hoy)." },
-    { sec: "ajedrez", t: "Pausa cuando quieras", d: "Cada jugada se guarda automáticamente en caché: puedes salir a leer un capítulo y volver después exactamente en el mismo movimiento." },
+    { sec: "ajedrez", t: "Pausa cuando quieras", d: "Cada jugada se guarda al instante: puedes salir a leer un capítulo y volver después exactamente en el mismo movimiento." },
     // Planes, Juntos y App
-    { sec: "planes", t: "Planes cronológicos guiados", d: "Elige un recorrido de 30, 90 días o un año para leer la Nueva Voluntad en orden cronológico y marca cada jornada a tu propio ritmo.", ir: { t: "Ver planes", href: "#/planes" } },
+    { sec: "planes", t: "Planes en orden χrοnοlόgικο", d: "Elige un recorrido de 30, 90 días o un año para leer la Nueva Voluntad según el orden en que se escribieron los libros y marca cada jornada a tu propio ritmo.", ir: { t: "Ver planes", href: "#/planes" } },
     { sec: "juntos", t: "Leer acompañado en vivo", d: "Crea una sala en Escudriña › Juntos o únete a una abierta para recorrer el mismo capítulo con otros lectores y ganar experiencia adicional." },
     { sec: "app", t: "Lectura sin internet y avisos", d: "Desde aquí puedes guardar toda la Nueva Voluntad en tu dispositivo para leer sin conexión y activar avisos cuando haya eventos o misiones.", ir: { t: "Ajustes de la app", href: "#/app" } },
   ];
@@ -16583,7 +16583,7 @@
             sumar({
               id: "sala_vence",
               t: "Tu sala cerrará pronto por inactividad",
-              d: et + " cerrará automáticamente en " + av.faltaTxt + " si sigue sin actividad (límite de 7 días).",
+              d: et + " se cerrará en " + av.faltaTxt + " si sigue sin actividad (límite de 7 días).",
               accion: "Ver sala",
               href: "#/escudrina/juntos",
               foco: ".jg-sala-av",
@@ -16652,7 +16652,7 @@
             id: "ajedrez",
             esAjedrez: true,
             t: "Partida de Ajedrez en pausa",
-            d: "Frente a " + part.rivalNom + " · jugada " + Math.max(1, Math.ceil((part.hist ? part.hist.length : 0) / 2)) + " guardada en caché.",
+            d: "Frente a " + part.rivalNom + " · jugada " + Math.max(1, Math.ceil((part.hist ? part.hist.length : 0) / 2)) + " guardada.",
             accion: "Retomar",
             href: "#/escudrina/ajedrez",
             foco: ".aj-arena",
@@ -17135,7 +17135,7 @@
     {"id": "listra", "n": "Lύsτrα", "tr": "Listra", "reg": "Licaonia · Asia Menor", "x": 761.4, "y": 233.9, "lat": 37.58, "lon": 32.46, "pri": 0, "capas": ["paulos"], "desc": "Colonia licaonia donde Pαῦlος fue apedreado y de donde era originario Τιmόdsεος [Timoteo].", "citas": [["ACT", 14, 8], ["ACT", 16, 1], ["2TI", 3, 11]]},
     {"id": "derbe", "n": "Δέrβē", "tr": "Derbe", "reg": "Licaonia · Asia Menor", "x": 791.3, "y": 242.3, "lat": 37.36, "lon": 33.36, "pri": 0, "capas": ["paulos"], "desc": "Límite oriental del primer viaje por Asia Menor; allí anunciaron el buen mensaje e hicieron aprendices [estudiantes] antes de volver fortaleciendo cada convocación fuera [asamblea].", "citas": [["ACT", 14, 20], ["ACT", 16, 1]]},
     {"id": "colosas", "n": "Κοlοssαί", "tr": "Colosas", "reg": "Valle del Lico · Asia", "x": 666.0, "y": 226.5, "lat": 37.79, "lon": 29.26, "pri": 0, "capas": ["paulos"], "desc": "Ciudad del valle del Lico vecina de Lαοδίκεια; a su convocación fuera [asamblea] y a Fιlḗmōn dirigió Pαῦlος dos cartas.", "citas": [["COL", 1, 2], ["PHM", 1, 1]]},
-    {"id": "laodicea", "n": "Lαοδίκεια", "tr": "Laodicea", "reg": "Las 7 convocaciones fuera · Asia", "x": 654.0, "y": 221.5, "lat": 37.84, "lon": 29.11, "pri": 0, "capas": ["paulos", "apokalypsis"], "desc": "Próspera ciudad comercial y bancaria del valle del Lico; séptima convocación fuera [asamblea] de Ἀpοκάlυpsις, amonestada por su tibieza.", "citas": [["REV", 3, 14], ["COL", 4, 16]]},
+    {"id": "laodicea", "n": "Lαοδίκεια", "tr": "Laodicea", "reg": "Las 7 convocaciones fuera · Asia", "x": 654.0, "y": 221.5, "lat": 37.84, "lon": 29.11, "pri": 0, "capas": ["paulos", "apokalypsis"], "desc": "Acaudalada ciudad comercial y bancaria del valle del Lico; séptima convocación fuera [asamblea] de Ἀpοκάlυpsις, amonestada por su tibieza.", "citas": [["REV", 3, 14], ["COL", 4, 16]]},
     {"id": "filadelfia", "n": "Fιlαδέlfεια", "tr": "Filadelfia", "reg": "Las 7 convocaciones fuera · Asia", "x": 631.4, "y": 204.4, "lat": 38.35, "lon": 28.52, "pri": 0, "capas": ["apokalypsis"], "desc": "Ciudad en una zona sísmica de Lidia; sexta convocación fuera [asamblea] de Ἀpοκάlυpsις, ante la cual se pone una entrada [abertura] abierta.", "citas": [["REV", 3, 7], ["REV", 1, 11]]},
     {"id": "sardis", "n": "Sάrδεις", "tr": "Sardis", "reg": "Las 7 convocaciones fuera · Asia", "x": 615.6, "y": 199.2, "lat": 38.49, "lon": 28.04, "pri": 0, "capas": ["apokalypsis"], "desc": "Antigua capital lidia famosa por su acrópolis; quinta convocación fuera [asamblea] de Ἀpοκάlυpsις, llamada a velar y afianzar lo restante.", "citas": [["REV", 3, 1], ["REV", 1, 11]]},
     {"id": "tiatira", "n": "Dsυάτειrα", "tr": "Tiatira", "reg": "Las 7 convocaciones fuera · Asia", "x": 609.0, "y": 182.7, "lat": 38.92, "lon": 27.84, "pri": 0, "capas": ["paulos", "apokalypsis"], "desc": "Ciudad artesanal célebre por sus gremios y su púrpura (de allí era Λυδία [Lidia]) y cuarta convocación fuera [asamblea] de Ἀpοκάlυpsις.", "citas": [["REV", 2, 18], ["ACT", 16, 14]]},

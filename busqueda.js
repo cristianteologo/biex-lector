@@ -657,7 +657,7 @@
       return {
         titulo: nomAutores + " sobre «" + temaQ + "»",
         etiqueta: autoresHallados.length > 1 ? "Comparación de autores" : "Enseñanza en la Nueva Voluntad",
-        resumen: "Contraste léxico y textual en la traducción de BiEx a partir de los lemas griegos y pasajes de cada corpus.",
+        resumen: "Comparación basada en las palabras griegas base (lemas) y los pasajes de cada grupo de escritos en la traducción de BiEx.",
         estudios: buscarEstudios(temaQ + " " + autoresHallados.map((a) => a.k[0]).join(" ")),
         polos
       };
@@ -680,8 +680,8 @@
             const setInter = new Set(inter.slice(0, 3).map((x) => x.d));
             return {
               titulo: "«" + c1 + "» frente a «" + c2 + "»",
-              etiqueta: "Contraste conceptual BiEx",
-              resumen: "Distinción de lemas griegos, frecuencias y pasajes donde cada término se emplea por separado o en conjunto dentro de la Nueva Voluntad.",
+              etiqueta: "Contraste de conceptos · BiEx",
+              resumen: "Diferencias entre las palabras griegas base (lemas), cuántas veces aparece cada una y en qué versos de la Nueva Voluntad van separadas o juntas.",
               estudios: buscarEstudios(c1 + " " + c2),
               polos: [
                 { titulo: "«" + c1 + "»", total: v1.res.length, lemas: lemasParaDocs(v1.lemas, new Set(v1.res.map((x) => x.d)), c1), versos: v1.res.filter((x) => !setInter.has(x.d)).slice(0, 3) },
@@ -883,19 +883,19 @@
   };
   // Referentes clásicos e históricos verificados contra Encyclopaedia Britannica (y datos/cronologia.json donde coincide)
   const REFERENTES_CLASICOS = [
-    { id: "socrates", nombre: "Sócrates", tipo: "Referente clásico", rol: "Filósofo de Atenas", a: -470, z: -399, aprox: true, periodo: "c. 470–399 a.H.D.", fuente: "Encyclopaedia Britannica (Socrates)", atlas: "atenas", alias: ["socrates", "sokrates"] },
-    { id: "platon", nombre: "Platón", tipo: "Referente clásico", rol: "Filósofo de Atenas", a: -427, z: -347, aprox: true, periodo: "428/427–348/347 a.H.D.", fuente: "Encyclopaedia Britannica (Plato)", atlas: "atenas", alias: ["platon", "plato", "platonis"] },
-    { id: "aristoteles", nombre: "Aristóteles", tipo: "Referente clásico", rol: "Filósofo griego", a: -384, z: -322, aprox: false, periodo: "384–322 a.H.D.", fuente: "Encyclopaedia Britannica (Aristotle)", atlas: "atenas", alias: ["aristoteles", "aristotle"] },
-    { id: "alejandro", nombre: "Alejandro Magno", tipo: "Referente clásico", rol: "Rey de Macedonia", a: -356, z: -323, aprox: false, periodo: "356–323 a.H.D.", fuente: "Encyclopaedia Britannica (Alexander the Great)", atlas: "atenas", alias: ["alejandro magno", "alejandro iii", "alexander the great", "alejandro"] },
-    { id: "ciro", nombre: "Kṓresh [Ciro] el Grande", tipo: "Referente histórico", rol: "Fundador del Imperio persa", a: -585, z: -529, aprox: true, periodo: "c. 590/580–529 a.H.D.", nota: "Decreto de regreso del exilio: 538 a.H.D. (datos de BiEx, 2 Crónicas).", fuente: "Encyclopaedia Britannica (Cyrus the Great) · datos de BiEx", alias: ["ciro", "ciro el grande", "ciro ii", "koresh", "cyrus"] },
-    { id: "nabucodonosor", nombre: "Nabucodonosor II", tipo: "Referente histórico", rol: "Rey de Babilonia", a: -630, z: -561, aprox: true, periodo: "c. 630–561 a.H.D.", nota: "Reinado c. 605–561 a.H.D.; caída de Yᵉrūshāláyim [Jerusalén] en 586 a.H.D.", fuente: "Encyclopaedia Britannica (Nebuchadnezzar II)", alias: ["nabucodonosor", "nabucodonosor ii", "nebuchadnezzar"] },
-    { id: "augusto", nombre: "Αὔgουsτος [Augusto]", tipo: "Referente histórico", rol: "Primer emperador romano", a: -63, z: 14, aprox: false, periodo: "63 a.H.D. – 14 d.H.D.", nota: "Su censo se menciona en Lουκᾶς [Lucas] 2:1 (c. 6–4 a.H.D.).", fuente: "Encyclopaedia Britannica (Augustus) · cronología BiEx", atlas: "roma", alias: ["augusto", "cesar augusto", "octavio", "octaviano", "augustus"] },
-    { id: "herodes", nombre: "῾Hērṓͅiδēς [Herodes] el Grande", tipo: "Referente histórico", rol: "Rey de Yehudā́h [Judea]", a: -73, z: -4, aprox: false, periodo: "73–4 a.H.D.", nota: "Reinado 37–4 a.H.D.; falleció en 4 a.H.D. (cronología BiEx).", fuente: "Encyclopaedia Britannica (Herod) · cronología BiEx", atlas: "jerusalen", alias: ["herodes", "herodes el grande", "herodes i", "herods"] },
-    { id: "tiberio", nombre: "Τιβέrιος [Tiberio]", tipo: "Referente histórico", rol: "Emperador romano", a: -42, z: 37, aprox: false, periodo: "42 a.H.D. – 37 d.H.D.", nota: "Gobernó 14–37 d.H.D.; año 15 de su mandato en Lουκᾶς 3:1 (28–29 d.H.D.).", fuente: "Encyclopaedia Britannica (Tiberius) · cronología BiEx", atlas: "roma", alias: ["tiberio", "tiberius"] },
-    { id: "filon", nombre: "Filón de Alejandría", tipo: "Referente histórico", rol: "Filósofo judío helenístico", a: -15, z: 50, aprox: true, periodo: "c. 15/10 a.H.D. – 45/50 d.H.D.", fuente: "Encyclopaedia Britannica (Philo Judaeus)", alias: ["filon", "filon de alejandria", "philo", "philo judaeus"] },
-    { id: "josefo", nombre: "Φλάβιος Ἰώσηπος [Flavio Josefo]", tipo: "Referente histórico", rol: "Historiador judío", a: 37, z: 100, aprox: true, periodo: "37/38 – c. 100 d.H.D.", nota: "Obras clave: Guerra judía (75–79 d.H.D.) y Antigüedades (93 d.H.D.).", fuente: "Encyclopaedia Britannica (Flavius Josephus) · cronología BiEx", atlas: "jerusalen", alias: ["josefo", "flavio josefo", "josephus", "flavius josephus"] },
-    { id: "neron", nombre: "Νέrōn [Nerón]", tipo: "Referente histórico", rol: "Emperador romano", a: 37, z: 68, aprox: false, periodo: "37–68 d.H.D.", nota: "Gobernó 54–68 d.H.D.; incendio de ῾Hrṓmē [Roma] en 64 d.H.D.", fuente: "Encyclopaedia Britannica (Nero) · cronología BiEx", atlas: "roma", alias: ["neron", "nero"] },
-    { id: "tito", nombre: "Τίτος [Tito]", tipo: "Referente histórico", rol: "General y emperador romano", a: 39, z: 81, aprox: false, periodo: "39–81 d.H.D.", nota: "Dirigió el asedio de Yᵉrūshāláyim [Jerusalén] en 70 d.H.D.; emperador 79–81 d.H.D.", fuente: "Encyclopaedia Britannica (Titus) · cronología BiEx", atlas: "jerusalen", alias: ["tito", "titus flavius"] },
+    { id: "socrates", nombre: "Sócrates", tipo: "Referente clásico", rol: "Filósofo de Atenas", a: -470, z: -399, aprox: true, periodo: "c. 470–399 a.H.D.", fuente: "Encyclopaedia Britannica", atlas: "atenas", alias: ["socrates", "sokrates"] },
+    { id: "platon", nombre: "Platón", tipo: "Referente clásico", rol: "Filósofo de Atenas", a: -427, z: -347, aprox: true, periodo: "428/427–348/347 a.H.D.", fuente: "Encyclopaedia Britannica", atlas: "atenas", alias: ["platon", "plato", "platonis"] },
+    { id: "aristoteles", nombre: "Aristóteles", tipo: "Referente clásico", rol: "Filósofo griego", a: -384, z: -322, aprox: false, periodo: "384–322 a.H.D.", fuente: "Encyclopaedia Britannica", atlas: "atenas", alias: ["aristoteles", "aristotle"] },
+    { id: "alejandro", nombre: "Alejandro Magno", tipo: "Referente clásico", rol: "Rey de Macedonia", a: -356, z: -323, aprox: false, periodo: "356–323 a.H.D.", fuente: "Encyclopaedia Britannica", atlas: "atenas", alias: ["alejandro magno", "alejandro iii", "alexander the great", "alejandro"] },
+    { id: "ciro", nombre: "Kṓresh [Ciro] el Grande", tipo: "Referente histórico", rol: "Fundador del Imperio persa", a: -585, z: -529, aprox: true, periodo: "c. 590/580–529 a.H.D.", nota: "Decreto de regreso del exilio: 538 a.H.D. (2 Crónicas).", fuente: "Encyclopaedia Britannica · cronología de BiEx", alias: ["ciro", "ciro el grande", "ciro ii", "koresh", "cyrus"] },
+    { id: "nabucodonosor", nombre: "Nabucodonosor II", tipo: "Referente histórico", rol: "Rey de Babilonia", a: -630, z: -561, aprox: true, periodo: "c. 630–561 a.H.D.", nota: "Reinado c. 605–561 a.H.D.; caída de Yᵉrūshāláyim [Jerusalén] en 586 a.H.D.", fuente: "Encyclopaedia Britannica", alias: ["nabucodonosor", "nabucodonosor ii", "nebuchadnezzar"] },
+    { id: "augusto", nombre: "Αὔgουsτος [Augusto]", tipo: "Referente histórico", rol: "Primer emperador romano", a: -63, z: 14, aprox: false, periodo: "63 a.H.D. – 14 d.H.D.", nota: "Su censo se menciona en Lουκᾶς [Lucas] 2:1 (c. 6–4 a.H.D.).", fuente: "Encyclopaedia Britannica · cronología de BiEx", atlas: "roma", alias: ["augusto", "cesar augusto", "octavio", "octaviano", "augustus"] },
+    { id: "herodes", nombre: "῾Hērṓͅiδēς [Herodes] el Grande", tipo: "Referente histórico", rol: "Rey de Yehudā́h [Judea]", a: -73, z: -4, aprox: false, periodo: "73–4 a.H.D.", nota: "Reinado 37–4 a.H.D.; falleció en 4 a.H.D.", fuente: "Encyclopaedia Britannica · cronología de BiEx", atlas: "jerusalen", alias: ["herodes", "herodes el grande", "herodes i", "herods"] },
+    { id: "tiberio", nombre: "Τιβέrιος [Tiberio]", tipo: "Referente histórico", rol: "Emperador romano", a: -42, z: 37, aprox: false, periodo: "42 a.H.D. – 37 d.H.D.", nota: "Gobernó 14–37 d.H.D.; año 15 de su mandato en Lουκᾶς 3:1 (28–29 d.H.D.).", fuente: "Encyclopaedia Britannica · cronología de BiEx", atlas: "roma", alias: ["tiberio", "tiberius"] },
+    { id: "filon", nombre: "Filón de Alejandría", tipo: "Referente histórico", rol: "Filósofo judío helenístico", a: -15, z: 50, aprox: true, periodo: "c. 15/10 a.H.D. – 45/50 d.H.D.", fuente: "Encyclopaedia Britannica", alias: ["filon", "filon de alejandria", "philo", "philo judaeus"] },
+    { id: "josefo", nombre: "Φλάβιος Ἰώσηπος [Flavio Josefo]", tipo: "Referente histórico", rol: "Historiador judío", a: 37, z: 100, aprox: true, periodo: "37/38 – c. 100 d.H.D.", nota: "Obras clave: Guerra judía (75–79 d.H.D.) y Antigüedades (93 d.H.D.).", fuente: "Encyclopaedia Britannica · cronología de BiEx", atlas: "jerusalen", alias: ["josefo", "flavio josefo", "josephus", "flavius josephus"] },
+    { id: "neron", nombre: "Νέrōn [Nerón]", tipo: "Referente histórico", rol: "Emperador romano", a: 37, z: 68, aprox: false, periodo: "37–68 d.H.D.", nota: "Gobernó 54–68 d.H.D.; incendio de ῾Hrṓmē [Roma] en 64 d.H.D.", fuente: "Encyclopaedia Britannica · cronología de BiEx", atlas: "roma", alias: ["neron", "nero"] },
+    { id: "tito", nombre: "Τίτος [Tito]", tipo: "Referente histórico", rol: "General y emperador romano", a: 39, z: 81, aprox: false, periodo: "39–81 d.H.D.", nota: "Dirigió el asedio de Yᵉrūshāláyim [Jerusalén] en 70 d.H.D.; emperador 79–81 d.H.D.", fuente: "Encyclopaedia Britannica · cronología de BiEx", atlas: "jerusalen", alias: ["tito", "titus flavius"] },
   ];
   // Figuras bíblicas cuyas fechas salen directamente de datos/paralelos/libros.json y datos/cronologia.json
   const FIGURAS_AV_DEF = [
@@ -916,14 +916,14 @@
     { id: "fig-malakhi", av: "MAL", nombre: "Malʾāḵî́ [Malaquías]", rol: "Profeta", campo: "et", alias: ["malaquias", "malakhi", "malachi"] },
   ];
   const FIGURAS_NV_DEF = [
-    { id: "fig-yeshua", nombre: "YēshŪ́aʿ", rol: "Figura central de la Nueva Voluntad", a: -6, z: 30, aprox: true, periodo: "c. 6–4 a.H.D. – 30 d.H.D.", nota: "Según la cronología de BiEx: nacimiento c. 6–4 a.H.D., resurrección c. 30 d.H.D.", fuente: "datos/cronologia.json", ruta: "#/cronologia", atlas: "jerusalen", alias: ["yeshua", "yeshua de nazaret"] },
-    { id: "fig-paulos", nombre: "Pαῦlος [Pablo] (Shāʾū́l)", rol: "Enviado y autor de cartas", a: 33, z: 62, aprox: true, periodo: "Actividad c. 33–62 d.H.D.", nota: "Cartas fechadas en BiEx entre 50 y 58 d.H.D. (J. A. T. Robinson).", fuente: "datos/cronologia.json", ruta: "#/ROM/1", atlas: "tarso", alias: ["pablo", "paulos", "saulo", "shaul", "paul"] },
-    { id: "fig-yaaqov", nombre: "Yaʿăqṓḇ [Jacobo]", rol: "Autor de carta y dirigente en Yᵉrūshāláyim", a: 47, z: 62, aprox: true, periodo: "Carta c. 47–48 · fallecimiento 62 d.H.D.", nota: "Fallecimiento registrado en 62 d.H.D. por Flavio Josefo.", fuente: "datos/cronologia.json", ruta: "#/JAS/1", atlas: "jerusalen", alias: ["jacobo", "santiago", "yaaqov", "yaaqob"] },
-    { id: "fig-yohanan", nombre: "YÔḥānā́n [Juan]", rol: "Autor de relato, cartas y Ἀpοκάlυpsις", a: 40, z: 68, aprox: true, periodo: "Escritos c. 40–68 d.H.D.", nota: "Distinto de YÔḥānā́n el inmersor (nacido c. 6–5 a.H.D., proclama 28–29 d.H.D.).", fuente: "datos/cronologia.json", ruta: "#/JHN/1", atlas: "patmos", alias: ["juan", "yohanan", "ioannes"] },
-    { id: "fig-petros", nombre: "Pέτrος [Pedrusco] (Kēfā́ʾ)", rol: "Enviado y autor de cartas", a: 30, z: 65, aprox: true, periodo: "Actividad c. 30–65 d.H.D.", nota: "Cartas fechadas en BiEx entre 61 y 65 d.H.D.", fuente: "datos/cronologia.json", ruta: "#/1PE/1", atlas: "jope", alias: ["pedro", "petros", "kefa", "cefas", "simon pedro"] },
-    { id: "fig-loukas", nombre: "Lουκᾶς [Lucas]", rol: "Autor de relato y Prάc̅ṣεις", a: 57, z: 62, aprox: true, periodo: "Escritos c. 57–62 d.H.D.", fuente: "datos/cronologia.json", ruta: "#/LUK/1", atlas: "antioquia", alias: ["lucas", "loukas", "luke"] },
-    { id: "fig-markos", nombre: "Μᾶrκος [Marcos]", rol: "Autor del relato de Μᾶrκος", a: 45, z: 60, aprox: true, periodo: "Escrito c. 45–60 d.H.D.", fuente: "datos/cronologia.json", ruta: "#/MRK/1", atlas: "jerusalen", alias: ["marcos", "markos", "mark"] },
-    { id: "fig-mattay", nombre: "Mattáy [Mateo]", rol: "Autor del relato de Mattáy", a: 40, z: 60, aprox: true, periodo: "Escrito c. 40–60 d.H.D.", fuente: "datos/cronologia.json", ruta: "#/MAT/1", atlas: "capernaum", alias: ["mateo", "mattay", "matthew"] },
+    { id: "fig-yeshua", nombre: "YēshŪ́aʿ", rol: "Figura central de la Nueva Voluntad", a: -6, z: 30, aprox: true, periodo: "c. 6–4 a.H.D. – 30 d.H.D.", nota: "Según la cronología de BiEx: nacimiento c. 6–4 a.H.D., resurrección c. 30 d.H.D.", fuente: "Cronología de BiEx", ruta: "#/cronologia", atlas: "jerusalen", alias: ["yeshua", "yeshua de nazaret"] },
+    { id: "fig-paulos", nombre: "Pαῦlος [Pablo] (Shāʾū́l)", rol: "Enviado y autor de cartas", a: 33, z: 62, aprox: true, periodo: "Actividad c. 33–62 d.H.D.", nota: "Cartas fechadas en BiEx entre 50 y 58 d.H.D. (J. A. T. Robinson).", fuente: "Cronología de BiEx", ruta: "#/ROM/1", atlas: "tarso", alias: ["pablo", "paulos", "saulo", "shaul", "paul"] },
+    { id: "fig-yaaqov", nombre: "Yaʿăqṓḇ [Jacobo]", rol: "Autor de carta y dirigente en Yᵉrūshāláyim", a: 47, z: 62, aprox: true, periodo: "Carta c. 47–48 · fallecimiento 62 d.H.D.", nota: "Fallecimiento registrado en 62 d.H.D. por Flavio Josefo.", fuente: "Cronología de BiEx", ruta: "#/JAS/1", atlas: "jerusalen", alias: ["jacobo", "santiago", "yaaqov", "yaaqob"] },
+    { id: "fig-yohanan", nombre: "YÔḥānā́n [Juan]", rol: "Autor de relato, cartas y Ἀpοκάlυpsις", a: 40, z: 68, aprox: true, periodo: "Escritos c. 40–68 d.H.D.", nota: "Distinto de YÔḥānā́n el inmersor (nacido c. 6–5 a.H.D., proclama 28–29 d.H.D.).", fuente: "Cronología de BiEx", ruta: "#/JHN/1", atlas: "patmos", alias: ["juan", "yohanan", "ioannes"] },
+    { id: "fig-petros", nombre: "Pέτrος [Pedrusco] (Kēfā́ʾ)", rol: "Enviado y autor de cartas", a: 30, z: 65, aprox: true, periodo: "Actividad c. 30–65 d.H.D.", nota: "Cartas fechadas en BiEx entre 61 y 65 d.H.D.", fuente: "Cronología de BiEx", ruta: "#/1PE/1", atlas: "jope", alias: ["pedro", "petros", "kefa", "cefas", "simon pedro"] },
+    { id: "fig-loukas", nombre: "Lουκᾶς [Lucas]", rol: "Autor de relato y Prάc̅ṣεις", a: 57, z: 62, aprox: true, periodo: "Escritos c. 57–62 d.H.D.", fuente: "Cronología de BiEx", ruta: "#/LUK/1", atlas: "antioquia", alias: ["lucas", "loukas", "luke"] },
+    { id: "fig-markos", nombre: "Μᾶrκος [Marcos]", rol: "Autor del relato de Μᾶrκος", a: 45, z: 60, aprox: true, periodo: "Escrito c. 45–60 d.H.D.", fuente: "Cronología de BiEx", ruta: "#/MRK/1", atlas: "jerusalen", alias: ["marcos", "markos", "mark"] },
+    { id: "fig-mattay", nombre: "Mattáy [Mateo]", rol: "Autor del relato de Mattáy", a: 40, z: 60, aprox: true, periodo: "Escrito c. 40–60 d.H.D.", fuente: "Cronología de BiEx", ruta: "#/MAT/1", atlas: "capernaum", alias: ["mateo", "mattay", "matthew"] },
   ];
   BQ.entidadesCrono = function (crono, librosNV, librosAV) {
     const lista = [];
@@ -937,7 +937,7 @@
       if (!av) continue;
       const rg = f.rangoFijo || parseRangoCrono(av[f.campo] || av.et || av.narra, -1);
       if (!rg) continue;
-      const nota = f.av === "ISA" && av.ea ? "Libro en el ámbito académico: " + av.ea + "." : (av.ea ? "Forma final / ámbito académico: " + av.ea + "." : "");
+      const nota = f.av === "ISA" && av.ea ? "Datación del libro en el ámbito académico: " + av.ea + "." : (av.ea ? "Datación en el ámbito académico: " + av.ea + "." : "");
       lista.push({
         id: f.id,
         nombre: f.nombre,
@@ -948,7 +948,7 @@
         aprox: rg.aprox,
         periodo: rg.periodo || fmtRangoCrono(rg.a, rg.z, rg.aprox),
         nota,
-        fuente: "datos/paralelos/libros.json (" + f.av + ")",
+        fuente: "Historia de la Antigua Voluntad (BiEx)",
         ruta: "#/paralelos/" + f.av + "/1",
         rutaEt: (av.tl ? av.tl + " [" + av.n + "]" : av.n),
         atlas: f.atlas || "",
@@ -982,7 +982,7 @@
         aprox: /c\./i.test(info.e) || rg.aprox,
         periodo: "escrito " + (/^c\./i.test(info.e) ? info.e : "c. " + info.e) + " d.H.D.",
         nota: info.n ? "Período narrado: " + info.n : "",
-        fuente: "datos/cronologia.json",
+        fuente: "Cronología de BiEx",
         ruta: "#/" + b.c + "/1",
         rutaEt: nom,
         esLibro: true,
@@ -1004,8 +1004,8 @@
         z: rg.z,
         aprox: rg.aprox,
         periodo: fmtRangoCrono(rg.a, rg.z, rg.aprox),
-        nota: av.ea ? "Ámbito académico: " + av.ea : "",
-        fuente: "datos/paralelos/libros.json (" + cod + ")",
+        nota: av.ea ? "Datación en el ámbito académico: " + av.ea : "",
+        fuente: "Historia de la Antigua Voluntad (BiEx)",
         ruta: "#/paralelos/" + cod + "/1",
         rutaEt: nom,
         esLibro: true,
@@ -1074,10 +1074,10 @@
           ? primero.nombre + " y " + segundo.nombre + " pertenecen a la misma época"
           : primero.nombre + " es más antiguo que " + segundo.nombre;
       const resumen = difInicio === 0
-        ? "Ambos períodos arrancan en fechas equivalentes (" + primero.periodo + " y " + segundo.periodo + ")."
+        ? "Ambos se sitúan en la misma época (" + primero.periodo + " y " + segundo.periodo + ")."
         : contemporaneos
-          ? primero.nombre + " (" + primero.periodo + ") comenzó unos " + difInicio + " años antes que " + segundo.nombre + " (" + segundo.periodo + "), y ambos períodos se solapan" + (solape > 0 ? " (~" + solape + " años)." : ".")
-          : primero.nombre + " (" + primero.periodo + ") precedió a " + segundo.nombre + " (" + segundo.periodo + ") por unos " + difInicio + " años entre sus inicios (y " + brecha + " años entre el cierre del primero y el inicio del segundo).";
+          ? primero.nombre + " (" + primero.periodo + ") comenzó unos " + difInicio + " años antes que " + segundo.nombre + " (" + segundo.periodo + "), y llegaron a coincidir en el tiempo" + (solape > 0 ? " durante unos " + solape + " años." : ".")
+          : primero.nombre + " (" + primero.periodo + ") se sitúa unos " + difInicio + " años antes que " + segundo.nombre + " (" + segundo.periodo + "), con unos " + brecha + " años entre el cierre del primero y el inicio del segundo.";
       return {
         tipo: "comparar",
         titular,
@@ -1196,7 +1196,7 @@
     [4102, 2041, "Compara confiabilidad o convicción firme (G4102) con la obra visible en la práctica (G2041)."],
     [4102, 1680, "Diferencia la confiabilidad presente (G4102) de la expectativa firme hacia lo venidero (G1680)."],
     [1515, 5479, "Contrasta la placidez integral (G1515) con la alegría serena (G5479)."],
-    [1515, 3115, "Relaciona la placidez (G1515) con la longanimidad paciente ante la prueba (G3115)."],
+    [1515, 3115, "Relaciona la placidez (G1515) con la longanimidad serena ante la prueba (G3115)."],
     [1343, 2920, "Distingue rectitud equitativa (G1343) de discernimiento o sentencia judicial (G2920)."],
     [1343, 1656, "Contrasta la justicia exigida (G1343) con la compasión que socorre (G1656)."],
     [386, 2222, "Relaciona la puesta en pie arriba (G386) con la vida continua que brota de ella (G2222)."],
@@ -1457,16 +1457,16 @@
     const nomL = (cod) => { const b = libroMap.get(cod); return b ? (b.t ? b.t + " [" + b.n + "]" : b.n) : cod; };
     const preguntas = [
       l1
-        ? "¿Qué matiz añade estudiar «" + l1.lema + "»" + (l1.tl ? " (" + l1.tl + ")" : "") + (l1.glosa ? ", resumido como «" + l1.glosa + "»" : "") + ", frente a la idea habitual que se tiene de «" + tema + "»?"
-        : "¿Qué llama más la atención en la forma en que los versos encontrados hablan de «" + tema + "»?",
+        ? "Al observar el término griego «" + l1.lema + "»" + (l1.tl ? " (" + l1.tl + ")" : "") + (l1.glosa ? " —que suele resumirse como «" + l1.glosa + "»—" : "") + ", ¿qué matiz nuevo descubres frente a lo que suele pensarse sobre «" + tema + "»?"
+        : "¿Qué llama más la atención en la forma en que estos versos hablan de «" + tema + "»?",
       libPrimero && libUltimo && libPrimero.cod !== libUltimo.cod
-        ? "Al comparar " + nomL(libPrimero.cod) + (libPrimero.fecha ? " (" + libPrimero.fecha + ")" : "") + " con " + nomL(libUltimo.cod) + (libUltimo.fecha ? " (" + libUltimo.fecha + ")" : "") + ", dos libros clave donde se concentra el tema, ¿qué enfoque aporta cada uno?"
+        ? "Si lees lado a lado " + nomL(libPrimero.cod) + (libPrimero.fecha ? " (" + libPrimero.fecha + ")" : "") + " y " + nomL(libUltimo.cod) + (libUltimo.fecha ? " (" + libUltimo.fecha + ")" : "") + ", ¿qué ángulo distinto aporta cada libro a este tema?"
         : cp0
           ? "¿Por qué se concentra este tema sobre todo en " + cp0.titulo + " (" + cp0.total + " de " + resLista.length + " versos)?"
           : "¿Con qué situación concreta de la lectura diaria conectas estos pasajes?",
       par0
         ? "¿En qué cambia la lectura práctica distinguir " + par0.a.lema + " (" + par0.a.strong + ") de " + par0.b.lema + " (" + par0.b.strong + ") dentro de los versos revisados?"
-        : "¿Qué paso concreto o cambio de perspectiva te invita a considerar este estudio esta semana?",
+        : "Con estos pasajes a la vista, ¿qué idea o paso práctico te deja pensando hoy?",
     ];
 
     return {
@@ -1486,13 +1486,13 @@
   BQ.exportarEstudioTexto = function (est, extras) {
     extras = extras || {};
     const lineas = [];
-    lineas.push("# Mesa de Estudio BiEx · " + est.tema);
-    lineas.push("Generado de forma local en Biblia Exacta (" + est.totalVersos + " versos encontrados, sin servicios externos).");
+    lineas.push("# Mesa de Estudio · BiEx · " + est.tema);
+    lineas.push("Cuaderno reunido en Biblia Exacta sobre " + est.totalVersos + " versos de la traducción y sus léxicos.");
     lineas.push("");
-    lineas.push("## 1. Lemas originarios (G / H)");
+    lineas.push("## 1. Palabras clave en griego y hebreo (lemas)");
     if (est.b1_lemas.length) for (const l of est.b1_lemas) {
       lineas.push("- " + l.lema + (l.tl ? " (" + l.tl + ")" : "") + (l.strongG ? " · " + l.strongG : "") + (l.glosa ? " — " + l.glosa : "") + " (" + l.enTema + " en el tema)");
-    } else lineas.push("- Sin lemas griegos directos.");
+    } else lineas.push("- No hay palabras griegas directas asociadas a esta consulta.");
     if (extras.hebreos && extras.hebreos.length) {
       lineas.push("Raíces hebreas relacionadas:");
       for (const hr of extras.hebreos) lineas.push("- " + hr.cod + " " + hr.lema + (hr.glosa ? " — " + hr.glosa : "") + (hr.n ? " (" + hr.n + "×)" : ""));
@@ -1503,7 +1503,7 @@
       lineas.push("- " + g.titulo + " (" + g.rango + "): " + g.total + " versos");
     }
     lineas.push("");
-    lineas.push("## 3. Versos por corpus y autor");
+    lineas.push("## 3. Versos por autor y colección");
     for (const cp of est.b3_corpus) {
       lineas.push("### " + cp.titulo + " (" + cp.total + " versos, " + cp.pct + " %)");
       for (const v of cp.versos) {
@@ -1518,7 +1518,7 @@
       lineas.push("- " + p.a.lema + " (" + p.a.strong + ") frente a " + p.b.lema + " (" + p.b.strong + "): " + p.nota);
     } else if (est.b4_contrastes.vecinos.length) for (const v of est.b4_contrastes.vecinos) {
       lineas.push("- " + v.lema + (v.strong ? " (" + v.strong + ")" : "") + (v.glosa ? " — " + v.glosa : ""));
-    } else lineas.push("- Sin pares léxicos cercanos adicionales.");
+    } else lineas.push("- No hay pares de términos cercanos registrados para este tema.");
     lineas.push("");
     lineas.push("## 5. Escenarios del Atlas y fuentes relacionadas");
     if (est.b5_contexto.atlas.length) lineas.push("Atlas: " + est.b5_contexto.atlas.map((l) => l.n + " [" + l.tr + "]").join(" · "));
@@ -1533,7 +1533,7 @@
       if (nt) lineas.push("   Nota personal: " + nt);
     });
     lineas.push("");
-    lineas.push("— Biblia Exacta (BiEx) · Mesa de Estudio Dinámico local");
+    lineas.push("— Biblia Exacta (BiEx) · Mesa de Estudio");
     return lineas.join("\n");
   };
 
