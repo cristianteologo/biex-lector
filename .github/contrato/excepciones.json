@@ -4,6 +4,7 @@
   "BIEX_BASE": "variable global que pone la inserción del sitio oficial (wix/)",
   "BIEX_BASES": "variable global que pone la inserción del sitio oficial (wix/)",
   "BIEX_EMBED": "variable global que pone la inserción del sitio oficial (wix/)",
+  "BIEX_VIGENTE": "función global que pone la copia de respaldo de Wix headless (wix/cargador.plantilla.html, L67): la versión vigente de main",
   "BIEX_JUEGO_API": "variable global para probar con otro servidor del juego (pruebas locales)",
   "BIEX_JUEGO_CADA": "variable global para las pruebas del juego",
   "__biexKoineAudioUrl": "variable global opcional del audio koiné (pruebas)",
