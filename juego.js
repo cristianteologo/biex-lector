@@ -12404,7 +12404,7 @@ html[data-mov="no"] .l49-card{animation:none}
   // borde inferior de las barras de arriba (la superior y la del capítulo cuando está pegada): lo que queda debajo no se ve
   // L21 (6) (BiEx, 16-dic-2026: «Quizá es esto lo que arruinó la fluidez y respuesta inmediata…»): con sesión, el reloj de lectura (cada
   // 250 ms), el «Leído» y la franja lo pedían varias veces por cuadro, y cada medida de las barras obligaba al navegador a recalcular el
-  // estilo de la página, siempre sucio por las animaciones del juego (Neon II, equipo #190: 93 a 174 recálculos forzados en un toque).
+  // estilo de la página, siempre sucio por las animaciones del juego (en los ensayos: 93 a 174 recálculos forzados en un toque).
   // Ahora se mide una vez y se guarda hasta que algo pueda moverlas: un desplazamiento, un cambio de tamaño (de la ventana o de una barra),
   // un cambio de clase o de estilo en ellas o de cualquier atributo de <html> (las preferencias), que la página cambie de alto, o que cambie
   // la barra del capítulo. Mientras una barra está en transición (se esconde o vuelve), se mide cada vez, como antes. Lo que se lee es lo
