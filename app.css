@@ -482,8 +482,8 @@ html[data-paso="ant"] #vista .hoja > :not(.barra-hoja) { animation: entraIzq .32
 @media print { .av { content-visibility: visible; } }
 /* L21 (5) (BiEx, 15-dic-2026: «revisar si se están usando óptimamente las cargas de todo y poniendo en pausa correctamente todo lo que no
    está en la vista actual de la página»): los versos de la lectura, como .av, no se calculan mientras están fuera de la pantalla. Al abrir
-   una ventana, showModal() recalcula el estilo de toda la página; así recalcula la mitad de los elementos (Neon II, equipo #190: toque
-   -10 %, cálculo forzado -16 %). El ancla manda: revelarHasta() y enfocar() marcan .cv-vis el verso y todo lo anterior (en la vista
+   una ventana, showModal() recalcula el estilo de toda la página; así recalcula la mitad de los elementos (en los ensayos: toque -10 %,
+   cálculo forzado -16 %). El ancla manda: revelarHasta() y enfocar() marcan .cv-vis el verso y todo lo anterior (en la vista
    continua, su párrafo). El párrafo de la capitular queda fuera: su letra flota y no debe cambiar de caja. overflow-clip-margin deja
    pintar los brillos del número (10 px) que pasan del borde del verso. .cv-medir dibuja un solo cuadro los versos de arriba que un salto
    dejó sin medir, para que recuerden su alto real (app.js, cvMedirArriba). */
