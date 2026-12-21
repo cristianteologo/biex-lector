@@ -12196,6 +12196,11 @@
     let bases = [];
     const m = /BIEX_BASES\s*=\s*(\[[^\]]*\])/.exec(html);
     try { if (m) bases = JSON.parse(m[1]).filter((u) => typeof u === "string" && /^https:\/\/[^\s"'<>]+\/$/.test(u)); } catch (e) { bases = []; }
+    // L67 (BiEx, 20-dic-2026, decisión 100): la copia de respaldo de Wix carga la versión vigente de main, no la que lleva escrita su
+    // página (wix/cargador.plantilla.html); la copia dice cuál es y, si no puede saberlo, devuelve la que ya está abierta (sin aviso)
+    if (typeof window.BIEX_VIGENTE === "function") {
+      try { const b = await window.BIEX_VIGENTE(); if (Array.isArray(b) && b.length && b.every((u) => typeof u === "string" && /^https:\/\/[^\s"'<>]+\/$/.test(u))) bases = b; } catch (e) { /* las de la página */ }
+    }
     if (!bases.length) bases = [""];
     return { bases, firma: bases[0] + "|" + vDe(html) };
   }

@@ -1,16 +1,18 @@
 """Genera el código del sitio oficial (Wix › Código personalizado) y la página de respaldo del lector (sitio headless de Wix).
-Uso habitual (solo cambia el commit fijado para la red de respaldo):
+Desde L67 (BiEx, 20-dic-2026, decisión 100) las vías de respaldo por jsDelivr preguntan solas a GitHub el último commit de main y
+cargan de ese commit; el --sha queda como último recurso, si GitHub no contesta. Solo se regenera y se reenvía a Wix cuando cambia una
+plantilla (y entonces el --sha es el de main en ese momento), no tras cada publicación. Uso:
   python3 generar_insercion.py --sha SHA > insercion.html   (cargador corto: el código del acceso vive en wix/acceso.js)
   python3 generar_insercion.py --acceso > acceso.js          (el acceso al lector; se publica con el lector, sin tocar Wix)
   python3 generar_insercion.py --cargador --sha SHA > index.html
   python3 generar_insercion.py --intro > intro.html   (presentación de apertura y datos estructurados)
   python3 generar_insercion.py --intro --config plantillas/otra.json > intro.html   (otra plantilla de textos y versos)
 Opciones: --completo URL (página propia del lector; por defecto Cloudflare Pages), --base URL y --base2 URL (de dónde carga app.js,
-app.css y los datos el lector armado dentro de la página; por defecto Cloudflare Pages y jsDelivr fijado al SHA), --respaldo URL
-(copia en Wix headless). La inserción se minimiza (sin sangrías ni comentarios de línea) y debe quedar por debajo de 15 000 caracteres."""
+app.css y los datos el lector armado dentro de la página; por defecto Cloudflare Pages y jsDelivr fijado al SHA; con una de ellas
+dada a mano, esa vía no pregunta a GitHub), --respaldo URL (copia en Wix headless). La inserción se minimiza (sin sangrías ni comentarios de línea) y debe quedar por debajo de 15 000 caracteres."""
 import sys, re, pathlib, argparse
 # Alojamiento del lector: Cloudflare Pages (desde el 9-nov-2026; sin nombre de usuario en la dirección). REPO queda solo
-# para la vía de respaldo por jsDelivr y githack mientras el repositorio sea público.
+# para la vía de respaldo por jsDelivr y githack mientras el repositorio sea público (y para preguntar a GitHub su último commit, L67).
 REPO = "cristianteologo/biex-lector"
 PAGES = "https://bibliaexacta.pages.dev/"
 HEADLESS = "https://headless-acyvpvsbblb-bibliaexacta-140c.wix-site-host.com/"
@@ -35,7 +37,9 @@ d = pathlib.Path(__file__).parent
 if a.cargador:
     base, base2 = barra(a.base or jsd), barra(a.base2 or gh)
     if not base or not base2: sys.exit("Falta --sha (o --base y --base2).")
-    out = (d / "cargador.plantilla.html").read_text(encoding="utf-8").replace("__BASE__", base).replace("__BASE2__", base2).replace("__COMPLETO__", barra(a.completo))
+    # L67: con las bases de siempre (jsDelivr y githack fijadas al --sha) la copia pregunta a GitHub la versión vigente; con bases a mano, no
+    repo = REPO if a.sha and not (a.base or a.base2) else ""
+    out = (d / "cargador.plantilla.html").read_text(encoding="utf-8").replace("__BASE__", base).replace("__BASE2__", base2).replace("__COMPLETO__", barra(a.completo)).replace("__REPO__", repo)
     sys.stdout.write(out); sys.stderr.write("caracteres: %d\n" % len(out)); sys.exit()
 if a.cabecera:
     # Código para la cabecera (<head>) del sitio oficial: nombre e ícono de BiEx al instalar el sitio como aplicación
@@ -51,9 +55,8 @@ if a.cabecera:
             r'f();new MutationObserver(f).observe(document.head,{subtree:true,childList:true,characterData:true})})();</script>' + "\n")
     sys.stdout.write(out); sys.stderr.write("caracteres: %d\n" % len(out)); sys.exit()
 if a.intro:
-    import hashlib
-    v = hashlib.sha1((d / ".." / "intro.js").read_bytes()).hexdigest()[:10]
-    t = (d / "intro.plantilla.html").read_text(encoding="utf-8").replace("__BASE__", barra(a.base or a.completo)).replace("__V__", v)
+    # L67: intro.js sin ?v= (Cloudflare Pages pide revalidarlo cada vez): un cambio de intro.js ya no exige reenviar la inserción
+    t = (d / "intro.plantilla.html").read_text(encoding="utf-8").replace("__BASE__", barra(a.base or a.completo))
     if not re.fullmatch(r"[A-Za-z0-9_./-]*", a.config) or ".." in a.config: sys.exit("--config: ruta no válida")
     t = t.replace('    if ("__CONFIG__") s.setAttribute("data-config", "__CONFIG__");\n', "" if not a.config else '    s.setAttribute("data-config", "%s");\n' % a.config)
     t = re.sub(r"/\*.*?\*/\n", "", t, count=1, flags=re.S)
@@ -76,7 +79,9 @@ if a.acceso:
 base, base2 = barra(a.base or a.completo), barra(a.base2 or jsd)
 if not base2: sys.exit("Falta --sha (o --base2).")
 t = (d / "insercion.plantilla.html").read_text(encoding="utf-8")
-t = t.replace("__BASE__", base).replace("__BASE2__", base2).replace("__COMPLETO__", barra(a.completo)).replace("__RESPALDO__", barra(a.respaldo))
+# L67: con la vía de jsDelivr de siempre (fijada al --sha) la inserción pregunta a GitHub la versión vigente; con --base2 a mano, no
+repo = REPO if a.sha and not a.base2 else ""
+t = t.replace("__BASE__", base).replace("__BASE2__", base2).replace("__COMPLETO__", barra(a.completo)).replace("__RESPALDO__", barra(a.respaldo)).replace("__REPO__", repo)
 out = minimizar(t)
 sys.stdout.write(out)
 sys.stderr.write("caracteres: %d (límite de Wix: 15000)\n" % len(out))

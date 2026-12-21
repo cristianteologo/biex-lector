@@ -418,6 +418,8 @@ jobs:
           node .github/pruebas/traspaso.js
           node .github/pruebas/peticiones.js
           node .github/pruebas/peticiones_juego.js
+      - name: Los respaldos de Wix cargan la versión vigente de main y, sin GitHub, la fija (L67)
+        run: node .github/pruebas/wix_vigente.js
 
   revision:
     needs: [protegidos, rastros, base, atras, pantallas, proporciones, solapes, recortes, encabezado, zona, calidad, traspaso]
