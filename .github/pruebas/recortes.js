@@ -221,6 +221,29 @@ function medir(raizSel, marcar) {
   const recortaV = (c) => { const s = est(c); return s.overflowY !== "visible" && !(/(auto|scroll)/.test(s.overflowY) && c.scrollHeight > c.clientHeight + 1); };
   const vistos = new Set();
   const anotar = (s, el) => { if (!vistos.has(s)) { vistos.add(s); out.push(s); if (marcar && el && el.setAttribute) el.setAttribute("data-recorte", String(out.length - 1)); } };
+  // celda de navegación, rejilla o pestaña: un <a> dentro de nav/[role=tablist]/[role=menubar] o hijo directo de rejilla/flex con caja propia,
+  // o un [role=tab], aunque sea transparente y sin borde
+  const esCeldaNav = (e) => {
+    if (e.matches("[role=tab]")) return true;
+    if (e.tagName !== "A") return false;
+    if (est(e).display === "inline") return false;
+    const p = e.parentElement;
+    if (!p) return false;
+    if (p.matches("nav, [role=tablist], [role=menubar]")) return true;
+    const sp = est(p);
+    return /^(grid|inline-grid|flex|inline-flex)$/.test(sp.display) && p.children.length >= 2;
+  };
+  const cels = new Map();
+  const celdaNav = (e) => {
+    if (cels.has(e)) return cels.get(e);
+    let r = null;
+    for (let p = e; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+      if (esCeldaNav(p)) { r = p; break; }
+      const s = est(p);
+      if (s.position === "absolute" || s.position === "fixed") break;
+    }
+    cels.set(e, r); return r;
+  };
   // 1) textos e íconos asomados fuera de su caja
   const w = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);
   const textos = [];
@@ -228,13 +251,23 @@ function medir(raizSel, marcar) {
     if (!n.textContent.trim()) continue;
     const pe = n.parentElement; if (!pe || descartado(pe) || pe.ownerSVGElement) continue;
     textos.push(n);
-    const c = caja(pe, true); if (!c || descartado(c)) continue;
     const r = document.createRange(); r.selectNodeContents(n);
-    const cr = c.getBoundingClientRect(), rec = recortaV(c) && est(c).webkitLineClamp === "none" && est(pe).webkitLineClamp === "none";
-    for (const q of r.getClientRects()) {
-      if (q.width < 0.5 || q.height < 0.5) continue;
-      const d = partido(q, cr, rec);
-      if (d) { anotar((d > 0 ? "texto asomado por un lado (" + d + " px) · " : "texto cortado por arriba o por abajo · ") + cadena(pe) + " en " + nombre(c) + " · «" + n.textContent.trim().slice(0, 30) + "»", c); break; }
+    const qs = [...r.getClientRects()].filter((q) => q.width >= 0.5 && q.height >= 0.5);
+    const c = caja(pe, true);
+    if (c && !descartado(c)) {
+      const cr = c.getBoundingClientRect(), rec = recortaV(c) && est(c).webkitLineClamp === "none" && est(pe).webkitLineClamp === "none";
+      for (const q of qs) {
+        const d = partido(q, cr, rec);
+        if (d) { anotar((d > 0 ? "texto asomado por un lado (" + d + " px) · " : "texto cortado por arriba o por abajo · ") + cadena(pe) + " en " + nombre(c) + " · «" + n.textContent.trim().slice(0, 30) + "»", c); break; }
+      }
+    }
+    const cel = celdaNav(pe);
+    if (cel && cel !== c && !descartado(cel)) {
+      const clr = cel.getBoundingClientRect();
+      for (const q of qs) {
+        const d = partido(q, clr, false);
+        if (d > 0) { anotar("texto asomado por un lado (" + d + " px) · " + cadena(pe) + " en " + nombre(cel) + " · «" + n.textContent.trim().slice(0, 30) + "»", cel); break; }
+      }
     }
   }
   for (const s of raiz.querySelectorAll("svg, img")) {
@@ -266,7 +299,7 @@ function medir(raizSel, marcar) {
     }
     return false;
   };
-  for (const b of raiz.querySelectorAll("button, .btn, [role=button]")) {
+  for (const b of raiz.querySelectorAll("button, .btn, [role=button], [role=tab]")) {
     if (descartado(b) || !b.clientWidth) continue;
     if (/(auto|scroll)/.test(est(b).overflowX)) continue;
     if (b.scrollWidth > b.clientWidth + 1 && sobra(b)) anotar("botón cortado · " + cadena(b) + " · «" + b.textContent.trim().slice(0, 30) + "» (" + b.scrollWidth + " de " + b.clientWidth + " px)", b);
@@ -296,6 +329,102 @@ function medir(raizSel, marcar) {
     const sl = est(li), dentro = li.clientWidth - parseFloat(sl.paddingLeft) - parseFloat(sl.paddingRight);
     const quiere = Math.min(dentro - 50, (dis ? 1.6 : 1) * 6 * rem) - 1;
     if (n.getBoundingClientRect().width < quiere) anotar("nombre apretado en la fila · " + cadena(li) + " (" + Math.round(n.getBoundingClientRect().width) + " px, pide " + Math.round(quiere) + ")", li);
+  }
+  // 5) colisión par-a-par entre textos hermanos visibles en la misma fila dentro del mismo contenedor (sin falsos positivos de cajas de línea
+  //    verticales, elementos apilados en columna, bloques content-visibility:auto fuera de vista, recortes por elipsis ni distintos planos fixed/sticky/absolute)
+  const planos = new Map();
+  const plano = (e) => {
+    if (planos.has(e)) return planos.get(e);
+    let r = null;
+    for (let p = e; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+      const pos = est(p).position;
+      if (pos === "fixed" || pos === "sticky") { r = p; break; }
+    }
+    planos.set(e, r); return r;
+  };
+  const planoAbs = (e, hasta) => {
+    for (let p = e; p && p !== hasta; p = p.parentElement) {
+      if (est(p).position === "absolute") return p;
+    }
+    return null;
+  };
+  const recortar = (q, el, hasta) => {
+    let l = q.left, t = q.top, r = q.right, b = q.bottom;
+    for (let p = el; p && p !== hasta; p = p.parentElement) {
+      const sp = est(p);
+      if (sp.overflowX !== "visible" || sp.overflowY !== "visible") {
+        const pr = p.getBoundingClientRect();
+        if (sp.overflowX !== "visible") { l = Math.max(l, pr.left); r = Math.min(r, pr.right); }
+        if (sp.overflowY !== "visible") { t = Math.max(t, pr.top); b = Math.min(b, pr.bottom); }
+        if (r - l < 1 || b - t < 1) return null;
+      }
+    }
+    return { left: l, top: t, right: r, bottom: b, width: r - l, height: b - t };
+  };
+  const irs = new Map();
+  const itemRect = (e) => { let r = irs.get(e); if (!r) { r = e.getBoundingClientRect(); irs.set(e, r); } return r; };
+  const grupos = new Map();
+  const rgPar = document.createRange();
+  for (const n of textos) {
+    const pe = n.parentElement;
+    if (!pe || pe.closest("sup, sub, rt, rp")) continue;
+    const pl = plano(pe);
+    rgPar.selectNodeContents(n);
+    const qs0 = [...rgPar.getClientRects()].filter((q) => q.width >= 1 && q.height >= 1);
+    if (!qs0.length) continue;
+    const txt = n.textContent.trim().slice(0, 20);
+    let item = pe;
+    for (let d = 0; d < 2; d++) {
+      const anc = item.parentElement;
+      if (!anc || anc === document.body || anc === document.documentElement) break;
+      const sa = est(anc);
+      if (sa.contentVisibility === "auto") break;
+      if ((sa.position === "fixed" || sa.position === "sticky") && anc !== pl) break;
+      if (anc.children.length >= 2 && anc.children.length <= 60 && est(item).contentVisibility !== "auto") {
+        const esFila = (/^(flex|inline-flex)$/.test(sa.display) && !/^column/.test(sa.flexDirection)) || /^(grid|inline-grid|table-row)$/.test(sa.display);
+        if (esFila) {
+          let g = grupos.get(anc);
+          if (!g) { g = []; grupos.set(anc, g); }
+          const abs = planoAbs(pe, anc);
+          const ir = itemRect(item);
+          for (const q0 of qs0) {
+            const q = recortar(q0, pe, anc);
+            if (q) g.push({ item, ir, n, pe, pl, abs, txt, q });
+          }
+        }
+      }
+      if (anc === raiz || anc === pl) break;
+      item = anc;
+    }
+  }
+  const paresVistos = new Set();
+  for (const [anc, g] of grupos) {
+    if (g.length < 2) continue;
+    g.sort((a, b) => a.q.left - b.q.left);
+    for (let i = 0; i < g.length; i++) {
+      const a = g[i];
+      for (let j = i + 1; j < g.length; j++) {
+        const b = g[j];
+        if (b.q.left >= a.q.right - 1.5) break;
+        if (a.item === b.item || a.n === b.n || a.pl !== b.pl || a.abs !== b.abs) continue;
+        if (a.pe.contains(b.pe) || b.pe.contains(a.pe)) continue;
+        // descartar hermanos apilados verticalmente (filas distintas o columna) donde solo rozan sus cajas de línea
+        const ioy = Math.min(a.ir.bottom, b.ir.bottom) - Math.max(a.ir.top, b.ir.top);
+        const ihMin = Math.min(a.ir.height, b.ir.height);
+        if (ihMin < 1 || ioy < ihMin * 0.45) continue;
+        const ox = Math.min(a.q.right, b.q.right) - Math.max(a.q.left, b.q.left);
+        const oy = Math.min(a.q.bottom, b.q.bottom) - Math.max(a.q.top, b.q.top);
+        const hMin = Math.min(a.q.height, b.q.height);
+        if (ox > 1.5 && oy > hMin * 0.55) {
+          const id = a.n.compareDocumentPosition(b.n) & 4 ? a.txt + "\0" + b.txt : b.txt + "\0" + a.txt;
+          const pk = nombre(anc) + "\0" + id;
+          if (!paresVistos.has(pk)) {
+            paresVistos.add(pk);
+            anotar("textos encimados · " + nombre(anc) + " (" + Math.round(ox) + " px) · «" + a.txt + "» / «" + b.txt + "»", anc);
+          }
+        }
+      }
+    }
   }
   return out;
 }
@@ -340,10 +469,12 @@ async function autoprueba() {
   await preparar(ctx, [9, "dislexia", "amplio", "auto"], "dark");
   const p = await ctx.newPage();
   await p.goto(URL + "#/escudrina/juntos"); await p.waitForSelector("#vista .jg-tarjeta", { timeout: 15000 }); await asentar(p);
-  // lo de antes del arreglo (columnas fijas, la fila en rejilla, la caja de texto con su ancho propio) y un botón con ancho fijo
+  // lo de antes del arreglo (columnas fijas, la fila en rejilla, la caja de texto con su ancho propio), un botón con ancho fijo
+  // y la barra inferior .jg-muelle angosta como antes (enlaces <a> sin borde y textos encimados)
   await p.addStyleTag({ content: ".jg-redes{grid-template-columns:repeat(3,minmax(0,1fr))!important}.jg-redes>*{grid-column:auto!important}.jg-cifras:not(.cuatro){grid-template-columns:repeat(3,minmax(0,1fr))!important}" +
     ".jg-salas-l li{display:grid!important;grid-template-columns:auto 1fr auto!important}.jg-form:not(.col)>input{width:auto!important}.jg-form{flex-wrap:nowrap!important}" +
-    ".jg-enlace{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}.jg-enlace .btn{min-width:0!important}" });
+    ".jg-enlace{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}.jg-enlace .btn{min-width:0!important}" +
+    ".jg-muelle{width:260px!important}.jg-muelle a{font-size:13px!important;padding:8px 2px 7px!important}" });
   await p.waitForTimeout(300);
   const out = await p.evaluate(CODIGO + "()");
   await b.close();
@@ -353,8 +484,10 @@ async function autoprueba() {
   if (!out.some((x) => /^nombre apretado/.test(x))) faltan.push("el nombre apretado");
   if (!out.some((x) => /^(texto asomado|ícono asomado|control asomado|botón cortado).*jg-form/.test(x))) faltan.push("el formulario que no cabe en su tarjeta");
   if (!out.some((x) => /^(texto|ícono) asomado.*\.btn/.test(x))) faltan.push("el texto o el ícono fuera de su botón");
+  if (!out.some((x) => /^texto asomado.*\.jg-muelle.*en a/.test(x))) faltan.push("el texto fuera de un <a> sin borde");
+  if (!out.some((x) => /^textos encimados · nav\.jg-muelle/.test(x))) faltan.push("los textos hermanos encimados");
   if (faltan.length) throw new Error("autoprueba: la prueba no ve " + faltan.join(", ") + "\n" + out.join("\n"));
-  console.log("✓ autoprueba: la prueba ve un botón cortado, contenido fuera de su botón, una palabra partida, un nombre apretado y un formulario que no cabe en su tarjeta");
+  console.log("✓ autoprueba: la prueba ve botón cortado, contenido fuera de su botón, palabra partida, nombre apretado, formulario que no cabe, texto fuera de <a> sin borde y textos hermanos encimados");
 }
 
 // ---------------------------------------------------------------- registro de hallazgos (y, si se pide, fotos, salida y reanudar)
