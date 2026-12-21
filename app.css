@@ -5896,11 +5896,12 @@ html[data-letra="dislexia"] .q-todos .q-chip { min-width: 0; overflow-wrap: brea
 @media (max-width: 520px) {
   html[data-letra="dislexia"] .q-orden-seg { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   html[data-letra="dislexia"] .q-orden-seg > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  html[data-letra="dislexia"] .q-sin-ctl .seg { grid-template-columns: minmax(0, 1fr); border-radius: 16px; padding: 4px; }
+  html[data-letra="dislexia"] .q-sin-ctl .seg button { border-radius: 12px; }
+  html[data-letra="dislexia"] .q-todos { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 380px) {
   html[data-letra="dislexia"] .q-orden-seg { grid-template-columns: minmax(0, 1fr); }
-  html[data-letra="dislexia"] .q-sin-ctl .seg { grid-template-columns: minmax(0, 1fr); border-radius: 16px; padding: 4px; }
-  html[data-letra="dislexia"] .q-sin-ctl .seg button { border-radius: 12px; }
 }
 
 html[data-letra="dislexia"] .sn-acc > .btn { min-width: 0; white-space: normal; overflow-wrap: break-word; text-align: center; }
