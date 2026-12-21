@@ -28,7 +28,7 @@ const SEC = {
   coloso: [IMG("coloso"), "El Coloso de la Tradición · Escudriña", "Únete en comunidad durante las incursiones y recibe tu parte de las recompensas."],
   ajedrez: [IMG("ajedrez"), "Ajedrez bíblico · Escudriña", "Cada figura con su enseñanza: vence a las figuras y recibe su premio."],
   juntos: [IMG("juntos"), "Leer en compañía · Escudriña", "Abre una sala, invita a quien quieras y escudriñen juntos el mismo capítulo."],
-  mundo: [IMG("mundo"), "Mundo · Escudriña", "Quién está leyendo, la liga de la semana y la clasificación por ciudad, región y país."],
+  mundo: [IMG("mundo"), "Mundo · Escudriña", "La liga de la semana y la clasificación por ciudad, región y país."],
   tesoro: [IMG("tesoro"), "Tesoro · Escudriña", "Los doce cantos [bloques], los lauros y los hallazgos de cada verso que lees de verdad."],
   arbol: [IMG("arbol"), "Árbol de la siembra · Escudriña", "Quienes llegaron por tu enlace y quienes llegaron por el de ellos."],
 };
