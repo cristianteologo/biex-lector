@@ -7570,10 +7570,12 @@ html[data-mov="no"] .l49-card{animation:none}
       ...Array.from({ length: 4 }, (_, i) => h("i", { class: "si-mo", style: "left:" + (24 + ((i * 37) % 52)) + "%;--t:" + (6.4 + (i % 3) * 1.7).toFixed(1) + "s;--d:" + (i * 1.6).toFixed(1) + "s" })));
     caja.style.setProperty("--si-luz", luz);
     caja.dataset.sig = JSON.stringify([av.eq || {}, acc]); // si no cambia, al ponerse al día el Árbol se conserva este mismo (sin redibujarlo)
-    setTimeout(() => { vivirSer(caja); ser25DMontar(caja, luz); }, 60);
+    // BiEx, 22-dic-2026: que la armadura se vea siempre. La capa 2.5D de abajo dibuja una figura fija que tapaba el manto, las seis
+    // piezas, el lauro y el sello; no se monta hasta que lo dibuje la figura nueva
+    setTimeout(() => vivirSer(caja), 60);
     return caja;
   }
-  // L28 · Ser Interior 2.5D Fresnel (tríada V2: ser_base/depth/normal.webp, 55,8 KB totales).
+  // L28 · Ser Interior 2.5D Fresnel (tríada V2: ser_base/depth/normal.webp, 55,8 KB totales). Sin montar desde el 22-dic-2026 (ver arriba).
   // Un solo quad WebGL2 con alfa premultiplicada (sin caja negra en ningún tema), respiración aperiódica
   // (razones irracionales φ, √2, π), paralaje suave (0,028), 60 fps / 30 fps ligero, pausa fuera de vista /
   // oculta / con modal, cuadro estático con «Sin animaciones» y respaldo automático al SVG ante cualquier fallo.
