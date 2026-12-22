@@ -6942,7 +6942,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "4de5c9dde2", juego: "4b0d6d6265", paralelos: "af729ff5cc", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "4de5c9dde2", juego: "6ed05ee0c6", paralelos: "af729ff5cc", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -14209,6 +14209,7 @@
     // (BiEx, 21-nov-2026, AF32) si la ventana de una palabra se cierra por un enlace, su palabra no queda marcada en el análisis
     for (const x of document.querySelectorAll('.analisis .pal[aria-pressed="true"]')) x.setAttribute("aria-pressed", "false");
     M.alCerrar = null;
+    if (window.BiEx25D) window.BiEx25D.refrescar(); // la sección que se abre decide si hace falta el sensor de movimiento
     // Neon (23-nov-2026): cuando «Atrás» reabre una ventana (p. ej., Buscar tras volver desde un libro), diferir la reconstrucción
     // de la vista de fondo hasta cerrar la ventana evita el sobresalto de medio segundo detrás del buscador
     // BiEx (28-nov-2026): una ventana reabierta por Atrás desde una herramienta deja que la página de debajo vuelva ya a su vista
@@ -14624,16 +14625,47 @@
     const despertar25 = () => {
       if (!raf25 && !bloqueado() && (subs.size > 0 || escenaCss())) raf25 = requestAnimationFrame(paso);
     };
-    if ("DeviceOrientationEvent" in window) {
-      window.addEventListener("deviceorientation", (e) => {
-        if (!GIRO.actualizar(e) || bloqueado()) return;
-        tieneGiro = true;
-        const v = GIRO.valor(0.31);
-        // zona quieta: lo que queda del ruido no despierta el bucle (en reposo nada se vuelve a pintar)
-        if (Math.abs(v.x - mx) < 0.006 && Math.abs(v.y - my) < 0.006) return;
-        mx = v.x; my = v.y;
-        despertar25();
-      }, { passive: true });
+    // L76 (BiEx, 22-dic-2026: «revisemos si el uso del giroscopio está en general bien optimizado… sigue preocupándome la optimización del
+    // gasto de batería»). Un oyente que sale pronto no apaga el sensor: el teléfono lo mantenía encendido en toda la página. Ahora hay un solo
+    // oyente y existe solo mientras algo lo usa: una escena a la vista, quien se suscribe o quien lo oye desde una ventana (los accesorios,
+    // el cofre y la ventana del poder). Se suelta al salir, con la pestaña oculta, con «Sin animaciones» y tras un minuto con el
+    // teléfono quieto (sobre la mesa): el siguiente toque lo despierta.
+    const oidos = new Set(), hayGiro = "DeviceOrientationEvent" in window;
+    let oyendo = false, dormido = false, suelto = 0, qx = 9, qy = 9, tQuieto = 0;
+    const usaSensor = () => hayGiro && !dormido && !document.hidden && !sinMov25() && (oidos.size > 0 || (!bloqueado() && (subs.size > 0 || escenaCss())));
+    const alInclinar = (e) => {
+      if (!GIRO.actualizar(e)) return;
+      const q = GIRO.valor(1), ahora = performance.now();
+      if (Math.abs(q.x - qx) > 0.003 || Math.abs(q.y - qy) > 0.003) { qx = q.x; qy = q.y; tQuieto = ahora; }
+      else if (ahora - tQuieto > 60000) { dormido = true; revisarSensor(); return; }
+      oidos.forEach((fn) => { try { fn(e); } catch (x) { /* quien oye no detiene a los demás */ } });
+      if (bloqueado()) return;
+      tieneGiro = true;
+      const v = GIRO.valor(0.31);
+      // zona quieta: lo que queda del ruido no despierta el bucle (en reposo nada se vuelve a pintar)
+      if (Math.abs(v.x - mx) < 0.006 && Math.abs(v.y - my) < 0.006) return;
+      mx = v.x; my = v.y;
+      despertar25();
+    };
+    const revisarSensor = () => {
+      const si = usaSensor();
+      if (si === oyendo) return;
+      oyendo = si;
+      if (si) {
+        // tras una pausa, el centro es la postura en que la persona tiene el teléfono ahora
+        if (performance.now() - suelto > 2500) GIRO.reiniciar();
+        qx = qy = 9; tQuieto = performance.now();
+        window.addEventListener("deviceorientation", alInclinar, { passive: true });
+      } else { window.removeEventListener("deviceorientation", alInclinar); suelto = performance.now(); }
+    };
+    if (hayGiro) {
+      const despierta = () => { dormido = false; revisarSensor(); };
+      window.addEventListener("pointerdown", despierta, { passive: true });
+      window.addEventListener("hashchange", despierta);
+      window.addEventListener("popstate", despierta);
+      document.addEventListener("visibilitychange", despierta);
+      // abrir o cerrar una ventana y «Sin animaciones» se marcan en la raíz de la página
+      if (window.MutationObserver) new MutationObserver(revisarSensor).observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-mov"] });
     }
     window.addEventListener("pointermove", (e) => {
       if (tieneGiro || e.pointerType === "touch" || bloqueado()) return;
@@ -14653,7 +14685,7 @@
       leer: () => ({ x: ax, y: ay, giro: tieneGiro }),
       fijar: (nx, ny) => { mx = Math.max(-1, Math.min(1, +nx || 0)); my = Math.max(-1, Math.min(1, +ny || 0)); ax = mx; ay = my; if (escenaCss()) escribirCss(ax, ay); subs.forEach((fn) => { try { fn(ax, ay); } catch (e) {} }); },
       recalibrar: () => { GIRO.reiniciar(); mx = 0; my = 0; },
-      refrescar: () => { if (!escenaCss()) escribirCss(0, 0); else escribirCss(ax, ay); },
+      refrescar: () => { if (!escenaCss()) escribirCss(0, 0); else escribirCss(ax, ay); revisarSensor(); },
       pedirPermiso: async () => {
         if (permisoPedido) return true;
         permisoPedido = true;
@@ -14665,8 +14697,11 @@
           return "DeviceOrientationEvent" in window;
         } catch (e) { return false; }
       },
-      suscribir: (fn) => { subs.add(fn); return () => subs.delete(fn); },
+      suscribir: (fn) => { subs.add(fn); revisarSensor(); return () => { subs.delete(fn); revisarSensor(); }; },
+      // para lo que vive en una ventana (allí la inmersión general se pausa): recibe cada lectura mientras la pide; devuelve cómo dejarla
+      oir: (fn) => { oidos.add(fn); revisarSensor(); return () => { oidos.delete(fn); revisarSensor(); }; },
     };
+    revisarSensor();
     window.BiEx25D = api;
     return api;
   })();
