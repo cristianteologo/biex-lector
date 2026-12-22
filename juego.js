@@ -8782,14 +8782,13 @@ html[data-mov="no"] .l49-card{animation:none}
       const r = reloj.getBoundingClientRect(); if (!r.width || !r.height) return;
       mover3D(((e.clientX - r.left) / r.width - 0.5) * 2, ((e.clientY - r.top) / r.height - 0.5) * 2);
     };
-    let g0 = null, b0 = null;
-    const onOrient = (e) => {
+    // L76: la lectura única del lector (filtrada, sin saltos y con su centro en la postura de la persona), no una cuenta propia
+    let gx = 0, gy = 0;
+    const onOrient = () => {
       if (arrastra || document.hidden || sinAnim() || cuerpo.classList.contains("fuera")) return;
-      if (typeof e.gamma !== "number" || typeof e.beta !== "number") return;
-      if (g0 === null) { g0 = e.gamma; b0 = e.beta; return; }
-      const nx = Math.max(-1, Math.min(1, (e.gamma - g0) / 24));
-      const ny = Math.max(-1, Math.min(1, (e.beta - b0) / 24));
-      mover3D(nx, ny);
+      const v = A.giro(0.41);
+      if (Math.abs(v.x - gx) < 0.006 && Math.abs(v.y - gy) < 0.006) return;
+      gx = v.x; gy = v.y; mover3D(gx, gy);
     };
     const onDown = (e) => { if (window.BiEx25D && window.BiEx25D.pedirPermiso) window.BiEx25D.pedirPermiso(); if (sinAnim()) return; arrastra = true; pista.classList.add("visto"); desdeEvento(e); };
     const onMove = (e) => { if (sinAnim()) return; if (arrastra || e.pointerType === "mouse") { if (arrastra) pista.classList.add("visto"); desdeEvento(e); } };
@@ -8801,7 +8800,7 @@ html[data-mov="no"] .l49-card{animation:none}
     reloj.addEventListener("pointercancel", onUp);
     reloj.addEventListener("pointerleave", onUp);
     document.addEventListener("visibilitychange", onVis);
-    if ("DeviceOrientationEvent" in window) window.addEventListener("deviceorientation", onOrient, { passive: true });
+    const dejarGiro = window.BiEx25D ? window.BiEx25D.oir(onOrient) : () => {};
     // Filamentos dorados sutiles en la capa HTML (solo opacidad; en pausa cuando la esfera queda fuera de pantalla al desplazarse)
     let tRay = 0, ioEsf = null;
     const al = (a, b) => a + Math.random() * (b - a);
@@ -8843,7 +8842,7 @@ html[data-mov="no"] .l49-card{animation:none}
       clearTimeout(tRay); tRay = 0; if (raf) { cancelAnimationFrame(raf); raf = 0; }
       if (ioEsf) { ioEsf.disconnect(); ioEsf = null; }
       document.removeEventListener("visibilitychange", onVis);
-      if ("DeviceOrientationEvent" in window) window.removeEventListener("deviceorientation", onOrient);
+      dejarGiro();
     });
   }
   // V21 + Neon › Argon (23-nov-2026): estadísticas del día, la semana y el mes con tablero horológico interactivo. Al tocar cualquiera
@@ -9829,7 +9828,7 @@ html[data-mov="no"] .l49-card{animation:none}
   // --- la pieza: una caja de tamaño fijo (nada se corre cuando llega el arte); su arte se monta al acercarse a la vista y no se rehace
   const DEG7 = { comun: 3, fino: 5, selecto: 9, excepcional: 13, incorruptible: 17 }, PAR7 = { comun: 0, fino: 1.2, selecto: 2.8, excepcional: 4.4, incorruptible: 6 };
   const CAPAS7 = new Set(["selecto", "excepcional", "incorruptible"]);
-  const G7 = { meta: new WeakMap(), todas: new Set(), vis: new Set(), io: null, mo: null, abierta: null, giro: false, pidiendo: false, oye: false, b0: null, g0: null,
+  const G7 = { meta: new WeakMap(), todas: new Set(), vis: new Set(), io: null, mo: null, abierta: null, giro: false, pidiendo: false, oye: false, deja: null,
     tx: 0, ty: 0, cx: 0, cy: 0, raf: 0, ptr: null, rz: null, rect: null, px: 0, py: 0, pcx: 0, pcy: 0, praf: 0, atento: false };
   function pieza7(p, tam, clase) {
     // L32 (3): en la vitrina y la colección, cada pieza empieza su vaivén y su luz en un punto propio del ciclo (fijo por id)
@@ -9906,9 +9905,9 @@ html[data-mov="no"] .l49-card{animation:none}
     const oculta = document.hidden, quieto = sinAnim(), conModal = document.documentElement.classList.contains("con-modal");
     for (const el of G7.todas) { const m = G7.meta.get(el); el.classList.toggle("ao7-dormida", oculta || !G7.vis.has(el) || (conModal && m && m.unido && !m.enModal)); }
     const quiere = G7.giro && !oculta && !quieto && (G7.vis.size > 0 || !!G7.abierta);
-    if (quiere && !G7.oye) { G7.oye = true; G7.b0 = G7.g0 = null; window.addEventListener("deviceorientation", orient7, { passive: true }); }
+    if (quiere && !G7.oye) { G7.oye = true; G7.deja = window.BiEx25D ? window.BiEx25D.oir(orient7) : null; } // L76: el mismo sensor de toda la página
     else if (!quiere && G7.oye) {
-      G7.oye = false; window.removeEventListener("deviceorientation", orient7);
+      G7.oye = false; if (G7.deja) { G7.deja(); G7.deja = null; }
       G7.tx = G7.ty = G7.cx = G7.cy = 0; if (G7.raf) { cancelAnimationFrame(G7.raf); G7.raf = 0; }
       for (const el of G7.todas) quieta7(el);
     }
@@ -9949,9 +9948,7 @@ html[data-mov="no"] .l49-card{animation:none}
   function orient7(e) {
     if (document.hidden || sinAnim() || e.gamma == null || e.beta == null) return;
     // L42: la lectura del lector (vector de la gravedad, filtrada y con un centro que se acomoda), sin los saltos de «gamma»
-    let nx, ny;
-    if (A.giro) { const v = A.giro(0.44); nx = v.x; ny = v.y; }
-    else { if (G7.b0 === null) { G7.b0 = e.beta; G7.g0 = e.gamma; } nx = Math.max(-1, Math.min(1, (e.gamma - G7.g0) / 26)); ny = Math.max(-1, Math.min(1, (e.beta - G7.b0) / 26)); }
+    const { x: nx, y: ny } = A.giro(0.44);
     if (Math.abs(nx - G7.tx) < 0.005 && Math.abs(ny - G7.ty) < 0.005) return;
     G7.tx = nx; G7.ty = ny;
     if (!G7.raf) G7.raf = requestAnimationFrame(tick7);
@@ -10156,7 +10153,7 @@ html[data-mov="no"] .l49-card{animation:none}
       // L32: la pieza crece cuando sobra alto (de 200 a 280 px, vectorial: el arte se dibuja a ese tamaño); una sola medida, al abrir
       const tam = Math.round(Math.max(200, Math.min(280, 200 + (window.innerHeight - 660) * 0.4, window.innerWidth - 112)));
       const fig = pieza7(p, tam, "ao7-abierta" + (puesta ? " ao7-equipada" : "")), escenario = h("div", { class: "ao7-escenario", style: "--ao7-t:" + tam + "px" }, fig);
-      G7.abierta = fig; G7.b0 = G7.g0 = null; // recalibración: la postura de quien lee al abrir la ficha es el punto neutro
+      G7.abierta = fig; A.giroReiniciar(); // recalibración: la postura de quien lee al abrir la ficha es el punto neutro
       puntero7(escenario, fig, true);
       const ct = citaDe7(p.cita), panel = h("div", { class: "ap-versos", hidden: true });
       const ref = ct ? nombreLibro(ct.c) + " " + ct.cap + ":" + ct.v1 + (ct.v2 !== ct.v1 ? "-" + ct.v2 : "") : "";
@@ -14165,12 +14162,12 @@ html[data-mov="no"] .l49-card{animation:none}
     const tilt = h("div", { class: "cf-tilt" }, esc);
     const caja = h("div", { class: "cf cf-n" + k, style: "--cf:" + D.col }, aura2, halo, col, tilt, brillo, onda, onda2);
     // Inclinación local para el modal del cofre (el motor global pausa en modales): giroscopio calibrado + puntero, 0 % CPU en reposo
-    let tx = 0, ty = 0, cx = 0, cy = 0, raf = 0, ultP = 0, baseB = null, baseG = null, vivo = false;
+    let tx = 0, ty = 0, cx = 0, cy = 0, raf = 0, ultP = 0, dejarGiro = null, vivo = false;
     const tope = (v) => Math.max(-1, Math.min(1, v));
     const soltar = () => {
       if (raf) { cancelAnimationFrame(raf); raf = 0; }
       ultP = 0;
-      window.removeEventListener("deviceorientation", onOrient);
+      if (dejarGiro) { dejarGiro(); dejarGiro = null; }
       caja.removeEventListener("pointermove", onMove);
       caja.removeEventListener("pointerleave", onLeave);
     };
@@ -14189,13 +14186,13 @@ html[data-mov="no"] .l49-card{animation:none}
       else ultP = 0;
     };
     const impulsar = () => { if (!raf && !sinAnim() && !document.hidden) raf = requestAnimationFrame(pintar); };
-    const onOrient = (e) => {
+    const onOrient = () => {
       if (caja.isConnected) vivo = true;
       else if (vivo) { soltar(); return; }
-      if (sinAnim() || document.hidden || e.gamma == null || e.beta == null) return;
-      if (baseB == null) { baseB = e.beta; baseG = e.gamma; }
-      tx = tope((e.gamma - baseG) / 24);
-      ty = tope((e.beta - baseB) / 24);
+      if (sinAnim() || document.hidden) return;
+      const v = A.giro(0.41); // L76: la lectura única del lector
+      if (Math.abs(v.x - tx) < 0.006 && Math.abs(v.y - ty) < 0.006) return;
+      tx = v.x; ty = v.y;
       impulsar();
     };
     const onMove = (e) => {
@@ -14211,7 +14208,7 @@ html[data-mov="no"] .l49-card{animation:none}
     caja.addEventListener("pointerdown", () => { if (window.BiEx25D && window.BiEx25D.pedirPermiso) window.BiEx25D.pedirPermiso(); }, { passive: true });
     caja.addEventListener("pointermove", onMove, { passive: true });
     caja.addEventListener("pointerleave", onLeave, { passive: true });
-    window.addEventListener("deviceorientation", onOrient, { passive: true });
+    if (window.BiEx25D) dejarGiro = window.BiEx25D.oir(onOrient);
     const btn = h("button", { class: "btn oro chico cf-abrir", type: "button", onclick: () => abrir() }, h("span", { text: "Abrir el cofre" }));
     const raiz = h("div", { class: "cf-raiz", style: "--cf-c:" + D.col }, h("p", { class: "jg-mini cf-tit", text: "¡Ganaste un cofre!" }), caja, btn, info);
     if (!sinAnim() && esc.animate) esc.animate([{ transform: "translate3d(0,0,0)" }, { transform: "translate3d(0,-" + (3 + k * 0.6) + "px,0)" }, { transform: "translate3d(0,0,0)" }], { duration: 2800 - k * 140, iterations: Infinity, easing: "ease-in-out" });
