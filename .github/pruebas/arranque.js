@@ -42,7 +42,9 @@ function archivos() {
       n++;
       if (String(m[k] || "").toLowerCase() !== NEGRO) mal(f + ": " + k + " es «" + m[k] + "» (debe ser " + NEGRO + ", el de la pantalla de arranque)");
     }
-    for (const i of m.icons || []) {
+    // Los accesos directos y el widget también declaran tamaños. Comprobarlos aunque compartan PNG con la aplicación.
+    const anexos = [...(m.shortcuts || []), ...(m.widgets || [])];
+    for (const i of [...(m.icons || []), ...anexos.flatMap(a => a.icons || [])]) {
       const ruta = String(i.src || "").split(/[?#]/)[0];
       if (/\.png$/i.test(ruta)) sumar(ruta, String(i.sizes || "").toLowerCase(), String(i.purpose || "any").split(/\s+/), f);
     }
