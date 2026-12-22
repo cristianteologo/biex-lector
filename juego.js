@@ -1213,6 +1213,7 @@ html[data-mov="no"] .s3d-cv,html[data-mov="no"] .ser-in>*{transition:none}
 .ap-pips i.on{background:var(--gc);border-color:var(--gc);box-shadow:0 0 6px -1px var(--gc)}
 .ap-forja{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border-radius:14px;border:1px solid color-mix(in srgb,var(--oro) 26%,var(--linea-2));background:linear-gradient(110deg,color-mix(in srgb,var(--oro) 9%,transparent),transparent 70%)}
 .ap-forja .btn svg{width:15px;height:15px}
+@media (max-width:330px){.ap-forja{grid-template-columns:minmax(0,1fr)}.ap-forja>.btn{justify-self:start}}/* en pantallas muy angostas, el botón va debajo: antes tapaba el texto */
 .ap-n{display:grid;gap:2px;min-width:0}
 .ap-n b{font:600 .86rem/1.25 var(--f-ui);color:var(--tinta)}
 .ap-n small{font:400 .76rem/1.35 var(--f-ui);color:var(--tinta-2)}
@@ -9444,7 +9445,7 @@ html[data-mov="no"] .l49-card{animation:none}
   }
   // L73 (BiEx, 22-dic-2026) · El ser interior en 3D. ser3d.js se pide solo cuando la figura del Árbol está por verse; si el aparato no puede,
   // o ahorra datos, queda el dibujo de siempre. Una sola escena: pasa de una figura a la siguiente sin volver a empezar.
-  const SER3D_V = "f79b315501"; // huella de ser3d.js
+  const SER3D_V = "d2600d9dd1"; // huella de ser3d.js
   let SER3D_CARGA = null, SER3D_VISTO = false;
   const ser3DCabe = () => {
     if (navigator.webdriver && !window.__biexSer3D) return false; // las pruebas generales miran el dibujo; las del ser lo piden
@@ -9476,7 +9477,7 @@ html[data-mov="no"] .l49-card{animation:none}
       if (!si || !caja.isConnected) { caja._s3d = false; return; }
       const d = ser3DDatos(av, y), nace = !SER3D_VISTO; SER3D_VISTO = true;
       return window.BiExSer3D.monta(caja, Object.assign(d, {
-        nace, forja, quieta: sinAnim, ligera: modoLigero, inclina: () => (window.BiEx25D ? window.BiEx25D.leer() : { x: 0, y: 0 }),
+        nace, forja, quieta: sinAnim, ligera: modoLigero, inclina: () => (window.BiEx25D ? window.BiEx25D.leer() : { x: 0, y: 0 }), toca: () => { if (window.BiEx25D && window.BiEx25D.pedirPermiso) window.BiEx25D.pedirPermiso(); },
         listo: () => setTimeout(() => { if (!caja.classList.contains("s3d-on")) return; caja.classList.add("s3d-fija"); if (caja._parar) caja._parar(); }, 800),
         fuera: () => { caja._s3d = false; caja.classList.remove("s3d-fija"); vivirSer(caja); if (caja.isConnected && raiz.classList.contains("con-modal")) ser3DMontar(caja, av, y); }, // la ventana la tomó: vuelve al cerrarse
       })).then((ok) => { if (!ok) caja._s3d = false; });
