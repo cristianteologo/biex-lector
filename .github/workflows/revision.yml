@@ -378,6 +378,12 @@ jobs:
           (python3 -m http.server 8766 > /dev/null 2>&1 &) ; sleep 1
           AUTOPRUEBA=1 node .github/pruebas/banda.js http://127.0.0.1:8766/index.html
           node .github/pruebas/banda.js http://127.0.0.1:8766/index.html
+      - name: Cada ícono flotante en su puesto (el Faro, Compartir y el Historial en Escudriña; el tiempo que falta, a la izquierda al leer)
+        # L79 (BiEx, 23-dic-2026): «dejar el faro en esa parte superior es todo un desacierto … dejarlo en la parte izquierda de la pantalla como
+        # solía estar» y que Compartir y el Historial «también vuelvan a quedar disponibles».
+        run: |
+          (python3 -m http.server 8766 > /dev/null 2>&1 &) ; sleep 1
+          node .github/pruebas/puestos.js http://127.0.0.1:8766/index.html
 
   zona:
     runs-on: ubuntu-latest
@@ -423,6 +429,12 @@ jobs:
           (python3 -m http.server 8766 > /dev/null 2>&1 &) ; sleep 1
           AUTOPRUEBA=1 node .github/pruebas/armadura.js http://127.0.0.1:8766/index.html
           node .github/pruebas/armadura.js http://127.0.0.1:8766/index.html
+      - name: La barra de colores en ordenador (fija hasta un clic fuera, con el nombre de cada etiqueta) y la guía de lectura sin líneas
+        # L79 (BiEx, 23-dic-2026): «es bueno que no se desmarque sola por el hecho de mover el puntero fuera de esa sección, debemos permitir
+        # desactivarla haciendo un toque o clic por fuera de esa área».
+        run: |
+          (python3 -m http.server 8766 > /dev/null 2>&1 &) ; sleep 1
+          node .github/pruebas/marcas.js http://127.0.0.1:8766/index.html
 
   escenas:
     runs-on: ubuntu-latest
@@ -459,6 +471,12 @@ jobs:
           node .github/pruebas/traspaso.js
           node .github/pruebas/peticiones.js
           node .github/pruebas/peticiones_juego.js
+      - name: Avisos con versos (el texto de la Lectura letra por letra, «Leído» con su tiempo de seguridad y 2 avisos a la vista como mucho)
+        # L80 (BiEx, 23-dic-2026): «que se puedan leer desde esa notificación y desde esa misma notificación marcar si se leyó pero habilitando
+        # el marcado únicamente si pasan los segundos de seguro» y «máximo 2 notificaciones activas».
+        run: |
+          (python3 -m http.server 8775 > /dev/null 2>&1 &) ; sleep 1
+          node .github/pruebas/avisos_lectura.js http://127.0.0.1:8775/index.html
       - name: Los respaldos de Wix cargan la versión vigente de main y, sin GitHub, la fija (L67)
         run: node .github/pruebas/wix_vigente.js
 

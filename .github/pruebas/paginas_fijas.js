@@ -121,10 +121,10 @@ const mapas = seguidos.filter((f) => /^sitemaps\/.*\.xml$/.test(f));
   (function recorrer(n) {
     if (!n || typeof n !== "object") return;
     if (n.type === "FunctionDeclaration" && n.id && ["rasgos", "oculto", "textoLectura"].includes(n.id.name) && !trozos[n.id.name]) trozos[n.id.name] = app.slice(n.start, n.end);
-    if (n.type === "VariableDeclarator" && n.id && n.id.type === "Identifier" && ["F", "VOLADA", "CLASES", "corAct"].includes(n.id.name) && !trozos[n.id.name]) trozos[n.id.name] = "const " + app.slice(n.start, n.end) + ";";
+    if (n.type === "VariableDeclarator" && n.id && n.id.type === "Identifier" && ["F", "VOLADA", "LETRA_VOLADA", "CLASES", "corAct"].includes(n.id.name) && !trozos[n.id.name]) trozos[n.id.name] = "const " + app.slice(n.start, n.end) + ";";
     for (const k in n) { const v = n[k]; if (Array.isArray(v)) v.forEach(recorrer); else if (v && typeof v.type === "string") recorrer(v); }
   })(ast);
-  const piezas = ["F", "VOLADA", "rasgos", "corAct", "oculto", "CLASES", "textoLectura"], faltan = piezas.filter((k) => !trozos[k]);
+  const piezas = ["F", "VOLADA", "LETRA_VOLADA", "rasgos", "corAct", "oculto", "CLASES", "textoLectura"], faltan = piezas.filter((k) => !trozos[k]);
   if (faltan.length) { mal("app.js ya no tiene " + faltan.join(", ") + ": pon al día esta prueba y wix/versos.py"); process.exit(1); }
   // un DOM mínimo: lo justo para textoLectura (h, fragmentos, spanGk)
   const nodo = (cls) => ({ cls, hijos: [], append(...x) { this.hijos.push(...x); } });

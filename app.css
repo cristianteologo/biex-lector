@@ -2041,7 +2041,7 @@ html[data-letra="dislexia"] { --bh-es-em: 18.5; }
 .saltos-rap.en-ini .sr-ini, .saltos-rap.en-fin .sr-fin { opacity: .38; }
 .saltos-rap.sr-solo-comp { opacity: .82; }
 .saltos-rap.sr-solo-comp:hover, .saltos-rap.sr-solo-comp:focus-within { opacity: 1; }
-.saltos-rap.sr-solo-comp .sr-ini, .saltos-rap.sr-solo-comp .sr-med, .saltos-rap.sr-solo-comp .sr-fin, .saltos-rap.sr-solo-comp .sr-secs, .saltos-rap.sr-solo-comp .sr-mk, .saltos-rap.sr-solo-comp .sr-min { display: none; }
+.saltos-rap.sr-solo-comp .sr-ini, .saltos-rap.sr-solo-comp .sr-med, .saltos-rap.sr-solo-comp .sr-fin, .saltos-rap.sr-solo-comp .sr-secs, .saltos-rap.sr-solo-comp .sr-mk { display: none; }
 :root[data-theme="light"] .sr-btn { background: radial-gradient(circle at 30% 24%, rgba(255, 255, 255, .92), rgba(247, 241, 229, .94)); box-shadow: 0 6px 18px rgba(60, 45, 20, .18), inset 0 1px 0 rgba(255, 255, 255, .9); }
 html.con-modal .saltos-rap { display: none; }
 @media print { .saltos-rap { display: none; } }
@@ -2901,21 +2901,26 @@ html[data-mov="no"] .cargando.inicio { animation-duration: .01s; }
 .an-card .lema-l a.g:hover, .an-card .lema-l a.g:focus-visible { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 @media (min-width: 900px) { .an-cols .an-ficha { position: sticky; top: 84px; align-self: start; } }
 
-/* (12-nov-2026) minutos de lectura que faltan, encima de los saltos rápidos en el borde derecho sin invadir el centro inferior */
-.sr-min { position: absolute; right: 0; bottom: calc(100% + 6px); top: auto; transform: none; white-space: nowrap; padding: 4px 8px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--oro) 38%, transparent); background: color-mix(in srgb, var(--hoja-2) 94%, transparent); color: var(--tinta-2); font: 500 .62rem/1 var(--f-ui); letter-spacing: .02em; font-variant-numeric: tabular-nums; pointer-events: none; }
-.saltos-rap:not(.con-min) .sr-min { display: none; }
-/* L30: el tiempo y, debajo y al centro, los versos que faltan */
-.sr-min { display: grid; justify-items: center; gap: 3px; }
-.saltos-rap.con-min-v .sr-min { border-radius: 11px; padding: 5px 9px; }
-.sr-min-t:empty, .sr-min-v:empty { display: none; }
-.sr-min-v { color: var(--tenue); }
-/* L42: en un capítulo la píldora lleva solo el número de versos que faltan */
-.saltos-rap.con-min-v .sr-min { border-radius: 999px; padding: 4px 8px; min-width: 26px; box-sizing: border-box; }
-.saltos-rap.con-min-v .sr-min-v { color: var(--tinta-2); font-weight: 600; font-size: .7rem; }
-/* L46 (BiEx, 12-dic-2026: «el número quedara en el mismo contenedor pero solo en la parte inferior»): con el tiempo arriba, la misma caja
-   en dos renglones, y el número abajo, separado por un filo dorado del ancho del tiempo */
-.saltos-rap.con-min-v.con-min-t .sr-min { border-radius: 11px; padding: 5px 9px 5px; gap: 0; }
-.saltos-rap.con-min-v.con-min-t .sr-min-v { font-size: .66rem; line-height: 1; margin-top: 3px; padding-top: 3px; border-top: 1px solid color-mix(in srgb, var(--oro) 34%, transparent); justify-self: stretch; text-align: center; }
+/* L79 (BiEx, 23-dic-2026: «quiero que pasemos el indicador de tiempo y de versos restantes al lado izquierdo»): los minutos de lectura
+   que faltan y, debajo, los versos, en una caja arriba de la columna de la izquierda (centrada en su eje, x = 35 px, como la píldora de
+   quién lee; su altura la pone FARO.ubicar, --falta-b). Se ve y se va con los saltos rápidos: nunca queda sobre el texto en reposo */
+.falta-izq { position: fixed; z-index: 61; left: calc(6px + env(safe-area-inset-left, 0px)); bottom: var(--falta-b, calc(58px + env(safe-area-inset-bottom, 0px))); appearance: none; box-sizing: border-box; min-width: 58px; min-height: 28px;
+  display: grid; justify-items: center; align-content: center; gap: 0; padding: 5px 3px; border-radius: 12px; cursor: pointer; white-space: nowrap;
+  border: 1px solid color-mix(in srgb, var(--oro) 38%, transparent); background: color-mix(in srgb, var(--hoja-2) 94%, transparent); color: var(--tinta-2);
+  box-shadow: inset 0 1px 0 var(--vidrio-filo, transparent), 0 10px 22px -14px var(--vidrio-sombra, rgba(0, 0, 0, .5));
+  font: 500 .64rem/1 var(--f-ui); letter-spacing: .02em; font-variant-numeric: tabular-nums; opacity: 0; pointer-events: none; transition: opacity .24s ease, border-color .18s; -webkit-tap-highlight-color: transparent; }
+.falta-izq[hidden] { display: none; }
+.falta-izq.vis, html.pila-ver-izq .falta-izq { opacity: 1; pointer-events: auto; }
+.falta-izq:hover, .falta-izq:focus-visible { border-color: var(--oro); }
+.falta-izq:focus-visible { outline: 2px solid var(--oro); outline-offset: 2px; }
+.falta-izq span:empty { display: none; }
+.falta-v { font-weight: 600; font-size: .7rem; color: var(--oro-vivo); }
+/* con las dos cifras, un filo dorado del ancho del tiempo las separa */
+.falta-izq.dos .falta-v { justify-self: stretch; text-align: center; margin-top: 4px; padding-top: 4px; border-top: 1px solid color-mix(in srgb, var(--oro) 34%, transparent); }
+.falta-izq.en-pie, html.contemplar .falta-izq, html.con-modal .falta-izq, html.jg-col-inm .falta-izq, html.jg-con-muelle .falta-izq, html.cn-fs-on .falta-izq, html.mp-fs-on .falta-izq, html:not(.fl-listo) .falta-izq { opacity: 0 !important; pointer-events: none !important; }
+/* en pantallas bajas (el teléfono acostado) la columna no tiene más alto: la caja va a su derecha, abajo */
+@media (max-height: 480px) { .falta-izq { left: calc(74px + env(safe-area-inset-left, 0px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); } }
+@media print { .falta-izq { display: none; } }
 /* (12-nov-2026; idea de la app de junio) la línea del buscador, con colores que se desplazan despacio (solo transformación) */
 .bq-campo:has(.bq-linea) { border-bottom-color: transparent; }
 /* (BiEx, 14-nov-2026: «no se muestra animada») más visible y igual de liviana: los colores corren en 9 s y un destello
@@ -3028,11 +3033,19 @@ html[data-dal="mono"] [data-area="lexico"] { --art-c: var(--tinta); }
 html[data-dal="mono"] [data-area="paralelos"] { --art-c: var(--tinta-2); }
 html[data-dal="mono"] [data-area="atlas"] { --art-c: var(--tinta-2); }
 html[data-dal="mono"] [data-area="estudio"] { --art-c: var(--tinta); }
-html[data-guia="si"] .lectura .vl.guia-act, html[data-guia="si"] .lectura .vl:focus-visible, html[data-guia="si"] .lectura .vl.marcado { background: color-mix(in srgb, var(--oro) 10%, transparent); box-shadow: inset 3px 0 0 var(--oro); }
-html[data-guia="si"] .continuo .vs.guia-act, html[data-guia="si"] .continuo .vs:focus-visible, html[data-guia="si"] .continuo .vs.marcado { background: color-mix(in srgb, var(--oro) 12%, transparent); box-shadow: 0 2px 0 color-mix(in srgb, var(--oro) 48%, transparent); }
+/* Guía de lectura (L79, BiEx, 23-dic-2026: «es muy invasiva esa línea debajo del texto si se activa "suave" en la configuración, además el
+   sutil subrayado que ya de base hace la página es mucho mejor logrado»): «Suave» lleva el mismo fondo tenue con que Escudriña señala el
+   verso, sin ninguna línea; donde Escudriña ya lo señala no se suma nada. «Foco» atenúa los demás versos (solo opacidad). La línea queda
+   solo para el foco del teclado, que necesita verse */
+html[data-guia="si"] .lectura .vl:is(.guia-act, .marcado) { border-radius: 10px; background: color-mix(in srgb, var(--oro) 9%, transparent); }
+html[data-guia="si"] .continuo .vs:is(.guia-act, .marcado) { border-radius: 5px; background: color-mix(in srgb, var(--oro) 14%, transparent); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+html[data-guia] .lectura .vl:focus-visible { background: color-mix(in srgb, var(--oro) 10%, transparent); box-shadow: inset 3px 0 0 var(--oro); }
+html[data-guia] .continuo .vs:focus-visible { background: color-mix(in srgb, var(--oro) 12%, transparent); box-shadow: 0 2px 0 color-mix(in srgb, var(--oro) 48%, transparent); }
+html[data-guia="foco"] :is(.lectura .vl, .continuo .vs) { transition: opacity .28s ease; }
+html[data-guia="foco"].guia-hay :is(.lectura .vl, .continuo .vs):not(.guia-act, .marcado, .vq-foco, :focus-within, :hover) { opacity: .46; }
 @media (hover: hover) and (pointer: fine) {
-  html[data-guia="si"] .lectura .vl:hover { background: color-mix(in srgb, var(--oro) 10%, transparent); box-shadow: inset 3px 0 0 var(--oro); }
-  html[data-guia="si"] .continuo .vs:hover { background: color-mix(in srgb, var(--oro) 12%, transparent); }
+  html[data-guia="si"] .lectura .vl:hover:not(.guia-act) { background: color-mix(in srgb, var(--oro) 7%, transparent); }
+  html[data-guia="si"] .continuo .vs:hover:not(.guia-act) { background: color-mix(in srgb, var(--oro) 9%, transparent); }
 }
 .mk-alc { display: inline-flex; align-items: center; gap: 4px; margin: 0 0 10px; padding: 3px; border-radius: 999px; border: 1px solid var(--linea-2); background: color-mix(in srgb, var(--hoja-2) 70%, transparent); }
 .mk-alc button { appearance: none; border: 0; background: none; color: var(--tinta-2); font: 500 .74rem/1 var(--f-ui); letter-spacing: .04em; padding: 6px 11px; min-height: 28px; border-radius: 999px; cursor: pointer; transition: background-color .16s, color .16s; }
@@ -3256,7 +3269,6 @@ html[data-tit="cinzel-dec"] .rk-c h2 { font-size: 1rem; }
 /* X12: secciones sobre las flechas de los saltos rápidos */
 .sr-sec[hidden], .sr-secs[hidden] { display: none; }
 .sr-secs { position: absolute; right: calc(100% + 8px); bottom: 0; display: grid; justify-items: end; gap: 5px; width: max-content; max-width: min(64vw, 260px); }
-.saltos-rap:has(.sr-secs:not([hidden])) .sr-min { display: none; }
 .sr-sec-it { all: unset; box-sizing: border-box; cursor: pointer; max-width: 100%; padding: 6px 12px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--oro) 42%, transparent); background: color-mix(in srgb, var(--hoja-2) 94%, transparent); box-shadow: inset 0 1px 0 var(--vidrio-filo, transparent), 0 10px 22px -14px var(--vidrio-sombra, rgba(0, 0, 0, .5)); color: var(--tinta); font: 500 .76rem/1.2 var(--f-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; }
 .sr-sec-it:focus-visible { outline: 2px solid var(--oro); outline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) { .sr-sec-it:hover { border-color: var(--oro); color: var(--oro-vivo); } }
@@ -3429,16 +3441,31 @@ html.con-modal .vq-bar, html.desplazando .vq-bar { opacity: 0; pointer-events: n
 .vq-btn:hover, .vq-btn:focus-visible { color: var(--oro-vivo); background: color-mix(in srgb, var(--oro) 16%, transparent); }
 .vq-btn:active { transform: scale(.92); }
 .vq-btn.vq-mk.on { color: var(--mkc, var(--oro-vivo)); }
-.vq-pal { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 0 4px 0 7px; margin-left: 2px; border-left: 1px solid color-mix(in srgb, var(--oro) 28%, var(--linea-2)); }
+/* L79: la barra de colores en ordenador, con el nombre de cada etiqueta (las mismas fichas que en el teléfono, .sr-mk-chip). Fija en su
+   verso hasta un clic fuera */
+.vq-bar.vq-fija { z-index: 9; }
+html.desplazando .vq-bar.vq-fija { opacity: 1; pointer-events: auto; }
+.vq-pal { position: absolute; right: 0; top: calc(100% + 7px); display: grid; gap: 10px; box-sizing: border-box; width: min(560px, calc(100vw - 72px)); padding: 12px 13px 11px; border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--oro) 44%, var(--linea-2)); background: linear-gradient(180deg, color-mix(in srgb, var(--oro) 9%, var(--hoja)), var(--hoja));
+  box-shadow: inset 0 1px 0 rgba(255, 246, 214, .2), 0 20px 40px -16px rgba(0, 0, 0, .82); }
+/* mientras se marca, los botones fijos de «Leído» no se ponen encima de la ficha */
+html.vq-abierta :is(.jg-lb, .jg-lbp) { opacity: 0 !important; pointer-events: none !important; }
 .vq-pal[hidden] { display: none !important; }
+.vq-pal .sr-mk-grid { grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); }
+.vq-pie { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 9px; border-top: 1px solid color-mix(in srgb, var(--oro) 18%, var(--linea-2)); }
+.vq-ayuda { font: 500 .66rem/1.3 var(--f-ui); color: var(--tinta-2); text-align: right; }
+:root[data-theme="light"] .vq-pal { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .85), 0 18px 34px -14px rgba(60, 45, 20, .34); }
+.continuo .vs.vq-foco { border-radius: 5px; background: color-mix(in srgb, var(--oro) 18%, transparent); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.lectura .vl.vq-foco { border-radius: 10px; background: color-mix(in srgb, var(--oro) 11%, transparent); }
 .vq-dot { appearance: none; position: relative; width: 22px; height: 22px; border-radius: 50%; padding: 0; border: 1.5px solid color-mix(in srgb, var(--mkc, var(--oro)) 85%, #fff);
   background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, .62), transparent 46%), var(--mkc, var(--oro));
   box-shadow: inset 0 -2px 4px rgba(0, 0, 0, .32), 0 2px 6px -2px color-mix(in srgb, var(--mkc, var(--oro)) 65%, transparent); cursor: pointer; transition: transform .15s cubic-bezier(.3, 1.4, .5, 1), box-shadow .15s; }
 .vq-dot:hover, .vq-dot:focus-visible { transform: scale(1.16); outline: none; }
 .vq-dot:active { transform: scale(.94); }
 .vq-dot.sel { transform: scale(1.14); box-shadow: 0 0 0 2px var(--hoja), 0 0 0 4px var(--mkc, var(--oro-vivo)), 0 0 14px color-mix(in srgb, var(--mkc, var(--oro)) 55%, transparent); }
-.vq-nota-b { appearance: none; border: 1px solid color-mix(in srgb, var(--oro) 40%, var(--linea)); background: color-mix(in srgb, var(--oro) 12%, transparent); color: var(--tinta); border-radius: 999px; padding: 4px 9px; font: 600 .68rem/1 var(--f-ui); cursor: pointer; }
-.vq-nota-b:hover { border-color: var(--oro-vivo); color: var(--oro-vivo); }
+.vq-nota-b { appearance: none; display: inline-flex; align-items: center; gap: 6px; min-height: 28px; border: 1px solid color-mix(in srgb, var(--oro) 40%, var(--linea)); background: color-mix(in srgb, var(--oro) 12%, transparent); color: var(--tinta); border-radius: 999px; padding: 4px 9px; font: 600 .68rem/1 var(--f-ui); cursor: pointer; }
+.vq-nota-b svg { width: 13px; height: 13px; }
+.vq-nota-b:hover, .vq-nota-b:focus-visible { border-color: var(--oro-vivo); color: var(--oro-vivo); }
 .fv-rap { display: grid; gap: 11px; padding: 12px 13px; border-radius: 16px;
   border: 1px solid color-mix(in srgb, var(--oro) 30%, var(--linea-2));
   background: radial-gradient(120% 95% at 50% 0%, color-mix(in srgb, var(--oro) 11%, transparent), transparent 65%), color-mix(in srgb, var(--hoja-2) 82%, transparent);
@@ -4791,7 +4818,7 @@ header.barra .btn-juego { position: relative; }
 .go-chips span, .go-lista b i, .gc-seg span, html.contemplar .cont-lib,
 .q-orden-et, #q-hip > .q-chips .q-chip .q-hip-n, .q-tramo i, .bh-tit .es,
 .mk-sig-nota, .mk-ref small, .mk-temas-sep, .mk-cp-hex-et, .mk-cp-pal-tit,
-.apl-t small, .est-tabla a small, .sr-min, .rx-cat h5, .libs-gt, .fv-rap-et,
+.apl-t small, .est-tabla a small, .falta-izq, .rx-cat h5, .libs-gt, .fv-rap-et,
 .sr-mk-tit small, .nav-sin-leer, .rc-lema small, .rc-inter > small,
 .pl-pasos li em, .pl-dato-et, .pl-rk-pct small, .cn-insp-tipo, .ps-sum-r,
 .ps-blk h4, .ps-rara small, .faro-tip-et, .mp-ley, .mp-escala,
@@ -5402,6 +5429,7 @@ html[data-mov="no"] .biex-luz-v { transition: none; }
    o sin sesión). La coloca ILUM_LOCAL (app.js) con una transformación al medir (al montar el capítulo, al cambiar la ventana o la letra),
    nunca al desplazar; se ve cuando la zona está sobre el texto del capítulo. Vectorial; su fundido, solo de opacidad. */
 .biex-zona-f { position: fixed; left: 0; top: 0; z-index: 6; width: 8px; height: 13px; color: var(--oro-vivo); pointer-events: none; opacity: 0; transition: opacity .3s ease; will-change: opacity; }
+.biex-zona-f i { display: block; width: 100%; height: 100%; }
 .biex-zona-f svg { display: block; width: 100%; height: 100%; overflow: visible; fill: currentColor; filter: drop-shadow(0 0 2px color-mix(in srgb, var(--oro) 55%, transparent)); }
 .biex-zona-f.biex-zona-ver { opacity: .78; }
 @media (max-width: 600px) { .biex-zona-f { width: 5px; height: 10px; } }

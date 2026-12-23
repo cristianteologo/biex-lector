@@ -262,6 +262,12 @@ self.addEventListener("message", (e) => {
     } else if (d.tipo === "notifDevolver") { // el aviso contado no llegó a mostrarse
       await devolverCupoNotif();
       responder({ ok: true });
+    } else if (d.tipo === "notifPodar") { // L80: la página mostró un aviso; que no queden más de 2 a la vista
+      await podarNotif(String(d.tag || ""));
+      responder({ ok: true });
+    } else if (d.tipo === "avisoLee" && d.carga) { // L80: «Probar un aviso con versos»
+      await mostrarPush(d.carga);
+      responder({ ok: true });
     }
   })().catch(() => responder(null)));
 });
@@ -388,8 +394,10 @@ const NOTIF_TOPE_DIA = 2;
 const diaLocal = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 let colaNotif = Promise.resolve();
 const enColaNotif = (f) => { const p = colaNotif.then(f, f); colaNotif = p.catch(() => {}); return p; };
+// L80: con los avisos de misiones encendidos (llegan del servidor, con los versos para leer), la lectura de hoy no se repite desde aquí
+const conMisiones = (cfg) => !!(cfg && cfg.misiones && cfg.push);
 async function lecturaPendiente(cfg, hoy) {
-  if (!cfg || !cfg.on || !cfg.lectura || cfg.ultDia === hoy) return false;
+  if (!cfg || !cfg.on || !cfg.lectura || cfg.ultDia === hoy || conMisiones(cfg)) return false;
   try {
     const ps = self.registration && self.registration.periodicSync;
     return !!ps && (await ps.getTags()).includes("biex-actualizar");
@@ -422,6 +430,8 @@ function guardarNotifConfig(d) {
       coloso: d.coloso !== false,
       lectura: d.lectura !== false,
       cosecha: d.cosecha !== false,
+      misiones: d.misiones !== false,
+      push: !!d.push,
       ultDia: cur.ultDia || "",
       loc: cur.loc || null,
       t: Date.now(),
@@ -449,7 +459,7 @@ async function revisarNotifSegundoPlano() {
   const cfg = await leerNotifConfig();
   if (!cfg || !cfg.on) return;
   const hoy = diaLocal();
-  if (cfg.ultDia === hoy || !cfg.lectura) return;
+  if (cfg.ultDia === hoy || !cfg.lectura || conMisiones(cfg)) return;
   if (!(await tomarCupoNotif(true))) return;
   let v = null;
   try { v = await versoDelDia(); } catch (e) { v = null; }
@@ -458,7 +468,7 @@ async function revisarNotifSegundoPlano() {
   const cuerpo = v && v.texto ? "«" + v.texto.slice(0, 110) + "» — " + v.ref : "Continúa tu lectura diaria en Biblia Exacta.";
   const rutaIr = (v && v.ruta) || "#/seguir";
   try {
-    await self.registration.showNotification(titulo, {
+    await mostrarNotif(titulo, {
       body: cuerpo,
       icon: icono,
       badge: icono,
@@ -469,7 +479,143 @@ async function revisarNotifSegundoPlano() {
   } catch (e) { await devolverCupoNotif(); throw e; }
   await enColaNotif(async () => { await escribirNotifConfig(Object.assign((await leerNotifConfig()) || cfg, { ultDia: hoy })); });
 }
+// L80 (BiEx, 23-dic-2026: «deben aparecer máximo 2 notificaciones activas enviadas al dispositivo del usuario»): todo aviso pasa por aquí.
+// Tras mostrarlo, si hay más de 2 a la vista se cierran los más antiguos; los de la cuenta (alguien pidió recuperarla) se cierran al final
+const NOTIF_ACTIVAS = 2;
+const DE_CUENTA = /^biex-(recuperar|respuesta)/;
+async function podarNotif(tag) {
+  if (!self.registration.getNotifications) return;
+  const hay = await self.registration.getNotifications();
+  let sobran = hay.length - NOTIF_ACTIVAS; if (sobran <= 0) return;
+  const edad = (n) => (n.data && Number(n.data.t)) || n.timestamp || 0;
+  const orden = hay.filter((n) => n.tag !== tag).sort((a, b) => (DE_CUENTA.test(a.tag) - DE_CUENTA.test(b.tag)) || edad(a) - edad(b));
+  for (const n of orden) { if (sobran-- <= 0) break; n.close(); }
+}
+async function mostrarNotif(titulo, op) {
+  const o = Object.assign({}, op, { data: Object.assign({}, op.data, { t: Date.now() }) });
+  await self.registration.showNotification(titulo, o);
+  await podarNotif(o.tag || "").catch(() => {});
+}
+
+// ------------------------------------------------------------------ L80 · leer unos versos dentro del aviso
+// BiEx, 23-dic-2026: «notificaciones que en ellas mismas por ejemplo vayan X cantidad de versos bíblicos y que se puedan leer desde esa
+// notificación y desde esa misma notificación marcar si se leyó pero habilitando el marcado únicamente si pasan los segundos de seguro».
+// El aviso trae el tramo (capítulo y versos), su tiempo de seguridad y una ficha firmada de un solo uso; el texto sale de la copia del
+// lector. «Leer aquí» abre el texto en el mismo aviso y ahí empieza el reloj (también en el servidor, que es quien decide); un texto largo
+// va por páginas, porque el teléfono recorta los avisos largos. Donde los avisos no llevan botones (iPhone, iPad, Firefox), tocarlo abre
+// esos versos en la página.
+const PAG_AVISO = 300;
+const conBotones = () => typeof Notification !== "undefined" && (Notification.maxActions | 0) >= 2;
+const ICONO_AVISO = () => new URL("icono/icon-192.png", ALCANCE).href;
+// El texto de la Lectura de un verso con «solo la palabra base»: las mismas reglas que rasgos() y oculto() de app.js (sin las ampliaciones
+// entre corchetes, salvo el significado de un nombre en su primera aparición, ni las marcas voladas). avisos_lectura.js compara los dos
+// en todos los versos
+const VOLADA_AVISO = /(?![ʾʿʼᵃᵉᵒᵘ])[ʰ-˿ᴬ-ᶿ⁰-₟]/; // ʾ, ʿ, ʼ y las vocales breves (ᵉ…) son letras de los nombres, no marcas
+function textoAviso(V) {
+  const t = String((V.o || V.t) || ""), n = t.length, fuera = new Uint8Array(n), sig = new Uint8Array(n);
+  for (const [a, z] of (V.o ? V.os : V.s) || []) for (let i = a; i < z && i < n; i++) sig[i] = 1;
+  if (!V.g) { // negritas y cursivas del borrador: fuera solo sus asteriscos
+    let t2 = t;
+    for (const m of t.matchAll(/\*\*(?=\S)([^*]+?)(?<=\S)\*\*/g)) {
+      const k = m.index, z = k + m[0].length; fuera[k] = fuera[k + 1] = fuera[z - 2] = fuera[z - 1] = 1;
+      t2 = t2.slice(0, k) + "\u0000\u0000" + t2.slice(k + 2, z - 2) + "\u0000\u0000" + t2.slice(z);
+    }
+    for (const m of t2.matchAll(/(^|[\s«“‘(\[])\*(?=[^\s*])([^*]+?)(?<=[^\s*])\*(?=$|[\s»”’).,;:!?\]])/g)) { fuera[m.index + m[1].length] = 1; fuera[m.index + m[0].length - 1] = 1; }
+  }
+  const pila = [];
+  for (let i = 0; i < n; i++) {
+    if (t[i] === "⟪") { const z = t.indexOf("⟫", i); if (z > 0) { i = z; continue; } }
+    if (t[i] === "[") pila.push(i);
+    else if (t[i] === "]" && pila.length) { let a = pila.pop(); if (a > 0 && t[a - 1] === " ") a--; for (let k = a; k <= i; k++) if (!sig[k]) fuera[k] = 1; }
+  }
+  let r = "";
+  for (let i = 0; i < n; i++) {
+    if (t[i] === "⟪") { const z = t.indexOf("⟫", i); if (z > 0) { if (!fuera[i]) r += t.slice(i + 1, z); i = z; continue; } }
+    if (fuera[i] || VOLADA_AVISO.test(t[i]) || t[i] === "*") continue;
+    r += t[i];
+  }
+  return r.replace(/[⟪⟫]/g, "").replace(/\s+/g, " ").trim();
+}
+// páginas de hasta PAG_AVISO letras, cortadas entre versos o, en un verso largo, entre palabras
+function paginasAviso(versos) {
+  const pags = []; let p = "";
+  const cerrar = () => { if (p) pags.push(p); p = ""; };
+  for (const [v, txt] of versos) {
+    let x = v + " " + txt;
+    if (p && p.length + 1 + x.length > PAG_AVISO) cerrar();
+    while (x.length > PAG_AVISO) { let k = x.lastIndexOf(" ", PAG_AVISO - 2); if (k < 80) k = PAG_AVISO - 2; pags.push(x.slice(0, k) + " …"); x = "… " + x.slice(k + 1); }
+    p = p ? p + "\n" + x : x;
+  }
+  cerrar(); return pags;
+}
+// el libro, de la copia si es la vigente; si no, de la red (y sin red, la copia que haya)
+async function libroAviso(lib) {
+  const r = "datos/libros/" + lib + ".json", c = await caches.open(CACHE), m = await c.match(claveDe(r)), esp = ((await estado()).esperados || {})[r];
+  if (m && esp && m.headers.get("x-biex-h") === esp) return m.json();
+  try {
+    let reloj = 0; const tarde = new Promise((ok) => { reloj = setTimeout(ok, 8000, null); });
+    const resp = await Promise.race([fetch(new Request(new URL(r, ALCANCE).href, { credentials: "same-origin", cache: "no-cache" })), tarde]).finally(() => clearTimeout(reloj));
+    if (resp && resp.ok) { const copia = resp.clone(); await guardar(c, r, resp); return await copia.json(); }
+  } catch (e) { /* sin red */ }
+  if (m) return m.json();
+  throw new Error("sin libro");
+}
+async function prepararLee(d) {
+  const x = d.lee, m = /^([1-3A-Z]{3})\.(\d{1,3})$/.exec(String(x.lc || "")), a = Number(x.vs && x.vs[0]), b = Number(x.vs && x.vs[1]);
+  if (!m || !(a > 0) || !(b >= a) || b - a > 11 || typeof x.f !== "string") throw new Error("tramo");
+  const lib = await libroAviso(m[1]), cap = (lib.caps && lib.caps[m[2]]) || [], vs = cap.filter((v) => v.v >= a && v.v <= b).map((v) => [v.v, textoAviso(v)]).filter((v) => v[1]);
+  if (!vs.length) throw new Error("sin texto");
+  return { tipo: "lee", f: x.f, seg: Math.max(1, Number(x.seg) || 1), m: String(x.m || "").slice(0, 60), ref: (lib.t || lib.n || m[1]) + " " + m[2] + ":" + (b > a ? a + "–" + b : a), n: vs.length, pags: paginasAviso(vs), k: -1, t0: 0,
+    titulo: String(d.title || "Tu misión de hoy").slice(0, 90), ruta: "#/" + m[1] + "/" + m[2] + "/l/" + a, tag: String(d.tag || "biex-mision").slice(0, 64) };
+}
+function mostrarLee(d, dice) {
+  const ini = d.k < 0, ult = d.k >= d.pags.length - 1, base = { icon: ICONO_AVISO(), badge: ICONO_AVISO(), tag: d.tag, data: d };
+  if (ini) {
+    const muestra = d.pags[0].length > 150 ? d.pags[0].slice(0, d.pags[0].lastIndexOf(" ", 150)) + " …" : d.pags[0];
+    return mostrarNotif(d.titulo, Object.assign(base, { body: d.ref + " · unos " + d.seg + " s\n" + muestra, renotify: true }, conBotones() ? { actions: [{ action: "leer", title: "Leer aquí" }, { action: "abrir", title: "Abrir en la página" }] } : null));
+  }
+  return mostrarNotif(dice || d.ref + (d.pags.length > 1 ? " · " + (d.k + 1) + " de " + d.pags.length : ""), Object.assign(base, { body: d.pags[d.k], silent: true, requireInteraction: true,
+    actions: [ult ? { action: "leido", title: "Leído" } : { action: "seguir", title: "Seguir (" + (d.k + 2) + " de " + d.pags.length + ")" }, { action: "abrir", title: "Abrir en la página" }] }));
+}
+async function pedirJuego(ruta, cuerpo) {
+  try {
+    const r = await fetch(new URL("api/juego" + ruta, ALCANCE).href, { method: "POST", headers: { "content-type": "application/json" }, credentials: "omit", body: JSON.stringify(cuerpo) });
+    return await r.json();
+  } catch (e) { return null; }
+}
+const segundos = (n) => (n === 1 ? "Falta 1 segundo" : "Faltan " + n + " segundos");
+async function accionLee(d, accion) {
+  if (accion === "otro" && d.sigue) { d = await prepararLee({ lee: d.sigue, tag: d.tag }); accion = "leer"; }
+  if (accion === "leer") {
+    d = Object.assign({}, d, { k: 0, t0: Date.now() });
+    await mostrarLee(d); await pedirJuego("/aviso/abrir", { f: d.f }); return;
+  }
+  if (accion === "seguir") { await mostrarLee(Object.assign({}, d, { k: Math.min(d.pags.length - 1, d.k + 1) })); return; }
+  // «Leído»: aquí se mira el reloj del aviso, para decirlo sin esperar a la red; quien decide es el servidor, con el suyo
+  let falta = Math.ceil(d.seg - (Date.now() - d.t0) / 1000);
+  if (falta > 0) { await mostrarLee(d, segundos(falta) + " para marcarlo"); return; }
+  const r = await pedirJuego("/aviso/leido", { f: d.f });
+  if (!r) { await mostrarLee(d, "Sin conexión: toca «Leído» otra vez al volver"); return; }
+  if (r.error === "pronto") { falta = Math.max(1, r.falta | 0); await mostrarLee(Object.assign({}, d, { t0: Date.now() - (d.seg - falta) * 1000 }), segundos(falta) + " para marcarlo"); return; }
+  const base = { icon: ICONO_AVISO(), badge: ICONO_AVISO(), tag: d.tag, silent: true };
+  if (r.error === "ritmo") { await mostrarLee(d, "Aún no se puede marcar: espera un momento"); return; }
+  if (r.error || !r.ok) { await mostrarNotif(r.error === "usada" ? "Ya estaba marcado" : "Este aviso ya venció", Object.assign(base, { body: d.ref + " · Ábrelo en la página para seguir leyendo.", data: { ruta: d.ruta } })); return; }
+  const que = [r.xp ? "+" + r.xp + " de experiencia" : "", r.dia ? "Completaste las misiones de hoy" : r.cumplidas ? (r.cumplidas === 1 ? "Misión cumplida" : r.cumplidas + " misiones cumplidas") : "", !r.dia && r.avance ? "Sigue: " + r.avance : ""].filter(Boolean).join(" · ");
+  await mostrarNotif("Leído: " + d.ref, Object.assign(base, { body: que || "Queda en tu avance.", data: { tipo: "leido", sigue: r.sigue || null, ruta: "#/escudrina", tag: d.tag },
+    actions: [...(r.sigue ? [{ action: "otro", title: "Seguir leyendo" }] : []), { action: "abrir", title: "Ver mis misiones" }] }));
+  for (const cl of await self.clients.matchAll({ type: "window" })) cl.postMessage({ biex: "avisoLeido" });
+}
+
 // PR #16 · Web Push real en segundo plano (muestra avisos de El Coloso o salas incluso con la app cerrada)
+async function mostrarPush(d) {
+  if (d.lee) { try { await mostrarLee(await prepararLee(d)); return; } catch (e) { /* sin el texto: el aviso de siempre, que abre esos versos */ } }
+  const titulo = typeof d.title === "string" && d.title.trim() ? d.title.trim().slice(0, 90) : "Biblia Exacta";
+  const cuerpo = d.lee ? "Tócalo para leerlos en la página." : typeof d.body === "string" && d.body.trim() ? d.body.trim().slice(0, 220) : "Tienes una novedad en Biblia Exacta.";
+  const rutaRaw = typeof d.ruta === "string" ? d.ruta : (typeof d.url === "string" ? d.url : "#/");
+  const rutaOk = /^#\/[A-Za-z0-9/_?.=&-]{0,120}$/.test(rutaRaw) ? rutaRaw : "#/escudrina";
+  const tag = typeof d.tag === "string" && d.tag.trim() ? d.tag.trim().slice(0, 64) : "biex-push";
+  await mostrarNotif(titulo, { body: cuerpo, icon: ICONO_AVISO(), badge: ICONO_AVISO(), tag, renotify: !!d.renotify, data: { ruta: rutaOk } });
+}
 self.addEventListener("push", (e) => {
   if (!self.registration || !self.registration.showNotification) return;
   let d = {};
@@ -478,25 +624,17 @@ self.addEventListener("push", (e) => {
   } catch (err) {
     try { d = { body: e.data ? e.data.text() : "" }; } catch (er2) { d = {}; }
   }
-  const titulo = typeof d.title === "string" && d.title.trim() ? d.title.trim().slice(0, 90) : "Biblia Exacta";
-  const cuerpo = typeof d.body === "string" && d.body.trim() ? d.body.trim().slice(0, 220) : "Tienes una novedad en Biblia Exacta.";
-  const rutaRaw = typeof d.ruta === "string" ? d.ruta : (typeof d.url === "string" ? d.url : "#/");
-  const rutaOk = /^#\/[A-Za-z0-9/_?.=&-]{0,120}$/.test(rutaRaw) ? rutaRaw : "#/escudrina";
-  const icono = new URL("icono/icon-192.png", ALCANCE).href;
-  const tag = typeof d.tag === "string" && d.tag.trim() ? d.tag.trim().slice(0, 64) : "biex-push";
-  e.waitUntil(self.registration.showNotification(titulo, {
-    body: cuerpo,
-    icon: icono,
-    badge: icono,
-    tag,
-    renotify: !!d.renotify,
-    data: { ruta: rutaOk },
-  }).catch(() => {}));
+  e.waitUntil(mostrarPush(d && typeof d === "object" ? d : {}).catch(() => {}));
 });
 
 self.addEventListener("notificationclick", (e) => {
-  e.notification.close();
   const data = (e.notification && e.notification.data && typeof e.notification.data === "object") ? e.notification.data : {};
+  // los botones de lectura cambian el mismo aviso (misma etiqueta): no se cierra ni se abre la página
+  if ((data.tipo === "lee" && /^(leer|seguir|leido)$/.test(e.action)) || (data.tipo === "leido" && e.action === "otro")) {
+    e.waitUntil(accionLee(data, e.action).catch(() => abrirRutaCliente(data.ruta || "#/")));
+    return;
+  }
+  e.notification.close();
   e.waitUntil(abrirRutaCliente(data.ruta || "#/"));
 });
 
