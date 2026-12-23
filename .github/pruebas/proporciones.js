@@ -370,7 +370,7 @@ const JUEGO_PODER = {
   piedras: [1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0],
   av: {
     poder: 340, pts: 2, tot: 8, sem: "2026-W48", precioPunto: 40,
-    ef: { ve: 2, cf: 2, ju: 1, pl: 1, di: 1, sa: 1 },
+    ef: { v: 2, c: 2, j: 1, p: 1, r: 1, b: 1 },
     fr: { ag: { p: 4, n: 1, a: 0, b: 10 }, go: { p: 2, n: 0, a: 0, b: 10 }, pl: { p: 1, n: 0, a: 0, b: 10 }, lo: { p: 0, n: 0, a: 0, b: 10 }, be: { p: 0, n: 0, a: 0, b: 10 }, bo: { p: 0, n: 0, a: 0, b: 10 }, cf: { p: 0, n: 0, a: 0, b: 10 }, ma: { p: 0, n: 0, a: 0, b: 10 }, do: { p: 0, n: 0, a: 0, b: 10 } },
     eq: { cinto: 1, coraza: 1, calzado: 0, escudo: 1, yelmo: 0, espada: 1 },
     acc: { aura: "aura-oro" },
@@ -379,12 +379,12 @@ const JUEGO_PODER = {
   def: {
     ptsNivel: 2,
     atrib: [
-      ["ve", "Veracidad", "Más experiencia en versos nuevos"],
-      ["cf", "Confiabilidad", "Más hallazgos de dracmas"],
-      ["ju", "Justicia", "Más experiencia en pruebas"],
-      ["pl", "Placidez", "Más tiempo de bonos"],
-      ["di", "Dicho", "Más daño contra El Coloso"],
-      ["sa", "Salvífico", "Más frutos de cosecha"],
+      ["v", "Veracidad", "Más experiencia en versos nuevos"],
+      ["c", "Confiabilidad", "Más hallazgos de dracmas"],
+      ["j", "Justicia", "Más experiencia en pruebas"],
+      ["p", "Placidez", "Más tiempo de bonos"],
+      ["r", "Dicho", "Más daño contra El Coloso"],
+      ["b", "Salvífico", "Más frutos de cosecha"],
     ],
     fruto: [
       ["ag", "Benevolencia", "Leyendo en compañía", "Bono en salas", ["GAL", 5, 22, 23]],
@@ -398,11 +398,11 @@ const JUEGO_PODER = {
       ["do", "Dominio propio", "Metas semanales", "Bono semanal", ["GAL", 5, 22, 23]],
     ],
     piezas: [
-      ["cinto", "Cinta", "ve"], ["coraza", "Peto", "ju"], ["calzado", "Calzado", "pl"],
-      ["escudo", "Escudo", "cf"], ["yelmo", "Celada", "sa"], ["espada", "Espada", "di"],
+      ["cinto", "Cinta", "v"], ["coraza", "Peto", "j"], ["calzado", "Calzado", "p"],
+      ["escudo", "Escudo", "c"], ["yelmo", "Celada", "b"], ["espada", "Espada", "r"],
     ],
-    grados: ["Lino", "Bronce", "Plata", "Oro", "Bloque precioso"],
-    forja: [null, { dr: 20, cantos: 0 }, { dr: 50, cantos: 1 }, { dr: 110, cantos: 2 }, { dr: 220, cantos: 4 }],
+    grados: ["Sin forjar", "Lino", "Bronce", "Plata", "Oro", "Bloque precioso"],
+    forja: [null, { dr: 40, cantos: 0 }, { dr: 90, cantos: 0 }, { dr: 160, cantos: 1 }, { dr: 260, cantos: 2 }, { dr: 400, cantos: 3 }],
     ranuras: ["aura", "manto", "corona", "sello"],
     acc: [
       ["aura-oro", "aura", "Aura de oro", 80, ""],

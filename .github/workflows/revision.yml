@@ -3,9 +3,9 @@
 # (python3 wix/sellar.py no debe cambiar nada), una prueba de humo en el navegador (sin errores de consola ni desplazamiento
 # lateral, en teléfono y en escritorio), el contrato de datos, el lenguaje público, los archivos propios, los nombres sin
 # declarar, el CSS, Atrás exacto, las pantallas, las proporciones, los solapes, la calidad (404, alta definición y accesibilidad), la
-# armadura a la vista y los archivos protegidos, y que no quede rastro de quién trabaja. El único secreto, RASTROS (la lista privada de
-# esa guarda), lo lee solo el trabajo «rastros». Los trabajos van en paralelo y «revision» (el que exige la regla de la rama) solo pasa
-# si todos pasaron.
+# armadura a la vista, las escenas en 3D (el ser, la arena y el sensor de movimiento) y los archivos protegidos, y que no quede rastro
+# de quién trabaja. El único secreto, RASTROS (la lista privada de esa guarda), lo lee solo el trabajo «rastros». Los trabajos van en
+# paralelo y «revision» (el que exige la regla de la rama) solo pasa si todos pasaron.
 name: Revisión
 on:
   pull_request:
@@ -422,7 +422,29 @@ jobs:
           AUTOPRUEBA=1 node .github/pruebas/armadura.js http://127.0.0.1:8766/index.html
           node .github/pruebas/armadura.js http://127.0.0.1:8766/index.html
 
-  # El que exige la regla de la rama. «always()»: si se saltara por un fallo anterior, GitHub lo daría por bueno.
+  escenas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        prueba: [armadura, sensor, arena]
+    steps:
+      - uses: actions/checkout@v4
+      - name: El ser interior en 3D con su armadura, el sensor de movimiento y la arena del Coloso (la gráfica, por programa)
+        # L73, L74 y L76 (BiEx, 22-dic-2026: «Y aprobado ya el Coloso y el ser interior»). Las demás pruebas miran el dibujo y el combate
+        # de siempre, que son el respaldo; esta mira lo que ve la mayoría. Primero, la autoprueba de cada una.
+        env:
+          ESCENA: 1
+        run: |
+          npm i --no-save --no-audit --no-fund playwright@1 > /dev/null 2>&1
+          npx playwright install --with-deps chromium > /dev/null 2>&1
+          (python3 -m http.server 8766 > /dev/null 2>&1 &)
+          sleep 1
+          AUTOPRUEBA=1 node .github/pruebas/${{ matrix.prueba }}.js http://127.0.0.1:8766/index.html
+          # van con reloj de verdad y la gráfica por programa: si una falla por lentitud de la máquina, tiene una segunda oportunidad
+          node .github/pruebas/${{ matrix.prueba }}.js http://127.0.0.1:8766/index.html || node .github/pruebas/${{ matrix.prueba }}.js http://127.0.0.1:8766/index.html
+
   traspaso:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -438,8 +460,9 @@ jobs:
       - name: Los respaldos de Wix cargan la versión vigente de main y, sin GitHub, la fija (L67)
         run: node .github/pruebas/wix_vigente.js
 
+  # El que exige la regla de la rama. «always()»: si se saltara por un fallo anterior, GitHub lo daría por bueno.
   revision:
-    needs: [protegidos, rastros, base, atras, pantallas, proporciones, solapes, recortes, encabezado, zona, calidad, traspaso]
+    needs: [protegidos, rastros, base, atras, pantallas, proporciones, solapes, recortes, encabezado, zona, calidad, escenas, traspaso]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
