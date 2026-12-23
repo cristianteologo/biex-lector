@@ -2968,9 +2968,9 @@ html.lupa, html.lupa body { overflow-x: visible; } /* la lupa del escritorio (Ct
 .continuo .aviso-anadido p { font-size: inherit; line-height: inherit; text-align: start; hyphens: manual; -webkit-hyphens: manual; }
 @media (max-width: 600px) { .lectura .aviso-anadido { margin-left: 8px; margin-right: 2px; } }
 /* Visión del color (BiEx, 13-nov-2026): paletas pensadas para cada tipo de daltonismo, con la misma jerarquía de la edición
-   BiEx (texto, palabras del Mashíaḥ, ampliaciones y textos añadidos) y del análisis por categoría (esquemas de Paul Tol,
+   BiEx (texto, dichos del Ungido, ampliaciones y textos añadidos) y del análisis por categoría (esquemas de Paul Tol,
    distinguibles con protanopía, deuteranopía y tritanopía). Lo que antes solo se decía con color lleva también forma:
-   palabras del Mashíaḥ con más peso, textos añadidos en cursiva y entre ⟦ ⟧, aciertos y fallos con su marca. */
+   dichos del Ungido con más peso, textos añadidos en cursiva y entre ⟦ ⟧, aciertos y fallos con su marca. */
 html[data-dal="rv"]:not([data-theme="light"]) { --ed-azul: #a9c8f2; --ed-naranja: #f3b04c; --ed-gris: #a8a8a8;
   --anadido: #eaa7d0; --anadido-gr: #f4cbe3; --anadido-fondo: rgba(234, 167, 208, .075); --anadido-filo: rgba(234, 167, 208, .4); }
 html[data-dal="rv"][data-theme="light"] { --ed-azul: #1c4f8c; --ed-naranja: #9e5600; --ed-gris: #5f5f5f;
@@ -3343,7 +3343,7 @@ html.ver-cuenta .cuenta-m { display: flex; }
 @media (prefers-reduced-motion: reduce) { .cc-pop { transition: none; } }
 html[data-mov="no"] .cc-pop { transition: none; }
 /* AF6: palabras casi exóticas — Textual con su color; Lectura con un subrayado punteado sutil del mismo tono. Los colores de la
-   edición (palabras del Mashíaḥ, citas) y los textos añadidos mandan; ahí la palabra casi exótica lleva el subrayado */
+   edición (dichos del Ungido, citas) y los textos añadidos mandan; ahí la palabra casi exótica lleva el subrayado */
 /* (BiEx, 22-nov-2026, 15:59) palabras casi exóticas: en Lectura y en Textual, un subrayado de punto y raya (· — ·), con un 20 % más
    de contraste que el punteado anterior y sin teñir la palabra; dibujado con un degradado (nítido a cualquier densidad) y repetido en
    cada renglón si la palabra se parte */
@@ -3378,6 +3378,7 @@ html[data-mov="no"] .cc-pop { transition: none; }
 /* AL13: las citas de la nota, centradas y enteras; en pantallas estrechas, una debajo de la otra (sin separador colgando) */
 .jnm-pie p { margin: 0; text-wrap: balance; }
 .jnm-pie .jnm-citas { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 2px 10px; margin-top: 6px; }
+.jnm-pie .jnm-corr { margin-top: 6px; }
 .jnm-pie .jnm-citas a { white-space: nowrap; }
 .jnm-pie .jnm-sep { color: var(--oro); opacity: .7; }
 @media (max-width: 560px) { .jnm-pie .jnm-citas { flex-direction: column; align-items: center; } .jnm-pie .jnm-sep { display: none; } }
