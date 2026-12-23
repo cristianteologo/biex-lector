@@ -190,7 +190,7 @@
       // Caché de vistas: cualquier dato guardado la invalida (marcadores, leídos, ajustes, juego…), salvo los que no se ven en
       // ninguna vista guardada; «ultimo» solo refresca «Seguir leyendo» en su sitio
       if (k === "ultimo") ultimoVer++;
-      else if (!/^(vista|historial|nubeTs|nubeSucio|marcasSucio|revisionCopia|pushOk|vib|ligero|dsl2|obraVista|sinConexion|ajustesT|faroSilencio|guiaHist|jg:presVisto)$/.test(k)) cacheVVer++;
+      else if (!/^(vista|historial|nubeTs|nubeSucio|marcasSucio|revisionCopia|pushOk|vib|ligero|dsl2|obraVista|sinConexion|ajustesT|faroSilencio|guiaHist|ritmo|jg:presVisto)$/.test(k)) cacheVVer++;
       // AO7: los ajustes de lectura que siguen a la cuenta avisan a la nube (AJ, más abajo)
       if ((k === "ap" || k === "tema" || k === "prefs") && store.alCambio) store.alCambio(k);
       if ((k === "leidos" || k === "jg:cf" || k === "jg:rp" || k === "jg:rep") && store.alLeer) store.alLeer();
@@ -6945,7 +6945,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "4de5c9dde2", juego: "6e1c760638", paralelos: "af729ff5cc", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "4de5c9dde2", juego: "f4d74fe785", paralelos: "af729ff5cc", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -12808,15 +12808,24 @@
   // (ResizeObserver); al desplazar solo se compara window.scrollY con lo medido. La línea de lectura va del borde superior de la
   // pantalla (al empezar) al inferior (al terminar), de modo que al final no queda ningún verso por contar.
   const VF = {
-    ruta: "", tops: null, max: 1, vh: 1, ro: null, raf: 0, oyentes: [],
+    ruta: "", tops: null, pal: null, max: 1, vh: 1, ro: null, raf: 0, oyentes: [], nPal: new WeakMap(),
+    // las palabras de un verso, contadas una vez por elemento (se cuentan de nuevo solo si su texto cambia de largo)
+    palabrasDe(el) {
+      const t = el.textContent, x = VF.nPal.get(el); if (x && x[0] === t.length) return x[1];
+      const n = (t.match(/[\p{L}\p{N}]+/gu) || []).length; VF.nPal.set(el, [t.length, n]); return n;
+    },
     medir() {
       VF.raf = 0;
       const hoja = document.querySelector("#vista .hoja"), y0 = window.scrollY, porId = new Map();
       if (hoja && esc.libro && esc.cap && esc.modo !== "a") for (const el of hoja.querySelectorAll("[id^='v']")) {
         if (!/^v\d+$/.test(el.id) || porId.has(el.id)) continue;
-        const r = el.getBoundingClientRect(); if (r.height || r.width) porId.set(el.id, r.top + y0);
+        const r = el.getBoundingClientRect(); if (r.height || r.width) porId.set(el.id, [r.top + y0, VF.palabrasDe(el)]);
       }
-      VF.tops = porId.size ? [...porId.values()].sort((a, b) => a - b) : null;
+      const vs = porId.size ? [...porId.values()].sort((a, b) => a[0] - b[0]) : null;
+      VF.tops = vs && vs.map((x) => x[0]);
+      // L79: palabras desde cada verso hasta el final del capítulo (el tiempo sale de lo que de verdad falta por leer)
+      VF.pal = null;
+      if (vs) { VF.pal = new Array(vs.length + 1).fill(0); for (let i = vs.length - 1; i >= 0; i--) VF.pal[i] = VF.pal[i + 1] + vs[i][1]; }
       VF.vh = window.innerHeight; VF.max = Math.max(1, document.documentElement.scrollHeight - VF.vh); VF.ruta = location.hash;
       for (const f of VF.oyentes) f();
     },
@@ -12824,19 +12833,40 @@
       if (!VF.ro && typeof ResizeObserver === "function") { const v = document.getElementById("vista"); if (v) { VF.ro = new ResizeObserver(() => VF.pedir()); VF.ro.observe(v); } }
       if (!VF.raf) VF.raf = requestAnimationFrame(VF.medir);
     },
-    // cuántos versos empiezan todavía por debajo de la línea de lectura (null fuera de un capítulo)
-    faltan() {
-      if (!VF.tops || VF.ruta !== location.hash) return null;
+    // el primer verso que empieza todavía por debajo de la línea de lectura (-1 fuera de un capítulo)
+    primero() {
+      if (!VF.tops || VF.ruta !== location.hash) return -1;
       const y = window.scrollY, p = Math.min(1, Math.max(0, y / VF.max)), linea = y + VF.vh * p;
       let lo = 0, hi = VF.tops.length;
       while (lo < hi) { const m = (lo + hi) >> 1; if (VF.tops[m] < linea) lo = m + 1; else hi = m; }
-      return VF.tops.length - lo;
+      return lo;
     },
+    // cuántos versos faltan (null fuera de un capítulo) y cuántas palabras suman
+    faltan() { const k = VF.primero(); return k < 0 ? null : VF.tops.length - k; },
+    faltanPal() { const k = VF.primero(); return k < 0 || !VF.pal ? null : VF.pal[k]; },
     texto: (n) => n === 1 ? "Falta 1 verso" : "Faltan " + n + " versos",
   };
   window.addEventListener("hashchange", () => { VF.tops = null; setTimeout(() => VF.pedir(), 260); setTimeout(() => VF.pedir(), 1200); });
   window.addEventListener("resize", () => VF.pedir(), { passive: true });
   setTimeout(() => VF.pedir(), 400);
+  // L79 (BiEx, 23-dic-2026: «si tienes ideas para perfeccionar y/u optimizar esa funcionalidad, genial») El tiempo que falta, al ritmo de
+  // cada lector: lo que tarda en pasar de un verso al siguiente, en palabras por minuto. Solo cuentan los pasos de lectura (de 60 a 600
+  // palabras por minuto: ni una hojeada ni una pausa larga); hasta tener 8 vale el ritmo de siempre, 180. Queda en este aparato.
+  const RITMO = (() => {
+    const BASE = 180, MIN = 8; let v0 = 0, t0 = 0, k0 = "";
+    const leer = () => { const x = store.get("ritmo", null); return x && x.m > 0 && x.n > 0 ? x : { m: BASE, n: 0 }; };
+    let R0 = null; const dato = () => R0 || (R0 = leer());
+    document.addEventListener("visibilitychange", () => { v0 = 0; });
+    document.addEventListener("biex:verso-activo", (e) => {
+      const d = e.detail || {}, k = d.c + "/" + d.cap, t = performance.now();
+      if (v0 && d.v === v0 + 1 && k === k0) {
+        const el = document.getElementById("v" + v0), n = el ? VF.palabrasDe(el) : 0, ppm = n / ((t - t0) / 60000);
+        if (n >= 4 && ppm >= 60 && ppm <= 600) { const x = dato(), c = x.n + 1; R0 = { n: Math.min(c, 999), m: Math.round((x.n ? x.m + (ppm - x.m) * Math.max(1 / c, 0.06) : ppm) * 10) / 10 }; store.set("ritmo", R0); }
+      }
+      v0 = d.v || 0; t0 = t; k0 = k;
+    });
+    return { propio: () => dato().n >= MIN, ppm: () => (dato().n >= MIN ? Math.min(420, Math.max(90, dato().m)) : BASE) };
+  })();
   // ------------------------------------------------------------------ saltos rápidos: inicio, mitad y final de la página
   // En las páginas largas aparecen al desplazarse y se retiran solos al quedarse quietos; el aro del botón central
   // muestra cuánto se ha avanzado.
@@ -12855,8 +12885,14 @@
     const aro = h("span", { class: "sr-aro", "aria-hidden": "true" }, h("span", { class: "sr-m sr-m1" }, m1), h("span", { class: "sr-m sr-m2" }, m2));
     const btn = (cls, et, ico, f, extra) => h("button", { type: "button", class: "sr-btn " + cls, "aria-label": et, title: et, onclick: () => { ir(f); mostrar(); } }, extra || null, svg(ico));
     // (BiEx, 12-nov-2026; idea de la app de junio) junto al aro, los minutos de lectura que faltan desde donde se va
-    const minsT = h("span", { class: "sr-min-t" }), minsV = h("span", { class: "sr-min-v" });
-    const mins = h("span", { class: "sr-min", "aria-hidden": "true" }, minsT, minsV);
+    // L79 (BiEx, 23-dic-2026: «quiero que pasemos el indicador de tiempo y de versos restantes al lado izquierdo»): la caja va arriba de la
+    // columna de la izquierda (su altura la pone FARO.ubicar) y se ve y se va con los saltos rápidos. Al tocarla lo dice con palabras
+    const minsT = h("span", { class: "falta-t" }), minsV = h("span", { class: "falta-v" });
+    const mins = h("button", { type: "button", class: "falta-izq", hidden: true, tabindex: "-1", onclick: () => { avisar(textoFalta(true)); mostrar(); } }, minsT, minsV);
+    const verFalta = () => {
+      const ver = caja.classList.contains("vis") && !caja.classList.contains("sr-solo-comp");
+      if (mins.classList.contains("vis") !== ver) { mins.classList.toggle("vis", ver); mins.tabIndex = ver ? 0 : -1; }
+    };
     // X12 (BiEx, 13-nov-2026): en las páginas con secciones (concordancia del lema, raíces, estudios…), «Secciones» sobre las
     // flechas: sus nombres llevan directo a cada parte sin buscarla desplazándose. Las vistas las declaran con data-sec.
     const secLista = h("div", { class: "sr-secs", hidden: true, role: "menu", "aria-label": "Secciones de la página" });
@@ -13003,11 +13039,11 @@
       h("button", { type: "button", class: "sr-btn sr-comp", "aria-label": "Compartir con tu enlace de invitación", title: "Compartir", onclick: () => { compartirPagina(); mostrar(); } }, svg(ICO.compartir)),
       // BiEx (16-dic-2026): el historial, bajo Compartir; se ve con él también en reposo
       h("button", { type: "button", class: "sr-btn sr-hist", "aria-label": "Historial: las últimas 24 citas consultadas", title: "Historial", onclick: () => abrirHistorial() }, svg(ICO.historial)),
-      btn("sr-ini", "Ir al inicio de la página", ICO.subir, 0), btn("sr-med", "Ir a la mitad de la página", ICO.centro, 0.5, aro), btn("sr-fin", "Ir al final de la página", ICO.bajar, 1), mins,
+      btn("sr-ini", "Ir al inicio de la página", ICO.subir, 0), btn("sr-med", "Ir a la mitad de la página", ICO.centro, 0.5, aro), btn("sr-fin", "Ir al final de la página", ICO.bajar, 1),
       // L43: la solapa de la derecha, en el borde sobre Compartir; solo se ve con la pila en reposo, mientras esto queda solo en Compartir
       h("button", { type: "button", class: "pila-sol pila-sol-der", "aria-label": "Mostrar los saltos rápidos", title: "Mostrar los saltos rápidos",
         onclick: (e) => { const tecla = !e.detail; if (!tecla) e.currentTarget.blur(); saltosPor(10000, tecla); } }, svg(ICO.izq)));
-    document.body.append(caja);
+    document.body.append(caja, mins);
     const ATADO = !!(window.CSS && CSS.supports && CSS.supports("animation-timeline: scroll()"));
     if (ATADO) caja.classList.add("sr-atado");
     let reloj = 0, pendiente = false;
@@ -13022,19 +13058,21 @@
         alternarSecs(false);
         if (enlazable() && !modal.open) { caja.classList.add("vis", "sr-solo-comp"); if (!secBtn.hidden) secBtn.hidden = true; }
         else caja.classList.remove("vis");
+        verFalta();
       }
     };
     function mostrar(solo) {
       const esLargo = largo(), enCap = leyendoCap();
       const soloComp = !!(solo || (!esLargo && !enCap)) && enlazable();
       if ((!esLargo && !enCap && !soloComp) || modal.open) {
-        if (caja.classList.contains("vis") || caja.classList.contains("sr-solo-comp")) { caja.classList.remove("vis", "sr-solo-comp"); alternarSecs(false); alternarMk(false); }
+        if (caja.classList.contains("vis") || caja.classList.contains("sr-solo-comp")) { caja.classList.remove("vis", "sr-solo-comp"); alternarSecs(false); alternarMk(false); verFalta(); }
         return;
       }
       if (caja.classList.contains("sr-solo-comp") !== soloComp) caja.classList.toggle("sr-solo-comp", soloComp);
       if (soloComp) { alternarSecs(false); alternarMk(false); if (!secBtn.hidden) secBtn.hidden = true; }
       else { const hay = secciones().length >= 2, ocSec = !hay; if (secBtn.hidden !== ocSec) secBtn.hidden = ocSec; if (!hay) alternarSecs(false); actualizarBtnMk(); }
       if (!caja.classList.contains("vis")) caja.classList.add("vis");
+      verFalta();
       clearTimeout(reloj);
       if (!mkPan.hidden || soloComp) return;
       // AL5 (BiEx, 22-nov-2026, 18:53): al final de la página (donde están los créditos) se apartan antes
@@ -13061,8 +13099,24 @@
       if (!hay) alternarSecs(false);
       actualizarBtnMk();
       if (p > 0.94 && caja.classList.contains("vis") && secLista.hidden && mkPan.hidden && !caja.classList.contains("sr-solo-comp")) { clearTimeout(reloj); reloj = setTimeout(ocultarQuieto, 700); }
-      const n = p > 0.88 ? 0 : Math.round((contar() * (1 - p)) / 180), txt = n >= 1 ? "≈ " + n + " min" : "";
-      ponerFaltan(txt);
+      ponerFaltan(minutosFaltan(p));
+    }
+    // en un capítulo, las palabras de los versos que faltan; en las demás páginas, la parte que queda por debajo. En Escudriña no hay
+    // lectura que medir
+    function minutosFaltan(p) {
+      if (document.documentElement.classList.contains("jg-con-muelle")) return "";
+      const pal = leyendoCap() ? VF.faltanPal() : null;
+      if (pal != null) return pal ? "≈ " + Math.max(1, Math.round(pal / RITMO.ppm())) + " min" : "";
+      const n = p > 0.88 ? 0 : Math.round((contar() * (1 - p)) / RITMO.ppm());
+      return n >= 1 ? "≈ " + n + " min" : "";
+    }
+    // con palabras: «Faltan 25 versos · unos 6 min a tu ritmo · terminarías hacia las 12:21»
+    function textoFalta(conHora) {
+      const nv = leyendoCap() ? VF.faltan() : 0, m = parseInt(minsT.textContent.replace(/\D+/g, ""), 10) || 0, ps = [];
+      if (nv) ps.push(VF.texto(nv));
+      if (m) ps.push((m === 1 ? "cerca de 1 min" : "unos " + m + " min") + (RITMO.propio() ? " a tu ritmo" : " de lectura"));
+      if (m && conHora) ps.push("terminarías hacia las " + new Date(Date.now() + m * 60000).toLocaleTimeString("es", { hour: "numeric", minute: "2-digit" }));
+      const s = ps.join(" · "); return s.charAt(0).toUpperCase() + s.slice(1);
     }
     // el tiempo y, debajo, los versos que faltan (cada texto cambia en su sitio)
     function ponerFaltan(txt) {
@@ -13071,13 +13125,13 @@
       // L42 (BiEx, 12-dic-2026: «basta que sea solamente el número de versos que están pendientes por leer») y L46 (BiEx, 12-dic-2026:
       // «el punto era que el número quedara en el mismo contenedor pero solo en la parte inferior, no te pedí quitar el conteo de lectura»):
       // arriba, el tiempo aproximado de siempre; abajo, en la misma caja, solo el número de versos que faltan (el texto largo, en el título)
-      const tt = VF.texto(nv || 0) + (txt ? " · " + txt.replace("≈ ", "unos ") : "");
-      if (caja.title !== (tv ? tt : "")) caja.title = tv ? tt : "";
       if (minsT.textContent !== txt) minsT.textContent = txt;
       if (minsV.textContent !== tv) minsV.textContent = tv;
-      caja.classList.toggle("con-min", !!(txt || tv));
-      caja.classList.toggle("con-min-v", !!tv);
-      caja.classList.toggle("con-min-t", !!txt);
+      const tt = textoFalta(false);
+      if (mins.title !== tt) { mins.title = tt; mins.setAttribute("aria-label", tt); }
+      mins.classList.toggle("dos", !!(txt && tv));
+      // aparece o se va de la columna: su altura y sus tramos se miden otra vez
+      const oc = !(txt || tv); if (mins.hidden !== oc) { mins.hidden = oc; if (typeof FARO !== "undefined" && FARO.btn) FARO.ubicar(); }
     }
     VF.oyentes.push(() => ponerFaltan());
     let tMed = 0;
@@ -13097,7 +13151,7 @@
       if (!secLista.hidden && !caja.contains(e.target)) alternarSecs(false);
       if (!mkPan.hidden && !caja.contains(e.target)) { alternarMk(false); mostrar(false); }
       // AL5 + PR #17: un toque en el pie o en Pulso del texto (.ps-cap) aparta al instante los saltos rápidos para no tapar nada
-      if (caja.classList.contains("vis") && !caja.contains(e.target) && e.target.closest && e.target.closest(".pie, .ps-cap")) { clearTimeout(reloj); alternarSecs(false); alternarMk(false); if (e.target.closest(".ps-cap")) caja.classList.add("sr-solo-comp"); else caja.classList.remove("vis"); }
+      if (caja.classList.contains("vis") && !caja.contains(e.target) && e.target.closest && e.target.closest(".pie, .ps-cap")) { clearTimeout(reloj); alternarSecs(false); alternarMk(false); if (e.target.closest(".ps-cap")) caja.classList.add("sr-solo-comp"); else caja.classList.remove("vis"); verFalta(); }
     }, true);
     const alSalirCaja = (e) => {
       if (e && e.relatedTarget && caja.contains(e.relatedTarget)) return;
@@ -13172,7 +13226,7 @@
       const hoja = document.querySelector("#vista .hoja") || vista();
       contPalN = hoja ? (hoja.textContent.match(/[\p{L}\p{N}]+/gu) || []).length : 0;
     }
-    const rest = p >= 0.98 ? 0 : Math.ceil((contPalN * (1 - p)) / 180);
+    const rest = p >= 0.98 ? 0 : Math.ceil((contPalN * (1 - p)) / RITMO.ppm());
     const txtMin = p >= 0.98 ? "· fin" : rest <= 1 ? "· ≈ 1 min" : "· ≈ " + rest + " min";
     if (contProgFill) contProgFill.style.transform = "scaleX(" + p.toFixed(3) + ")";
     if (contProgPct && contProgPct.textContent !== pctNum + " %") contProgPct.textContent = pctNum + " %";
@@ -13257,7 +13311,7 @@
   // aparece, se oculta o cambia de lugar; al desplazar solo se compara window.scrollY con esos tramos: ninguna lectura de diseño
   // (#154 medía 10 cajas en cada cuadro) y el mismo resultado en la página y dentro del marco de Wix (?incrustado=1).
   var enPieGlobal = false;
-  const FLOT_IZQ = ["body > .adelante:not(.m-adelante)", ".faro-btn", ".jnm-fl", ".jg-med", ".jg-pres-pill", ".pila-sol-izq"], FLOT_DER = [".saltos-rap"], FLOT_LIBRE = [".jg-sala-p"];
+  const FLOT_IZQ = ["body > .adelante:not(.m-adelante)", ".faro-btn", ".jnm-fl", ".jg-med", ".jg-pres-pill", ".falta-izq", ".pila-sol-izq"], FLOT_DER = [".saltos-rap"], FLOT_LIBRE = [".jg-sala-p"];
   const FIN_SEL = ".fin-leido, .jg-relee, nav.fin-cap, .ps-cap, .jg-pres, .inst-cap";
   let FL = { grupos: [], bh: null }, rafFl = 0, flSeq = 0, rafFlMed = 0, tFlMed = 0, flRO = null, flMO = null, enPieJgEstado = null, tFranja = 0, scrollEnPie = false;
   // la caja de un ícono en su lugar de reposo: sin la transformación que tenga ahora (.en-pie la baja 10 px y la achica, :hover la agranda)
@@ -13267,7 +13321,7 @@
   // animación de `translate` atada al desplazamiento (ScrollTimeline) que mueve el compositor, sin JavaScript en cada cuadro: sus
   // cuadros clave se calculan al medir. Sin ScrollTimeline, los íconos esperan al texto y se apartan al final como antes.
   const FL_SDA = (() => { try { return typeof ScrollTimeline === "function" && typeof Element.prototype.animate === "function" && CSS.supports("translate", "0 1px"); } catch (e) { return false; } })();
-  const FL_DESP = ".jg-med, .saltos-rap, .faro-btn, .jnm-fl, .adelante, .jg-pres-pill, .pila-sol-izq";
+  const FL_DESP = ".jg-med, .saltos-rap, .faro-btn, .jnm-fl, .adelante, .jg-pres-pill, .falta-izq, .pila-sol-izq";
   let flTl = null;
   const flAcoplados = new Set();
   function flTimeline() {
@@ -13439,7 +13493,7 @@
   function vigilarOcultos() {
     if (!window.MutationObserver) return;
     if (!ocultosMO) ocultosMO = new MutationObserver((ms) => { if (ms.some((m) => (m.oldValue === null) !== !m.target.hasAttribute("hidden"))) medirYa(); });
-    for (const e of document.querySelectorAll(".faro-btn, .jnm-fl, .jg-pres-pill")) {
+    for (const e of document.querySelectorAll(".faro-btn, .jnm-fl, .jg-pres-pill, .falta-izq")) {
       if (ocultosVistos.has(e)) continue;
       ocultosVistos.add(e);
       ocultosMO.observe(e, { attributes: true, attributeFilter: ["hidden"], attributeOldValue: true });
@@ -13526,7 +13580,7 @@
   // esquina (solo transform). Vuelven con el primer desplazamiento. La solapa de la izquierda muestra su columna 10 s; la de la derecha
   // (en los saltos rápidos), los saltos enteros. El escudo sale solo al sumar experiencia o subir de nivel (juego.js, .jg-asoma).
   const raizPila = document.documentElement;
-  const PILA_IZQ = ".jg-med, .jg-pres-pill, .faro-btn, .jnm-fl, .pila-sol-izq";
+  const PILA_IZQ = ".jg-med, .jg-pres-pill, .faro-btn, .jnm-fl, .falta-izq, .pila-sol-izq";
   let pilaT = 0, pilaVerT = 0;
   const pilaSolIzq = h("button", { type: "button", class: "pila-sol pila-sol-izq", hidden: true, "aria-label": "Mostrar los íconos de la izquierda", title: "Mostrar los íconos",
     onclick: (e) => {
@@ -16733,8 +16787,8 @@
     // se veía 16 ms sobre la cabecera del capítulo, antes que el primer verso (lo atrapaba regresion_nav.js cuando miraba en ese cuadro).
     ubicar() {
       const firma = () => {
-        const ad = document.querySelector("body > .adelante:not(.m-adelante)"), pr = document.querySelector(".jg-pres-pill");
-        return [ad ? ad.style.bottom : "", this.btn ? this.btn.style.getPropertyValue("--faro-b") : "", this.jnm ? this.jnm.style.getPropertyValue("--faro-b") + (this.jnm.hidden ? "·o" : "") : "", pr ? pr.style.getPropertyValue("--pres-b") : ""].join("|");
+        const ad = document.querySelector("body > .adelante:not(.m-adelante)"), pr = document.querySelector(".jg-pres-pill"), fa = document.querySelector(".falta-izq");
+        return [ad ? ad.style.bottom : "", this.btn ? this.btn.style.getPropertyValue("--faro-b") : "", this.jnm ? this.jnm.style.getPropertyValue("--faro-b") + (this.jnm.hidden ? "·o" : "") : "", pr ? pr.style.getPropertyValue("--pres-b") : "", fa ? fa.style.getPropertyValue("--falta-b") + (fa.hidden ? "·o" : "") : ""].join("|");
       };
       const f0 = firma();
       this.ubicarYa();
@@ -16754,7 +16808,9 @@
             if (cs.display === "none" || cs.visibility === "hidden") continue;
             const siempreReserva = el.matches(".adelante.vis, .jg-med, .jg-bonos, .jg-bonos > *, .jg-muelle, .jg-sala-p");
             if (!siempreReserva && parseFloat(cs.opacity) < 0.05) continue;
-            if (r.left < 110) minTop = Math.min(minTop, r.top);
+            // L79: la píldora de la sala va al centro: solo sube la columna si de verdad llega a ella (antes, a 360 px, subía el Faro sobre
+            // los botones de Escudriña sin tocarlo)
+            if (r.left < (el.matches(".jg-sala-p") ? 58 : 110)) minTop = Math.min(minTop, r.top);
           }
         }
         return minTop;
@@ -16778,7 +16834,7 @@
       const bh = document.querySelector("#vista .barra-hoja");
       if (this.jnm) this.jnm.hidden = !(bh && bh.__jnm);
       const minTop = Math.min(baseTop, medirBase([".adelante.vis"]));
-      const piso = document.documentElement.classList.contains("jg-con-muelle") ? 92 : 16;
+      const piso = document.documentElement.classList.contains("jg-con-muelle") ? 94 : 16; // 94: su centro, a la altura del Historial (92 + 17)
       const bPx = Math.max(piso, Math.min(vh - 96, Math.round(vh - minTop + 14)));
       this.btn.style.setProperty("--faro-b", "calc(" + bPx + "px + env(safe-area-inset-bottom, 0px))");
       // sin pendientes no hay Faro y el de Jünemann ocupa su lugar
@@ -16788,6 +16844,9 @@
       // L42: la píldora de quién lee, arriba de todo lo de la izquierda (el Faro y Jünemann, si se ven)
       const pres = document.querySelector(".jg-pres-pill");
       if (pres) pres.style.setProperty("--pres-b", "calc(" + (bPx + (this.btn.hidden ? 0 : 41) + (this.jnm && !this.jnm.hidden ? 41 : 0)) + "px + env(safe-area-inset-bottom, 0px))");
+      // L79: el tiempo y los versos que faltan, encima de todo
+      const fa = document.querySelector(".falta-izq");
+      if (fa) fa.style.setProperty("--falta-b", "calc(" + (bPx + (this.btn.hidden ? 0 : 41) + (this.jnm && !this.jnm.hidden ? 41 : 0) + (pres && !pres.hidden ? 40 : 0)) + "px + env(safe-area-inset-bottom, 0px))");
       pedirEnPie();
     },
     enfocar(selector, mismaRuta) {

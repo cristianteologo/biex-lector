@@ -371,6 +371,12 @@ jobs:
           (python3 -m http.server 8766 > /dev/null 2>&1 &) ; sleep 1
           AUTOPRUEBA=1 node .github/pruebas/banda.js http://127.0.0.1:8766/index.html
           node .github/pruebas/banda.js http://127.0.0.1:8766/index.html
+      - name: Cada ícono flotante en su puesto (el Faro, Compartir y el Historial en Escudriña; el tiempo que falta, a la izquierda al leer)
+        # L79 (BiEx, 23-dic-2026): «dejar el faro en esa parte superior es todo un desacierto … dejarlo en la parte izquierda de la pantalla como
+        # solía estar» y que Compartir y el Historial «también vuelvan a quedar disponibles».
+        run: |
+          (python3 -m http.server 8766 > /dev/null 2>&1 &) ; sleep 1
+          node .github/pruebas/puestos.js http://127.0.0.1:8766/index.html
 
   zona:
     runs-on: ubuntu-latest
