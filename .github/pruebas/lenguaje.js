@@ -67,7 +67,8 @@ for (const f of lista("*.js").filter((f) => !f.startsWith(".github/"))) {
   });
 }
 // 2) Páginas, manifiestos y textos sueltos (sin el texto de los versos: ni los renglones ni la muestra de los resúmenes)
-const sinVersos = (l) => l.replace(/<p class="b-v"[\s\S]*?<\/p>/g, "").replace(/(traducido del griego palabra por palabra: )(?:\\.|[^"\\])*/g, "$1");
+// (en las páginas de cada verso, L16, tampoco su texto dentro de los datos para los buscadores)
+const sinVersos = (l) => l.replace(/<p class="bv?-v"[\s\S]*?<\/p>/g, "").replace(/((?:del griego palabra por palabra|Empieza así): )(?:\\.|[^"\\])*/g, "$1").replace(/("@type":"CreativeWork"[^}]*?"text":")(?:\\.|[^"\\])*/g, "$1");
 for (const f of lista("*.html", "*.webmanifest", "*.txt", "*.xml")) {
   leer(f).split("\n").forEach((l, i) => ver(sinVersos(l), f, ":" + (i + 1)));
 }

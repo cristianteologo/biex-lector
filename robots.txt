@@ -3,3 +3,4 @@ Allow: /
 Disallow: /api/
 
 Sitemap: https://bibliaexacta.pages.dev/sitemap.xml
+Sitemap: https://bibliaexacta.pages.dev/sitemaps/versos.xml

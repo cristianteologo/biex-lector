@@ -7,6 +7,7 @@
 # esa carpeta solo se sirve acceso.js, que carga el sitio oficial. La guarda .github/pruebas/publico.js exige una línea para cada una.
 /wix/sellar.py / 301
 /wix/biblia_seo.py / 301
+/wix/versos.py / 301
 /wix/generar_insercion.py / 301
 /wix/acceso.plantilla.js / 301
 /wix/cargador.plantilla* / 301
