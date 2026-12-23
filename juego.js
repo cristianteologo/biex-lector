@@ -1143,7 +1143,7 @@ html[data-mov="no"] .jg-coloso::after,html[data-mov="no"] .jg-coloso-dot::after{
 .ap-cara:focus-visible{outline:2px solid var(--oro-vivo);outline-offset:3px}
 .ap-ico{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;color:var(--ac);background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--ac) 26%,transparent),color-mix(in srgb,var(--ac) 8%,transparent));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ac) 40%,transparent),0 0 14px -4px color-mix(in srgb,var(--ac) 60%,transparent)}
 .ap-ico svg{width:19px;height:19px}
-.ap-nom{display:grid;place-items:center;min-height:2.3em;font:600 .74rem/1.15 var(--f-ui);letter-spacing:.01em;color:var(--tinta)}
+.ap-nom{display:grid;place-items:center;max-width:100%;min-height:2.3em;font:600 .74rem/1.15 var(--f-ui);letter-spacing:.01em;color:var(--tinta)}
 .ap-v{display:flex;align-items:baseline;justify-content:center;gap:3px;min-height:1.4rem}
 .ap-val{font:600 1.3rem/1 var(--f-ui);color:var(--ac);font-variant-numeric:tabular-nums;transition:text-shadow .2s}
 .ap-plan{font:600 .74rem/1 var(--f-ui);color:var(--oro-vivo);white-space:nowrap;letter-spacing:.01em}
@@ -7928,7 +7928,7 @@ html[data-mov="no"] .l49-card{animation:none}
         if (dd < 0 && !plan[k]) return;
         plan[k] = (plan[k] || 0) + dd; libres -= dd; pint(); total(); vibrar(6); } }, t);
       li.append(h("button", { class: "ap-cara", type: "button", "aria-label": n + " " + av.ef[k] + ": " + efecto, onclick: () => ver(n, efecto, li) },
-        h("span", { class: "ap-ico", "aria-hidden": "true" }, A.svg(ATR_ICO[k])), h("span", { class: "ap-nom", text: n }), h("span", { class: "ap-v" }, val, mas)),
+        h("span", { class: "ap-ico", "aria-hidden": "true" }, A.svg(ATR_ICO[k])), h("span", { class: "ap-nom", text: n.replace("Confiabilidad", "Confia\u00adbilidad") }), h("span", { class: "ap-v" }, val, mas)), // con letra grande se parte por su sílaba en vez de salirse
         h("span", { class: "ap-bs" }, btn(-1, "−", "Quitar un punto de"), btn(1, "+", "Sumar un punto a")));
       lista.append(li);
     }
