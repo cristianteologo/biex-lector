@@ -9445,17 +9445,19 @@ html[data-mov="no"] .l49-card{animation:none}
   }
   // L73 (BiEx, 22-dic-2026) · El ser interior en 3D. ser3d.js se pide solo cuando la figura del Árbol está por verse; si el aparato no puede,
   // o ahorra datos, queda el dibujo de siempre. Una sola escena: pasa de una figura a la siguiente sin volver a empezar.
-  const SER3D_V = "bbfab03c6b"; // huella de ser3d.js
+  const SER3D_V = "d41ced10b3"; // huella de ser3d.js
   let SER3D_CARGA = null, SER3D_VISTO = false;
+  // vive en un archivo aparte: antes de usarla se comprueba que trae lo que se le pide; si no, sigue el dibujo de siempre
+  const SER3D_PARTES = ["monta", "luce"], ser3D = () => { const m = window["BiExSer3D"]; return m && SER3D_PARTES.every((k) => typeof m[k] === "function") ? m : null; }, ser3DPrueba = () => window["__biexSer3D"];
   const ser3DCabe = () => {
-    if (navigator.webdriver && !window.__biexSer3D) return false; // las pruebas generales miran el dibujo; las del ser lo piden
+    if (navigator.webdriver && !ser3DPrueba()) return false; // las pruebas generales miran el dibujo; las del ser lo piden
     const red = navigator.connection; if (red && red.saveData) return false;
     if (navigator.deviceMemory && navigator.deviceMemory < 2) return false;
     return !!(window.WebGL2RenderingContext && window.Worker && window.IntersectionObserver);
   };
-  const ser3DPedir = () => window.BiExSer3D ? Promise.resolve(true) : SER3D_CARGA || (SER3D_CARGA = new Promise((ok) => {
+  const ser3DPedir = () => ser3D() ? Promise.resolve(true) : SER3D_CARGA || (SER3D_CARGA = new Promise((ok) => {
     const s = document.createElement("script"); s.src = BASE_JG + "ser3d.js?v=" + SER3D_V; s.async = true;
-    s.onload = () => ok(!!window.BiExSer3D); s.onerror = () => { SER3D_CARGA = null; s.remove(); ok(false); }; document.head.append(s);
+    s.onload = () => ok(!!ser3D()); s.onerror = () => { SER3D_CARGA = null; s.remove(); ok(false); }; document.head.append(s);
   }));
   // colores de lo que lleva puesto: los de siempre ya los conoce la escena; los de la Ola 7 van con su propio color
   function ser3DDatos(av, y) {
@@ -9476,8 +9478,8 @@ html[data-mov="no"] .l49-card{animation:none}
     const ver = () => ser3DPedir().then((si) => {
       if (!si || !caja.isConnected) { caja._s3d = false; return; }
       const d = ser3DDatos(av, y), nace = !SER3D_VISTO; SER3D_VISTO = true;
-      return window.BiExSer3D.monta(caja, Object.assign(d, {
-        nace, forja, fija: window.__biexSer3D === "fija", quieta: sinAnim, ligera: modoLigero, inclina: () => (window.BiEx25D ? window.BiEx25D.leer() : { x: 0, y: 0 }), toca: () => { if (window.BiEx25D && window.BiEx25D.pedirPermiso) window.BiEx25D.pedirPermiso(); },
+      return ser3D().monta(caja, Object.assign(d, {
+        nace, forja, fija: ser3DPrueba() === "fija", quieta: sinAnim, ligera: modoLigero, inclina: () => (window.BiEx25D ? window.BiEx25D.leer() : { x: 0, y: 0 }), toca: () => { if (window.BiEx25D && window.BiEx25D.pedirPermiso) window.BiEx25D.pedirPermiso(); },
         listo: () => setTimeout(() => { if (!caja.classList.contains("s3d-on")) return; caja.classList.add("s3d-fija"); if (caja._parar) caja._parar(); }, 800),
         fuera: () => { caja._s3d = false; caja.classList.remove("s3d-fija"); vivirSer(caja); if (caja.isConnected && raiz.classList.contains("con-modal")) ser3DMontar(caja, av, y); }, // la ventana la tomó: vuelve al cerrarse
       })).then((ok) => { if (!ok) caja._s3d = false; });
@@ -9502,7 +9504,7 @@ html[data-mov="no"] .l49-card{animation:none}
       const [id, n, at] = d.piezas[i], gr = av.eq[id] | 0, sig = d.forja[gr + 1], nAt = (d.atrib.find((a) => a[0] === at) || [])[1];
       [...piezas.children].forEach((li, j) => li.classList.toggle("sel", j === i));
       for (const gz of fig.querySelectorAll(".fa-luz")) gz.classList.toggle("on", gz.getAttribute("data-pz") === id);
-      if (serEl._s3d && window.BiExSer3D) window.BiExSer3D.luce(id); // una luz recorre la pieza elegida
+      if (serEl._s3d && ser3D()) ser3D().luce(id); // una luz recorre la pieza elegida
       det.replaceChildren(h("span", { class: "ap-n" }, h("b", { text: n + " · " + d.grados[gr] + (sig ? " › " + d.grados[gr + 1] : "") }),
         // (BiEx, 15-nov-2026, 19:25) al final de la línea, las dracmas que tiene ahora
         h("small", {}, "Fortalece ", h("b", { class: "ap-atn", style: "--ac:" + (ATR_COL[at] || "var(--oro)"), text: nAt }), " (+" + 2 * gr + (sig ? " › +" + 2 * (gr + 1) : "") + ")" + (sig ? " · " + sig.dr + "\u00a0dr." + (sig.cantos ? " + " + plural(sig.cantos, "canto", "cantos") : "") : " · grado máximo"),
