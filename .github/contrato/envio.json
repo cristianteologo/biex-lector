@@ -52,8 +52,10 @@
  ],
  "/coloso/accion": [
   "brecha",
+  "calidad",
   "hab",
-  "precision"
+  "precision",
+  "resumen"
  ],
  "/compania/codigo": [],
  "/compania/crear": [

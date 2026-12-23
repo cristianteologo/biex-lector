@@ -1,0 +1,109 @@
+// La arena del Coloso (L74; BiEx, 22-dic-2026). Vigila que:
+//   1) desde la página del Coloso se entre, todo lo de detrás quede quieto y Atrás la cierre dejando la página como estaba;
+//   2) unir una palabra griega y cortar lleguen al servidor con lo que él lee, y la palabra muestre su traducción tal como está en los datos,
+//      suene en koiné una vez y quede apuntada para repasarla;
+//   3) el sensor de movimiento llegue a la arena y se suelte al salir;
+//   4) donde no puede ir (sin WebGL2, con otro Coloso, sin cargas, con «Sin animaciones» o si su archivo no llega) quede el combate de siempre.
+// El juego va simulado: nada llega al servidor. Los límites con que él juzga cada ataque no se prueban aquí.
+// Uso: python3 -m http.server 8766 (en la raíz del repositorio) y node .github/pruebas/arena.js [url]
+// Opcional: SOLO=pelea|casos  CAPTURAS=carpeta  AUTOPRUEBA=1 (no deja llegar el archivo de la arena y comprueba que la prueba lo ve)
+require("./aislar"); // ninguna prueba llama al servidor real del juego ni al sitio publicado (aislar.js)
+const { chromium } = require("playwright");
+const fs = require("fs"), path = require("path");
+const URL = process.argv[2] || "http://127.0.0.1:8766/index.html";
+const SOLO = process.env.SOLO || "", CAPTURAS = process.env.CAPTURAS || "", AUTOPRUEBA = !!process.env.AUTOPRUEBA;
+if (CAPTURAS) fs.mkdirSync(CAPTURAS, { recursive: true });
+// la primera palabra del Coloso del Ruido y su traducción, leídas de los datos: si la traducción cambia, la arena tiene que mostrar la nueva
+const TABLAS = JSON.parse(fs.readFileSync(path.join(__dirname, "../../datos/tablas.json"), "utf8")), PALABRA = "ἀκοῦσαι";
+const SIGNIFICA = new Set((TABLAS.LP || []).flatMap((fs2) => (fs2 || []).filter((q) => TABLAS.F[q[0]] === PALABRA).map((q) => TABLAS.TR[q[3] || 0])).filter(Boolean));
+
+const YO = {
+  apodo: "LectorPrueba", inv: "abc123", nv: 24, nivel: 24, rangoNombre: "Brote", xp: 1420, xpNivel: 220, xpSig: 600, dr: 1840.5, pers: 12, persMejor: 19, desc: 2, renMed: 1,
+  dob: 0, asegurado: true, emb: { l: "α", c: 2 }, vc: 420, vt: 420, hoy: { f: "2026-12-01", v: 14, m: 18, c: 1, xp: 180 }, mis: [], piedras: [], lauros: 1, avisos: [], invi: { unidos: 2, conf: 1 },
+};
+const HABILIDADES = { golpe: { cargas: 1, dano: 100 }, palabra: { cargas: 2, dano: 260 }, fuerza: { cargas: 4, dano: 620 } };
+const JEFES = { ruido: "El Coloso del Ruido", cansancio: "El Coloso del Cansancio" };
+
+async function abrir(b, { jefe = "ruido", cargas = 6, quieto = false, sinGL = false, sinArchivo = false } = {}) {
+  const E = { vida: 182000, cargas, golpes: [] };
+  const coloso = () => ({
+    estado: "activo", jefe: { id: jefe, nombre: JEFES[jefe], cita: "Santiago 1:19" }, vida: E.vida, vidaMax: 250000, cargas: E.cargas, cargasMax: 6, cargaEn: E.cargas < 6 ? Date.now() + 108e5 : 0, habilidades: HABILIDADES,
+    participantes: 31, miAporte: 4210, fin: Date.now() + 2592e5, semana: "4", top: [], premio: {},
+  });
+  const ctx = await b.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 1, bypassCSP: true, isMobile: true, hasTouch: true, reducedMotion: quieto ? "reduce" : "no-preference" });
+  await ctx.route("**/api/juego/**", (r) => {
+    const p = r.request().url().replace(/^.*\/api\/juego/, "").split("?")[0]; let q = { ok: true };
+    if (p === "/config") q = { abierto: true, orden: ["MAT", "MRK", "LUK", "JHN", "ACT", "ROM"], micro: { 2: 15, 3: 5 }, rangos: [{ id: 1, n: "Semilla" }, { id: 2, n: "Brote" }] };
+    else if (p === "/yo") q = { yo: Object.assign({}, YO, { ts: Date.now() }) };
+    else if (p === "/coloso") q = coloso();
+    else if (p === "/coloso/accion") { const c = r.request().postDataJSON(), h = HABILIDADES[c.hab]; E.golpes.push(c); E.cargas -= h.cargas; E.vida -= h.dano; q = Object.assign(coloso(), { dano: h.dano, hab: c.hab, bono: { mult: 1.2 } }); }
+    return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(q) });
+  });
+  if (sinArchivo || AUTOPRUEBA) await ctx.route("**/coloso3d.js*", (r) => r.abort());
+  await ctx.addInitScript(([yo, sinGL]) => {
+    window.__biexSer3D = true; if (sinGL) delete window.WebGL2RenderingContext;
+    try {
+      const pon = (k, v) => localStorage.setItem("biex:" + k, JSON.stringify(v));
+      localStorage.setItem("biex:intro:visto", "1"); localStorage.setItem("biex:jg:guia", "1");
+      pon("jg:t", "tok-prueba-123"); pon("jg:yo", yo); pon("dsl2", { t: Date.now(), k: 9, an: Date.now() });
+      // la calidad más ligera: aquí la gráfica va por programa
+      for (const k of ["arena:cal6", "ser:cal6"]) pon(k, { i: 4, modo: "auto", R: [30, 20, 15, 12, 8] });
+    } catch (e) { /* nada */ }
+  }, [YO, sinGL]);
+  const p = await ctx.newPage(), errores = []; p.on("pageerror", (e) => errores.push(e.message));
+  await p.goto(URL + "#/escudrina/mundo", { waitUntil: "domcontentloaded" }); await p.waitForTimeout(3000);
+  await p.evaluate(() => { location.hash = "#/escudrina/coloso"; }); await p.waitForSelector(".jg-col-escena", { timeout: 60000 }); await p.waitForTimeout(900);
+  return { p, E, errores, cerrar: () => ctx.close() };
+}
+const mira = (p) => p.evaluate(() => {
+  const b = document.querySelector(".jg-col-3d .btn"), c = document.querySelector(".jg-col-comb");
+  return { ruta: location.hash, arena: !!document.getElementById("jg-arena3d"), entrar: b ? (b.disabled ? "apagado" : "sí") : "no", siempre: !!c && !c.hidden, quietos: [...document.body.children].filter((e) => e.inert).length, clases: /jg-arena3d|con-modal/.test(document.documentElement.className) };
+});
+
+(async () => {
+  let mal = 0, vistas = 0;
+  const juzga = (ok, que) => { vistas++; if (!ok) mal++; console[ok ? "log" : "error"]((ok ? "✓ " : "✗ ") + que); };
+  const foto = async (p, n) => { if (CAPTURAS) await p.screenshot({ path: path.join(CAPTURAS, n + ".png") }); };
+  const b = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required"] });
+  try {
+    if (!SOLO || SOLO === "pelea") {
+      const s = await abrir(b), p = s.p, $ = (q) => "#jg-arena3d " + q; const antes = await mira(p); juzga(antes.entrar === "sí" && !antes.siempre, "la página del Coloso ofrece la arena");
+      await p.click(".jg-col-3d .btn"); const abre = await p.waitForSelector($(".bc-ini.ve"), { timeout: 120000 }).then(() => true, () => false); const a = await mira(p);
+      juzga(abre && a.ruta === "#/escudrina/coloso/arena" && a.quietos > 0, `la arena abre con su propia dirección y lo de detrás queda quieto (${a.quietos})`);
+      if (abre) {
+        await foto(p, "arena_inicio");
+        const g = await p.evaluate(async () => {
+          const G = window.BiExSer3D.motor.Marcha.Giro, manda = async (de, a) => { for (let i = 0; i < 30; i++) { dispatchEvent(new DeviceOrientationEvent("deviceorientation", { alpha: 180, beta: 45, gamma: de + (a - de) * Math.min(1, i / 12) })); await new Promise((r) => setTimeout(r, 16)); } let v; for (let i = 0; i < 40; i++) v = G.lee(0.05); return v[0]; };
+          await manda(0, 0); const d = await manda(0, 14); await manda(14, 0); return [d, await manda(0, -14)];
+        });
+        juzga(g[0] * g[1] < 0 && Math.min(Math.abs(g[0]), Math.abs(g[1])) > 0.08, `el sensor llega a la arena (${g.map((x) => x.toFixed(2)).join(" y ")})`);
+        const brecha = async () => { for (let i = 0; i < 900; i++) { if (await p.evaluate((q) => document.querySelector(q).classList.contains("ve"), $(".bc-mo"))) return true; await p.waitForTimeout(150); } return false; };
+        const llega = async (n) => { for (let i = 0; i < 400 && s.E.golpes.length < n; i++) await p.waitForTimeout(100); await p.waitForTimeout(1200); return s.E.golpes[n - 1]; };
+        const sano = (c, h) => !!c && c.hab === h && c.calidad >= 0 && c.calidad <= 1 && typeof c.brecha === "boolean" && !!c.resumen && ["n", "ap", "ms"].every((k) => typeof c.resumen[k] === "number") && Array.isArray(c.resumen.g) && c.resumen.g.length > 0;
+        await p.click($(".bc-iB")); await brecha(); await p.click($(".bc-mo [data-h=palabra]")); await p.waitForSelector($(".bc-lt i"), { timeout: 60000 }); await p.waitForTimeout(500); await foto(p, "arena_palabra");
+        const letras = await p.evaluate((q) => { document.querySelector(q[1]).focus(); return [...document.querySelectorAll(q[0])].map((i) => i.querySelector("u").textContent).join(""); }, [$(".bc-lt i"), $(".bc-lz")]);
+        for (const _ of letras) { await p.keyboard.press(" "); await p.waitForTimeout(230); }
+        const c1 = await llega(1); juzga(sano(c1, "palabra"), `la palabra unida (${letras}) llega al servidor: ${JSON.stringify(c1 || null)}`);
+        const sig = await p.evaluate((q) => { const e = document.querySelector(q); return e.classList.contains("ve") ? { g: e.querySelector("b").textContent, s: (e.querySelector("strong") || {}).textContent || "" } : {}; }, $(".bc-sig")); await foto(p, "arena_significado");
+        juzga(sig.g === PALABRA && SIGNIFICA.has(sig.s), `muestra su significado, el de los datos: ${sig.g || "nada"} · «${sig.s || ""}»`);
+        await p.waitForTimeout(1500); const v = await p.evaluate(() => ({ dicho: window.BiExKoine && window.BiExKoine.ultimo(), sabe: Object.keys(JSON.parse(localStorage.getItem("biex:jg:griego") || "{}")).length }));
+        juzga(!!v.dicho && v.dicho.forma === PALABRA && v.dicho.repetir === 1 && v.sabe === 1, "la dice en koiné, una vez, y la apunta para repasarla");
+        await brecha(); await p.click($(".bc-mo [data-h=golpe]")); await p.waitForTimeout(1200);
+        for (const an of [0.4, 2.2, -1.2, 1.2, 3.0]) { const x = Math.cos(an) * 85, y = Math.sin(an) * 85; await p.mouse.move(206 - x, 330 - y); await p.mouse.down(); await p.mouse.move(206 + x, 330 + y, { steps: 4 }); await p.mouse.up(); await p.waitForTimeout(60); }
+        const c2 = await llega(2); juzga(sano(c2, "golpe"), `los tajos llegan al servidor: ${JSON.stringify(c2 || null)}`); await foto(p, "arena_golpe");
+        await p.goBack(); await p.waitForTimeout(1800); const f = await mira(p), quieto = await p.evaluate(() => window.BiExSer3D.motor.Marcha.Giro.lee(0.05)[0]);
+        juzga(!f.arena && !f.quietos && !f.clases && f.ruta === "#/escudrina/coloso" && quieto === 0, "Atrás la cierra, suelta el sensor y deja la página como estaba");
+      }
+      if (s.errores.length) juzga(false, "errores: " + s.errores.slice(0, 2).join("; ")); await s.cerrar();
+    }
+    if (!AUTOPRUEBA && (!SOLO || SOLO === "casos")) for (const [nombre, o, espera] of [
+      ["sin WebGL2", { sinGL: true }, ["no", true]], ["otro Coloso, que aún no tiene arena", { jefe: "cansancio" }, ["no", true]], ["«Sin animaciones»", { quieto: true }, ["no", true]], ["sin cargas", { cargas: 0 }, ["apagado", false]], ["si su archivo no llega", { sinArchivo: true }, ["no", true]],
+    ]) {
+      const s = await abrir(b, o); if (o.sinArchivo) { await s.p.click(".jg-col-3d .btn"); await s.p.waitForTimeout(3000); } const x = await mira(s.p);
+      juzga(!x.arena && !x.quietos && x.ruta === "#/escudrina/coloso" && x.entrar === espera[0] && x.siempre === espera[1] && !s.errores.length, `${nombre}: ${espera[1] ? "queda el combate de siempre" : "el botón espera la próxima carga"}`); await s.cerrar();
+    }
+  } finally { await b.close(); }
+  if (AUTOPRUEBA) { if (mal) { console.log(`✓ autoprueba: sin su archivo, la prueba ve que la arena no abre (${mal} de ${vistas})`); return; } console.error("✗ autoprueba: la prueba no vio que la arena no abría"); process.exit(1); }
+  if (mal) { console.error(`✗ arena: ${mal} fallos`); process.exit(1); }
+  console.log(`✓ la arena del Coloso funciona (${vistas} comprobaciones)`);
+})().catch((e) => { console.error(e); process.exit(1); });

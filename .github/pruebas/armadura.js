@@ -6,12 +6,14 @@
 //   4) en la ventana de la forja también se vea.
 // Compara la figura pintada, no cómo está hecha por dentro: sirve igual si cambia de técnica. Todo simulado: nada va al servidor del juego.
 // Uso: python3 -m http.server 8766 (en la raíz del repositorio) y node .github/pruebas/armadura.js [url]
-// Opcional: SOLO=nombres|piezas|completa|forja  CAPTURAS=carpeta  AUTOPRUEBA=1 (tapa la armadura a propósito y comprueba que la prueba lo ve)
+// Con ESCENA=1 mira la figura en 3D (L73), con la semilla y el reloj fijos para que dos cargas iguales den la misma imagen; sin él, el dibujo que
+// queda para los aparatos que no pueden con ella.
+// Opcional: SOLO=nombres|igual|piezas|completa|forja  CAPTURAS=carpeta  AUTOPRUEBA=1 (tapa la armadura a propósito y comprueba que la prueba lo ve)
 require("./aislar"); // ninguna prueba llama al servidor real del juego ni al sitio publicado (aislar.js)
 const { chromium } = require("playwright");
 const fs = require("fs"), path = require("path");
 const URL = process.argv[2] || "http://127.0.0.1:8766/index.html";
-const SOLO = process.env.SOLO || "", CAPTURAS = process.env.CAPTURAS || "", AUTOPRUEBA = !!process.env.AUTOPRUEBA;
+const SOLO = process.env.SOLO || "", CAPTURAS = process.env.CAPTURAS || "", AUTOPRUEBA = !!process.env.AUTOPRUEBA, ESCENA = !!process.env.ESCENA;
 if (CAPTURAS) fs.mkdirSync(CAPTURAS, { recursive: true });
 
 const PIEZAS = [["cinto", "Cinta", "v"], ["coraza", "Peto", "j"], ["calzado", "Calzado", "p"], ["escudo", "Escudo", "c"], ["yelmo", "Celada", "b"], ["espada", "Espada", "r"]];
@@ -33,6 +35,12 @@ function nombres(fuentes) {
     for (const m of texto.matchAll(/\[\s*"([\w-]+)"\s*,\s*"(?:Cinta|Peto|Calzado|Escudo|Celada|Espada)"/g)) vistas.add(m[1]);
     const raras = [...vistas].filter((k) => !buenas.has(k));
     if (raras.length) mal.push(archivo + " nombra piezas que no existen: " + raras.join(", ") + " (son " + [...buenas].join(", ") + ")");
+  }
+  // los atributos y los grados, igual: con otras claves salen sin su color, y sin «Sin forjar» todo se nombra un grado arriba
+  const atr = new Set(PIEZAS.map((q) => q[2]));
+  for (const [f, t] of fuentes) {
+    for (const m of t.matchAll(/\batrib: \[([\s\S]*?)\]\s*,?\s*\]/g)) for (const k of (m[1] + "]").matchAll(/\["([a-z]+)", "/g)) if (!atr.has(k[1])) mal.push(`${f}: el atributo «${k[1]}» no existe en el servidor (son ${[...atr].join(", ")})`);
+    for (const m of t.matchAll(/\bgrados: \["([^"]+)"/g)) if (m[1] !== "Sin forjar") mal.push(`${f}: los grados empiezan en «${m[1]}» y no en «Sin forjar»`);
   }
   return mal;
 }
@@ -67,13 +75,14 @@ async function abrir(b, [w, h], tema, eq) {
   const estado = { eq: Object.assign({}, eq) };
   const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, bypassCSP: true, isMobile: w < 500, hasTouch: w < 500, reducedMotion: "reduce" });
   await ctx.route("**/api/juego/**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(juego(r.request().url(), estado)) }));
-  await ctx.addInitScript(([yo, tema]) => {
+  await ctx.addInitScript(([yo, tema, escena]) => {
+    if (escena) window.__biexSer3D = "fija";
     try {
       const pon = (k, v) => localStorage.setItem("biex:" + k, JSON.stringify(v));
       localStorage.setItem("biex:intro:visto", "1"); localStorage.setItem("biex:jg:guia", "1");
       pon("jg:t", "tok-prueba-123"); pon("jg:yo", yo); pon("dsl2", { t: Date.now(), k: 9, an: Date.now() }); pon("tema", tema);
     } catch (e) { /* nada */ }
-  }, [YO, tema]);
+  }, [YO, tema, ESCENA]);
   const p = await ctx.newPage(), errores = []; p.on("pageerror", (e) => errores.push(e.message));
   await p.goto(URL + "#/escudrina/arbol", { waitUntil: "domcontentloaded" });
   await p.waitForSelector("#jg-ser-interior .ser-in", { timeout: 60000 });
@@ -92,7 +101,9 @@ const cuanto = (p, A, B) => p.evaluate(async ([a, b]) => {
 }, [A.toString("base64"), B.toString("base64")]);
 // la figura, quieta: dos capturas seguidas iguales (hasta 12 intentos)
 async function figura(p, sel, nombre) {
-  const e = await p.waitForSelector(sel, { timeout: 20000 }); await e.scrollIntoViewIfNeeded(); await p.waitForTimeout(500);
+  const e = await p.waitForSelector(sel, { timeout: 20000 }); await e.scrollIntoViewIfNeeded();
+  if (ESCENA) await p.waitForFunction((s) => { const q = document.querySelector(s); return q && q.classList.contains("s3d-on"); }, sel, { timeout: 90000 });
+  await p.waitForTimeout(500);
   let a = await e.screenshot(), quieta = false;
   for (let i = 0; i < 12 && !quieta; i++) { await p.waitForTimeout(250); const c = await e.screenshot(); quieta = await cuanto(p, a, c) < 0.0005; a = c; }
   if (CAPTURAS) fs.writeFileSync(path.join(CAPTURAS, nombre + ".png"), a);
@@ -110,8 +121,13 @@ const ARBOL = "#jg-ser-interior .ser-in", FORJA = ".jg-fj .ser-in";
     const m = nombres(AUTOPRUEBA ? [["ejemplo.js", "eq: { cinta: 1, coraza: 1 }"], ["otro.js", "piezas: [[\"celada\", \"Celada\", \"b\"]]"]] : propias());
     m.forEach((x) => console.error("✗ " + x)); vistas += AUTOPRUEBA ? 2 : 1; mal += m.length; if (!m.length) console.log("✓ las sesiones simuladas nombran las piezas como el servidor");
   }
-  const b = SOLO === "nombres" ? null : await chromium.launch();
+  const b = SOLO === "nombres" ? null : await chromium.launch(ESCENA ? { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] } : {});
   try {
+    if (ESCENA && !AUTOPRUEBA && (!SOLO || SOLO === "igual")) {
+      const x = await abrir(b, [412, 915], "oscuro", TODAS), A = await figura(x.p, ARBOL, "igual_a"); await x.cerrar();
+      const y = await abrir(b, [412, 915], "oscuro", TODAS), d = await cuanto(y.p, A, await figura(y.p, ARBOL, "igual_b")); await y.cerrar();
+      vistas++; if (d > 0.0005) mal++; console[d > 0.0005 ? "error" : "log"]((d > 0.0005 ? "✗" : "✓") + " dos cargas iguales: cambia el " + pct(d) + " de la figura");
+    }
     if (!SOLO || SOLO === "piezas") {
       const v = await abrir(b, [412, 915], "oscuro", NINGUNA), base = await figura(v.p, ARBOL, "ninguna"); await v.cerrar();
       for (const [k, n] of PIEZAS) { const s = await abrir(b, [412, 915], "oscuro", Object.assign({}, NINGUNA, { [k]: 4 })); juzga(n + " (" + k + "), forjada sola", await cuanto(s.p, base, await figura(s.p, ARBOL, "sola_" + k)), MINIMO.pieza, s.errores); await s.cerrar(); }
