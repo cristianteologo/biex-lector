@@ -1111,6 +1111,43 @@
   let saltosPor = () => {};
   let toqueUlt = false;
   document.addEventListener("pointerdown", (e) => { toqueUlt = e.pointerType === "touch"; }, { passive: true, capture: true });
+  // L81 (BiEx, 23-dic-2026: «un muy ligero efecto de escarcha de brillo en partículas muy ligeras alrededor del toque»): al tocar un botón o
+  // un enlace, unas motas tenues que se apagan en menos de medio segundo. Piezas reutilizadas, solo transform y opacity, sin recibir toques.
+  // Sale con el «click» (un desplazamiento no la enciende) y se pinta en el cuadro siguiente, ya hecho lo que mandaba el botón: nunca lo
+  // retrasa. En la capa superior del navegador (popover) para verse también sobre las ventanas. Los versos quedan quietos.
+  const ESC = { caja: null, motas: [], vivas: [], q: null, turno: 0 };
+  const ESC_TOCA = "a[href], button, summary, select, label, [role='button'], [role='tab'], [role='option'], [role='switch'], input[type='checkbox'], input[type='radio'], input[type='range']";
+  function escarcha() {
+    const q = ESC.q; ESC.q = null;
+    if (!q || document.hidden) return;
+    if (!ESC.caja) {
+      ESC.caja = h("div", { class: "esc-toque", popover: "manual", "aria-hidden": "true" });
+      for (let i = 0; i < 11; i++) { const m = h("i"); ESC.motas.push(m); ESC.caja.append(m); }
+    }
+    const c = ESC.caja, turno = ++ESC.turno;
+    for (const a of ESC.vivas) a.cancel();
+    if (!c.isConnected) document.body.append(c);
+    // se vuelve a abrir en cada toque: así queda por encima de la ventana que ese toque acaba de abrir
+    if (c.showPopover) { try { if (c.matches(":popover-open")) c.hidePopover(); c.showPopover(); } catch (e) { /* sin capa superior: queda fija */ } }
+    const n = esLigero() ? 6 : 11, giro = Math.random() * 6.283;
+    ESC.vivas = ESC.motas.slice(0, n).map((m) => {
+      // ángulo y distancia al azar por mota: ni anillo ni rayos
+      const g = giro + Math.random() * 6.283, r = 13 + Math.random() * 15, d = 4 + Math.random() * 8, t = 1.8 + Math.random() * 2.4;
+      const x = q[0] + Math.cos(g) * r - t / 2, y = q[1] + Math.sin(g) * r - t / 2, g2 = g + (Math.random() - 0.5) * 1.8;
+      m.style.width = m.style.height = t.toFixed(1) + "px";
+      const en = (k, s) => "translate3d(" + (x + Math.cos(g2) * d * k).toFixed(1) + "px," + (y + Math.sin(g2) * d * k + 2 * k).toFixed(1) + "px,0) scale(" + s + ")", luz = 0.45 + Math.random() * 0.4;
+      return m.animate([{ transform: en(0, 0.4), opacity: 0 }, { transform: en(0.45, 1), opacity: luz, offset: 0.3 }, { transform: en(1, 0.5), opacity: 0 }],
+        { duration: 300 + Math.random() * 110, delay: Math.random() * 60, easing: "ease-out", fill: "backwards" });
+    });
+    Promise.all(ESC.vivas.map((a) => a.finished)).then(() => { if (turno !== ESC.turno) return; ESC.vivas = []; if (c.hidePopover) { try { c.hidePopover(); } catch (e) { /* ya cerrada */ } } c.remove(); }, () => {});
+  }
+  window.addEventListener("click", (e) => {
+    if (!e.detail || ap.mov === "no" || REDUCED_LIG.matches || !Element.prototype.animate) return; // con teclado o desde el código no hay punto tocado
+    const el = e.target.closest && e.target.closest(ESC_TOCA);
+    if (!el || el.disabled || el.closest(".bc")) return; // la arena tiene sus propios efectos
+    if (!ESC.q) requestAnimationFrame(escarcha);
+    ESC.q = [e.clientX, e.clientY];
+  }, { passive: true, capture: true });
   var MET = null; // var: la apariencia se aplica antes de esta línea (sin zona muerta)
   const RP = { inm: null, clave: null, objetivo: null, guardar: true, t: 0, ts: 0, tg: 0, forzar: null, previa: null, actual: null, ancla: null, anclaSig: null, enSitio: false, anclaEnSitio: null, ultLinea: null, inicioCap: null, irInicio: null, esVuelta: false, vueltaManual: false, tVuelta: 0 };
   // PR #22 · Caché LRU liviana de vistas DOM (máx. 6): al volver Atrás reutiliza los nodos ya pintados + su posición exacta sin re-animar ni flashear
@@ -7051,7 +7088,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "4de5c9dde2", juego: "501ec21fce", paralelos: "af729ff5cc", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "4de5c9dde2", juego: "55b9fede7a", paralelos: "af729ff5cc", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];

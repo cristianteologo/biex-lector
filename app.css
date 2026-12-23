@@ -136,7 +136,16 @@ button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 a { color: var(--oro); text-underline-offset: 3px; }
 a, button, [role="button"], summary { touch-action: manipulation; }
-:focus-visible { outline: 2px solid var(--oro); outline-offset: 2px; border-radius: 4px; }
+:focus-visible { outline: 2px solid var(--oro); outline-offset: 2px; }
+/* L81: el contorno del foco sigue la forma de cada botón; «:where» no pesa, así que solo redondea lo que no tiene forma propia */
+:where(:focus-visible) { border-radius: 4px; }
+/* L81 (BiEx, 23-dic-2026): sin el cuadro que Android pinta al tocar. Se hereda: vale para todo lo que se toca. En su lugar, la escarcha */
+html { -webkit-tap-highlight-color: transparent; }
+.esc-toque { position: fixed; inset: 0 auto auto 0; width: 0; height: 0; margin: 0; padding: 0; border: 0; background: none; overflow: visible; pointer-events: none; z-index: 2147483000; }
+.esc-toque i { position: absolute; left: 0; top: 0; border-radius: 50%; opacity: 0; pointer-events: none; background: radial-gradient(circle, #fffdf6 0 30%, color-mix(in srgb, var(--oro-vivo) 78%, transparent) 55%, transparent 72%); }
+.esc-toque i:nth-child(3n) { background: radial-gradient(circle, #fff 0 28%, rgba(196, 220, 255, .8) 54%, transparent 72%); }
+:root[data-theme="light"] .esc-toque i { background: radial-gradient(circle, #b98a2c 0 34%, rgba(176, 130, 48, .7) 56%, transparent 74%); }
+:root[data-theme="light"] .esc-toque i:nth-child(3n) { background: radial-gradient(circle, #7c5a18 0 32%, rgba(138, 106, 43, .7) 55%, transparent 74%); }
 .ui { font-family: var(--f-ui); }
 [hidden] { display: none !important; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
