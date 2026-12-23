@@ -6942,7 +6942,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "4de5c9dde2", juego: "e125ce5735", paralelos: "af729ff5cc", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "4de5c9dde2", juego: "6e1c760638", paralelos: "af729ff5cc", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -14564,39 +14564,57 @@
     return { nodos, aristas };
   }
 
-  // L42 (BiEx, 12-dic-2026: «hay que revisar con cuidado el manejo del giroscopio… es bastante irregular el movimiento que hacen los
-  // objetos cuando muevo mi celular»). La lectura de antes tomaba «gamma» y «beta» en grados, sin filtro: «gamma» salta de golpe al
-  // pasar el teléfono por la vertical, el ruido del sensor movía todo en reposo, en horizontal los ejes iban cambiados y el centro se
-  // fijaba una sola vez (si se cambiaba la forma de sostenerlo, todo quedaba pegado al borde). Ahora: el vector de la gravedad en el
-  // marco del teléfono (continuo), girado según la pantalla, con un filtro de ruido de unos 70 ms y un centro que se acomoda despacio
-  // (unos 6 s). Un solo oyente para toda la página; el juego lee de aquí.
+  // L42 y L76 (BiEx, 12-dic-2026: «es bastante irregular el movimiento que hacen los objetos cuando muevo mi celular»; 22-dic-2026: «el
+  // giroscopio debería responder bien en todas las direcciones»). La lectura anterior usaba solo la gravedad: con el teléfono casi de pie
+  // apenas respondía, acostado respondía al revés y no notaba el giro a los lados sobre su propio eje. Ahora se calcula con la orientación
+  // completa (un cuaternión) cuánto se ha girado el teléfono desde la postura en que la persona lo tiene, en los ejes de su pantalla: a los
+  // lados (x), arriba y abajo (y) y como un volante (z). Responde igual plano, inclinado, de pie, acostado o de lado. El centro se acomoda
+  // despacio y, si cambia la postura, rápido; el filtro es suave en reposo y sin retraso al moverse. Un solo oyente para toda la página.
   const GIRO = (() => {
     const RAD = Math.PI / 180;
-    let fx = 0, fy = 0, bx = null, by = null, tU = 0, hay = false;
-    const angulo = () => { const o = screen.orientation; const a = o && typeof o.angle === "number" ? o.angle : (typeof window.orientation === "number" ? window.orientation : 0); return ((a % 360) + 360) % 360; };
+    let q0 = null, tU = 0, hay = false, f = [0, 0, 0], df = [0, 0, 0], ant = [0, 0, 0];
+    const angulo = () => { const o = screen.orientation; return (o && typeof o.angle === "number" ? o.angle : (typeof window.orientation === "number" ? window.orientation : 0)) * RAD; };
+    // de los ángulos del navegador (Z-X'-Y'') al cuaternión [w, x, y, z]
+    const cuaternion = (al, be, ga) => {
+      const a = al * RAD / 2, b = be * RAD / 2, g = ga * RAD / 2, cx = Math.cos(b), sx = Math.sin(b), cy = Math.cos(g), sy = Math.sin(g), cz = Math.cos(a), sz = Math.sin(a);
+      return [cx * cy * cz - sx * sy * sz, sx * cy * cz - cx * sy * sz, cx * sy * cz + sx * cy * sz, cx * cy * sz + sx * sy * cz];
+    };
+    const acercar = (a, b, k) => {
+      const p = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3] < 0 ? -k : k, r = a.map((v, i) => v * (1 - k) + b[i] * p), l = Math.hypot(r[0], r[1], r[2], r[3]) || 1;
+      return r.map((v) => v / l);
+    };
+    // lo girado entre dos posturas, visto en los ejes de la primera: hacia dónde quedó mirando la pantalla y cuánto rodó sobre sí misma
+    const girado = (a, b) => {
+      const w = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3], x = a[0] * b[1] - a[1] * b[0] - a[2] * b[3] + a[3] * b[2];
+      const y = a[0] * b[2] + a[1] * b[3] - a[2] * b[0] - a[3] * b[1], z = a[0] * b[3] - a[1] * b[2] + a[2] * b[1] - a[3] * b[0], nz = 1 - 2 * (x * x + y * y);
+      let v = 2 * Math.atan2(z, w); if (v > Math.PI) v -= 2 * Math.PI; else if (v < -Math.PI) v += 2 * Math.PI;
+      return [Math.atan2(2 * (x * z + w * y), nz), Math.atan2(2 * (w * x - y * z), nz), v];
+    };
     return {
       actualizar(e) {
-        if (e.beta == null || e.gamma == null) return false;
-        const b = +e.beta * RAD, g = +e.gamma * RAD;
-        let x = Math.sin(g) * Math.cos(b), y = Math.sin(b), t;
-        const a = angulo();
-        if (a === 90) { t = x; x = y; y = -t; } else if (a === 270) { t = x; x = -y; y = t; } else if (a === 180) { x = -x; y = -y; }
-        const ahora = performance.now(), dt = tU ? Math.min(250, ahora - tU) : 16; tU = ahora;
-        if (bx === null) { bx = fx = x; by = fy = y; }
-        const kf = 1 - Math.exp(-dt / 70), kb = 1 - Math.exp(-dt / 6000);
-        fx += (x - fx) * kf; fy += (y - fy) * kf;
-        bx += (fx - bx) * kb; by += (fy - by) * kb;
+        if (e.beta == null || e.gamma == null || !Number.isFinite(e.beta + e.gamma + (e.alpha || 0))) return false;
+        const ahora = performance.now(), dt = tU ? Math.max(0.004, Math.min(0.25, (ahora - tU) / 1000)) : 0.016; tU = ahora;
+        const q = cuaternion(+e.alpha || 0, +e.beta, +e.gamma);
+        if (!q0) { q0 = q; f = [0, 0, 0]; df = [0, 0, 0]; ant = [0, 0, 0]; }
+        const g = girado(q0, q), lejos = Math.hypot(g[0], g[1]);
+        if (lejos > 1.25) { q0 = q; return false; } // otra postura del todo: se empieza de nuevo desde ella
+        q0 = acercar(q0, q, 1 - Math.exp(-dt * (0.18 + 2.2 * Math.max(0, lejos - 0.30) + 0.5 * Math.max(0, Math.abs(g[2]) - 0.5))));
+        const a = angulo(), c = Math.cos(a), s = Math.sin(a), u = [g[0] * c + g[1] * s, g[1] * c - g[0] * s, g[2]];
+        for (let n = 0; n < 3; n++) {
+          df[n] += ((u[n] - ant[n]) / dt - df[n]) * (1 - Math.exp(-dt * 9)); ant[n] = u[n];
+          f[n] += (u[n] - f[n]) * (1 - Math.exp(-dt * 6.283 * (1.5 + 9 * Math.abs(df[n]))));
+        }
         hay = true; return true;
       },
       // inclinación respecto de la postura habitual, de -1 a 1; «r» es el seno del ángulo que llega al tope (0,31 ≈ 18°)
-      valor(r) { const k = r || 0.31; return { x: Math.max(-1, Math.min(1, (fx - bx) / k)), y: Math.max(-1, Math.min(1, (fy - by) / k)), giro: hay }; },
-      reiniciar() { bx = by = null; tU = 0; },
+      valor(r) { const k = Math.asin(Math.min(1, r || 0.31)), v = (n) => Math.max(-1, Math.min(1, f[n] / k)); return { x: v(0), y: v(1), z: v(2), giro: hay }; },
+      reiniciar() { q0 = null; tU = 0; },
     };
   })();
   // PR #18/#19 · Motor de inmersión 2.5D / 3D. L42: al ritmo de la pantalla y con suavizado por tiempo (antes, 25 pasos por segundo con
   // un suavizado fijo por paso: en pantallas de 60 o 120 Hz avanzaba a saltos desiguales); solo mientras algo se mueve
   const INMERSION_25D = (() => {
-    let ax = 0, ay = 0, mx = 0, my = 0, raf25 = 0, ultF = 0, tieneGiro = false, ultPtr = 0, permisoPedido = false;
+    let ax = 0, ay = 0, az = 0, mx = 0, my = 0, mz = 0, raf25 = 0, ultF = 0, tieneGiro = false, ultPtr = 0;
     const subs = new Set();
     const sinMov25 = () => ap.mov === "no" || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
     const escenaCss = () => {
@@ -14617,9 +14635,10 @@
       const k = 1 - Math.exp(-dt / 120);
       ax += (mx - ax) * k;
       ay += (my - ay) * k;
+      az += (mz - az) * k;
       if (escenaCss()) escribirCss(ax, ay);
       subs.forEach((fn) => { try { fn(ax, ay); } catch (e) {} });
-      if (Math.hypot(mx - ax, my - ay) > 0.003 && (subs.size > 0 || escenaCss())) raf25 = requestAnimationFrame(paso);
+      if (Math.hypot(mx - ax, my - ay, mz - az) > 0.003 && (subs.size > 0 || escenaCss())) raf25 = requestAnimationFrame(paso);
       else ultF = 0;
     };
     const despertar25 = () => {
@@ -14643,8 +14662,8 @@
       tieneGiro = true;
       const v = GIRO.valor(0.31);
       // zona quieta: lo que queda del ruido no despierta el bucle (en reposo nada se vuelve a pintar)
-      if (Math.abs(v.x - mx) < 0.006 && Math.abs(v.y - my) < 0.006) return;
-      mx = v.x; my = v.y;
+      if (Math.abs(v.x - mx) < 0.006 && Math.abs(v.y - my) < 0.006 && Math.abs(v.z - mz) < 0.02) return;
+      mx = v.x; my = v.y; mz = v.z;
       despertar25();
     };
     const revisarSensor = () => {
@@ -14658,6 +14677,23 @@
         window.addEventListener("deviceorientation", alInclinar, { passive: true });
       } else { window.removeEventListener("deviceorientation", alInclinar); suelto = performance.now(); }
     };
+    // Se enciende solo con usar la página, sin botón ni aviso nuestro (decisión de BiEx, recordada el 22-dic-2026). Donde el aparato no pide
+    // permiso, basta con que algo lo use. En iPhone, Apple exige preguntar una vez y solo al terminar un toque: se hace con el primero que se
+    // dé donde el movimiento aporta (en la portada, no) y, si ese toque no valía, con el siguiente.
+    const preguntaApple = hayGiro && typeof window.DeviceOrientationEvent.requestPermission === "function";
+    let permiso = preguntaApple ? "" : "granted";
+    const pedirPermiso = async () => {
+      if (!hayGiro) return false;
+      if (!permiso) {
+        try { permiso = await window.DeviceOrientationEvent.requestPermission(); } catch (e) { return false; }
+        if (permiso === "granted") { GIRO.reiniciar(); revisarSensor(); }
+      }
+      return permiso === "granted";
+    };
+    if (preguntaApple) {
+      const alTocar = () => { if (!permiso && !/^(#\/)?$/.test(location.hash) && usaSensor()) pedirPermiso(); };
+      for (const t of ["touchend", "click"]) window.addEventListener(t, alTocar, { passive: true, capture: true });
+    }
     if (hayGiro) {
       const despierta = () => { dormido = false; revisarSensor(); };
       window.addEventListener("pointerdown", despierta, { passive: true });
@@ -14682,21 +14718,11 @@
       else escribirCss(ax, ay);
     });
     const api = {
-      leer: () => ({ x: ax, y: ay, giro: tieneGiro }),
+      leer: () => ({ x: ax, y: ay, z: az, giro: tieneGiro }),
       fijar: (nx, ny) => { mx = Math.max(-1, Math.min(1, +nx || 0)); my = Math.max(-1, Math.min(1, +ny || 0)); ax = mx; ay = my; if (escenaCss()) escribirCss(ax, ay); subs.forEach((fn) => { try { fn(ax, ay); } catch (e) {} }); },
-      recalibrar: () => { GIRO.reiniciar(); mx = 0; my = 0; },
+      recalibrar: () => { GIRO.reiniciar(); mx = 0; my = 0; mz = 0; },
       refrescar: () => { if (!escenaCss()) escribirCss(0, 0); else escribirCss(ax, ay); revisarSensor(); },
-      pedirPermiso: async () => {
-        if (permisoPedido) return true;
-        permisoPedido = true;
-        try {
-          if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
-            const st = await DeviceOrientationEvent.requestPermission();
-            return st === "granted";
-          }
-          return "DeviceOrientationEvent" in window;
-        } catch (e) { return false; }
-      },
+      pedirPermiso,
       suscribir: (fn) => { subs.add(fn); revisarSensor(); return () => { subs.delete(fn); revisarSensor(); }; },
       // para lo que vive en una ventana (allí la inmersión general se pausa): recibe cada lectura mientras la pide; devuelve cómo dejarla
       oir: (fn) => { oidos.add(fn); revisarSensor(); return () => { oidos.delete(fn); revisarSensor(); }; },
