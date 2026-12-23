@@ -3,7 +3,8 @@
 //   1. que al encenderse ningún verso cambie de lugar ni de alto (0,1 px) ni cambie el alto de la página;
 //   2. que en la vista continua no se encienda nunca (ahí corría medio píxel algunos renglones);
 //   3. que, al cambiar el ancho de la pantalla, los versos queden igual que en una página recién abierta con ese ancho;
-//   4. que, al pasar al capítulo siguiente con sus datos ya traídos, los puntos estén en el primer cuadro.
+//   4. que a 280 px, con la letra más grande, ninguna palabra que sale de su verso quede recortada;
+//   5. que, al pasar al capítulo siguiente con sus datos ya traídos, los puntos estén en el primer cuadro.
 // Puerto 8766. AUTOPRUEBA=1 hace que encenderse cambie el alto de los versos y comprueba que la prueba lo ve.
 require("./aislar");
 const { chromium } = require("playwright");
@@ -37,6 +38,11 @@ const URL = process.argv[2] || "http://127.0.0.1:8766/index.html", AUTO = proces
     await ctx.close();
   }
   if (!AUTO) {
+    // a 280 px con la letra más grande, una palabra que no cabe en su verso no se recorta: su verso queda fuera
+    const an = await abrir(280, 9, "JHN/3"); await an.p.evaluate(() => { document.querySelector("#vista .vl .vtx").append(Object.assign(document.createElement("span"), { textContent: "palabralarguisimaquenocabeenninguncaso", style: "white-space:nowrap;hyphens:none;overflow-wrap:normal" })); });
+    await encendido(an.p); await an.p.waitForTimeout(400);
+    const rec = await an.p.evaluate(() => { const l = [...document.querySelectorAll("#vista .lectura > .vl")]; return { corta: l.filter((x) => x.scrollWidth > x.clientWidth && getComputedStyle(x).contentVisibility === "auto").length, lig: l.filter((x) => getComputedStyle(x).contentVisibility === "auto").length, salen: l.filter((x) => x.scrollWidth > x.clientWidth).length, n: l.length }; });
+    if (!rec.salen) mal("280 px: la palabra puesta a propósito no se sale (la prueba no mira nada)"); if (rec.corta) mal("280 px: " + rec.corta + " verso(s) recortarían una palabra que sale de su caja"); if (rec.lig < rec.n / 2) mal("280 px: solo " + rec.lig + " de " + rec.n + " versos se aligeran"); await an.ctx.close();
     const { ctx, p } = await abrir(412, 4, "MRK/1"); await p.waitForSelector(LISTO, { timeout: 15000, state: "attached" });
     // los datos del capítulo siguiente llegan en calma
     await p.waitForFunction(() => performance.getEntriesByType("resource").some((r) => /manuscritos\/MRK\/2\.json/.test(r.name) && r.responseEnd), null, { timeout: 15000 }).catch(() => mal("las variantes del capítulo siguiente no se traen en calma")); await p.waitForTimeout(500);

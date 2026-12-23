@@ -484,7 +484,7 @@ html[data-paso="ant"] #vista .hoja > :not(.barra-hoja) { animation: entraIzq .32
    entero; el alto recordado es el real. Solo en la vista por versos: en la continua, al encenderlo, algunos renglones se corrían medio
    píxel. overflow-clip-margin deja pintar los brillos del número que pasan del borde */
 #vista .lectura > .vl { contain-intrinsic-block-size: auto 6em; }
-#vista .lectura.cv-lig > .vl { content-visibility: auto; overflow-clip-margin: 14px; }
+#vista .lectura.cv-lig > .vl:not(.cv-no) { content-visibility: auto; overflow-clip-margin: 14px; }
 @media print { #vista .cv-lig > * { content-visibility: visible !important; } }
 .av:first-child { border-top: 0; }
 .av-cab { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr); gap: 12px; align-items: baseline; margin-bottom: 10px; }

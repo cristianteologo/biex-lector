@@ -3460,6 +3460,10 @@
       const z = $("#vista .lectura"), de = document.documentElement;
       if (!z) return;
       if (document.hidden || modal.open || de.classList.contains("desplazando") || restaurando()) return this.armar(900);
+      // un verso con algo que sale de su caja (a 280 px y letra grande, una palabra que no cabe) se queda como está: al no calcularse lo que
+      // no se ve, el navegador recorta a la caja lo que sí se ve
+      const l = [...z.children].filter((x) => x.classList.contains("vl")), sale = l.map((x) => x.scrollWidth > x.clientWidth || x.scrollHeight > x.clientHeight + 10);
+      l.forEach((x, i) => { if (x.classList.contains("cv-no") !== sale[i]) x.classList.toggle("cv-no", sale[i]); });
       this.el = z; z.classList.add("cv-lig"); this.w = 0;
       if (!this.ro) this.ro = new ResizeObserver(() => {
         const x = this.el; if (!x || !x.isConnected) return;
