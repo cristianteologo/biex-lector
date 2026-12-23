@@ -54,9 +54,9 @@ def escribir(ruta, texto):
         a.write(texto)
 
 
-css = open(os.path.join(R, "wix/biblia.css"), encoding="utf-8").read()
+# los estilos de estas páginas se editan en biblia/biblia.css, el mismo archivo que se publica
+css = open(os.path.join(R, "biblia/biblia.css"), encoding="utf-8").read()
 v_css = hashlib.sha1(css.encode("utf-8")).hexdigest()[:10]
-escribir(os.path.join(R, "biblia/biblia.css"), css)
 
 
 def nombre(b):

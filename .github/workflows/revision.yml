@@ -112,6 +112,11 @@ jobs:
           md=$(git ls-files '*.md' | grep -Ev '^(README\.md|\.github/.*\.md)$' || true)
           if [ -n "$malos$md" ]; then echo "Documentos internos en el repositorio público (llévalos a biex-equipo):"; echo "$malos"; echo "$md"; exit 1; fi
           echo "sin documentos internos"
+      - name: Lo que se puede bajar del sitio (ninguna herramienta a la vista y sin el nombre de la cuenta)
+        # BiEx, 22-dic-2026 (decisión 73): el sitio se publica desde la raíz de este repositorio.
+        env:
+          DUENO: ${{ github.repository_owner }}
+        run: node .github/pruebas/publico.js
       - name: Sintaxis de los scripts
         run: |
           for f in app.js juego.js busqueda.js intro.js intro-cargador.js sw.js $(git ls-files 'functions/*.js'); do node --check "$f" || exit 1; done

@@ -13,7 +13,7 @@ El sitio oficial en Wix carga estos archivos desde Cloudflare Pages. Se generan 
 - `datos/manuscritos/`: los manuscritos griegos más antiguos (hasta c. 400) de cada verso frente al texto base: transcripción y diferencias.
 - `datos/cronologia.json`: orden de los libros, fechas de escritura y línea del tiempo.
 - `intro.js` y `plantillas/`: presentación de apertura del sitio oficial.
-- `wix/`: el código que se inserta en el sitio oficial para abrir el lector desde cada página de libro (`insercion.plantilla.html` y su generador).
+- `wix/`: `acceso.js`, que el sitio oficial carga para abrir el lector desde cada página de libro, y las herramientas de la publicación, que no se sirven en el sitio (`_redirects`).
 - `juego.js`: Escudriña, el juego de Biblia Exacta (el lector lo carga al abrir el juego o al leer con sesión). `datos/juego/<LIBRO>.json`: el texto de lectura limpio de cada verso para las pruebas del capítulo. `functions/api/juego/`: la puerta de Cloudflare Pages hacia el servidor del juego (privado). `privacidad.html`: qué datos guarda el juego.
 - Alojamiento: Cloudflare Pages (bibliaexacta.pages.dev) publica cada envío a `main`; GitHub Pages (rama `gh-pages`) y jsDelivr quedan de respaldo.
 
