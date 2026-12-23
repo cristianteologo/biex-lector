@@ -7013,7 +7013,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "4de5c9dde2", juego: "07da6323de", paralelos: "af729ff5cc", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "4de5c9dde2", juego: "e7655d4b97", paralelos: "af729ff5cc", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -14384,6 +14384,15 @@
     if (cuentaVis && !document.hidden && document.documentElement.classList.contains("ver-cuenta")) { pintarCuenta(); cuentaT = setInterval(pintarCuenta, 1000); }
   }
   document.addEventListener("visibilitychange", () => latirCuenta());
+  // La vista nueva entra en su sitio: solo opacidad y traslado, los lleva el compositor. Parte de 0,82 y no de 0 para que, sin la imagen de
+  // la anterior detrás, nunca se vea un parpadeo (AP2, 28-nov-2026)
+  let entradaVista = null;
+  function entrarVista() {
+    const v = vista(); if (!v || !v.animate) return;
+    if (entradaVista) entradaVista.cancel();
+    const an = entradaVista = v.animate([{ opacity: 0.82, transform: "translate3d(0,5px,0)" }, { opacity: 1, transform: "translate3d(0,0,0)" }], { duration: 210, easing: "ease" });
+    an.onfinish = an.oncancel = () => { if (entradaVista === an) entradaVista = null; };
+  }
   function enrutar() {
     if (!D) return;
     ultHrefEnrutado = location.href;
@@ -14418,16 +14427,17 @@
       soltarTelon();
       return;
     }
-    const usarVt = typeof document.startViewTransition === "function" && window.self === window.top && !document.documentElement.classList.contains("incrustado") &&
-      !RP.esVuelta && !restaurando() && !modal.open && origNorm && origNorm !== destNorm && !mismoCap &&
+    // L77 (BiEx, 22-dic-2026: «encontrar qué arruinó la inmediatez en el cambio entre íconos de la barra inferior de Escudriña y de otras
+    // partes»): la transición de página del navegador (startViewTransition, 5-dic-2026) tomaba una imagen de toda la pantalla, detenía el
+    // pintado hasta tener la vista nueva y, mientras se fundían, ningún toque llegaba a la página. Ahora la vista nueva entra viva, con el
+    // mismo recorrido (sube 5 px y se aclara en 0,21 s) y sin imagen: las barras no se mueven, el ícono responde en el acto y todo toque
+    // cuenta. En Escudriña el fundido lo pone su propio marco (juego.js, AP2).
+    const entra = !RP.esVuelta && !restaurando() && !modal.open && origNorm && origNorm !== destNorm && !mismoCap && !/^#\/escudrina(\/|$)/.test(destNorm) &&
       document.documentElement.getAttribute("data-mov") !== "no" &&
       !document.documentElement.classList.contains("volviendo") &&
       !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
-    const correrRuta = () => { try { mostrarRuta(); } finally { soltarTelon(); vigilarFinVista(); } };
-    // si otra ruta empieza antes de que esta termine (dos toques seguidos), el navegador salta la transición y rechaza su «ready»; la
-    // ruta igual se dibuja: no es un error de la página (5-dic-2026, lo vio .github/pruebas/capitular.js)
-    if (usarVt) { try { const vt = document.startViewTransition(correrRuta); if (vt && vt.ready) vt.ready.catch(() => {}); } catch (e) { correrRuta(); } }
-    else correrRuta();
+    try { mostrarRuta(); } finally { soltarTelon(); vigilarFinVista(); }
+    if (entra) entrarVista();
     ajustarCuenta();
     FARO.actualizar();
   }

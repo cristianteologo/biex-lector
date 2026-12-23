@@ -5228,14 +5228,6 @@ html[data-mov="no"] .bib-nv .lib-chip::after, html[data-mov="no"] .sn-pal.foco, 
 :root[data-theme="light"] .ms-fdoc-btn { background: color-mix(in srgb, var(--oro) 11%, var(--hoja)); color: var(--oro-vivo); }
 @media (max-width: 360px) { .ms-fdoc { padding: 11px 10px; } .ms-fdoc-cols, .ms-fdoc-meta { gap: 5px; } }
 
-/* Continuidad entre vistas (View Transitions progresivas: solo opacity y transform, 0 ms en Atrás y Sin animaciones) */
-@keyframes codVtSale { from { opacity: 1; transform: translate3d(0, 0, 0); } to { opacity: 0; transform: translate3d(0, -4px, 0); } }
-@keyframes codVtEntra { from { opacity: 0; transform: translate3d(0, 5px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
-::view-transition-old(root) { animation: codVtSale .17s ease both; }
-::view-transition-new(root) { animation: codVtEntra .21s ease both; }
-html[data-mov="no"]::view-transition-old(root), html[data-mov="no"]::view-transition-new(root) { animation: none !important; }
-@media (prefers-reduced-motion: reduce) { ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; } }
-
 /* Capitular iluminada de apertura de capítulo (se repliega en Clara, Dislexia y <= 319 px) */
 .continuo p.cod-p1 > .par { display: none; }
 /* El número del verso 1 va ANTES de la capitular (BiEx, 10-dic-2026: «poner el número del verso después de la letra especial se ve
