@@ -109,7 +109,8 @@
   // ------------------------------------------------------------------ red
   // AP1/AP2 (BiEx, 28-nov-2026): cuántas lecturas (GET) siguen en camino; las secciones sueltan su altura reservada cuando
   // ya no queda ninguna (ver «alturas reservadas por sección», más abajo)
-  const RED = { n: 0, al: new Set() };
+  // «esc»: cuándo esta persona cambió algo por última vez (leer, comprar, atacar…), sin contar el aviso de que está aquí
+  const RED = { n: 0, al: new Set(), esc: Date.now() };
   // AP6 (BiEx, 28-nov-2026): «Misión mundial → Leer ahora → gesto de atrás: varios destellos». Con Atrás, la sección vuelve
   // con lo último que se leyó de cada dato (como hace el navegador con una página que guarda) y no con tarjetas vacías que se
   // llenan una tras otra; fuera de una vuelta, siempre se pide al servidor. Solo lecturas (GET) recientes y en memoria.
@@ -123,6 +124,7 @@
     if (lee) RED.n++;
     try {
       const d = await pedir0(ruta, o);
+      if (!lee && ruta !== "/presencia") RED.esc = Date.now();
       if (!lee && d && !d.error) ULT.clear();
       if (lee && d && !d.error) { ULT.delete(ruta); ULT.set(ruta, { d, t: Date.now() }); if (ULT.size > 80) ULT.delete(ULT.keys().next().value); }
       return d;
@@ -153,6 +155,9 @@
     if (r.status === 401 && d.error === "sesion" && t && !o.sin) olvidarSesion(true);
     return d;
   }
+  // L77 (2) (BiEx, 23-dic-2026: «las peticiones repetidas»): el servidor deja guardar la clasificación 90 s y la página la pedía siempre de
+  // nuevo. Ahora vale la guardada, salvo que en esos 90 s la persona haya leído, comprado o entrado con otra cuenta: su puesto, siempre al día
+  const clasGuardable = () => Date.now() - RED.esc > 95e3;
   const MENSAJES = { red: "Sin conexión con el juego. Vuelve a intentarlo en un momento.", sin_ruptura: "No tienes ninguna perseverancia rota que recuperar: ¡sigue así!", renuevo_en_curso: "Ya tienes un Renuevo en curso: cumple sus misiones.", renuevo_espera: "El Renuevo se compra uno cada 2 semanas.", sin_servidor: "Escudriña abre muy pronto.", limite: "Demasiados intentos seguidos: espera unos minutos.",
     apodo_usado: "Ese apodo ya lo tiene otra persona.", prueba: "Las cuentas de prueba no participan en esto.", codigo: "Ese código no existe. Revisa que esté completo.", vencido: "Se venció la espera: vuelve a intentarlo.",
     llave: "No se pudo comprobar la llave de acceso.", llave_desconocida: "Esa llave de acceso no corresponde a ningún perfil de Escudriña.", llave_usada: "Esa llave ya está en tu perfil.",
@@ -363,6 +368,7 @@
   }
   function olvidarSesion(aviso) {
     apartarCola(); A.store.set("jg:hoy", null); A.store.set("jg:sie", null);
+    RED.esc = Date.now();
     S.token = null; S.yo = null; A.store.set("jg:t", null); A.store.set("jg:yo", null); A.store.set("jg:mio", null);
     marcaPrueba(); salirSala(true); salir(); cerrarVivo(); PV.quiere = false; if (PRES_P.iv) { clearInterval(PRES_P.iv); PRES_P.iv = 0; } marcarPresenciaGlobal(0);
     if (aviso) A.avisar("Tu sesión de Escudriña terminó. Entra de nuevo con tu código, tu llave o tu cuenta.");
@@ -4549,7 +4555,7 @@ html[data-mov="no"] .l49-card{animation:none}
       document.body.append(MU);
     }
     raiz.classList.add("jg-con-muelle");
-    if (A.ubicarFaro) requestAnimationFrame(() => A.ubicarFaro());
+    if (A.prontoFaro) A.prontoFaro(); // en el cuadro siguiente, una sola vez aunque lo pidan varios
     MU.style.setProperty("--i", String(Math.max(0, SECC.findIndex((s) => s[0] === sec))));
     for (const a of MU.querySelectorAll("a")) { const on = a.getAttribute("data-s") === sec; a.classList.toggle("act", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }
     // Insignias (BiEx, 12-nov-2026 + PR #20): al entrar en la sección, su tarjeta destino se ilumina y muestra un aviso discreto del origen del número
@@ -11760,7 +11766,7 @@ html[data-mov="no"] .l49-card{animation:none}
     async function cargar() {
       recargarZona(zona);
       if (q.rango === -1) return cargarTodos();
-      const r = await pedir("/clasificacion?" + new URLSearchParams({ ambito: q.ambito, periodo: q.periodo, rango: String(q.rango) }));
+      const r = await pedir("/clasificacion?" + new URLSearchParams({ ambito: q.ambito, periodo: q.periodo, rango: String(q.rango) }), { guardable: clasGuardable() });
       if (r.error) return zona.replaceChildren(h("p", { text: mensaje(r) }));
       const ambTxt = (r.lugar && lugarDe(q.ambito)) || (q.ambito === "mundo" ? "la clasificación mundial" : "tu clasificación");
       comprobarAdelantamientos("clas:" + q.ambito + ":" + q.periodo + ":" + r.rango, r.lista, ambTxt, "#/escudrina/clasificacion", r.yo);
@@ -11775,7 +11781,7 @@ html[data-mov="no"] .l49-card{animation:none}
       h("span", { class: "n" }, nombreClicable(x.apodo), h("small", { text: "nivel\u00a0" + x.nivel + (ex ? " · " + ex : "") + (x.n ? " · Primicia n.º " + x.n : "") + (q.ambito !== "ciudad" && x.ciudad ? " · " + x.ciudad : "") })), h("span", { class: "x", text: fmt(x.xp) })); }
     async function cargarTodos() {
       // Opus (23-nov-2026): /clasificacion acepta rango=todos en una sola consulta con caché de borde
-      const rAll = await pedir("/clasificacion?" + new URLSearchParams({ ambito: q.ambito, periodo: q.periodo, rango: "todos" }));
+      const rAll = await pedir("/clasificacion?" + new URLSearchParams({ ambito: q.ambito, periodo: q.periodo, rango: "todos" }), { guardable: clasGuardable() });
       if (q.rango !== -1) return;
       if (rAll && !rAll.error && Array.isArray(rAll.lista)) {
         const ambTxt = (rAll.lugar && lugarDe(q.ambito)) || (q.ambito === "mundo" ? "la clasificación general" : lugarDe(q.ambito) || "tu clasificación");
@@ -11785,7 +11791,7 @@ html[data-mov="no"] .l49-card{animation:none}
         return zona.replaceChildren(...[titulo, h("ol", { class: "jg-lista" }, rAll.lista.map(filaDe)),
           rAll.yo && !rAll.lista.some((x) => x.yo) ? h("p", { class: "jg-mini", text: "Tu puesto general: " + fmt(rAll.yo.p) + " · " + fmt(rAll.yo.xp) + " de experiencia." }) : null].filter(Boolean));
       }
-      const rs = await Promise.all(RANGOS.map((_, i) => pedir("/clasificacion?" + new URLSearchParams({ ambito: q.ambito, periodo: q.periodo, rango: String(i) }))));
+      const rs = await Promise.all(RANGOS.map((_, i) => pedir("/clasificacion?" + new URLSearchParams({ ambito: q.ambito, periodo: q.periodo, rango: String(i) }), { guardable: clasGuardable() })));
       if (q.rango !== -1) return;
       const err = rs.find((r) => r.error); if (err && rs.every((r) => r.error)) return zona.replaceChildren(h("p", { text: mensaje(err) }));
       const r0 = rs.find((r) => !r.error) || {};

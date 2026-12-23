@@ -3273,7 +3273,11 @@
     esc.versos = versos;
     if (syncMkRapido) syncMkRapido();
     const cuerpo = modo === "a" ? cuerpoAnalisis(b, cap, A.caps[cap] || [], versos) : cuerpoLectura(b, cap, versos);
-    ponerLibro(estructuraLibro(b, cap, modo, versos, cuerpo));
+    const nuevo = estructuraLibro(b, cap, modo, versos, cuerpo);
+    // L77 (2) (BiEx, 23-dic-2026): los puntos de las variantes se ponen antes de que el capítulo entre en la página, si sus datos ya están
+    // en memoria: así se maqueta una sola vez y ninguna palabra se mueve después de verse
+    const conPuntos = ponerVariantesSiYa(nuevo, c, cap, modo, versos);
+    ponerLibro(nuevo);
     hojaHecha = c + "/" + cap;
     if (enSitio) { aplicarAnclaEnSitio(anclaS); fundirTexto(); }
     store.set("ultimo", { c, cap, m: modo, v: v || null });
@@ -3285,7 +3289,9 @@
       } else velar(false);
     } else enfocar(v, i);
     juegoCapitulo(c, cap, modo);
-    aplicarVariantesCapitulo(c, cap, modo, versos);
+    if (!conPuntos) aplicarVariantesCapitulo(c, cap, modo, versos);
+    // L77 (2): las variantes del capítulo siguiente (unos 10 KB, que se iban a pedir al pasar a él), en calma, para que ya estén
+    if (cap < b.caps.length && prefs.varMs !== false) setTimeout(() => { if (esc.libro === c && esc.cap === cap && !redLenta() && !document.hidden) msCap(c, cap + 1).catch(() => {}); }, 1500);
     // Mientras se lee (solo con buena conexión), precarga análisis, referencias, léxico y manuscritos del capítulo para abrir palabras y notas al instante sin saltos
     if (!redLenta()) {
       if (modo !== "a") setTimeout(() => { if (esc.libro === c && !redLenta() && !document.hidden) { analisis(c).catch(() => {}); tablas().catch(() => {}); refsDe(c).catch(() => {}); lexico().catch(() => {}); testigos().catch(() => {}); msCap(c, cap).catch(() => {}); } }, 450);
@@ -7086,6 +7092,7 @@
         decirKoine: (f, op) => { try { if (f) KOINE_S1.hablar(f, op); else if (!KOINE_S1.tieneNeural()) KOINE_S1.activarNeural(); } catch (e) { /* sin voz */ } }, // sin palabra, deja lista la voz
 
         ubicarFaro: () => FARO.ubicar(),
+        prontoFaro: () => FARO.pronto(),
         // L43: con la pila en reposo el escudo no se ve (salvo mientras asoma por la experiencia): sus chispas al azar esperan
         escudoRecogido: () => raizPila.classList.contains("pila-quieta") && !raizPila.classList.contains("pila-ver-izq"),
         versoFoco: () => esc.vFoco || null,
@@ -7593,7 +7600,18 @@
       if (modo !== "a") A = res[1];
     } catch (e) { return; }
     if (!MC || esc.libro !== c || esc.cap !== cap || esc.modo !== modo) return;
-
+    ponerVariantes(null, c, cap, modo, versos, MC, A);
+  }
+  // los datos de las variantes, si ya están en memoria (nada se pide ni se espera); true si los puntos quedaron puestos
+  function ponerVariantesSiYa(raiz, c, cap, modo, versos) {
+    if (prefs.varMs === false) return true;
+    const MC = MS_CAP_SYNC.get(c + "." + cap), A = modo === "a" ? null : DATOS_MEM["datos/analisis/" + c + ".json"];
+    if (!MC || (modo !== "a" && (!A || !T))) return false;
+    ponerVariantes(raiz, c, cap, modo, versos, MC, A);
+    return true;
+  }
+  // raiz: el capítulo todavía fuera de la página; sin ella, el que está a la vista
+  function ponerVariantes(raiz, c, cap, modo, versos, MC, A) {
     if (modo === "a") {
       const porV = new Map();
       for (const btn of esc.lista || []) {
@@ -7608,7 +7626,7 @@
     const toksPorV = new Map((A.caps[cap] || []).map(([v, tk]) => [v, tk]));
     for (const L of versos || []) {
       const X = MC[String(L.v)]; if (!X || !X.v || !X.v.length) continue;
-      const vEl = document.getElementById("v" + L.v); if (!vEl || vEl.dataset.vmOk === "1") continue;
+      const vEl = raiz ? raiz.querySelector("#v" + L.v) : document.getElementById("v" + L.v); if (!vEl || vEl.dataset.vmOk === "1") continue;
       const vtxEl = vEl.querySelector(".vtx"); if (!vtxEl) continue;
       const toks = toksPorV.get(L.v) || [];
       const resV = resumenVariantesVerso(X, toks.length);
@@ -17120,7 +17138,7 @@
       if (lista.length) {
         this.cnt.textContent = String(lista.length);
         this.btn.setAttribute("aria-label", "Tu faro de hoy: " + (lista.length === 1 ? "1 paso pendiente" : lista.length + " pasos pendientes"));
-        requestAnimationFrame(() => this.ubicar());
+        // (L77 (2): su lugar en este cuadro ya lo pidió pronto(), arriba; medirlo otra vez en el mismo cuadro daba lo mismo)
         clearTimeout(this.ubicarTimer);
         clearTimeout(this.ubicarTimer2);
         this.ubicarTimer = setTimeout(() => this.ubicar(), 260);
