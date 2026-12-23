@@ -7,8 +7,13 @@
 #   - 15 pilares temáticos de estudio (cada uno con Schema.org, FAQPage, OG propia 1200×630 y enlazado interno)
 #   - sitemap.xml (307 direcciones limpias) y llms.txt (índice estructurado para búsqueda con IA)
 # Sin JavaScript, sin barras de desplazamiento, en alta definición (texto y CSS).
-# Uso: python3 wix/biblia_seo.py   (desde la carpeta del lector; después, python3 wix/sellar.py)
+#   - una página por verso (wix/versos.py)
+# Solo se escribe lo que cambia: si una página dice lo mismo que la publicada, conserva su fecha. Así se puede correr siempre.
+# Uso: python3 wix/sellar.py lo corre solo, siempre. También: python3 wix/biblia_seo.py (desde la carpeta del lector)
 import json, os, re, html, hashlib, datetime
+import sys
+sys.dont_write_bytecode = True
+import versos as VERSOS
 
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITIO = "https://bibliaexacta.pages.dev"
@@ -23,16 +28,35 @@ SLUG = {
 e = html.escape
 libros = {c: json.load(open(os.path.join(R, "datos/libros", c + ".json"), encoding="utf-8")) for c in SLUG}
 crono = json.load(open(os.path.join(R, "datos/cronologia.json"), encoding="utf-8"))
+escala = json.load(open(os.path.join(R, "datos/avance.json"), encoding="utf-8")).get("escala") or {}  # cómo va la traducción de cada verso
 orden = [c for c in (crono.get("ordenes", {}).get("crono") or list(SLUG)) if c in SLUG]
 for c in SLUG:
     if c not in orden:
         orden.append(c)
 
+HOY = datetime.date.today().isoformat()
+FECHA = re.compile(r'"dateModified":"\d{4}-\d\d-\d\d"')
+iguales = set()  # las páginas que no cambiaron: conservan su fecha en el mapa del sitio
+
+
+def escribir(ruta, texto):
+    """Escribe solo si cambia algo más que la fecha: correrlo sin cambios en los datos no toca ningún archivo."""
+    try:
+        with open(ruta, encoding="utf-8", newline="") as a:
+            antes = a.read()
+    except FileNotFoundError:
+        antes = None
+    if antes is not None and FECHA.sub("", antes) == FECHA.sub("", texto):
+        iguales.add(os.path.relpath(ruta, R).replace(os.sep, "/"))
+        return
+    os.makedirs(os.path.dirname(ruta), exist_ok=True)
+    with open(ruta, "w", encoding="utf-8", newline="") as a:
+        a.write(texto)
+
+
 css = open(os.path.join(R, "wix/biblia.css"), encoding="utf-8").read()
 v_css = hashlib.sha1(css.encode("utf-8")).hexdigest()[:10]
-os.makedirs(os.path.join(R, "biblia"), exist_ok=True)
-open(os.path.join(R, "biblia/biblia.css"), "w", encoding="utf-8").write(css)
-HOY = datetime.date.today().isoformat()
+escribir(os.path.join(R, "biblia/biblia.css"), css)
 
 
 def nombre(b):
@@ -929,7 +953,7 @@ for p in PILARES:
     )
     d = os.path.join(R, sl)
     os.makedirs(d, exist_ok=True)
-    open(os.path.join(d, "index.html"), "w", encoding="utf-8").write(
+    escribir(os.path.join(d, "index.html"), 
         cab(p["titulo"], p["desc"], url, ld, img=p["img"], img_alt=p["h1"] + " · Biblia Exacta") + cuerpo + PIE
     )
     urls.append((url, "weekly", "0.85"))
@@ -1007,7 +1031,7 @@ esc_html = (
     + PIE
 )
 os.makedirs(os.path.join(R, "escudrina"), exist_ok=True)
-open(os.path.join(R, "escudrina", "index.html"), "w", encoding="utf-8").write(esc_html)
+escribir(os.path.join(R, "escudrina", "index.html"), esc_html)
 
 # --- 3) Comunidad de estudio (AB2)
 com_url = SITIO + "/comunidad/"
@@ -1048,18 +1072,36 @@ com_h = (
     + PIE
 )
 os.makedirs(os.path.join(R, "comunidad"), exist_ok=True)
-open(os.path.join(R, "comunidad", "index.html"), "w", encoding="utf-8").write(com_h)
+escribir(os.path.join(R, "comunidad", "index.html"), com_h)
 
 # --- 4) Cada capítulo de /biblia/
+def desc_capitulo(b, cap, vs):
+    """Lo que Google muestra del capítulo: cómo va su traducción, cuántos versos trae y con qué palabras empieza (en la Lectura)."""
+    por = {}
+    for x in vs:
+        por[x.get("n")] = por.get(x.get("n"), 0) + 1
+    ref = b["n"] + " " + str(cap)
+    total = str(len(vs)) + (" verso" if len(vs) == 1 else " versos")
+    if len(por) == 1:
+        est = VERSOS.estado(vs[0].get("n"), escala)
+        pre = (est + ". " if est else "") + ref + ", del griego palabra por palabra, en " + total + ". "
+    else:
+        partes = [str(k) + " " + {"base": "de texto base, sin revisar"}.get(n, VERSOS.estado(n, escala)[:1].lower() + VERSOS.estado(n, escala)[1:]) for n, k in sorted(por.items(), key=lambda x: (x[0] == "base", -x[1]))]
+        pre = ref + ", del griego palabra por palabra, en " + total + " (" + ", ".join(partes[:-1]) + " y " + partes[-1] + "). "
+    ini = VERSOS.plano(VERSOS.tramos_verso(vs[0]))
+    if len(ini) < 70 and len(vs) > 1:
+        ini += " " + VERSOS.plano(VERSOS.tramos_verso(vs[1]))
+    return pre + "Empieza así: " + VERSOS.cortar(ini, max(60, 200 - len(pre)))
+
+
 pares = [(c, k + 1) for c in orden for k in range(len(libros[c]["caps"]))]
 for idx, (c, cap) in enumerate(pares):
     b = libros[c]
     vs = b["caps"][str(cap)]
     s = SLUG[c]
     url = SITIO + "/biblia/" + s + "/" + str(cap) + "/"
-    prim = plano(vs[0].get("o") or vs[0].get("t") or "") if vs else ""
     titulo = b["n"] + " " + str(cap) + " · " + b["t"] + " · Biblia Exacta (BiEx)"
-    desc = (b["n"] + " " + str(cap) + " en la Biblia Exacta (BiEx), traducido del griego palabra por palabra: " + prim)[:157].rstrip() + "…"
+    desc = desc_capitulo(b, cap, vs)
     ld = {
         "@context": "https://schema.org",
         "@graph": [
@@ -1093,6 +1135,7 @@ for idx, (c, cap) in enumerate(pares):
         '<p class="b-accion"><a class="b-btn" href="/#/' + c + '/' + str(cap) + '">Leer con el análisis de cada palabra</a> '
         '<a class="b-btn b-btn2" href="/#/' + c + '/' + str(cap) + '/a">Ver análisis griego</a></p>\n'
         '<div class="b-texto">\n' + cuerpo + '</div>\n'
+        '<p class="b-intro">Cada verso en su propia página: ' + " · ".join('<a href="' + str(x["v"]) + '/">' + str(cap) + ":" + str(x["v"]) + "</a>" for x in vs) + '</p>\n'
         '<nav class="b-sigue" aria-label="Capítulos">'
         + ('<a rel="prev" href="' + enl(ant) + '">‹ ' + e(libros[ant[0]]["n"]) + ' ' + str(ant[1]) + '</a>' if ant else '<span></span>')
         + '<a href="/biblia/' + s + '/">Capítulos</a>'
@@ -1102,7 +1145,7 @@ for idx, (c, cap) in enumerate(pares):
     )
     d = os.path.join(R, "biblia", s, str(cap))
     os.makedirs(d, exist_ok=True)
-    open(os.path.join(d, "index.html"), "w", encoding="utf-8").write(h)
+    escribir(os.path.join(d, "index.html"), h)
     urls.append((url, "weekly", "0.7"))
 
 # --- 5) Cada libro de /biblia/
@@ -1144,7 +1187,7 @@ for c in orden:
     )
     d = os.path.join(R, "biblia", s)
     os.makedirs(d, exist_ok=True)
-    open(os.path.join(d, "index.html"), "w", encoding="utf-8").write(h)
+    escribir(os.path.join(d, "index.html"), h)
     urls.append((url, "weekly", "0.8"))
 
 # --- 6) Índice /biblia/ (los 27 libros + los 15 pilares)
@@ -1181,19 +1224,31 @@ bib_h = (
     + '</main>\n'
     + PIE
 )
-open(os.path.join(R, "biblia", "index.html"), "w", encoding="utf-8").write(bib_h)
+escribir(os.path.join(R, "biblia", "index.html"), bib_h)
 
 # --- 7) Privacidad en sitemap
 urls.append((SITIO + "/privacidad.html", "monthly", "0.3"))
 
-# --- 8) sitemap.xml
+# --- 8) sitemap.xml: cada dirección con la fecha en que cambió por última vez
+try:
+    antes_sm = dict(re.findall(r"<loc>([^<]+)</loc><lastmod>([^<]+)</lastmod>", open(os.path.join(R, "sitemap.xml"), encoding="utf-8").read()))
+except FileNotFoundError:
+    antes_sm = {}
+
+
+def cambio(u):
+    ruta = u[len(SITIO) + 1:]
+    sin_tocar = not ruta or ruta.endswith(".html") or ruta + "index.html" in iguales  # el inicio y la privacidad no los escribe este guion
+    return antes_sm.get(u, HOY) if sin_tocar else HOY
+
+
 sm = (
     '<?xml version="1.0" encoding="UTF-8"?>\n'
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-    + "".join('  <url><loc>' + u + '</loc><lastmod>' + HOY + '</lastmod><changefreq>' + f + '</changefreq><priority>' + p + '</priority></url>\n' for u, f, p in urls)
+    + "".join('  <url><loc>' + u + '</loc><lastmod>' + cambio(u) + '</lastmod><changefreq>' + f + '</changefreq><priority>' + p + '</priority></url>\n' for u, f, p in urls)
     + '</urlset>\n'
 )
-open(os.path.join(R, "sitemap.xml"), "w", encoding="utf-8").write(sm)
+escribir(os.path.join(R, "sitemap.xml"), sm)
 
 # --- 9) llms.txt (estándar llmstxt.org para motores de respuesta e IA)
 llms = [
@@ -1239,7 +1294,7 @@ llms += [
     f"- [sitemap.xml]({SITIO}/sitemap.xml): {len(urls)} direcciones canónicas indexables.",
     "",
 ]
-open(os.path.join(R, "llms.txt"), "w", encoding="utf-8").write("\n".join(llms))
+escribir(os.path.join(R, "llms.txt"), "\n".join(llms))
 
 print(
     "páginas:",
@@ -1247,3 +1302,6 @@ print(
     len(orden), "libros + índice, comunidad, escudriña y",
     len(PILARES), "pilares · sitemap:", len(urls), "direcciones · llms.txt listo",
 )
+
+# --- 10) Cada verso, en su propia página
+VERSOS.principal([])

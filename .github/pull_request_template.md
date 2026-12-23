@@ -5,7 +5,7 @@
 **Cómo se ve** (capturas en teléfono y en escritorio, en alta definición):
 
 **Comprobado antes de pedir la revisión**
-- [ ] `python3 wix/sellar.py` corrido después del último cambio de `app.js`, `juego.js`, `app.css`, `busqueda.js` o `intro.js`
+- [ ] `python3 wix/sellar.py` corrido después del último cambio de `app.js`, `juego.js`, `app.css`, `busqueda.js`, `intro.js` o `datos/` (también rehace las páginas de capítulos y versos)
 - [ ] `node .github/pruebas/humo.js` sin fallos (lector servido en el puerto 8766)
 - [ ] Ninguna barra de desplazamiento ni movimiento lateral (de 280 a 1280 px y con los 9 tamaños de letra)
 - [ ] Animaciones solo con `transform` y `opacity`; nada se mide en cada cuadro al desplazar

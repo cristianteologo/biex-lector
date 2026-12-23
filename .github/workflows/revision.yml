@@ -137,7 +137,8 @@ jobs:
           sys.exit(1 if malos else 0)
           PY
       - name: Sello al día (corre python3 wix/sellar.py antes de proponer)
-        run: python3 wix/sellar.py && git diff --exit-code --stat
+        # también rehace las páginas de capítulos y versos (L16): si faltara una nueva o sobrara una, git la ve al añadir sin confirmar
+        run: python3 wix/sellar.py && git add --intent-to-add . && git diff --exit-code --stat
       - name: Prueba de humo en el navegador
         run: |
           npm i --no-save --no-audit --no-fund playwright@1 acorn@8 acorn-walk@8 eslint@9 globals@15 css-tree@3 > /dev/null 2>&1
@@ -202,6 +203,9 @@ jobs:
       - name: Cero 404 propios (todo archivo nombrado existe)
         # AO4 D (BiEx, 28-nov-2026): páginas, hojas de estilo, manifiestos, mapa del sitio y direcciones escritas en el código.
         run: node .github/pruebas/enlaces.js
+      - name: Páginas fijas de capítulos y versos (no gastan la cuota de funciones, caben, están al día y dicen lo mismo que el lector)
+        # L16 (BiEx, 22-dic-2026): «todas ya, pero siempre y cuando no gastemos la cuota de cloudflare».
+        run: node .github/pruebas/paginas_fijas.js
       - name: Nombres sin declarar (ESLint no-undef)
         # AO4 G (BiEx, 28-nov-2026): un nombre que nadie declara solo falla en el teléfono de quien llega a esa línea.
         run: node .github/pruebas/nombres.js

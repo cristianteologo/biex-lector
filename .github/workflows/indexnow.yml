@@ -14,12 +14,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Enviar las direcciones del sitemap
+        with:
+          fetch-depth: 2
+      - name: Enviar las direcciones del sitemap y las de los versos que cambiaron
         run: |
           sleep 90
           python3 - <<'PY'
-          import json, re, urllib.request
+          import json, re, subprocess, urllib.request
           urls = re.findall(r"<loc>([^<]+)</loc>", open("sitemap.xml", encoding="utf-8").read())
+          # L16: de las páginas de cada verso, solo las que esta publicación añadió o cambió
+          cambios = subprocess.run(["git", "diff", "--name-only", "--diff-filter=AM", "HEAD^", "HEAD", "--", "biblia"], capture_output=True, text=True).stdout.split()
+          urls += ["https://bibliaexacta.pages.dev/" + f[:-len("index.html")] for f in cambios if re.fullmatch(r"biblia/[^/]+/\d+/\d+/index\.html", f)]
           cuerpo = json.dumps({"host": "bibliaexacta.pages.dev", "key": "e959eb026e71e325787bd6fe69fcd3cc", "keyLocation": "https://bibliaexacta.pages.dev/e959eb026e71e325787bd6fe69fcd3cc.txt", "urlList": urls[:10000]}).encode()
           req = urllib.request.Request("https://api.indexnow.org/indexnow", data=cuerpo, headers={"Content-Type": "application/json; charset=utf-8"})
           try:
