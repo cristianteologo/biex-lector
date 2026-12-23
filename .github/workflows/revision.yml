@@ -473,6 +473,10 @@ jobs:
           node .github/pruebas/inmediatez.js http://127.0.0.1:8766/index.html
           AUTOPRUEBA=1 node .github/pruebas/ligero.js http://127.0.0.1:8766/index.html
           node .github/pruebas/ligero.js http://127.0.0.1:8766/index.html
+      - name: Al tocar, ningún cuadro; el foco sigue la forma de cada botón y la escarcha no estorba (L81)
+        run: |
+          AUTOPRUEBA=1 node .github/pruebas/toque.js http://127.0.0.1:8766/index.html
+          node .github/pruebas/toque.js http://127.0.0.1:8766/index.html
 
   traspaso:
     runs-on: ubuntu-latest
