@@ -1270,8 +1270,10 @@ html[data-mov="no"] .ap-vida{display:none}
 .jg-adm-clave{position:relative;display:grid;min-width:0}.jg-adm-clave input{padding-right:46px;min-width:0}
 .jg-adm-ojo{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;display:grid;place-items:center;border:0;border-radius:10px;background:none;color:var(--tenue);cursor:pointer}
 .jg-adm-ojo svg{width:22px;height:22px}.jg-adm-ojo[aria-pressed="true"]{color:var(--oro-vivo)}.jg-adm-ojo:focus-visible{outline:2px solid var(--oro);outline-offset:1px}
-.jg-lugar .lg-actual{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;margin:2px 0 6px}
-.jg-lugar .lg-n{display:grid;min-width:0}.jg-lugar .lg-n b{font-weight:600;overflow-wrap:anywhere}.jg-lugar .lg-n small{color:var(--tenue);font-size:.84em;overflow-wrap:anywhere}
+.jg-lugar .lg-actual{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;margin:2px 0 6px}
+/* la hora pasa debajo cuando la ciudad se quedaría sin sitio (antes, con letra grande, «ciudad» se partía según la hora que fuera) */
+.jg-lugar .lg-nh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 10px;min-width:0}
+.jg-lugar .lg-n{display:grid;flex:1 1 8.5em;min-width:0}.jg-lugar .lg-n b{font-weight:600;overflow-wrap:anywhere}.jg-lugar .lg-n small{color:var(--tenue);font-size:.84em;overflow-wrap:anywhere}
 .jg-lugar .lg-hora{font-variant-numeric:tabular-nums;color:var(--oro);font-weight:600;font-size:.92em;white-space:nowrap}
 .jg-lugar .lg-panel{display:grid;gap:8px;margin-top:10px}
 .jg-lugar .lg-q,.jg-lugar .lg-otra input,.jg-lugar .lg-otra select{width:100%;box-sizing:border-box;font:inherit;padding:.62em .8em;border-radius:12px;border:1px solid var(--linea);background:var(--hoja-2);color:var(--tinta)}
@@ -1284,7 +1286,7 @@ html[data-mov="no"] .ap-vida{display:none}
 .jg-lugar .lg-otra{display:grid;gap:8px}
 .jg-lugar .lg-otra .mm-btn{width:100%;box-sizing:border-box;min-height:2.9em;font:400 1rem/1.3 var(--f-ui);padding:.62em .9em;border-radius:12px;border:1px solid var(--linea);background:var(--hoja-2);color:var(--tinta)}
 @media (min-width:700px){.jg-lugar .jg-acciones .btn{flex:0 1 auto;min-width:15rem}.jg-lugar .lg-panel{max-width:40rem}}
-@media (max-width:360px){.jg-lugar .lg-actual{grid-template-columns:auto minmax(0,1fr)}.jg-lugar .lg-hora{grid-column:2}.jg-lugar .lg-op{grid-template-columns:1fr}}
+@media (max-width:360px){.jg-lugar .lg-op{grid-template-columns:1fr}}
 .jg-form>.btn{justify-content:center;min-width:0}
 .jg-form:not(.col)>input{width:0}
 .jg-form:not(.col)>.btn{margin-left:auto}
@@ -11665,7 +11667,7 @@ html[data-mov="no"] .l49-card{animation:none}
       boton.setAttribute("aria-expanded", "false");
       caja.replaceChildren(h("h2", {}, ico("mundo"), h("span", { text: "Tu ciudad y tu hora" })),
         h("div", { class: "lg-actual" }, h("span", { class: "jg-ciu", "aria-hidden": "true" }, A.svg('<path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="10" r="2.4" fill="currentColor"/>')),
-          h("span", { class: "lg-n" }, h("b", { text: l.ciudad || "Sin ciudad todavía" }), h("small", { text: [l.region, l.pais ? nombrePais(l.pais) : ""].filter(Boolean).join(" · ") })), reloj),
+          h("span", { class: "lg-nh" }, h("span", { class: "lg-n" }, h("b", { text: l.ciudad || "Sin ciudad todavía" }), h("small", { text: [l.region, l.pais ? nombrePais(l.pais) : ""].filter(Boolean).join(" · ") })), reloj)),
         h("p", { class: "jg-mini", text: (l.manual ? "La elegiste tú." : "La asignó tu conexión: si no es la tuya, elígela.") + " Tus misiones y tu día cambian a medianoche de tu hora." + (compacta ? "" : " La ciudad se puede cambiar una vez cada 2 meses.") }),
         h("div", { class: "jg-acciones" }, boton), espera ? h("p", { class: "jg-mini", text: "Podrás cambiarla de nuevo el " + fechaDia(y.lugHasta) + "." }) : null, panel);
     };
