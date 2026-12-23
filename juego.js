@@ -2357,6 +2357,10 @@ html[data-mov="no"] .jg-av>i{transition:none}
 .hoja .vl.jg-verso-act>.vn::after{background:var(--oro-vivo);box-shadow:0 0 8px color-mix(in srgb,var(--oro-vivo) 70%,transparent)}
 .hoja .vs.jg-verso-act{border-radius:5px;background:color-mix(in srgb,var(--oro) 16%,transparent);box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .hoja .vs.jg-verso-act>sup{color:var(--oro-vivo)}
+/* L79: con la guía de lectura, el verso que Escudriña ya señala no suma otro fondo; y los que comparten la zona no se atenúan */
+html[data-guia="si"] .hoja .vl.jg-verso-act{background:transparent}
+html[data-guia="si"] .hoja .vs.jg-verso-act:not(.jg-verso-marc){background:color-mix(in srgb,var(--oro) 16%,transparent)}
+html[data-guia="foco"] .hoja.hoja :is(.vl,.vs).jg-verso-act.jg-verso-act{opacity:1}
 .hoja .vs.jg-verso-act.jg-verso-marc{background:color-mix(in srgb,#6fc08f 14%,transparent)}
 html[data-theme="light"] .hoja .vs.jg-verso-act.jg-verso-marc{background:color-mix(in srgb,#237246 13%,transparent)}
 /* AC17 + Neon (23-nov-2026): la clasificación y el prestigio, desplegados con simetría exacta en 4 columnas */
@@ -3446,17 +3450,7 @@ html[data-mov="no"] .l49-fx-onda,html[data-mov="no"] .l49-fx-anillo,html[data-mo
 html[data-mov="no"] .l49-fx-bg{animation:l49-flash 260ms ease-out both}
 html[data-mov="no"] .l49-fx-dest{display:none}
 html[data-mov="no"] .l49-card{animation:none}
-/* L45 (1) · Tanda C (H-04): en móvil dentro de Escudriña las píldoras flotantes (Faro / Compartir / Atrás) tapan tarjetas y cifras;
-   se ocultan hasta 600 px y Faro queda accesible en un botón compacto dentro de la cabecera */
 .jg-sub-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.jg-faro-mov{display:none;align-items:center;gap:6px;min-height:32px;padding:4px 10px;border-radius:999px;border:1px solid color-mix(in srgb,var(--oro) 44%,var(--linea));background:color-mix(in srgb,var(--hoja-2) 88%,transparent);color:var(--oro-vivo);font:600 .72rem/1 var(--f-ui);cursor:pointer;white-space:nowrap;flex:none}
-.jg-faro-mov .jg-faro-dot{width:7px;height:7px;border-radius:50%;background:var(--oro-vivo);box-shadow:0 0 8px color-mix(in srgb,var(--oro-vivo) 80%,transparent);flex:none}
-.jg-faro-mov .jg-faro-n{display:inline-grid;place-items:center;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:var(--oro-vivo);color:var(--sobre-oro,#16120b);font:700 .62rem/16px var(--f-ui);font-variant-numeric:tabular-nums}
-.jg-faro-mov[hidden]{display:none!important}
-@media (max-width:600px){
-  html.jg-con-muelle .faro-btn,html.jg-con-muelle .saltos-rap{opacity:0!important;pointer-events:none!important}
-  html.jg-con-muelle .jg-faro-mov:not([hidden]){display:inline-flex}
-}
 /* L45 (1) · Tanda D (H-05, H-06, H-07, H-08): tipografía de ficha Ola 7 (en el constructor de la caja), selectores del Muro, apodo en Hoy t8–t9 y chip en Tesoro */
 .jg-muro-cita{align-items:stretch}
 @media (max-width:420px){
@@ -4634,37 +4628,10 @@ html[data-mov="no"] .l49-card{animation:none}
   };
   window.addEventListener("hashchange", alSalirRuta);
   window.addEventListener("biex:ruta", alSalirRuta);
-  function botonFaroMov() {
-    const bt = h("button", {
-      type: "button",
-      class: "jg-faro-mov",
-      hidden: true,
-      "aria-label": "Avisos del Faro",
-      onclick: () => { const b = document.getElementById("btn-faro"); if (b) b.click(); },
-    }, h("span", { class: "jg-faro-dot", "aria-hidden": "true" }), h("span", { text: "Faro" }), h("span", { class: "jg-faro-n", hidden: true }));
-    const numEl = bt.lastElementChild;
-    const sync = () => {
-      const f = document.getElementById("btn-faro");
-      const ok = !!(f && !f.hidden);
-      bt.hidden = !ok;
-      const cnt = ok ? f.querySelector(".faro-cnt") : null;
-      const n = cnt && !cnt.hidden ? String(cnt.textContent || "").trim() : "";
-      numEl.hidden = !n; numEl.textContent = n;
-      bt.setAttribute("aria-label", n ? "Avisos del Faro (" + n + ")" : "Avisos del Faro");
-    };
-    sync();
-    const f0 = document.getElementById("btn-faro");
-    if (f0 && window.MutationObserver) {
-      const mo = new MutationObserver(() => { if (!bt.isConnected) return mo.disconnect(); sync(); });
-      mo.observe(f0, { attributes: true, attributeFilter: ["hidden"], childList: true, subtree: true });
-    }
-    return bt;
-  }
   function cabeceraJuego(sec) {
     const t = TIT[sec] || TIT.hoy;
     const ayuda = sec === "hoy" ? h("a", { class: "jg-ayuda", href: "#/escudrina/guia", title: "Cómo se juega", "aria-label": "Cómo se juega: paso a paso y a tu ritmo", onclick: () => { S.guiaPaso = 0; vibrar(8); } }, ico("jugar"), h("span", { text: "Cómo se juega" })) : null;
-    const fm = botonFaroMov();
-    return h("div", { class: "panel-cab jg-cab2" }, h("div", {}, h("small", { text: "Escudriña · El Códice Viviente" }), h("h1", { class: "texto", text: t[0] })), h("div", { class: "jg-cab-d" }, h("p", { class: "jg-mini", text: t[1] }), ayuda, fm));
+    return h("div", { class: "panel-cab jg-cab2" }, h("div", {}, h("small", { text: "Escudriña · El Códice Viviente" }), h("h1", { class: "texto", text: t[0] })), h("div", { class: "jg-cab-d" }, h("p", { class: "jg-mini", text: t[1] }), ayuda));
   }
   // AA21 · Renuevo (BiEx, 14-nov-2026; אִיּוֹב [Job] 14:7): el árbol cortado vuelve a brotar. Muestra el Renuevo en curso con sus
   // misiones de la semana, o las perseverancias rotas que esperan uno (se compra en la tienda del Árbol, uno cada 2 semanas)
@@ -10941,7 +10908,7 @@ html[data-mov="no"] .l49-card{animation:none}
     },
   });
   // N1: el ícono de compartir de cada sección, junto a su ceja (lo presta el lector)
-  const cabSub = (t, sub, dest) => h("div", { class: "panel-cab" }, h("div", { class: "jg-sub-top" }, enlaceVolver(dest), botonFaroMov()), h("h1", { class: "texto", text: t }), sub ? h("p", { class: "est-sub", text: sub }) : null);
+  const cabSub = (t, sub, dest) => h("div", { class: "panel-cab" }, h("div", { class: "jg-sub-top" }, enlaceVolver(dest)), h("h1", { class: "texto", text: t }), sub ? h("p", { class: "est-sub", text: sub }) : null);
   // ------------------------------------------------------------------ L29 · el Muro de reflexiones (AC9; decisiones 58 a 61 y 86 de BiEx)
   // Lo que los lectores comparten por elección directa (la casilla nunca viene marcada, BiEx 22-nov-2026): reflexiones escritas y versos
   // marcados, revisados por el equipo antes de verse. Se lee sin cuenta; con sesión se marca «Edificante», se reporta y se ve «Mis aportes».
@@ -12656,8 +12623,8 @@ html[data-mov="no"] .l49-card{animation:none}
   // un renglón, más o menos del 38 % al 43 % del alto de la ventana; igual en las dos vistas y en cualquier dispositivo, sin
   // pelear con las barras que se pliegan y se despliegan. Manda el verso cuyo NÚMERO fue el último en tocar la zona (ya no el
   // que más palabras tiene en ella: así ningún verso corto, como YÔḥānā́n 1:2, se queda sin detectar); si hay dos números a la
-  // vez en la zona, se ofrecen los dos. Mientras ningún número la toca, sigue el último; si ese ya no está a la vista, vale el
-  // verso cuyo texto atraviesa la zona.
+  // vez en la zona, se ofrecen los dos. Mientras ningún número la toca, vale el verso cuyo texto atraviesa la zona, el que señala
+  // la flecha (L79, BiEx, 23-dic-2026: al subir, el anterior se activa sin esperar a que su número llegue; antes seguía el último).
   const ZONA = [0.38, 0.43];
   // BiEx (13-nov-2026, 1 Τιmόdsεος 1): la franja no se mueve cuando las barras se pliegan o se despliegan: se mide con su
   // alto desplegado (offsetHeight no cambia con la transformación que las esconde), no con lo que se ve en ese instante
@@ -12711,11 +12678,11 @@ html[data-mov="no"] .l49-card{animation:none}
       if ((ru && ru.bottom <= T + 2) || (rp && rp.top >= innerHeight)) { LB.zona = []; LB.dos = null; R.vf = 0; return 0; }
     }
     const [a, b] = zonaLectura(), vis = LB.vis && LB.vis.size ? LB.vis : null, dentro = [];
-    let cruza = 0, bajo = 0;
+    let cruza = 0, bajo = 0, falta = Infinity;
     for (const el of R.els) {
       const v = +el.id.slice(1); if (vis && !vis.has(v)) continue;
       const nr = rectNum(el); if (!nr.height) continue;
-      if (nr.top >= b) { bajo = v; break; } // el primer número debajo de la zona
+      if (nr.top >= b) { bajo = v; falta = nr.top - b; break; } // el primer número debajo de la zona
       cruza = v; // el último número que empieza antes del fin de la zona: su texto la atraviesa
       if (nr.bottom > a) dentro.push(v);
     }
@@ -12730,12 +12697,9 @@ html[data-mov="no"] .l49-card{animation:none}
       return R.vf;
     }
     LB.zona = []; LB.dos = null;
-    // AC10: mientras ningún número toca la zona, sigue el último que la tocó, el de justo arriba (al bajar) o el de justo abajo (al
-    // subir). Si entre una lectura y otra pasaron varios números (un desplazamiento rápido), el último que la tocó es el vecino de la
-    // zona por ese lado, nunca uno que quedó lejos (L43, BiEx, 13-dic-2026: «cuando están juntos o separados si acaso por 1 o 2
-    // renglones, suele generar problema»)
-    if (R.vf && bajo && R.vf > bajo) R.vf = bajo;
-    else if (R.vf && cruza && R.vf < cruza) R.vf = cruza;
+    // L79: mientras ningún número toca la zona, el verso que la flecha señala con su texto (la misma regla que sin sesión, zonaDecidir);
+    // sin ella (una copia sin conexión de la página anterior), el que la zona atraviesa
+    R.vf = A && A.zonaDecidir ? A.zonaDecidir({ dentro, cruza, bajo, falta, previo: R.vf, antes, sube }) : cruza || R.vf;
     const sigue = R.vf && document.getElementById("v" + R.vf);
     if (sigue && (!vis || vis.has(R.vf))) { const r = sigue.getBoundingClientRect(); if (r.bottom > T + 2 && r.top < innerHeight) return R.vf; }
     const cand = cruza || +R.els[0].id.slice(1);
@@ -15952,7 +15916,9 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
     // AA9: hoy (marcado hoy), antes (marcado otro día), repaso (marcado hoy como repaso)
     estadoVerso: (c, cap, v) => (S.token && R.lib === c && R.cap === cap ? { hoy: yaLeido(v), antes: marcadoAntes(c + "." + cap, v), repaso: esRepaso(c, cap, v), veces: vecesDe(c + "." + cap, v), k: lecturasK() } : null),
     // el verso que se está leyendo (el del hilo de luz): referencia al cambiar de vista y para sincronizar el marcador flotante (14-nov-2026 · Argon 23-nov-2026)
+    zonaCambio: () => { if (LB.el && R.lib) pedirLB(); }, // L79: el lector avisa que la zona toca otra cosa (desplazamiento lento)
     versoActivo: (c, cap) => (R.lib && (!c || R.lib === c) && (!cap || R.cap === cap) && (LB.v || R.vf)) || 0,
+    ponerAlDia: () => { if (S.token) pedir("/yo").then((r) => { if (r && !r.error) actualizarYo(r.yo); }); }, // L80: algo se marcó desde un aviso
     // V22 · benignidad: compartir un verso o un capítulo hace crecer ese aspecto del fruto (cuenta una vez al día por pasaje)
     async compartido(hh) {
       const m = /^#\/([1-3A-Z]{3})\/(\d{1,3})(?:\/[a-z]+)?(?:\/(\d{1,3}))?/.exec(String(hh || "")); if (!m || !S.token) return;
