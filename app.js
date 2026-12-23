@@ -586,7 +586,7 @@
     if (leerLigero() === "si") r.setAttribute("data-ligero", "si"); else r.removeAttribute("data-ligero");
     // visión del color (BiEx, 13-nov-2026): rv = protanopía y deuteranopía, az = tritanopía, mono = acromatopsia
     if (ap.dal) r.setAttribute("data-dal", ap.dal); else r.removeAttribute("data-dal");
-    if (ap.guia === "si") r.setAttribute("data-guia", "si"); else r.removeAttribute("data-guia");
+    if (conGuia()) r.setAttribute("data-guia", ap.guia); else r.removeAttribute("data-guia");
     // L44 (BiEx, 12-dic-2026: «Hay un efecto como de brillo en general en toda la pantalla … causa una terrible fatiga visual … más bien como
     // reducirlo primero a ver qué tal quedaría»; «como opción en apariencia por ahora así puedo comparar directamente en cada tema la
     // diferencia»): negro puro (los píxeles de las pantallas AMOLED se apagan), texto y azul de lectura más bajos y las luces del fondo, el
@@ -597,17 +597,20 @@
     if (typeof ajustarBarra === "function") requestAnimationFrame(ajustarBarra);
     try { const vz = document.getElementById("vista"); document.dispatchEvent(new CustomEvent("biex:vista-escala", { detail: { zoom: (vz && vz.style.zoom ? parseFloat(vz.style.zoom) : 1) || 1, tam: ap.tam } })); } catch (e) {}
   }
+  // la guía de lectura: «si» (Suave) o «foco» (L79: atenúa los demás versos); apagada de fábrica
+  function conGuia() { return ap.guia === "si" || ap.guia === "foco"; }
   let guiaActEl = null, guiaRaf = 0, ILUM_VERSO = null;
   function marcarGuiaEl(el) {
     if (guiaActEl === el) return;
     if (guiaActEl) guiaActEl.classList.remove("guia-act");
     guiaActEl = el && el.isConnected ? el : null;
     if (guiaActEl) guiaActEl.classList.add("guia-act");
+    document.documentElement.classList.toggle("guia-hay", !!guiaActEl); // sin un verso señalado, «Foco» no atenúa nada
   }
   // el verso de la guía (solo lee); actualizarGuiaLectura lo marca en el acto y, al desplazar, pedirGuiaLectura lo mide tras el cuadro
   // (L21 (4): cada verso medido en requestAnimationFrame recalculaba el estilo de la página)
   function elegirGuia() {
-    if (ap.guia !== "si") return null;
+    if (!conGuia()) return null;
     const vTrack = ILUM_VERSO ? ILUM_VERSO() : 0;
     if (vTrack) return document.getElementById("v" + vTrack);
     const els = document.querySelectorAll("#vista .lectura .vl, #vista .continuo .vs");
@@ -624,14 +627,14 @@
   }
   function actualizarGuiaLectura() { marcarGuiaEl(elegirGuia()); }
   const pedirGuiaLectura = () => {
-    if (ap.guia !== "si" || guiaRaf) return;
+    if (!conGuia() || guiaRaf) return;
     if (ILUM_VERSO && ILUM_VERSO()) return;
     if (window.BiExJuego && typeof BiExJuego.versoActivo === "function" && BiExJuego.versoActivo()) return;
     guiaRaf = 1;
     CUADRO.pedir("guia", () => { guiaRaf = 0; const el = elegirGuia(); return () => marcarGuiaEl(el); });
   };
   document.addEventListener("biex:verso-activo", (e) => {
-    if (ap.guia !== "si") return;
+    if (!conGuia()) return;
     const v = e.detail && e.detail.v;
     marcarGuiaEl(v ? document.getElementById("v" + v) : null);
   });
@@ -2663,7 +2666,8 @@
             ["mono", op("Sin color", "Acromatopsia: todo se distingue por la forma y el brillo")]], "ap-ops ap-dal")),
           fila("Guía de lectura", grupo("guia", [
             ["no", op("Apagada", "Lectura continua habitual")],
-            ["si", op("Suave", "Resalta suavemente el verso activo al tocar o pasar sobre él")]])),
+            ["si", op("Suave", "Un fondo tenue en el verso que señala la flecha, sin líneas")],
+            ["foco", op("Foco", "Atenúa los demás versos: ayuda a no perder el renglón")]])),
           h("div", { class: "ap-pie" },
             h("button", { class: "btn chico oro", type: "button", onclick: () => empujar(vistaOpciones()) }, svg(ICO.opciones), "Opciones del texto: colores, corchetes, paréntesis"),
             h("button", { class: "btn chico", type: "button", onclick: () => { ap = Object.assign({}, AP0, { rst: 1, rtit: 1 }); store.set("ap", ap); store.set("vib", "normal"); store.set("ligero", "no"); AMBIENTE_B40.activar(false); aplicarAp(); pintarModal(); } }, "Restablecer lectura")),
@@ -3298,60 +3302,119 @@
     const esTactil = !!(window.matchMedia && matchMedia("(pointer: coarse)").matches);
     if (esTactil) return;
     const porV = new Map(versos.map((x) => [x.v, x]));
-    let vAct = 0, elAct = null, palAb = false, tOc = 0, scroll0 = 0;
-    const pal = h("div", { class: "vq-pal", hidden: true, role: "group", "aria-label": "Elegir color de marcador" });
+    let vAct = 0, elAct = null, palAb = false, tOc = 0, tInt = 0, scroll0 = 0;
+    // L79 (BiEx, 23-dic-2026: «cuando se despliega la barra de colores, es bueno que no se desmarque sola por el hecho de mover el puntero
+    // fuera de esa sección, debemos permitir desactivarla haciendo un toque o clic por fuera de esa área, y además es bueno poder dejarle
+    // mostrar el nombre de cada etiqueta asociada a un color en esa barra, similar a como ocurre en la pista que se despliega en móvil»):
+    //  · abierta, se queda en su verso: ni el puntero, ni el foco, ni el desplazamiento la mueven o la cierran; se cierra con un clic fuera
+    //    (ese clic solo la cierra, no abre la palabra que haya debajo), con Esc o con el marcador;
+    //  · cada color lleva su nombre, con la misma ficha que en el teléfono; elegir uno no la cierra (se puede corregir o seguir marcando);
+    //  · con el teclado: 1 a 9 eligen el color y ↑ ↓ pasan al verso anterior o siguiente.
+    const pal = h("div", { class: "vq-pal", hidden: true, role: "dialog", "aria-label": "Marcar verso" });
     const btnCop = h("button", { type: "button", class: "vq-btn", title: "Copiar verso con cita y enlace BiEx", "aria-label": "Copiar verso con cita y enlace" }, svg(ICO.copiar));
-    const btnMk = h("button", { type: "button", class: "vq-btn vq-mk", title: "Marcar este verso con color", "aria-label": "Marcar verso", "aria-expanded": "false" }, svg(ICO.marcador));
+    const btnMk = h("button", { type: "button", class: "vq-btn vq-mk", title: "Marcar este verso con color", "aria-label": "Marcar verso", "aria-expanded": "false", "aria-haspopup": "dialog" }, svg(ICO.marcador));
     const bar = h("div", { class: "vq-bar", hidden: true }, btnCop, btnMk, pal);
     for (const ev of ["pointerdown", "touchstart", "click"]) bar.addEventListener(ev, (e) => e.stopPropagation());
-    const cerrarPal = () => { palAb = false; pal.hidden = true; btnMk.setAttribute("aria-expanded", "false"); };
-    const ocultar = () => { cerrarPal(); bar.hidden = true; vAct = 0; elAct = null; };
-    const pintarPal = () => {
+    const raizVq = document.documentElement;
+    const foco = (el) => { for (const x of hoja.querySelectorAll(".vq-foco")) if (x !== el) x.classList.remove("vq-foco"); if (el) el.classList.add("vq-foco"); };
+    const cerrarPal = () => {
+      if (palAb) { document.removeEventListener("pointerdown", fuera, true); document.removeEventListener("keydown", tecla, true); }
+      palAb = false; pal.hidden = true; bar.classList.remove("vq-fija"); raizVq.classList.remove("vq-abierta"); btnMk.setAttribute("aria-expanded", "false"); foco(null);
+    };
+    const ocultar = () => { clearTimeout(tInt); cerrarPal(); bar.hidden = true; vAct = 0; elAct = null; };
+    const pintarMk = () => {
       const m = MK.get(b.c, cap, vAct) || {};
       btnMk.classList.toggle("on", !!m.col);
       if (m.col) btnMk.style.setProperty("--mkc", "var(--mk-" + m.col + ")"); else btnMk.style.removeProperty("--mkc");
-      pal.replaceChildren(...MK.temas().map(([k, nom]) => h("button", { type: "button", class: "vq-dot mk-" + k + (m.col === k ? " sel" : ""), title: nom, "aria-label": nom, "aria-pressed": String(m.col === k),
-        onclick: () => { const ya = (MK.get(b.c, cap, vAct) || {}).col === k; MK.poner(b.c, cap, vAct, { col: ya ? null : k }); pintarPal(); avisar(ya ? "Marca quitada" : "Marcado: " + nom); cerrarPal(); } })),
-        h("button", { type: "button", class: "vq-nota-b", title: "Escribir nota de estudio", onclick: () => { const vv = vAct; ocultar(); abrirVerso(b, cap, vv, false, null, true); } }, "Nota"));
+      return m;
     };
+    const elegir = (k, nom) => { const ya = (MK.get(b.c, cap, vAct) || {}).col === k; MK.poner(b.c, cap, vAct, { col: ya ? null : k }); pintarPal(); avisar(ya ? "Marca quitada" : (b.t || b.n) + " " + cap + ":" + vAct + " · " + nom); };
+    const pintarPal = () => {
+      const m = pintarMk(), idx = versos.findIndex((x) => x.v === vAct);
+      const enfocada = pal.contains(document.activeElement) ? document.activeElement.getAttribute("data-k") : null;
+      const paso = (d, ico, et) => h("button", { type: "button", "data-k": d < 0 ? "ant" : "sig", "aria-label": et, title: et, disabled: !versos[idx + d], onclick: () => pasar(d) }, svg(ico));
+      pal.replaceChildren(
+        h("div", { class: "sr-mk-cab" },
+          h("div", { class: "sr-mk-tit" }, h("b", { text: (b.t || b.n) + " " + cap + ":" + vAct }), h("small", { class: m.col ? "mk-" + m.col : "", text: m.col ? MK.nombre(m.col) : "Elige un color" })),
+          h("div", { class: "sr-mk-paso" }, paso(-1, ICO.izq, "Verso anterior (↑)"), paso(1, ICO.der, "Verso siguiente (↓)"))),
+        h("div", { class: "sr-mk-grid", role: "group", "aria-label": "Elegir color" }, MK.temas().map(([k, nom], i) => h("button", { type: "button", "data-k": k, class: "sr-mk-chip mk-" + k + (m.col === k ? " sel" : ""), title: nom + (i < 9 ? " (tecla " + (i + 1) + ")" : ""), "aria-label": nom, "aria-pressed": String(m.col === k), onclick: () => elegir(k, nom) },
+          h("i", { class: "sr-mk-dot", "aria-hidden": "true" }), h("span", { text: nom })))),
+        h("div", { class: "vq-pie" },
+          h("button", { type: "button", class: "vq-nota-b", "data-k": "nota", title: "Escribir nota de estudio", onclick: () => { const vv = vAct; ocultar(); abrirVerso(b, cap, vv, false, null, true); } }, svg(ICO.nota), h("span", { text: "Nota" })),
+          h("small", { class: "vq-ayuda", text: "Teclas 1 a 9: color · ↑ ↓: verso · Esc: cerrar" })));
+      if (enfocada) { const f = pal.querySelector('[data-k="' + enfocada + '"]'); if (f && !f.disabled) f.focus({ preventScroll: true }); }
+    };
+    // la ficha no tapa el verso que se marca: se abre debajo de él; si ahí no cabe, encima; y si el verso llena la pantalla, junto a la barra
+    const abrirPal = () => {
+      pintarPal(); pal.style.top = ""; pal.style.bottom = ""; pal.hidden = false; bar.classList.add("vq-fija"); btnMk.setAttribute("aria-expanded", "true"); foco(elAct);
+      if (!palAb) { document.addEventListener("pointerdown", fuera, true); document.addEventListener("keydown", tecla, true); }
+      palAb = true;
+      raizVq.classList.add("vq-abierta");
+      const alto = pal.offsetHeight, t = bar.getBoundingClientRect(), r = elAct.getBoundingClientRect(), bh = $(".barra-hoja"), tope = bh ? Math.max(0, bh.getBoundingClientRect().bottom) : 60;
+      if (r.bottom + 8 + alto <= innerHeight - 10) pal.style.top = (r.bottom + 8 - t.top).toFixed(1) + "px";
+      else if (t.top - 7 - alto >= tope + 6) { pal.style.top = "auto"; pal.style.bottom = "calc(100% + 7px)"; }
+      else if (t.bottom + 7 + alto > innerHeight - 10) pal.style.top = (Math.max(tope + 8, innerHeight - 12 - alto) - t.top).toFixed(1) + "px";
+    };
+    const pasar = (d) => {
+      const x = versos[versos.findIndex((y) => y.v === vAct) + d], el = x && document.getElementById("v" + x.v); if (!el) return;
+      const r = el.getBoundingClientRect();
+      if (r.top < 150 || r.bottom > innerHeight - 90) el.scrollIntoView({ block: "center", behavior: quieto() ? "auto" : "smooth" });
+      colocar(el, x.v); abrirPal();
+    };
+    function fuera(e) {
+      if (!bar.isConnected) { cerrarPal(); return; }
+      if (bar.contains(e.target)) return;
+      const enTexto = hoja.contains(e.target);
+      ocultar();
+      // el clic que la cierra sobre el texto no abre además la palabra o el verso que haya debajo
+      if (enTexto) { const traga = (c) => { c.preventDefault(); c.stopPropagation(); }; document.addEventListener("click", traga, { capture: true, once: true }); setTimeout(() => document.removeEventListener("click", traga, true), 500); }
+    }
+    function tecla(e) {
+      if (!bar.isConnected) { cerrarPal(); return; }
+      if (modal.open || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || "")) return;
+      const n = /^[1-9]$/.test(e.key) ? +e.key : 0, tm = n ? MK.temas()[n - 1] : null;
+      if (e.key === "Escape") { const dentro = bar.contains(document.activeElement); cerrarPal(); if (dentro) btnMk.focus({ preventScroll: true }); }
+      else if (e.key === "ArrowUp") pasar(-1);
+      else if (e.key === "ArrowDown") pasar(1);
+      else if (tm) elegir(tm[0], tm[1]);
+      else return;
+      e.preventDefault(); e.stopPropagation();
+    }
     btnCop.addEventListener("click", () => { const x = porV.get(vAct); if (x) copiarTramo(b, cap, [x], "verso"); });
-    btnMk.addEventListener("click", () => {
-      palAb = !palAb;
-      if (palAb) { pintarPal(); pal.hidden = false; btnMk.setAttribute("aria-expanded", "true"); }
-      else cerrarPal();
-    });
-    const posicionar = (el, abrirPal) => {
-      if (!el || document.documentElement.classList.contains("desplazando") || modal.open) return;
+    btnMk.addEventListener("click", () => { if (palAb) cerrarPal(); else abrirPal(); });
+    const colocar = (el, v) => {
+      vAct = v; elAct = el; scroll0 = window.scrollY;
+      const hr = hoja.getBoundingClientRect(), vr = el.getBoundingClientRect();
+      if (!hr.width || !vr.height) return false;
+      pintarMk();
+      bar.style.top = Math.max(4, vr.top - hr.top - 28).toFixed(1) + "px";
+      bar.style.right = Math.max(8, hr.right - vr.right + 6).toFixed(1) + "px";
+      bar.hidden = false;
+      return true;
+    };
+    const posicionar = (el) => {
+      if (!el || palAb || document.documentElement.classList.contains("desplazando") || modal.open) return;
       const v = +el.id.slice(1); if (!porV.has(v)) return;
       clearTimeout(tOc);
-      const cambio = vAct !== v;
-      vAct = v; elAct = el; scroll0 = window.scrollY;
-      if (cambio) cerrarPal();
-      const hr = hoja.getBoundingClientRect(), vr = el.getBoundingClientRect();
-      if (!hr.width || !vr.height) return;
-      const m = MK.get(b.c, cap, v) || {};
-      btnMk.classList.toggle("on", !!m.col);
-      if (m.col) btnMk.style.setProperty("--mkc", "var(--mk-" + m.col + ")"); else btnMk.style.removeProperty("--mkc");
-      const y = Math.max(4, vr.top - hr.top - 28);
-      const xRight = Math.max(8, hr.right - vr.right + 6);
-      bar.style.top = y.toFixed(1) + "px";
-      bar.style.right = xRight.toFixed(1) + "px";
-      if (abrirPal) { pintarPal(); palAb = true; pal.hidden = false; btnMk.setAttribute("aria-expanded", "true"); }
-      bar.hidden = false;
+      colocar(el, v);
     };
     hoja.addEventListener("pointerover", (e) => {
-      if (e.pointerType !== "mouse") return;
+      if (e.pointerType !== "mouse" || palAb) return;
+      clearTimeout(tInt);
       if (bar.contains(e.target)) { clearTimeout(tOc); return; }
       const vEl = e.target.closest && e.target.closest(".vl, .vs");
-      if (vEl && hoja.contains(vEl)) posicionar(vEl, false);
+      if (!vEl || !hoja.contains(vEl) || vEl === elAct) return;
+      // con la barra ya a la vista, pasa a otro verso solo si el puntero se queda en él: al ir hacia ella se cruza el verso de arriba y
+      // antes se la llevaba
+      if (bar.hidden) posicionar(vEl); else tInt = setTimeout(() => posicionar(vEl), 150);
     });
-    hoja.addEventListener("pointerleave", () => { clearTimeout(tOc); tOc = setTimeout(() => { if (!palAb) ocultar(); }, 220); });
+    hoja.addEventListener("pointerleave", () => { clearTimeout(tInt); clearTimeout(tOc); tOc = setTimeout(() => { if (!palAb) ocultar(); }, 220); });
     hoja.addEventListener("focusin", (e) => {
-      if (performance.now() - (M.cerradaEn || -1e9) < 600) return;
+      if (palAb || performance.now() - (M.cerradaEn || -1e9) < 600) return;
       const vEl = e.target.closest && e.target.closest(".vl, .vs");
-      if (vEl && hoja.contains(vEl)) posicionar(vEl, false);
+      if (vEl && hoja.contains(vEl)) posicionar(vEl);
     });
-    const onScroll = () => { if (!bar.isConnected) { window.removeEventListener("scroll", onScroll); return; } if (!bar.hidden && Math.abs(window.scrollY - scroll0) > 18) ocultar(); };
+    const onScroll = () => { if (!bar.isConnected) { window.removeEventListener("scroll", onScroll); if (palAb) cerrarPal(); return; } if (!palAb && !bar.hidden && Math.abs(window.scrollY - scroll0) > 18) ocultar(); };
     window.addEventListener("scroll", onScroll, { passive: true });
     hoja.append(bar);
   }
@@ -4173,7 +4236,7 @@
         if (A && A.fin) actual = null;
       });
       if (f && versos.length && todos.indexOf(versos[versos.length - 1]) < todos.length - 1) parrafos.push(salto(todos.length - 1 - todos.indexOf(versos[versos.length - 1])));
-      if (ap.guia === "si") requestAnimationFrame(pedirGuiaLectura);
+      if (conGuia()) requestAnimationFrame(pedirGuiaLectura);
       return [cab, obra, avisoFiltro, h("div", { class: "continuo" }, parrafos), finCap(b, cap, "l")];
     }
     const filas = [];
@@ -4185,7 +4248,7 @@
       filas.push(filaVerso(x, k));
     });
     if (f && versos.length && todos.indexOf(versos[versos.length - 1]) < todos.length - 1) filas.push(salto(todos.length - 1 - todos.indexOf(versos[versos.length - 1])));
-    if (ap.guia === "si") requestAnimationFrame(pedirGuiaLectura);
+    if (conGuia()) requestAnimationFrame(pedirGuiaLectura);
     return [cab, obra, avisoFiltro, h("div", { class: "lectura" }, filas), finCap(b, cap, "l")];
     function filaVerso(x, k) {
       const A = anadido(b.c, cap, x.v);
@@ -6945,7 +7008,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "4de5c9dde2", juego: "6e1c760638", paralelos: "af729ff5cc", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "4de5c9dde2", juego: "530c996328", paralelos: "af729ff5cc", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];

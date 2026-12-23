@@ -2355,6 +2355,10 @@ html[data-mov="no"] .jg-av>i{transition:none}
 .hoja .vl.jg-verso-act>.vn::after{background:var(--oro-vivo);box-shadow:0 0 8px color-mix(in srgb,var(--oro-vivo) 70%,transparent)}
 .hoja .vs.jg-verso-act{border-radius:5px;background:color-mix(in srgb,var(--oro) 16%,transparent);box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .hoja .vs.jg-verso-act>sup{color:var(--oro-vivo)}
+/* L79: con la guía de lectura, el verso que Escudriña ya señala no suma otro fondo; y los que comparten la zona no se atenúan */
+html[data-guia="si"] .hoja .vl.jg-verso-act{background:transparent}
+html[data-guia="si"] .hoja .vs.jg-verso-act:not(.jg-verso-marc){background:color-mix(in srgb,var(--oro) 16%,transparent)}
+html[data-guia="foco"] .hoja.hoja :is(.vl,.vs).jg-verso-act.jg-verso-act{opacity:1}
 .hoja .vs.jg-verso-act.jg-verso-marc{background:color-mix(in srgb,#6fc08f 14%,transparent)}
 html[data-theme="light"] .hoja .vs.jg-verso-act.jg-verso-marc{background:color-mix(in srgb,#237246 13%,transparent)}
 /* AC17 + Neon (23-nov-2026): la clasificación y el prestigio, desplegados con simetría exacta en 4 columnas */

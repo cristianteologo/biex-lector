@@ -3028,11 +3028,19 @@ html[data-dal="mono"] [data-area="lexico"] { --art-c: var(--tinta); }
 html[data-dal="mono"] [data-area="paralelos"] { --art-c: var(--tinta-2); }
 html[data-dal="mono"] [data-area="atlas"] { --art-c: var(--tinta-2); }
 html[data-dal="mono"] [data-area="estudio"] { --art-c: var(--tinta); }
-html[data-guia="si"] .lectura .vl.guia-act, html[data-guia="si"] .lectura .vl:focus-visible, html[data-guia="si"] .lectura .vl.marcado { background: color-mix(in srgb, var(--oro) 10%, transparent); box-shadow: inset 3px 0 0 var(--oro); }
-html[data-guia="si"] .continuo .vs.guia-act, html[data-guia="si"] .continuo .vs:focus-visible, html[data-guia="si"] .continuo .vs.marcado { background: color-mix(in srgb, var(--oro) 12%, transparent); box-shadow: 0 2px 0 color-mix(in srgb, var(--oro) 48%, transparent); }
+/* Guía de lectura (L79, BiEx, 23-dic-2026: «es muy invasiva esa línea debajo del texto si se activa "suave" en la configuración, además el
+   sutil subrayado que ya de base hace la página es mucho mejor logrado»): «Suave» lleva el mismo fondo tenue con que Escudriña señala el
+   verso, sin ninguna línea; donde Escudriña ya lo señala no se suma nada. «Foco» atenúa los demás versos (solo opacidad). La línea queda
+   solo para el foco del teclado, que necesita verse */
+html[data-guia="si"] .lectura .vl:is(.guia-act, .marcado) { border-radius: 10px; background: color-mix(in srgb, var(--oro) 9%, transparent); }
+html[data-guia="si"] .continuo .vs:is(.guia-act, .marcado) { border-radius: 5px; background: color-mix(in srgb, var(--oro) 14%, transparent); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+html[data-guia] .lectura .vl:focus-visible { background: color-mix(in srgb, var(--oro) 10%, transparent); box-shadow: inset 3px 0 0 var(--oro); }
+html[data-guia] .continuo .vs:focus-visible { background: color-mix(in srgb, var(--oro) 12%, transparent); box-shadow: 0 2px 0 color-mix(in srgb, var(--oro) 48%, transparent); }
+html[data-guia="foco"] :is(.lectura .vl, .continuo .vs) { transition: opacity .28s ease; }
+html[data-guia="foco"].guia-hay :is(.lectura .vl, .continuo .vs):not(.guia-act, .marcado, .vq-foco, :focus-within, :hover) { opacity: .46; }
 @media (hover: hover) and (pointer: fine) {
-  html[data-guia="si"] .lectura .vl:hover { background: color-mix(in srgb, var(--oro) 10%, transparent); box-shadow: inset 3px 0 0 var(--oro); }
-  html[data-guia="si"] .continuo .vs:hover { background: color-mix(in srgb, var(--oro) 12%, transparent); }
+  html[data-guia="si"] .lectura .vl:hover:not(.guia-act) { background: color-mix(in srgb, var(--oro) 7%, transparent); }
+  html[data-guia="si"] .continuo .vs:hover:not(.guia-act) { background: color-mix(in srgb, var(--oro) 9%, transparent); }
 }
 .mk-alc { display: inline-flex; align-items: center; gap: 4px; margin: 0 0 10px; padding: 3px; border-radius: 999px; border: 1px solid var(--linea-2); background: color-mix(in srgb, var(--hoja-2) 70%, transparent); }
 .mk-alc button { appearance: none; border: 0; background: none; color: var(--tinta-2); font: 500 .74rem/1 var(--f-ui); letter-spacing: .04em; padding: 6px 11px; min-height: 28px; border-radius: 999px; cursor: pointer; transition: background-color .16s, color .16s; }
@@ -3429,16 +3437,31 @@ html.con-modal .vq-bar, html.desplazando .vq-bar { opacity: 0; pointer-events: n
 .vq-btn:hover, .vq-btn:focus-visible { color: var(--oro-vivo); background: color-mix(in srgb, var(--oro) 16%, transparent); }
 .vq-btn:active { transform: scale(.92); }
 .vq-btn.vq-mk.on { color: var(--mkc, var(--oro-vivo)); }
-.vq-pal { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 0 4px 0 7px; margin-left: 2px; border-left: 1px solid color-mix(in srgb, var(--oro) 28%, var(--linea-2)); }
+/* L79: la barra de colores en ordenador, con el nombre de cada etiqueta (las mismas fichas que en el teléfono, .sr-mk-chip). Fija en su
+   verso hasta un clic fuera */
+.vq-bar.vq-fija { z-index: 9; }
+html.desplazando .vq-bar.vq-fija { opacity: 1; pointer-events: auto; }
+.vq-pal { position: absolute; right: 0; top: calc(100% + 7px); display: grid; gap: 10px; box-sizing: border-box; width: min(560px, calc(100vw - 72px)); padding: 12px 13px 11px; border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--oro) 44%, var(--linea-2)); background: linear-gradient(180deg, color-mix(in srgb, var(--oro) 9%, var(--hoja)), var(--hoja));
+  box-shadow: inset 0 1px 0 rgba(255, 246, 214, .2), 0 20px 40px -16px rgba(0, 0, 0, .82); }
+/* mientras se marca, los botones fijos de «Leído» no se ponen encima de la ficha */
+html.vq-abierta :is(.jg-lb, .jg-lbp) { opacity: 0 !important; pointer-events: none !important; }
 .vq-pal[hidden] { display: none !important; }
+.vq-pal .sr-mk-grid { grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); }
+.vq-pie { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 9px; border-top: 1px solid color-mix(in srgb, var(--oro) 18%, var(--linea-2)); }
+.vq-ayuda { font: 500 .66rem/1.3 var(--f-ui); color: var(--tinta-2); text-align: right; }
+:root[data-theme="light"] .vq-pal { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .85), 0 18px 34px -14px rgba(60, 45, 20, .34); }
+.continuo .vs.vq-foco { border-radius: 5px; background: color-mix(in srgb, var(--oro) 18%, transparent); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.lectura .vl.vq-foco { border-radius: 10px; background: color-mix(in srgb, var(--oro) 11%, transparent); }
 .vq-dot { appearance: none; position: relative; width: 22px; height: 22px; border-radius: 50%; padding: 0; border: 1.5px solid color-mix(in srgb, var(--mkc, var(--oro)) 85%, #fff);
   background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, .62), transparent 46%), var(--mkc, var(--oro));
   box-shadow: inset 0 -2px 4px rgba(0, 0, 0, .32), 0 2px 6px -2px color-mix(in srgb, var(--mkc, var(--oro)) 65%, transparent); cursor: pointer; transition: transform .15s cubic-bezier(.3, 1.4, .5, 1), box-shadow .15s; }
 .vq-dot:hover, .vq-dot:focus-visible { transform: scale(1.16); outline: none; }
 .vq-dot:active { transform: scale(.94); }
 .vq-dot.sel { transform: scale(1.14); box-shadow: 0 0 0 2px var(--hoja), 0 0 0 4px var(--mkc, var(--oro-vivo)), 0 0 14px color-mix(in srgb, var(--mkc, var(--oro)) 55%, transparent); }
-.vq-nota-b { appearance: none; border: 1px solid color-mix(in srgb, var(--oro) 40%, var(--linea)); background: color-mix(in srgb, var(--oro) 12%, transparent); color: var(--tinta); border-radius: 999px; padding: 4px 9px; font: 600 .68rem/1 var(--f-ui); cursor: pointer; }
-.vq-nota-b:hover { border-color: var(--oro-vivo); color: var(--oro-vivo); }
+.vq-nota-b { appearance: none; display: inline-flex; align-items: center; gap: 6px; min-height: 28px; border: 1px solid color-mix(in srgb, var(--oro) 40%, var(--linea)); background: color-mix(in srgb, var(--oro) 12%, transparent); color: var(--tinta); border-radius: 999px; padding: 4px 9px; font: 600 .68rem/1 var(--f-ui); cursor: pointer; }
+.vq-nota-b svg { width: 13px; height: 13px; }
+.vq-nota-b:hover, .vq-nota-b:focus-visible { border-color: var(--oro-vivo); color: var(--oro-vivo); }
 .fv-rap { display: grid; gap: 11px; padding: 12px 13px; border-radius: 16px;
   border: 1px solid color-mix(in srgb, var(--oro) 30%, var(--linea-2));
   background: radial-gradient(120% 95% at 50% 0%, color-mix(in srgb, var(--oro) 11%, transparent), transparent 65%), color-mix(in srgb, var(--hoja-2) 82%, transparent);
