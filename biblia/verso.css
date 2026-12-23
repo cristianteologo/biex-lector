@@ -1,0 +1,15 @@
+/* Página de cada verso (biblia/<libro>/<capítulo>/<verso>/): el verso en grande, con los estilos de la Lectura del lector, y el estado
+   de su traducción. Lo demás sale de biblia.css. */
+.bv-v { margin: 18px 0 22px; color: var(--tinta); font-size: 1.28rem; line-height: 1.72; overflow-wrap: anywhere; }
+.bv-tm { color: #e8a274; }
+.bv-tc { text-transform: uppercase; letter-spacing: .02em; }
+.bv-tc .bv-gr { text-transform: none; letter-spacing: 0; }
+.bv-it { font-style: italic; }
+.bv-ng { font-weight: 700; }
+.bv-tk, .bv-tk .bv-tm { color: var(--tenue); }
+.bv-ta, .bv-ta .bv-tm { color: var(--anadido); font-style: italic; }
+.bv-gr { color: var(--oro-vivo); }
+.bv-rara-l { text-decoration: underline dotted rgba(232, 207, 148, .5); text-underline-offset: 3px; }
+.bv-estado { margin: 0 0 14px; font: 500 .78rem/1.4 "BiEx Interfaz", system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--oro); }
+.bv-aviso { margin: 0 0 16px; padding: 12px 14px; border: 1px solid rgba(196, 167, 242, .38); border-left-width: 3px; border-radius: 12px; background: rgba(196, 167, 242, .07); font: 400 .9rem/1.5 "BiEx Interfaz", system-ui, sans-serif; color: var(--tinta-2); }
+.bv-aviso b { color: var(--anadido); font-weight: 600; }

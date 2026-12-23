@@ -3,6 +3,7 @@
 # tocan las funciones de /api/*.
 /README.md / 301
 /.github/* / 301
+/wix/versos.py / 301
 
 # La mesa sinóptica cambió de dirección (BiEx, 4-dic-2026): /sinopsis-evangelios/ → /mesa-sinoptica/
 /sinopsis-evangelios /mesa-sinoptica/ 301
