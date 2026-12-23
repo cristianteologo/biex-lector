@@ -3275,7 +3275,7 @@
     const cuerpo = modo === "a" ? cuerpoAnalisis(b, cap, A.caps[cap] || [], versos) : cuerpoLectura(b, cap, versos);
     const nuevo = estructuraLibro(b, cap, modo, versos, cuerpo);
     // L77 (2) (BiEx, 23-dic-2026): los puntos de las variantes se ponen antes de que el capítulo entre en la página, si sus datos ya están
-    // en memoria: así se maqueta una sola vez y ninguna palabra se mueve después de verse
+    // en memoria: llegan con el texto, en el primer cuadro, y no un instante después
     const conPuntos = ponerVariantesSiYa(nuevo, c, cap, modo, versos);
     ponerLibro(nuevo);
     hojaHecha = c + "/" + cap;
