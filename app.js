@@ -3484,7 +3484,7 @@
   // fuera de la pantalla dejan de calcularse (content-visibility, [data-cvlig] en app.css), y así abrir una ventana recalcula menos página. Se
   // enciende en calma, cuando el capítulo ya se dibujó entero: el navegador recuerda el alto real de cada verso
   // (contain-intrinsic-block-size: auto) y nada cambia de lugar; pasar de capítulo no paga nada. Si el texto cambia de medida (letra, tamaño,
-  // ancho, opciones), se suelta en ese mismo cuadro, se mide entero y vuelve a encenderse en calma.
+  // ancho, opciones), se suelta en ese mismo cuadro, se mide entero y vuelve a encenderse en calma. En la vista continua (L82), los párrafos.
   const LIGERO = {
     el: null, t: 0, ro: null, w: 0, h: 0,
     soltar() { if (this.ro) this.ro.disconnect(); if (this.el) this.el.removeAttribute("data-cvlig"); this.el = null; clearTimeout(this.t); },
@@ -3494,12 +3494,12 @@
       this.t = setTimeout(() => { if (window.requestIdleCallback) requestIdleCallback(() => this.poner(), { timeout: 3000 }); else this.poner(); }, ms || 900);
     },
     poner() {
-      const z = $("#vista .lectura"), de = document.documentElement;
+      const z = $("#vista .lectura, #vista .continuo"), de = document.documentElement;
       if (!z) return;
       if (document.hidden || modal.open || de.classList.contains("desplazando") || restaurando()) return this.armar(900);
       // un verso con algo que sale de su caja (a 280 px y letra grande, una palabra que no cabe) se queda como está: al no calcularse lo que
       // no se ve, el navegador recorta a la caja lo que sí se ve
-      const l = [...z.children].filter((x) => x.classList.contains("vl")), sale = l.map((x) => x.scrollWidth > x.clientWidth || x.scrollHeight > x.clientHeight + 10);
+      const l = [...z.children].filter((x) => x.classList.contains("vl") || (x.classList.contains("peri") && !x.classList.contains("cod-p1"))), sale = l.map((x) => x.scrollWidth > x.clientWidth || x.scrollHeight > x.clientHeight + 10);
       l.forEach((x, i) => { if (x.hasAttribute("data-cvno") !== sale[i]) x.toggleAttribute("data-cvno", sale[i]); });
       this.el = z; z.setAttribute("data-cvlig", ""); this.w = 0;
       if (!this.ro) this.ro = new ResizeObserver(() => {

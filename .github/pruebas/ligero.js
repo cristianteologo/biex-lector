@@ -1,11 +1,12 @@
 // Capítulo ligero (L77 (2), BiEx, 23-dic-2026): los versos fuera de la pantalla no se calculan ([data-cvlig], app.js LIGERO) y los puntos de las
 // variantes llegan con el texto. Exige, en 412 px, con los tamaños de letra 1, 5 y 9:
 //   1. que al encenderse ningún verso cambie de lugar ni de alto (0,1 px) ni cambie el alto de la página;
-//   2. que en la vista continua no se encienda nunca (ahí corría medio píxel algunos renglones);
+//   2. que en la vista continua (L82) se encienda sin que cambie un solo píxel, pantalla por pantalla: ahí la posición medida no basta, porque
+//      el corrimiento de medio píxel solo se ve en lo pintado; y que la capitular quede fuera;
 //   3. que, al cambiar el ancho de la pantalla, los versos queden igual que en una página recién abierta con ese ancho;
 //   4. que a 280 px, con la letra más grande, ninguna palabra que sale de su verso quede recortada;
 //   5. que, al pasar al capítulo siguiente con sus datos ya traídos, los puntos estén en el primer cuadro.
-// Puerto 8766. AUTOPRUEBA=1 hace que encenderse cambie el alto de los versos y comprueba que la prueba lo ve.
+// Puerto 8766. AUTOPRUEBA=1 hace que encenderse cambie el alto de los versos y, en la continua, quita el aislamiento de origen, y comprueba que ve las dos cosas.
 require("./aislar");
 const { chromium } = require("playwright");
 const URL = process.argv[2] || "http://127.0.0.1:8766/index.html", AUTO = process.env.AUTOPRUEBA === "1";
@@ -18,6 +19,28 @@ const URL = process.argv[2] || "http://127.0.0.1:8766/index.html", AUTO = proces
     await p.goto(URL + "#/" + ruta); await p.waitForSelector("#vista .vl, #vista .continuo", { timeout: 20000 }); await p.evaluate(() => document.fonts.ready); return { ctx, p };
   };
   const MED = () => { if (window.__falso) document.head.append(window.__falso); return { l: [...document.querySelectorAll("#vista .lectura > .vl")].map((e) => { const r = e.getBoundingClientRect(); return [r.top + scrollY - document.querySelector("#vista .lectura").getBoundingClientRect().top - scrollY, r.height]; }), alto: document.querySelector("#vista .lectura").offsetHeight }; };
+  // la continua: cada pantalla del capítulo, encendida y suelta, comparada píxel a píxel en el propio navegador
+  const continua = async (ancho, dens, tam, letra, ruta) => {
+    const et = "continua, " + ruta + ", " + ancho + " px, tamaño " + tam + ", " + letra;
+    const ctx = await b.newContext({ bypassCSP: true, viewport: { width: ancho, height: 900 }, deviceScaleFactor: dens, isMobile: ancho < 800, hasTouch: true, reducedMotion: "reduce" });
+    await ctx.addInitScript(([t, l]) => { try { localStorage.setItem("biex:intro:visto", "1"); localStorage.setItem("biex:ap", JSON.stringify({ v: 9, rst: 1, letra: l, tam: t, mov: "no" })); localStorage.setItem("biex:prefs", JSON.stringify({ disp: "continuo" })); } catch (e) { /* nada */ } }, [tam, letra]);
+    const p = await ctx.newPage(); p.on("pageerror", (e) => mal("error de la página: " + e.message));
+    await p.goto(URL + "#/" + ruta); await p.waitForSelector("#vista .continuo", { timeout: 20000 }); await p.evaluate(() => document.fonts.ready);
+    if (!(await p.waitForSelector("#vista .continuo[data-cvlig]", { timeout: 15000, state: "attached" }).catch(() => null))) { mal(et + ": no se enciende"); await ctx.close(); return; }
+    // solo el texto del capítulo: el halo del número activo y la cuenta regresiva del pie cambian solos entre foto y foto; en la autoprueba, sin el aislamiento de origen (como habría sido antes de L82)
+    await p.addStyleTag({ content: "body *:not(.continuo, .continuo *) { visibility: hidden !important } .continuo { visibility: visible !important } .continuo sup { color: #888 !important; text-shadow: none !important } header.barra, .barra-hoja { position: static !important }" + (AUTO ? " #vista .continuo:not([data-cvlig]) > .peri { contain: none !important }" : "") });
+    const n = await p.evaluate(() => { const l = [...document.querySelectorAll("#vista .continuo > .peri")]; return { l: l.length, lig: l.filter((x) => getComputedStyle(x).contentVisibility === "auto").length, cap: l.filter((x) => x.classList.contains("cod-p1") && getComputedStyle(x).contain !== "none").length }; });
+    if (!n.lig) mal(et + ": ningún párrafo se aligera"); if (n.cap) mal(et + ": el párrafo de la capitular quedó aislado");
+    const caja = await p.evaluate(() => { const r = document.querySelector("#vista .continuo").getBoundingClientRect(); return [Math.floor(r.top + scrollY), Math.min(5000, r.height)]; });
+    const fotos = async (on) => { await p.evaluate((on) => document.querySelector("#vista .continuo").toggleAttribute("data-cvlig", on), on); const l = []; for (let y = caja[0]; y < caja[0] + caja[1]; y += 800) { await p.evaluate((y) => new Promise((ok) => { scrollTo(0, y); requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(ok))); }), y); l.push((await p.screenshot()).toString("base64")); } return l; };
+    const con = await fotos(true), sin = await fotos(false); let dist = 0;
+    for (let i = 0; i < con.length; i++) if (con[i] !== sin[i]) dist += await p.evaluate(async (par) => {
+      const [x, y] = await Promise.all(par.map(async (q) => { const m = await createImageBitmap(await (await fetch("data:image/png;base64," + q)).blob()), k = new OffscreenCanvas(m.width, m.height).getContext("2d"); k.drawImage(m, 0, 0); return k.getImageData(0, 0, m.width, m.height).data; }));
+      let t = 0; for (let j = 0; j < x.length; j++) if (Math.abs(x[j] - y[j]) > 8) t++; return t; }, [con[i], sin[i]]);
+    if (dist) mal(et + ": al encenderse cambian " + dist + " puntos de lo pintado");
+    await ctx.close();
+  };
+  for (const x of AUTO ? [[412, 2, 5, "clara", "MRK/2"]] : [[412, 2.625, 1, "clara", "LUK/1"], [412, 3, 5, "calamo", "MRK/2"], [280, 2, 9, "dislexia", "JHN/3"], [1280, 1, 5, "tinta", "MRK/2"]]) await continua(...x);
   const medidas = (p) => p.evaluate(MED);
   const dif = (a, c) => a.l.length !== c.l.length ? 1e6 : a.l.reduce((m, x, i) => Math.max(m, Math.abs(x[0] - c.l[i][0]), Math.abs(x[1] - c.l[i][1])), Math.abs(a.alto - c.alto));
   const encendido = (p) => p.waitForSelector("#vista .lectura[data-cvlig]", { timeout: 15000, state: "attached" });
@@ -48,12 +71,10 @@ const URL = process.argv[2] || "http://127.0.0.1:8766/index.html", AUTO = proces
     await p.waitForFunction(() => performance.getEntriesByType("resource").some((r) => /manuscritos\/MRK\/2\.json/.test(r.name) && r.responseEnd), null, { timeout: 15000 }).catch(() => mal("las variantes del capítulo siguiente no se traen en calma")); await p.waitForTimeout(500);
     const n = await p.evaluate(() => new Promise((ok) => { const v0 = document.querySelector("#vista .btn-cap"); const f = () => { const v = document.querySelector("#vista .btn-cap"); if (v && v !== v0 && document.querySelector("#vista .vl")) return ok(document.querySelectorAll("#vista .vm-w").length); requestAnimationFrame(f); }; document.querySelector('#vista button[aria-label="Capítulo siguiente"]').click(); requestAnimationFrame(f); }));
     if (!n) mal("MRK/2: los puntos de las variantes no estaban en el primer cuadro");
-    await p.evaluate(() => { [...document.querySelectorAll("#vista button")].find((x) => /^Continuo/i.test(x.getAttribute("aria-label") || x.title || x.textContent)).click(); }); await p.waitForSelector("#vista .continuo"); await p.waitForTimeout(3500);
-    if (await p.evaluate(() => !!document.querySelector("#vista [data-cvlig]"))) mal("vista continua: se encendió");
     await ctx.close();
   }
   await b.close();
-  if (AUTO) { if (!fallos.length) { console.error("✗ autoprueba: no vio el alto falso"); process.exit(1); } console.log("✓ autoprueba: la prueba ve un verso que cambia de alto"); return; }
+  if (AUTO) { if (!fallos.some((x) => /un verso cambia/.test(x)) || !fallos.some((x) => /puntos de lo pintado/.test(x))) { console.error("✗ autoprueba: no vio el alto falso o el corrimiento en la continua"); process.exit(1); } console.log("✓ autoprueba: la prueba ve un verso que cambia de alto y un renglón corrido en la continua"); return; }
   if (fallos.length) { console.error("✗ ligero: " + fallos.length + " fallos"); process.exit(1); }
-  console.log("✓ ligero: ningún verso se mueve, la vista continua queda como estaba y los puntos llegan con el texto");
+  console.log("✓ ligero: ningún verso se mueve, en la continua no cambia un píxel y los puntos llegan con el texto");
 })();

@@ -490,10 +490,18 @@ html[data-paso="ant"] #vista .hoja > :not(.barra-hoja) { animation: entraIzq .32
 .av.cv-vis { content-visibility: visible; }
 @media print { .av { content-visibility: visible; } }
 /* L77 (2): los versos de la lectura fuera de la pantalla no se calculan. La marca la pone app.js (LIGERO) cuando el capítulo ya se dibujó
-   entero; el alto recordado es el real. Solo en la vista por versos: en la continua, al encenderlo, algunos renglones se corrían medio
-   píxel. overflow-clip-margin deja pintar los brillos del número que pasan del borde */
+   entero; el alto recordado es el real. overflow-clip-margin deja pintar los brillos del número que pasan del borde */
 #vista .lectura > .vl { contain-intrinsic-block-size: auto 6em; }
 #vista .lectura[data-cvlig] > .vl:not([data-cvno]) { content-visibility: auto; overflow-clip-margin: 14px; }
+/* L82 (BiEx, 23-dic-2026: «hallar la manera de poder implementarlo»): también los párrafos de la vista continua. Al aislar un párrafo, el
+   navegador redondea su lugar al píxel, y si eso pasa con el capítulo a la vista sus renglones se corren medio píxel. Por eso nacen aislados
+   («contain», desde el primer dibujo): al encenderse, ningún píxel cambia. El de la capitular queda fuera (sus trazos salen del párrafo).
+   Sin overflow-clip-margin (Safari antiguo) el aislamiento recortaría lo que asoma: ahí la vista queda como siempre */
+@supports (overflow-clip-margin: 60px) and (content-visibility: auto) {
+  #vista .continuo > .peri:not(.cod-p1) { contain: layout paint style; overflow-clip-margin: 60px; contain-intrinsic-block-size: auto 12em; }
+  #vista .continuo[data-cvlig] > .peri:not(.cod-p1):not([data-cvno]) { content-visibility: auto; }
+  @media print { #vista .continuo > .peri { contain: none !important; } }
+}
 @media print { #vista [data-cvlig] > * { content-visibility: visible !important; } }
 .av:first-child { border-top: 0; }
 .av-cab { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr); gap: 12px; align-items: baseline; margin-bottom: 10px; }
