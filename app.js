@@ -3441,7 +3441,35 @@
     } else vista().replaceChildren(nuevo);
     if (typeof observarPegada === "function") observarPegada();
     pausarFuera(vista());
+    LIGERO.armar();
   }
+  // L77 (2) (L21 (5), BiEx, 15-dic-2026: «poniendo en pausa correctamente todo lo que no está en la vista actual de la página»): los versos
+  // fuera de la pantalla dejan de calcularse (content-visibility, .cv-lig en app.css), y así abrir una ventana recalcula menos página. Se
+  // enciende en calma, cuando el capítulo ya se dibujó entero: el navegador recuerda el alto real de cada verso
+  // (contain-intrinsic-block-size: auto) y nada cambia de lugar; pasar de capítulo no paga nada. Si el texto cambia de medida (letra, tamaño,
+  // ancho, opciones), se suelta en ese mismo cuadro, se mide entero y vuelve a encenderse en calma.
+  const LIGERO = {
+    el: null, t: 0, ro: null, w: 0, h: 0,
+    soltar() { if (this.ro) this.ro.disconnect(); if (this.el) this.el.classList.remove("cv-lig"); this.el = null; clearTimeout(this.t); },
+    armar(ms) {
+      this.soltar();
+      if (!window.ResizeObserver || !(window.CSS && CSS.supports && CSS.supports("contain-intrinsic-block-size", "auto 6em"))) return;
+      this.t = setTimeout(() => { if (window.requestIdleCallback) requestIdleCallback(() => this.poner(), { timeout: 3000 }); else this.poner(); }, ms || 900);
+    },
+    poner() {
+      const z = $("#vista .lectura"), de = document.documentElement;
+      if (!z) return;
+      if (document.hidden || modal.open || de.classList.contains("desplazando") || restaurando()) return this.armar(900);
+      this.el = z; z.classList.add("cv-lig"); this.w = 0;
+      if (!this.ro) this.ro = new ResizeObserver(() => {
+        const x = this.el; if (!x || !x.isConnected) return;
+        const w = x.offsetWidth, hh = x.offsetHeight;
+        if (!this.w) { this.w = w; this.h = hh; return; }
+        if (Math.abs(w - this.w) > 0 || Math.abs(hh - this.h) > 1) this.armar(1200);
+      });
+      this.ro.observe(z);
+    },
+  };
   function estructuraLibro(b, cap, modo, versos, cuerpo) {
     const vb = volverBusqueda && volverBusqueda.ruta.split("/").slice(0, 3).join("/") === "#/" + b.c + "/" + cap ? volverBusqueda : null;
     const hoja = h("section", { class: "hoja" + (modo !== "a" && prefs.nivel ? " con-filtro" : "") + (modo !== "a" && prefs.disp !== "continuo" && store.get("jg:t", null) ? " jg-pies" : "") }, h("i", { class: "bh-centinela", "aria-hidden": "true" }), barraHoja(b, cap, modo, versos),
@@ -7019,7 +7047,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "4de5c9dde2", juego: "e7655d4b97", paralelos: "af729ff5cc", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "4de5c9dde2", juego: "501ec21fce", paralelos: "af729ff5cc", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];

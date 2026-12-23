@@ -154,6 +154,8 @@ jobs:
           node .github/pruebas/escudrina_muelle.js
           AUTOPRUEBA=1 node .github/pruebas/inmediatez.js
           node .github/pruebas/inmediatez.js
+          AUTOPRUEBA=1 node .github/pruebas/ligero.js
+          node .github/pruebas/ligero.js
       - name: Arranque de la app instalada (un solo negro, el logo de la pantalla de arranque y su salida)
         # L44 (2) (BiEx, 12-dic-2026): «hay un sobresalto en el ícono de BiEx, además esa primera pantalla debería ser espectacular, el logo
         # se puede quedar pero debería ser en alta definición y totalmente armónica la entrada de esa pantalla como su salida».
