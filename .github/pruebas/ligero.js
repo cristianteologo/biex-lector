@@ -1,4 +1,4 @@
-// Capítulo ligero (L77 (2), BiEx, 23-dic-2026): los versos fuera de la pantalla no se calculan (.cv-lig, app.js LIGERO) y los puntos de las
+// Capítulo ligero (L77 (2), BiEx, 23-dic-2026): los versos fuera de la pantalla no se calculan ([data-cvlig], app.js LIGERO) y los puntos de las
 // variantes llegan con el texto. Exige, en 412 px, con los tamaños de letra 1, 5 y 9:
 //   1. que al encenderse ningún verso cambie de lugar ni de alto (0,1 px) ni cambie el alto de la página;
 //   2. que en la vista continua no se encienda nunca (ahí corría medio píxel algunos renglones);
@@ -20,18 +20,18 @@ const URL = process.argv[2] || "http://127.0.0.1:8766/index.html", AUTO = proces
   const MED = () => { if (window.__falso) document.head.append(window.__falso); return { l: [...document.querySelectorAll("#vista .lectura > .vl")].map((e) => { const r = e.getBoundingClientRect(); return [r.top + scrollY - document.querySelector("#vista .lectura").getBoundingClientRect().top - scrollY, r.height]; }), alto: document.querySelector("#vista .lectura").offsetHeight }; };
   const medidas = (p) => p.evaluate(MED);
   const dif = (a, c) => a.l.length !== c.l.length ? 1e6 : a.l.reduce((m, x, i) => Math.max(m, Math.abs(x[0] - c.l[i][0]), Math.abs(x[1] - c.l[i][1])), Math.abs(a.alto - c.alto));
-  const encendido = (p) => p.waitForSelector("#vista .lectura.cv-lig", { timeout: 15000, state: "attached" });
+  const encendido = (p) => p.waitForSelector("#vista .lectura[data-cvlig]", { timeout: 15000, state: "attached" });
   const LISTO = "#vista .vm-w";
   for (const [tam, ruta] of AUTO ? [[5, "MRK/2"]] : [[1, "LUK/1"], [5, "MRK/2"], [9, "ROM/8"]]) {
     const et = ruta + ", tamaño " + tam; const { ctx, p } = await abrir(412, tam, ruta); await p.waitForSelector(LISTO, { timeout: 15000, state: "attached" });
     await encendido(p); await p.waitForTimeout(400);
     // (en la autoprueba, la medida va en el mismo paso: si no, la página nota el cambio de alto y suelta los versos ella sola)
-    if (AUTO) await p.evaluate(() => { window.__falso = document.createElement("style"); window.__falso.textContent = "#vista .lectura.cv-lig > .vl{padding-bottom:5px!important}"; });
-    const con = await p.evaluate(MED); await p.evaluate(() => document.querySelector("#vista .lectura").classList.remove("cv-lig")); const sin = await medidas(p);
+    if (AUTO) await p.evaluate(() => { window.__falso = document.createElement("style"); window.__falso.textContent = "#vista .lectura[data-cvlig] > .vl{padding-bottom:5px!important}"; });
+    const con = await p.evaluate(MED); await p.evaluate(() => document.querySelector("#vista .lectura").removeAttribute("data-cvlig")); const sin = await medidas(p);
     const d = dif(con, sin); if (d > 0.1) mal(et + ": al encenderse, un verso cambia " + d.toFixed(2) + " px");
     if (!AUTO) {
       // otro ancho: igual que recién abierto
-      await p.evaluate(() => document.querySelector("#vista .lectura").classList.add("cv-lig")); await p.setViewportSize({ width: 360, height: 800 }); await p.waitForTimeout(3200);
+      await p.evaluate(() => document.querySelector("#vista .lectura").setAttribute("data-cvlig", "")); await p.setViewportSize({ width: 360, height: 800 }); await p.waitForTimeout(3200);
       const otra = await abrir(360, tam, ruta); await otra.p.waitForSelector(LISTO, { timeout: 15000, state: "attached" }); await otra.p.waitForTimeout(600);
       const d2 = dif(await medidas(p), await medidas(otra.p)); if (d2 > 0.6) mal(et + ": tras cambiar el ancho, los versos difieren " + d2.toFixed(2) + " px de una página recién abierta"); await otra.ctx.close();
     }
@@ -49,7 +49,7 @@ const URL = process.argv[2] || "http://127.0.0.1:8766/index.html", AUTO = proces
     const n = await p.evaluate(() => new Promise((ok) => { const v0 = document.querySelector("#vista .btn-cap"); const f = () => { const v = document.querySelector("#vista .btn-cap"); if (v && v !== v0 && document.querySelector("#vista .vl")) return ok(document.querySelectorAll("#vista .vm-w").length); requestAnimationFrame(f); }; document.querySelector('#vista button[aria-label="Capítulo siguiente"]').click(); requestAnimationFrame(f); }));
     if (!n) mal("MRK/2: los puntos de las variantes no estaban en el primer cuadro");
     await p.evaluate(() => { [...document.querySelectorAll("#vista button")].find((x) => /^Continuo/i.test(x.getAttribute("aria-label") || x.title || x.textContent)).click(); }); await p.waitForSelector("#vista .continuo"); await p.waitForTimeout(3500);
-    if (await p.evaluate(() => !!document.querySelector("#vista .cv-lig"))) mal("vista continua: se encendió");
+    if (await p.evaluate(() => !!document.querySelector("#vista [data-cvlig]"))) mal("vista continua: se encendió");
     await ctx.close();
   }
   await b.close();

@@ -3444,13 +3444,13 @@
     LIGERO.armar();
   }
   // L77 (2) (L21 (5), BiEx, 15-dic-2026: «poniendo en pausa correctamente todo lo que no está en la vista actual de la página»): los versos
-  // fuera de la pantalla dejan de calcularse (content-visibility, .cv-lig en app.css), y así abrir una ventana recalcula menos página. Se
+  // fuera de la pantalla dejan de calcularse (content-visibility, [data-cvlig] en app.css), y así abrir una ventana recalcula menos página. Se
   // enciende en calma, cuando el capítulo ya se dibujó entero: el navegador recuerda el alto real de cada verso
   // (contain-intrinsic-block-size: auto) y nada cambia de lugar; pasar de capítulo no paga nada. Si el texto cambia de medida (letra, tamaño,
   // ancho, opciones), se suelta en ese mismo cuadro, se mide entero y vuelve a encenderse en calma.
   const LIGERO = {
     el: null, t: 0, ro: null, w: 0, h: 0,
-    soltar() { if (this.ro) this.ro.disconnect(); if (this.el) this.el.classList.remove("cv-lig"); this.el = null; clearTimeout(this.t); },
+    soltar() { if (this.ro) this.ro.disconnect(); if (this.el) this.el.removeAttribute("data-cvlig"); this.el = null; clearTimeout(this.t); },
     armar(ms) {
       this.soltar();
       if (!window.ResizeObserver || !(window.CSS && CSS.supports && CSS.supports("contain-intrinsic-block-size", "auto 6em"))) return;
@@ -3463,8 +3463,8 @@
       // un verso con algo que sale de su caja (a 280 px y letra grande, una palabra que no cabe) se queda como está: al no calcularse lo que
       // no se ve, el navegador recorta a la caja lo que sí se ve
       const l = [...z.children].filter((x) => x.classList.contains("vl")), sale = l.map((x) => x.scrollWidth > x.clientWidth || x.scrollHeight > x.clientHeight + 10);
-      l.forEach((x, i) => { if (x.classList.contains("cv-no") !== sale[i]) x.classList.toggle("cv-no", sale[i]); });
-      this.el = z; z.classList.add("cv-lig"); this.w = 0;
+      l.forEach((x, i) => { if (x.hasAttribute("data-cvno") !== sale[i]) x.toggleAttribute("data-cvno", sale[i]); });
+      this.el = z; z.setAttribute("data-cvlig", ""); this.w = 0;
       if (!this.ro) this.ro = new ResizeObserver(() => {
         const x = this.el; if (!x || !x.isConnected) return;
         const w = x.offsetWidth, hh = x.offsetHeight;

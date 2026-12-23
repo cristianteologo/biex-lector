@@ -480,12 +480,12 @@ html[data-paso="ant"] #vista .hoja > :not(.barra-hoja) { animation: entraIzq .32
 .av { content-visibility: auto; contain-intrinsic-block-size: auto 600px; }
 .av.cv-vis { content-visibility: visible; }
 @media print { .av { content-visibility: visible; } }
-/* L77 (2): los versos de la lectura fuera de la pantalla no se calculan. La clase la pone app.js (LIGERO) cuando el capítulo ya se dibujó
+/* L77 (2): los versos de la lectura fuera de la pantalla no se calculan. La marca la pone app.js (LIGERO) cuando el capítulo ya se dibujó
    entero; el alto recordado es el real. Solo en la vista por versos: en la continua, al encenderlo, algunos renglones se corrían medio
    píxel. overflow-clip-margin deja pintar los brillos del número que pasan del borde */
 #vista .lectura > .vl { contain-intrinsic-block-size: auto 6em; }
-#vista .lectura.cv-lig > .vl:not(.cv-no) { content-visibility: auto; overflow-clip-margin: 14px; }
-@media print { #vista .cv-lig > * { content-visibility: visible !important; } }
+#vista .lectura[data-cvlig] > .vl:not([data-cvno]) { content-visibility: auto; overflow-clip-margin: 14px; }
+@media print { #vista [data-cvlig] > * { content-visibility: visible !important; } }
 .av:first-child { border-top: 0; }
 .av-cab { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr); gap: 12px; align-items: baseline; margin-bottom: 10px; }
 .av-cab b { font-family: var(--f-display); color: var(--oro); font-size: 1.24rem; text-align: right; font-weight: 400; line-height: 1; }
