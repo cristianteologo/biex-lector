@@ -3,6 +3,15 @@
 # tocan las funciones de /api/*.
 /README.md / 301
 /.github/* / 301
+# Herramientas de wix/ (BiEx, 22-dic-2026, decisión 73): las usan la revisión automática y quien publica; a ningún lector le sirven. De
+# esa carpeta solo se sirve acceso.js, que carga el sitio oficial. La guarda .github/pruebas/publico.js exige una línea para cada una.
+/wix/sellar.py / 301
+/wix/biblia_seo.py / 301
+/wix/generar_insercion.py / 301
+/wix/acceso.plantilla.js / 301
+/wix/cargador.plantilla* / 301
+/wix/insercion.plantilla* / 301
+/wix/intro.plantilla* / 301
 
 # La mesa sinóptica cambió de dirección (BiEx, 4-dic-2026): /sinopsis-evangelios/ → /mesa-sinoptica/
 /sinopsis-evangelios /mesa-sinoptica/ 301

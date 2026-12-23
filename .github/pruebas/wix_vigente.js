@@ -24,16 +24,16 @@ const fallos = [];
 const ok = (c, m) => { console.log((c ? "✓ " : "✗ FALLA ") + m); if (!c) fallos.push(m); };
 const gen = (args) => cp.execFileSync("python3", [path.join(RAIZ, "wix", "generar_insercion.py"), ...args], { cwd: RAIZ, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
-const REPO = (/^REPO\s*=\s*"([^"]+)"/m.exec(fs.readFileSync(path.join(RAIZ, "wix", "generar_insercion.py"), "utf8")) || [])[1];
+const REPO = gen(["--repositorio"]).trim();
 const FIJO = "f1".repeat(20), NUEVO = "a7".repeat(20), OTRO = "c3".repeat(20);
 const P = "https://bibliaexacta.pages.dev/";
 
 // ------------------------------------------------------------------ 1) sin navegador
-ok(!!REPO, "generar_insercion.py dice el repositorio en una sola línea (REPO = \"" + REPO + "\")");
+ok(/^[\w.-]+\/[\w.-]+$/.test(REPO), "generar_insercion.py sabe de qué repositorio cargan los respaldos, sin llevarlo escrito");
 const INS = gen(["--sha", FIJO]), HL = gen(["--cargador", "--sha", FIJO]), INTRO = gen(["--intro"]);
 const API = 'https://api.github.com/repos/" + R + "/git/ref/heads/main';
 for (const [n, t] of [["inserción del lector", INS], ["copia headless", HL]]) {
-  ok(t.includes('R = "' + REPO + '"') && t.includes(API), n + ": pregunta a GitHub el último commit de main de " + REPO);
+  ok(t.includes('R = "' + REPO + '"') && t.includes(API), n + ": pregunta a GitHub el último commit de main de ese repositorio");
   ok(/setTimeout\(function \(\) \{[^\n]*?\},\s*2000\)/.test(t), n + ": la pregunta tiene un tope de 2 s");
   ok(/"https:\/\/cdn\.jsdelivr\.net\/gh\/" \+ R \+ "@" \+ s \+ "\/"/.test(t), n + ": la vía de jsDelivr se arma con el commit que responde GitHub");
   ok(t.includes(FIJO), n + ": el commit fijo sigue como último recurso");

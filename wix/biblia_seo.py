@@ -28,10 +28,9 @@ for c in SLUG:
     if c not in orden:
         orden.append(c)
 
-css = open(os.path.join(R, "wix/biblia.css"), encoding="utf-8").read()
+# los estilos de estas páginas se editan en biblia/biblia.css, el mismo archivo que se publica
+css = open(os.path.join(R, "biblia/biblia.css"), encoding="utf-8").read()
 v_css = hashlib.sha1(css.encode("utf-8")).hexdigest()[:10]
-os.makedirs(os.path.join(R, "biblia"), exist_ok=True)
-open(os.path.join(R, "biblia/biblia.css"), "w", encoding="utf-8").write(css)
 HOY = datetime.date.today().isoformat()
 
 
