@@ -1190,6 +1190,16 @@ html[data-mov="no"] .ser-in{transform:none!important}
 .ser-in.s25-on .si-fondo{opacity:.28;transition:opacity .38s ease-out}
 .ser-in.s25-on .si-niebla{opacity:.48}
 html[data-mov="no"] .s25-cv{transition:none}
+/* L73 · el ser interior en 3D: sin caja; su luz se deshace antes de llegar a la orilla del lienzo. El dibujo queda de respaldo */
+.ap-fig .ser-in{max-width:248px}
+.s3d-cv{position:absolute;left:-22%;top:-9%;width:144%;height:114%;display:block;opacity:0;pointer-events:none;z-index:4;transition:opacity .7s ease-out}
+.ser-in.s3d-on{transform:none!important;touch-action:pan-y;cursor:grab}
+.ser-in.s3d-on:active{cursor:grabbing}
+.ser-in.s3d-on .s3d-cv{opacity:1}
+.ser-in>.si-fondo,.ser-in>.si-niebla,.ser-in>.si-fig{transition:opacity .6s ease-out}
+.ser-in.s3d-on>.si-fondo,.ser-in.s3d-on>.si-niebla,.ser-in.s3d-on>.si-fig,.ser-in.s3d-on>.si-mo{opacity:0}
+.ser-in.s3d-fija>.si-fondo,.ser-in.s3d-fija>.si-niebla,.ser-in.s3d-fija>.si-fig,.ser-in.s3d-fija>.si-mo{display:none}
+html[data-mov="no"] .s3d-cv,html[data-mov="no"] .ser-in>*{transition:none}
 .av-fig{display:block;width:100%;max-width:184px;height:auto;margin:0 auto}
 .ap-piezas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 .ap-piezas li{position:relative;display:grid}
@@ -1203,6 +1213,7 @@ html[data-mov="no"] .s25-cv{transition:none}
 .ap-pips i.on{background:var(--gc);border-color:var(--gc);box-shadow:0 0 6px -1px var(--gc)}
 .ap-forja{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border-radius:14px;border:1px solid color-mix(in srgb,var(--oro) 26%,var(--linea-2));background:linear-gradient(110deg,color-mix(in srgb,var(--oro) 9%,transparent),transparent 70%)}
 .ap-forja .btn svg{width:15px;height:15px}
+@media (max-width:330px){.ap-forja{grid-template-columns:minmax(0,1fr)}.ap-forja>.btn{justify-self:start}}/* en pantallas muy angostas, el botón va debajo: antes tapaba el texto */
 .ap-n{display:grid;gap:2px;min-width:0}
 .ap-n b{font:600 .86rem/1.25 var(--f-ui);color:var(--tinta)}
 .ap-n small{font:400 .76rem/1.35 var(--f-ui);color:var(--tinta-2)}
@@ -7746,7 +7757,7 @@ html[data-mov="no"] .l49-card{animation:none}
   // (compositor); en pausa fuera de la pantalla, con la pestaña oculta y con «Sin animaciones». Si la figura aún no está en la
   // página (o se mueve al ponerse al día el Árbol), espera a estarlo en vez de detenerse para siempre.
   function vivirSer(caja, intento) {
-    if (!caja.animate || sinAnim() || caja._vive) return;
+    if (!caja.animate || sinAnim() || caja._vive || caja.classList.contains("s3d-on")) return;
     if (!caja.isConnected) { if ((intento | 0) < 50) setTimeout(() => vivirSer(caja, (intento | 0) + 1), 160); return; }
     caja._vive = true;
     observarModal();
@@ -7763,7 +7774,8 @@ html[data-mov="no"] .l49-card{animation:none}
     if (io) io.observe(caja);
     const alVolver = () => { if (vivo()) { respira(); gesto(); } };
     caja._desp = alVolver;
-    const parar = () => { clearTimeout(t1); clearTimeout(t2); if (io) io.disconnect(); document.removeEventListener("visibilitychange", alVolver); caja._desp = null; caja._vive = false; };
+    const parar = () => { clearTimeout(t1); clearTimeout(t2); if (io) io.disconnect(); document.removeEventListener("visibilitychange", alVolver); caja._desp = null; caja._vive = false; caja._parar = null; };
+    caja._parar = parar;
     // fuera del documento por un momento (al ponerse al día el Árbol): espera; si no vuelve en 30 s, se detiene
     const ausente = () => { if (caja.isConnected) { fuera = 0; return false; } if (++fuera > 20) { parar(); return true; } t1 = setTimeout(respira, 1500); return true; };
     function respira() {
@@ -7825,6 +7837,7 @@ html[data-mov="no"] .l49-card{animation:none}
       verso,
       h("div", { class: "jg-acciones" }, h("button", { class: "btn oro", type: "button", onclick: () => A.cerrarModal() }, h("span", { text: "Continuar" }))));
     A.abrirModal(() => A.cajaModal(A.cabModal("Forja", "Escudriña"), cuerpo), rehacerUna);
+    if (fig) setTimeout(() => ser3DMontar(fig, av, S.yo, [id, grNuevo]), 60); // la pieza se forja ante quien mira
     const anim = !sinAnim();
     setTimeout(() => { const luzP = fig && fig.querySelector('.fa-luz[data-pz="' + id + '"]'); if (anim) chispas(16, luzP || fig || cuerpo, ["estela", "brasas"]); }, 380);
     setTimeout(() => { const ef = av && av.ef ? av.ef[at] : null; if (ef != null) contarDesde(valA, (antes.ef && antes.ef[at]) | 0, ef, 900); }, 700);
@@ -9430,6 +9443,49 @@ html[data-mov="no"] .l49-card{animation:none}
     }
     return franja;
   }
+  // L73 (BiEx, 22-dic-2026) · El ser interior en 3D. ser3d.js se pide solo cuando la figura del Árbol está por verse; si el aparato no puede,
+  // o ahorra datos, queda el dibujo de siempre. Una sola escena: pasa de una figura a la siguiente sin volver a empezar.
+  const SER3D_V = "15bd16e135"; // huella de ser3d.js
+  let SER3D_CARGA = null, SER3D_VISTO = false;
+  // vive en un archivo aparte: antes de usarla se comprueba que trae lo que se le pide; si no, sigue el dibujo de siempre
+  const SER3D_PARTES = ["monta", "luce"], ser3D = () => { const m = window["BiExSer3D"]; return m && SER3D_PARTES.every((k) => typeof m[k] === "function") ? m : null; }, ser3DPrueba = () => window["__biexSer3D"];
+  const ser3DCabe = () => {
+    if (navigator.webdriver && !ser3DPrueba()) return false; // las pruebas generales miran el dibujo; las del ser lo piden
+    const red = navigator.connection; if (red && red.saveData) return false;
+    if (navigator.deviceMemory && navigator.deviceMemory < 2) return false;
+    return !!(window.WebGL2RenderingContext && window.Worker && window.IntersectionObserver);
+  };
+  const ser3DPedir = () => ser3D() ? Promise.resolve(true) : SER3D_CARGA || (SER3D_CARGA = new Promise((ok) => {
+    const s = document.createElement("script"); s.src = BASE_JG + "ser3d.js?v=" + SER3D_V; s.async = true;
+    s.onload = () => ok(!!ser3D()); s.onerror = () => { SER3D_CARGA = null; s.remove(); ok(false); }; document.head.append(s);
+  }));
+  // colores de lo que lleva puesto: los de siempre ya los conoce la escena; los de la Ola 7 van con su propio color
+  function ser3DDatos(av, y) {
+    const acc = av.acc || {}, propio = (id, ran) => { const p = c7(id); return p ? [l49ColorDe(id, ran, p), l49Color2De(id, ran, p, l49ColorDe(id, ran, p))] : null; }, au = acc.aura && propio(acc.aura, "aura"), ma = acc.manto && propio(acc.manto, "manto");
+    return { eq: Object.assign({}, av.eq), acc, etapa: av.etapa | 0, versos: (y && y.hoy && y.hoy.versos) | 0, aura: au ? au[0] : "", manto: ma ? [ma[0], ma[0]] : null };
+  }
+  // forja: [pieza, grado] cuando la figura está en la ventana de la forja
+  function ser3DMontar(caja, av, y, forja, intento) {
+    if (!ser3DCabe() || caja._s3d) return;
+    if (!caja.isConnected) { if ((intento | 0) < 50) setTimeout(() => ser3DMontar(caja, av, y, forja, (intento | 0) + 1), 160); return; }
+    // con una ventana encima, la escena es de la ventana: la del Árbol espera a que se cierre
+    const raiz = document.documentElement;
+    if (!caja.closest("dialog,.modal") && raiz.classList.contains("con-modal")) {
+      if (caja._s3dEsp) return; caja._s3dEsp = true;
+      const mo = new MutationObserver(() => { if (raiz.classList.contains("con-modal")) return; mo.disconnect(); caja._s3dEsp = false; ser3DMontar(caja, av, y, forja); }); mo.observe(raiz, { attributes: true, attributeFilter: ["class"] }); return;
+    }
+    caja._s3d = true;
+    const ver = () => ser3DPedir().then((si) => {
+      if (!si || !caja.isConnected) { caja._s3d = false; return; }
+      const d = ser3DDatos(av, y), nace = !SER3D_VISTO; SER3D_VISTO = true;
+      return ser3D().monta(caja, Object.assign(d, {
+        nace, forja, fija: ser3DPrueba() === "fija", quieta: sinAnim, ligera: modoLigero, inclina: () => (window.BiEx25D ? window.BiEx25D.leer() : { x: 0, y: 0 }), toca: () => { if (window.BiEx25D && window.BiEx25D.pedirPermiso) window.BiEx25D.pedirPermiso(); },
+        listo: () => setTimeout(() => { if (!caja.classList.contains("s3d-on")) return; caja.classList.add("s3d-fija"); if (caja._parar) caja._parar(); }, 800),
+        fuera: () => { caja._s3d = false; caja.classList.remove("s3d-fija"); vivirSer(caja); if (caja.isConnected && raiz.classList.contains("con-modal")) ser3DMontar(caja, av, y); }, // la ventana la tomó: vuelve al cerrarse
+      })).then((ok) => { if (!ok) caja._s3d = false; });
+    }).catch(() => { caja._s3d = false; });
+    const io = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) { io.disconnect(); ver(); } }, { rootMargin: "320px 0px" }); io.observe(caja);
+  }
   // Armadura: la figura y las seis piezas en rejilla (2 × 3) con su grado en cinco cuentas; la pieza elegida muestra abajo
   // qué gana con la forja siguiente y el botón para forjarla (se elige sola la primera que ya se puede forjar).
   function tarjetaArmadura(y, P, rehacer) {
@@ -9442,11 +9498,13 @@ html[data-mov="no"] .l49-card{animation:none}
     FIG_PREV = null;
     const serEl = previa || (CACHE_FIG = { sig: sigF, el: figuraArmadura(av) }).el;
     if (previa) setTimeout(() => { if (serEl._desp) serEl._desp(); else vivirSer(serEl); }, 60);
+    setTimeout(() => ser3DMontar(serEl, av, y), 80);
     const fig = h("div", { class: "ap-fig" }, serEl);
     const elegir = (i) => {
       const [id, n, at] = d.piezas[i], gr = av.eq[id] | 0, sig = d.forja[gr + 1], nAt = (d.atrib.find((a) => a[0] === at) || [])[1];
       [...piezas.children].forEach((li, j) => li.classList.toggle("sel", j === i));
       for (const gz of fig.querySelectorAll(".fa-luz")) gz.classList.toggle("on", gz.getAttribute("data-pz") === id);
+      if (serEl._s3d && ser3D()) ser3D().luce(id); // una luz recorre la pieza elegida
       det.replaceChildren(h("span", { class: "ap-n" }, h("b", { text: n + " · " + d.grados[gr] + (sig ? " › " + d.grados[gr + 1] : "") }),
         // (BiEx, 15-nov-2026, 19:25) al final de la línea, las dracmas que tiene ahora
         h("small", {}, "Fortalece ", h("b", { class: "ap-atn", style: "--ac:" + (ATR_COL[at] || "var(--oro)"), text: nAt }), " (+" + 2 * gr + (sig ? " › +" + 2 * (gr + 1) : "") + ")" + (sig ? " · " + sig.dr + "\u00a0dr." + (sig.cantos ? " + " + plural(sig.cantos, "canto", "cantos") : "") : " · grado máximo"),
