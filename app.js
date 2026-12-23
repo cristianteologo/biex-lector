@@ -6945,7 +6945,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "4de5c9dde2", juego: "6e1c760638", paralelos: "af729ff5cc", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "4de5c9dde2", juego: "89c97e78be", paralelos: "af729ff5cc", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -7019,6 +7019,7 @@
         escudoRecogido: () => raizPila.classList.contains("pila-quieta") && !raizPila.classList.contains("pila-ver-izq"),
         versoFoco: () => esc.vFoco || null,
         zona: () => ILUM_LOCAL.zona(), // L43: la zona de activación del verso, la misma para las dos iluminaciones y para su flecha
+        zonaDecidir, // L79: y la misma regla para elegir el verso activo
         cuadro: CUADRO, // L21 (4): medir tras el cuadro y escribir en el siguiente, junto con las lecturas del lector
         enPieActual: () => !!enPieGlobal,
         guiaSeccion: (sec) => guiaSeccion(sec),
@@ -7100,8 +7101,25 @@
   //  · una sola zona para las dos iluminaciones (esta y la de Escudriña, que la pide con A.zona) y para la flecha que la muestra;
   //  · se iluminan todos los números que tocan la zona, y el verso activo es el último que la tocó (AC10), también en un desplazamiento
   //    rápido y al subir (antes, con dos números en la zona se elegía uno u otro según la búsqueda).
+  // L79 (BiEx, 23-dic-2026: «cuando se desplaza hacia arriba de regreso el avance de los versos, que esa flechita vuelva a activar el
+  // verso anterior sin necesidad de esperar que la flechita toque el número del verso anterior a ella»): si ningún número toca la zona,
+  // el verso activo es el que la flecha señala, el que la atraviesa con su texto. Al bajar es lo mismo de antes (el último número que la
+  // tocó); al subir, el anterior se activa en cuanto el número del actual sale por debajo. ZONA_HOLGURA evita el titileo: el número que
+  // acaba de salir por debajo suelta el verso a esos px, así un temblor del dedo en el borde no lo enciende y lo apaga.
+  // La regla vive aquí una sola vez y la usan las dos iluminaciones (Escudriña la pide con A.zonaDecidir).
+  //  dentro: los números que tocan la zona, de arriba abajo · cruza: el verso cuyo texto la atraviesa (0 si ninguno) · bajo: el primer
+  //  número por debajo · falta: px entre el fin de la zona y ese número · previo: el verso activo · antes: los que ya la tocaban
+  const ZONA_HOLGURA = 8;
+  function zonaDecidir({ dentro, cruza, bajo, falta, previo, antes, sube }) {
+    if (dentro.length) {
+      const llega = dentro.filter((v) => !antes.includes(v));
+      return llega.length ? llega[sube ? 0 : llega.length - 1] : dentro.includes(previo) ? previo : dentro[sube ? 0 : dentro.length - 1];
+    }
+    if (previo && previo === bajo && (falta < ZONA_HOLGURA || !cruza)) return previo;
+    return cruza;
+  }
   const ILUM_LOCAL = (() => {
-    let haloEl = null, hojaEl = null, flechaEl = null, raf = 0, medirRaf = 0, st = 0, on = false, activos = [], pos = [], T0 = 0, H0 = 0, ro = null, ultimo = "", vAct = 0;
+    let haloEl = null, hojaEl = null, flechaEl = null, vSen = 0, vivT = 0, vivY = 0, vivF = "", raf = 0, medirRaf = 0, st = 0, on = false, activos = [], pos = [], T0 = 0, H0 = 0, ro = null, ultimo = "", vAct = 0;
     let Z = [0, 0], zOk = false, antesZ = [], yAnt = null, txt = [0, 0], halosX = [], ultX = [], ultF = "", verF = null;
     const conJuego = () => !!(window.BiExJuego && store.get("jg:t", null));
     const tope = () => {
@@ -7159,22 +7177,40 @@
       for (let k = lo; k < pos.length; k++) { if (pos[k].arriba - y >= b) { bajo = pos[k]; break; } dentro.push(pos[k]); }
       return { dentro, cruza: lo > 0 ? pos[lo - 1] : null, bajo };
     };
-    // el verso activo: el último número que tocó la zona (si llegan varios a la vez, al bajar el de más abajo y al subir el de más
-    // arriba); mientras ninguno la toca, sigue ese, salvo que en un desplazamiento rápido hayan pasado otros: entonces, el vecino de la
-    // zona por ese lado. Como en Escudriña, sigue solo mientras su verso se ve: si un verso largo lo dejó fuera de la pantalla, pasa al
-    // verso que la zona atraviesa (nunca se ilumina uno que no se ve)
+    // el verso activo (zonaDecidir): el último número que tocó la zona o, si ninguno la toca, el verso que la flecha señala con su texto.
+    // Nunca se ilumina uno que no se ve
     const decidir = (y, sube, previo, antes) => {
-      const { dentro, cruza, bajo } = enZona(y);
-      if (dentro.length) {
-        const llega = dentro.filter((q) => !antes.includes(q.v));
-        return { p: llega.length ? llega[sube ? 0 : llega.length - 1] : (dentro.find((q) => q.v === previo) || dentro[sube ? 0 : dentro.length - 1]), dentro };
-      }
-      const act = previo ? pos.find((q) => q.v === previo) : null, H = H0 || innerHeight;
+      const { dentro, cruza, bajo } = enZona(y), H = H0 || innerHeight;
+      const v = zonaDecidir({ dentro: dentro.map((q) => q.v), cruza: cruza ? cruza.v : 0, bajo: bajo ? bajo.v : 0, falta: bajo ? bajo.arriba - y - Z[1] : Infinity, previo, antes, sube });
+      if (dentro.length) return { p: dentro.find((q) => q.v === v), dentro };
       const seVe = (q) => !!q && q.eb - y > T0 + 2 && q.et - y < H;
-      const p = act && bajo && act.v > bajo.v ? bajo : act && cruza && act.v < cruza.v ? cruza : act;
+      const p = v ? pos.find((q) => q.v === v) : null;
       if (seVe(p)) return { p, dentro };
       const c = cruza || pos[0];
       return { p: seVe(c) ? c : null, dentro };
+    };
+    // L79: la flecha responde cuando cambia el verso que señala: un paso breve hacia el texto y vuelta (solo transform, en su envoltura)
+    const senal = (v) => {
+      if (vSen === v) return;
+      const habia = vSen; vSen = v;
+      const f = flechaEl && flechaEl.firstElementChild;
+      if (!habia || !v || !verF || !f || !f.animate || quieto()) return;
+      f.animate([{ transform: "none" }, { transform: "translate3d(3px,0,0)", offset: 0.4 }, { transform: "none" }], { duration: 260, easing: "cubic-bezier(.3,.7,.3,1)" });
+    };
+    // L79: mientras se desplaza despacio (el paso de quien lee: menos de VIVO_PXMS), la iluminación sigue a la flecha sin esperar a que el
+    // dedo se detenga. Solo compara el desplazamiento con lo ya medido, como mucho cada 90 ms y después de pintar (CUADRO); si lo que toca
+    // la zona no cambió, no hace nada. En un desplazamiento rápido se espera a que se asiente, como siempre.
+    const VIVO_PXMS = 0.7;
+    const vivo = () => {
+      if (!on || !pos.length || document.hidden) return;
+      const t = performance.now(); if (t - vivT < 90) return;
+      const y = window.scrollY, dt = t - vivT, lento = dt < 600 && Math.abs(y - vivY) / dt < VIVO_PXMS;
+      vivT = t; vivY = y;
+      const { dentro, cruza, bajo } = enZona(y), f = dentro.map((q) => q.v).join(",") + "|" + (dentro.length ? "" : (cruza ? cruza.v : 0) + (bajo && bajo.arriba - y - Z[1] < ZONA_HOLGURA ? "~" : ""));
+      if (f === vivF) return;
+      if (!lento) return;
+      vivF = f;
+      if (conJuego()) { if (window.BiExJuego && BiExJuego.zonaCambio) BiExJuego.zonaCambio(); } else pedir();
     };
     const tfHalo = (q) => {
       const w = Math.max(30, q.w + 24), hh = Math.max(28, q.h + 16);
@@ -7221,7 +7257,7 @@
     const pedir = () => { if (!raf && on) raf = requestAnimationFrame(pintar); };
     // Durante un desplazamiento continuo (inercia o rueda), el halo espera 160 ms a que se asiente (como LB.st en juego.js):
     // evita recalcular capas (Layerize/PrePaint) en cada cuadro y desliza suavemente al verso al detenerse o leer despacio.
-    const pedirScroll = () => { if (!on) return; clearTimeout(st); st = setTimeout(pedir, 160); };
+    const pedirScroll = () => { if (!on) return; clearTimeout(st); st = setTimeout(pedir, 160); CUADRO.pedir("zonaVivo", vivo); };
     const remedir = () => {
       if (!on || medirRaf) return;
       zOk = false;
@@ -7242,7 +7278,7 @@
       if (haloEl && haloEl.isConnected) haloEl.classList.add("biex-luz-oc");
       for (const x of halosX) x.classList.add("biex-luz-oc");
       verFlecha(false);
-      ultimo = "oc"; ultX = []; vAct = 0; pos = []; activos = []; antesZ = []; yAnt = null; zOk = false;
+      ultimo = "oc"; ultX = []; vAct = 0; vSen = 0; vivF = ""; pos = []; activos = []; antesZ = []; yAnt = null; zOk = false;
     };
     const montar = (modo) => {
       if (modo === "a") { desmontar(); return; }
@@ -7259,8 +7295,7 @@
       else if (haloEl !== h0.lastElementChild) h0.append(haloEl);
       halosX = [...h0.querySelectorAll(":scope > .biex-luz-x")]; ultX = [];
       if (!flechaEl) {
-        flechaEl = h("span", { class: "biex-zona-f", "aria-hidden": "true" });
-        flechaEl.append(svg('<path d="M.6 .7 9.4 8 .6 15.3 3.1 8Z"/>', "0 0 10 16"));
+        flechaEl = h("span", { class: "biex-zona-f", "aria-hidden": "true" }, h("i", {}, svg('<path d="M.6 .7 9.4 8 .6 15.3 3.1 8Z"/>', "0 0 10 16")));
         document.body.append(flechaEl);
       }
       if (typeof ResizeObserver === "function") { if (ro) ro.disconnect(); ro = new ResizeObserver(remedir); ro.observe(h0); }
@@ -7283,6 +7318,7 @@
       return r.p ? r.p.v : 0;
     };
     ILUM_VERSO = verso;
+    document.addEventListener("biex:verso-activo", (e) => senal((e.detail && e.detail.v) || 0));
     // para las pruebas (.github/pruebas/zona.js): la zona medida, el verso activo y los números iluminados sin sesión
     if (navigator.webdriver) window.__biexZona = { zona, tope: () => T0, verso: () => vAct, luz: () => (on && pos.length ? [haloEl, ...halosX].filter((x) => x && x.isConnected && !x.classList.contains("biex-luz-oc")).length : 0) };
     return { montar, pedir, verso, zona };

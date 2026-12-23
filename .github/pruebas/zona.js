@@ -11,10 +11,12 @@
 //   2) todo número que toca la zona tiene su halo, centrado en él (±2 px), y no hay halos de más (mientras ninguno la toca, a lo sumo
 //      el del verso activo);
 //   3) el verso activo es el último número que tocó la zona (AC10): si llegan varios a la vez, al bajar el de más abajo y al subir el
-//      de más arriba; mientras ninguno la toca sigue ese, salvo que en un desplazamiento rápido hayan pasado otros (entonces, el vecino
-//      de la zona por ese lado);
+//      de más arriba; mientras ninguno la toca, el verso que la flecha señala con su texto (L79, BiEx, 23-dic-2026: «que esa flechita
+//      vuelva a activar el verso anterior sin necesidad de esperar que la flechita toque el número del verso anterior a ella»): al subir,
+//      el anterior se activa cuando el número del actual salió 8 px por debajo de la zona;
 //   4) con sesión, la zona es la misma que mide el lector (una sola para las dos iluminaciones y para la flecha) y el «Leído» nombra
-//      todos los versos de la zona («versos 16, 17 y 18»).
+//      todos los versos de la zona («versos 16, 17 y 18»);
+//   5) en un desplazamiento lento y seguido (sin detenerse), el verso activo sigue a la flecha mientras se mueve, no solo al parar.
 // Uso: python3 -m http.server 8766 (en la raíz del repositorio) y node .github/pruebas/zona.js [url]
 // Opcional: ANCHOS=412  TAMS=1,9  VISTAS=versos,continuo  SESION=0|1  RUTAS='1TH/5:13-24'  PARALELO=4
 //           AUTOPRUEBA=1 (esconde a propósito los halos de más y corre la flecha, y comprueba que la prueba lo ve)
@@ -31,7 +33,9 @@ const VISTAS = lista(process.env.VISTAS, AUTO ? "continuo" : "versos,continuo");
 const SESIONES = lista(process.env.SESION, "0,1").map((x) => x === "1");
 // 1 Tesalonicenses 5:13–24, versos cortos juntos (hasta tres números en la zona); YÔḥānā́n 11:33–37, uno muy corto entre otros más largos
 // (este, solo en 412 px si no se piden otras rutas)
-const RUTAS = lista(process.env.RUTAS, AUTO ? "1TH/5:13-24" : "1TH/5:13-24,JHN/11:33-37").map((r) => {
+// L79: 1 Corintios 1:5–9, versos largos seguidos (los de la captura de BiEx), también solo en 412 px
+const SOLO412 = ["JHN/11", "1CO/1"];
+const RUTAS = lista(process.env.RUTAS, AUTO ? "1TH/5:13-24" : "1TH/5:13-24,JHN/11:33-37,1CO/1:5-9").map((r) => {
   const [ruta, t] = r.split(":"), [d, hh] = t.split("-").map(Number);
   return { ruta, d, hh };
 });
@@ -91,24 +95,24 @@ function medir(ses) {
   return out;
 }
 
-// el verso activo que manda la regla (AC10, con la corrección del desplazamiento rápido y «sigue mientras se ve»); null: justo en el
-// borde de la pantalla o de las barras, donde cualquiera de los dos vale
+// el verso activo que manda la regla (AC10 y, sin números en la zona, el que la flecha señala: L79); null: justo en un borde (el de la
+// pantalla, el de las barras o los 8 px de holgura), donde cualquiera de los dos vale
+const HOLGURA = 8;
 function esperado(m, previo, antes, sube) {
   const [a, b] = m.Z, dentro = [], v = m.nums;
-  let cruza = 0, bajo = 0;
-  for (const q of v) { if (q.t >= b) { bajo = q.v; break; } if (q.b > a) dentro.push(q.v); else cruza = q.v; }
+  let cruza = 0, bajo = 0, falta = Infinity;
+  for (const q of v) { if (q.t >= b) { bajo = q.v; falta = q.t - b; break; } if (q.b > a) dentro.push(q.v); else cruza = q.v; }
   if (dentro.length) {
     const llega = dentro.filter((x) => !antes.includes(x));
     return { e: llega.length ? llega[sube ? 0 : llega.length - 1] : dentro.includes(previo) ? previo : dentro[sube ? 0 : dentro.length - 1], dentro, cruza, bajo };
   }
-  // como en las dos iluminaciones: sigue solo mientras su verso se ve; si quedó fuera de la pantalla (un verso largo pasó por la zona
-  // sin que otro número la tocara), el verso que la zona atraviesa, o ninguno
+  // como en las dos iluminaciones: el verso que la zona atraviesa; el de abajo sigue solo mientras su número acaba de salir (la holgura)
+  // o si no hay ninguno arriba. Nunca uno que no se ve
   const de = (x) => v.find((n) => n.v === x);
   const seVe = (x) => { const n = de(x); return !!n && n.eb > m.T + 2 && n.et < m.H; };
   const borde = (x) => { const n = de(x); return !!n && (Math.abs(n.eb - m.T - 2) < 3 || Math.abs(n.et - m.H) < 3); };
-  let e = previo;
-  if (previo && bajo && previo > bajo) e = bajo;
-  else if (previo && cruza && previo < cruza) e = cruza;
+  if (previo && previo === bajo && cruza && Math.abs(falta - HOLGURA) < 1.5) return { e: null, dentro, cruza, bajo };
+  let e = previo && previo === bajo && (falta < HOLGURA || !cruza) ? previo : cruza;
   if (e && borde(e)) return { e: null, dentro, cruza, bajo };
   if (!e || !seVe(e)) {
     const c = cruza || (v[0] ? v[0].v : 0);
@@ -207,6 +211,28 @@ async function recorrer(b, conf, fallos, cuenta) {
       }
       if (pasos < 3) mal("recorrido", "el recorrido no avanzó (" + pasos + " pasos)");
     }
+    // 5) en vivo: 3 px cada 30 ms (unos 100 px por segundo, el paso de quien lee), sin detenerse, hacia abajo y hacia arriba. Se mide
+    // cuánto tarda el verso activo en ser el que la flecha señala (con margen para una máquina lenta; antes no cambiaba hasta parar)
+    for (const sube of [false, true]) {
+      await p.evaluate(([v, sube]) => { const el = document.getElementById("v" + v), n = el.querySelector(".vn, sup") || el, r = n.getBoundingClientRect(); scrollTo({ top: scrollY + r.top - innerHeight * (sube ? 0.2 : 0.6), behavior: "instant" }); }, [sube ? ruta.hh : ruta.d, sube]);
+      await p.waitForTimeout(ESPERA * 2);
+      const r = await p.evaluate(async ([sube, ses, H]) => {
+        const nums = () => [...document.querySelectorAll("#vista .hoja [id^='v']")].filter((e) => /^v\d+$/.test(e.id)).map((e) => { const n = e.querySelector(".vn, sup") || e, tn = [...n.childNodes].reverse().find((x) => x.nodeType === 3) || n, g = document.createRange(); g.selectNodeContents(tn); const q = g.getBoundingClientRect(); return { v: +e.id.slice(1), t: q.top, b: q.bottom }; });
+        const act = () => (ses ? window.__biexJg.lb().v : window.__biexZona.verso());
+        let mal = 0, peor = 0, donde = "", cambios = 0, ant = act();
+        for (let k = 0; k < 90; k++) {
+          scrollBy({ top: sube ? -3 : 3, behavior: "instant" });
+          await new Promise((ok) => setTimeout(ok, 30));
+          const [a, b] = window.__biexZona.zona(), ns = nums(), v = act(), t = performance.now();
+          if (v !== ant) { cambios++; ant = v; }
+          let cruza = 0, falta = Infinity, dentro = 0;
+          for (const q of ns) { if (q.t >= b) { falta = q.t - b; break; } if (q.b > a) dentro++; cruza = q.v; }
+          if (!dentro && cruza && falta > H + 4 && v !== cruza) { if (!mal) mal = t; if (t - mal > peor) { peor = t - mal; donde = "activo " + v + ", la flecha señala el " + cruza; } } else mal = 0;
+        }
+        return { peor, donde, cambios };
+      }, [sube, ses, HOLGURA]);
+      if (r.peor > 600) mal("vivo", "en un desplazamiento lento " + (sube ? "hacia arriba" : "hacia abajo") + " el verso activo tardó " + Math.round(r.peor) + " ms en ser el que la flecha señala (" + r.donde + ")");
+    }
     if (errores.length) mal("errores", "errores de la página: " + [...new Set(errores)].slice(0, 3).join(" | "));
   } catch (e) {
     mal("error", "la prueba no pudo seguir: " + e.message.split("\n")[0]);
@@ -217,7 +243,7 @@ async function recorrer(b, conf, fallos, cuenta) {
   const b = await chromium.launch();
   const confs = [];
   for (const ruta of RUTAS) for (const ancho of ANCHOS) {
-    if (!process.env.RUTAS && ruta.ruta === "JHN/11" && ancho !== 412) continue;
+    if (!process.env.RUTAS && SOLO412.includes(ruta.ruta) && ancho !== 412) continue;
     for (const tam of TAMS || (ancho === 412 ? [1, 5, 9] : [1, 9])) for (const vista of VISTAS) for (const ses of SESIONES) confs.push({ ruta, ancho, tam, vista, ses });
   }
   const fallos = [], cuenta = { conf: 0, pasos: 0 };
@@ -240,5 +266,5 @@ async function recorrer(b, conf, fallos, cuenta) {
     console.log("✗ zona: " + graves.length + " hallazgos en " + cuenta.conf + " configuraciones (" + cuenta.pasos + " pasos)");
     process.exit(1);
   }
-  console.log("✓ zona: " + cuenta.conf + " configuraciones y " + cuenta.pasos + " pasos: la flecha centrada en la zona y quieta, sin tocar el texto; cada número de la zona con su halo; el verso activo, el último que la tocó; con sesión, la misma zona y el «Leído» con todos sus versos");
+  console.log("✓ zona: " + cuenta.conf + " configuraciones y " + cuenta.pasos + " pasos: la flecha centrada en la zona y quieta, sin tocar el texto; cada número de la zona con su halo; el verso activo, el último que la tocó o el que la flecha señala, también en movimiento; con sesión, la misma zona y el «Leído» con todos sus versos");
 })();

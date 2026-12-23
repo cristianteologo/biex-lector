@@ -12589,8 +12589,8 @@ html[data-mov="no"] .l49-card{animation:none}
   // un renglón, más o menos del 38 % al 43 % del alto de la ventana; igual en las dos vistas y en cualquier dispositivo, sin
   // pelear con las barras que se pliegan y se despliegan. Manda el verso cuyo NÚMERO fue el último en tocar la zona (ya no el
   // que más palabras tiene en ella: así ningún verso corto, como YÔḥānā́n 1:2, se queda sin detectar); si hay dos números a la
-  // vez en la zona, se ofrecen los dos. Mientras ningún número la toca, sigue el último; si ese ya no está a la vista, vale el
-  // verso cuyo texto atraviesa la zona.
+  // vez en la zona, se ofrecen los dos. Mientras ningún número la toca, vale el verso cuyo texto atraviesa la zona, el que señala
+  // la flecha (L79, BiEx, 23-dic-2026: al subir, el anterior se activa sin esperar a que su número llegue; antes seguía el último).
   const ZONA = [0.38, 0.43];
   // BiEx (13-nov-2026, 1 Τιmόdsεος 1): la franja no se mueve cuando las barras se pliegan o se despliegan: se mide con su
   // alto desplegado (offsetHeight no cambia con la transformación que las esconde), no con lo que se ve en ese instante
@@ -12644,11 +12644,11 @@ html[data-mov="no"] .l49-card{animation:none}
       if ((ru && ru.bottom <= T + 2) || (rp && rp.top >= innerHeight)) { LB.zona = []; LB.dos = null; R.vf = 0; return 0; }
     }
     const [a, b] = zonaLectura(), vis = LB.vis && LB.vis.size ? LB.vis : null, dentro = [];
-    let cruza = 0, bajo = 0;
+    let cruza = 0, bajo = 0, falta = Infinity;
     for (const el of R.els) {
       const v = +el.id.slice(1); if (vis && !vis.has(v)) continue;
       const nr = rectNum(el); if (!nr.height) continue;
-      if (nr.top >= b) { bajo = v; break; } // el primer número debajo de la zona
+      if (nr.top >= b) { bajo = v; falta = nr.top - b; break; } // el primer número debajo de la zona
       cruza = v; // el último número que empieza antes del fin de la zona: su texto la atraviesa
       if (nr.bottom > a) dentro.push(v);
     }
@@ -12663,12 +12663,9 @@ html[data-mov="no"] .l49-card{animation:none}
       return R.vf;
     }
     LB.zona = []; LB.dos = null;
-    // AC10: mientras ningún número toca la zona, sigue el último que la tocó, el de justo arriba (al bajar) o el de justo abajo (al
-    // subir). Si entre una lectura y otra pasaron varios números (un desplazamiento rápido), el último que la tocó es el vecino de la
-    // zona por ese lado, nunca uno que quedó lejos (L43, BiEx, 13-dic-2026: «cuando están juntos o separados si acaso por 1 o 2
-    // renglones, suele generar problema»)
-    if (R.vf && bajo && R.vf > bajo) R.vf = bajo;
-    else if (R.vf && cruza && R.vf < cruza) R.vf = cruza;
+    // L79: mientras ningún número toca la zona, el verso que la flecha señala con su texto (la misma regla que sin sesión, zonaDecidir);
+    // sin ella (una copia sin conexión de la página anterior), el que la zona atraviesa
+    R.vf = A && A.zonaDecidir ? A.zonaDecidir({ dentro, cruza, bajo, falta, previo: R.vf, antes, sube }) : cruza || R.vf;
     const sigue = R.vf && document.getElementById("v" + R.vf);
     if (sigue && (!vis || vis.has(R.vf))) { const r = sigue.getBoundingClientRect(); if (r.bottom > T + 2 && r.top < innerHeight) return R.vf; }
     const cand = cruza || +R.els[0].id.slice(1);
@@ -15885,6 +15882,7 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
     // AA9: hoy (marcado hoy), antes (marcado otro día), repaso (marcado hoy como repaso)
     estadoVerso: (c, cap, v) => (S.token && R.lib === c && R.cap === cap ? { hoy: yaLeido(v), antes: marcadoAntes(c + "." + cap, v), repaso: esRepaso(c, cap, v), veces: vecesDe(c + "." + cap, v), k: lecturasK() } : null),
     // el verso que se está leyendo (el del hilo de luz): referencia al cambiar de vista y para sincronizar el marcador flotante (14-nov-2026 · Argon 23-nov-2026)
+    zonaCambio: () => { if (LB.el && R.lib) pedirLB(); }, // L79: el lector avisa que la zona toca otra cosa (desplazamiento lento)
     versoActivo: (c, cap) => (R.lib && (!c || R.lib === c) && (!cap || R.cap === cap) && (LB.v || R.vf)) || 0,
     // V22 · benignidad: compartir un verso o un capítulo hace crecer ese aspecto del fruto (cuenta una vez al día por pasaje)
     async compartido(hh) {

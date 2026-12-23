@@ -5410,6 +5410,7 @@ html[data-mov="no"] .biex-luz-v { transition: none; }
    o sin sesión). La coloca ILUM_LOCAL (app.js) con una transformación al medir (al montar el capítulo, al cambiar la ventana o la letra),
    nunca al desplazar; se ve cuando la zona está sobre el texto del capítulo. Vectorial; su fundido, solo de opacidad. */
 .biex-zona-f { position: fixed; left: 0; top: 0; z-index: 6; width: 8px; height: 13px; color: var(--oro-vivo); pointer-events: none; opacity: 0; transition: opacity .3s ease; will-change: opacity; }
+.biex-zona-f i { display: block; width: 100%; height: 100%; }
 .biex-zona-f svg { display: block; width: 100%; height: 100%; overflow: visible; fill: currentColor; filter: drop-shadow(0 0 2px color-mix(in srgb, var(--oro) 55%, transparent)); }
 .biex-zona-f.biex-zona-ver { opacity: .78; }
 @media (max-width: 600px) { .biex-zona-f { width: 5px; height: 10px; } }
