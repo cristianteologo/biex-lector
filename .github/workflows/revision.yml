@@ -430,6 +430,12 @@ jobs:
           node .github/pruebas/traspaso.js
           node .github/pruebas/peticiones.js
           node .github/pruebas/peticiones_juego.js
+      - name: Avisos con versos (el texto de la Lectura letra por letra, «Leído» con su tiempo de seguridad y 2 avisos a la vista como mucho)
+        # L80 (BiEx, 23-dic-2026): «que se puedan leer desde esa notificación y desde esa misma notificación marcar si se leyó pero habilitando
+        # el marcado únicamente si pasan los segundos de seguro» y «máximo 2 notificaciones activas».
+        run: |
+          (python3 -m http.server 8775 > /dev/null 2>&1 &) ; sleep 1
+          node .github/pruebas/avisos_lectura.js http://127.0.0.1:8775/index.html
       - name: Los respaldos de Wix cargan la versión vigente de main y, sin GitHub, la fija (L67)
         run: node .github/pruebas/wix_vigente.js
 

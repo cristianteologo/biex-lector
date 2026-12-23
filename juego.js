@@ -15886,6 +15886,7 @@ ${y.fundador && y.n ? '<p class="primicia">Primicia n.º <b class="num">0</b> de
     estadoVerso: (c, cap, v) => (S.token && R.lib === c && R.cap === cap ? { hoy: yaLeido(v), antes: marcadoAntes(c + "." + cap, v), repaso: esRepaso(c, cap, v), veces: vecesDe(c + "." + cap, v), k: lecturasK() } : null),
     // el verso que se está leyendo (el del hilo de luz): referencia al cambiar de vista y para sincronizar el marcador flotante (14-nov-2026 · Argon 23-nov-2026)
     versoActivo: (c, cap) => (R.lib && (!c || R.lib === c) && (!cap || R.cap === cap) && (LB.v || R.vf)) || 0,
+    ponerAlDia: () => { if (S.token) pedir("/yo").then((r) => { if (r && !r.error) actualizarYo(r.yo); }); }, // L80: algo se marcó desde un aviso
     // V22 · benignidad: compartir un verso o un capítulo hace crecer ese aspecto del fruto (cuenta una vez al día por pasaje)
     async compartido(hh) {
       const m = /^#\/([1-3A-Z]{3})\/(\d{1,3})(?:\/[a-z]+)?(?:\/(\d{1,3}))?/.exec(String(hh || "")); if (!m || !S.token) return;

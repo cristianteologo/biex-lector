@@ -702,6 +702,9 @@
   // Según las opciones de lectura se ocultan o se colorean; los asteriscos sueltos del texto se conservan como marcas.
   const F = { M: 1, C: 2, IT: 4, NG: 8, COR: 16, ALT: 32, PAR: 64, ANG: 128, SUP: 256, OCU: 512, HE: 1024, AN: 2048, SIG: 4096, SEL: 8192, ALT2: 16384, RA: 32768, RL: 65536 };
   const VOLADA = /[ʰ-˿ᴬ-ᶿ⁰-₟]/;
+  // L80 (23-dic-2026): ʾ, ʿ, ʼ y las vocales breves (ᵉ…) son letras de los nombres, no marcas: con las marcas voladas apagadas se perdían
+  // («YēshŪ́a» por «YēshŪ́aʿ», «Ĕlōhî́m» por «ʾĔlōhî́m», «Yhūdī́m» por «Yᵉhūdī́m»)
+  const LETRA_VOLADA = /[ʾʿʼᵃᵉᵒᵘ]/;
   function rasgos(t, esBase, x) {
     const n = t.length, f = new Uint32Array(n);
     for (const [a, z] of (x && x.m) || []) for (let i = a; i < z && i < n; i++) f[i] |= F.M;
@@ -761,7 +764,7 @@
     for (let i = 0; i < n; i++) {
       const ch = t[i];
       if (ch === "⟪") { const z = t.indexOf("⟫", i); if (z > 0) { i = z; continue; } }
-      if (VOLADA.test(ch) || (ch === "*" && !(f[i] & F.OCU))) f[i] |= F.SUP;
+      if ((VOLADA.test(ch) && !LETRA_VOLADA.test(ch)) || (ch === "*" && !(f[i] & F.OCU))) f[i] |= F.SUP;
       else if (/[֐-׿]/.test(ch)) f[i] |= F.HE;
     }
     return f;
@@ -854,6 +857,8 @@
   // la línea del tiempo, los niveles…) el verso va siempre en el formato de la Lectura, la más inteligible; la Textual queda para
   // quien la elige al leer el capítulo
   const txtVersoL = (L, sel) => (L.o ? textoLectura(L.o, !!L.g, { m: L.om, c: L.oc, x: L.ox, s: L.os, r: L.or, rl: true, g: L.g, n: L.n, v: L.v, sel }) : textoLectura(L.t, !!L.g, Object.assign({}, L, { sel, rl: true })));
+  // para las pruebas (avisos_lectura.js): el verso de la Lectura con «solo la palabra base» y sin marcas, el texto que llevan los avisos
+  if (navigator.webdriver) window.__biexTextoBase = (L) => { const prev = opcForzado; opcForzado = { cor: "base", par: true, ang: true, sup: false }; corForzado = "base"; try { return textoPlano((txtVersoL(L).textContent || "").replace(/\s+/g, " ").trim()); } finally { opcForzado = prev; corForzado = null; } };
   const crudoVerso = (L, ref) => { const ov = opcDeVerso(ref || (esc.libro && esc.cap && L && L.v != null ? claveOpcV(esc.libro, esc.cap, L.v) : "")); const u = ov ? !!ov.lorg : !!prefs.lorg; return String((u && L.o ? L.o : L.t) || ""); };
   // el texto del verso dentro de su propio contenedor, con el mapa de caracteres (para la palabra tocada)
   const vtx = (L, ref) => { const fr = txtVerso(L, null, ref), sp = h("span", { class: "vtx" }, fr); sp.__mapa = fr.mapa; return sp; };
@@ -6945,7 +6950,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "4de5c9dde2", juego: "6e1c760638", paralelos: "af729ff5cc", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "4de5c9dde2", juego: "66655fb421", paralelos: "af729ff5cc", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -12177,6 +12182,8 @@
     });
   }
   // Conversación con el trabajador de servicio: responde por un canal propio (sin respuesta en el plazo, null)
+  // L80: unos versos se marcaron desde un aviso con la página abierta: el juego pide su cuenta otra vez (avance, misiones, versos leídos)
+  if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", (e) => { if (e.data && e.data.biex === "avisoLeido" && window.BiExJuego && BiExJuego.ponerAlDia) BiExJuego.ponerAlDia(); });
   function alSW(msg, plazo) {
     const sw = navigator.serviceWorker && (navigator.serviceWorker.controller || (PWA.reg && PWA.reg.active));
     if (!sw) return Promise.resolve(null);
@@ -12268,7 +12275,7 @@
     esIOS() { return /iP(hone|ad|od)/.test(navigator.userAgent || "") || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); },
     leer() {
       const d = store.get("notif", null);
-      return Object.assign({ on: false, coloso: true, sala: true, lectura: true, cosecha: true }, d && typeof d === "object" ? d : {});
+      return Object.assign({ on: false, coloso: true, sala: true, lectura: true, cosecha: true, misiones: true }, d && typeof d === "object" ? d : {});
     },
     guardar(cambios) {
       const n = Object.assign(this.leer(), cambios || {});
@@ -12331,11 +12338,11 @@
           credentials: "omit",
           body: JSON.stringify({
             sub: sub.toJSON ? sub.toJSON() : sub,
-            temas: { coloso: cfg.coloso !== false, sala: cfg.sala !== false, lectura: cfg.lectura !== false, cosecha: cfg.cosecha !== false },
+            temas: { coloso: cfg.coloso !== false, sala: cfg.sala !== false, lectura: cfg.lectura !== false, cosecha: cfg.cosecha !== false, misiones: cfg.misiones !== false },
             forzar: !!forzar,
           }),
         }, 8000);
-        if (rSub.ok) { store.set("pushOk", Date.now()); return true; }
+        if (rSub.ok) { store.set("pushOk", Date.now()); if (tok) { if (!store.get("pushSes", 0)) store.set("pushSes", 1); this.sincronizarSW(cfg); } return true; }
       } catch (e) { /* servidor aún sin VAPID o navegador sin PushManager: avisos locales siguen activos */ }
       return false;
     },
@@ -12347,7 +12354,7 @@
         if (!sub) return;
         const ep = sub.endpoint;
         await sub.unsubscribe().catch(() => {});
-        store.set("pushOk", 0);
+        store.set("pushOk", 0); store.set("pushSes", 0);
         if (ep && navigator.onLine) {
           const tok = NUBE.tok();
           const hdr = Object.assign({ "content-type": "application/json" }, tok ? { authorization: "Bearer " + tok } : {});
@@ -12355,10 +12362,23 @@
         }
       } catch (e) {}
     },
+    // L80: con el aparato suscrito y sesión, la cosecha y las misiones avisan desde el servidor (también con la página cerrada)
+    delServidor() { return !!(NUBE.tok() && store.get("pushOk", 0) && store.get("pushSes", 0)); },
+    // un aviso con versos ahora mismo, para verlo y probarlo: lo prepara el servidor con la misión de hoy y lo muestra este aparato
+    async probarLectura() {
+      const tok = NUBE.tok(); if (!tok) { avisar("Entra a Escudriña para recibir avisos con versos."); return false; }
+      try {
+        await this.asegurarSW();
+        const r = await fetchConTope(API_JG + "/aviso/tramo", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + tok }, credentials: "omit", body: "{}" }, 9000);
+        const d = await r.json().catch(() => null); if (!r.ok || !d || !d.carga) throw new Error("sin tramo");
+        const ok = await alSW({ tipo: "avisoLee", carga: d.carga }, 12000); if (!ok) throw new Error("sin aviso");
+        avisar("Aviso enviado: despliega tus notificaciones"); return true;
+      } catch (e) { avisar("No se pudo preparar el aviso. Inténtalo otra vez con conexión."); return false; }
+    },
     async sincronizarSW(cfg) {
       if (!puedeSW()) return;
       const n = cfg || this.leer();
-      try { await alSW({ tipo: "notifConfig", on: n.on && this.permiso() === "granted", coloso: n.coloso, sala: n.sala, lectura: n.lectura, cosecha: n.cosecha }, 2500); } catch (e) {}
+      try { await alSW({ tipo: "notifConfig", on: n.on && this.permiso() === "granted", coloso: n.coloso, sala: n.sala, lectura: n.lectura, cosecha: n.cosecha, misiones: n.misiones, push: this.delServidor() }, 2500); } catch (e) {}
     },
     async pedirPermiso() {
       if (typeof Notification === "undefined") return "unsupported";
@@ -12422,6 +12442,7 @@
       if (!forzar) {
         if (!cfg.on) return false;
         if (categoria && categoria !== "sistema" && cfg[categoria] === false) return false;
+        if (categoria === "cosecha" && this.delServidor()) return false; // la manda el servidor, con sus 2 recordatorios (L80)
       }
       const hoy = this.dia();
       const log = store.get("notifLog", null) || {};
@@ -12445,6 +12466,7 @@
         } catch (e) {}
       }
       if (!ok && cupo) this.devolverCupo(cupo);
+      if (ok) alSW({ tipo: "notifPodar", tag: clave }, 2500); // L80: como mucho 2 avisos a la vista
       if (ok && !forzar) {
         const ks = Object.keys(log);
         if (ks.length > 40) for (const k of ks.slice(0, ks.length - 30)) delete log[k];
@@ -12541,12 +12563,14 @@
         est === "ok" && act ? h("div", { class: "app-notif-ops" },
           chk("coloso", "El Coloso de la Tradición (apertura e incursión en vivo)"),
           chk("sala", "Alguien entra en tu sala de lectura abierta"),
-          chk("cosecha", "Cesta de la cosecha lista para recoger"),
+          chk("misiones", "Versos para tus misiones del día: se leen y se marcan en el mismo aviso"),
+          chk("cosecha", "Cesta de la cosecha llena, con 2 recordatorios si no la recoges"),
           chk("lectura", "Recordatorio suave diario de lectura")) : null,
         est === "ok" ? h("div", { class: "app-botones" },
           act
             ? [
               h("button", { class: "btn oro", type: "button", onclick: () => BIEX_NOTIF.enviar("biex-prueba", "Prueba de aviso · Biblia Exacta", "Las notificaciones de tu aplicación funcionan correctamente.", "#/escudrina", "sistema", true) }, svg(ICO.campana), h("span", { text: "Probar notificación" })),
+              NUBE.tok() ? h("button", { class: "btn", type: "button", onclick: async (ev) => { const bt = ev.currentTarget; bt.disabled = true; await BIEX_NOTIF.probarLectura(); bt.disabled = false; } }, svg(ICO.libro || ICO.rollo), h("span", { text: "Probar un aviso con versos" })) : null,
               h("button", { class: "btn chico", type: "button", onclick: () => { BIEX_NOTIF.desactivar(); pintarNotif(); } }, h("span", { text: "Pausar avisos" })),
             ]
             : h("button", { class: "btn oro", type: "button", disabled: perm === "denied", onclick: async () => { await BIEX_NOTIF.activar(); pintarNotif(); } }, svg(ICO.campana), h("span", { text: perm === "denied" ? "Bloqueadas en ajustes" : "Activar notificaciones" }))) : null,
@@ -12554,7 +12578,7 @@
       ].filter(Boolean));
     };
     pintarNotif();
-    const notifTarj = tarjeta(ICO.campana, "Avisos y notificaciones", "Recibe avisos reales en tu navegador o aplicación instalada cuando despierte El Coloso de la Tradición, alguien entre en tu sala, tu cesta esté llena o quieras un recordatorio sereno de lectura. Sin exceso ni ruido.", notifZona);
+    const notifTarj = tarjeta(ICO.campana, "Avisos y notificaciones", "Recibe avisos en tu navegador o en la aplicación instalada: versos para cumplir tus misiones, tu cesta llena, tu sala o El Coloso de la Tradición. Nunca hay más de 2 a la vista, y de noche no suena ninguno de tus misiones ni de tu cosecha.", notifZona);
     notifTarj.id = "app-avisos";
     // PR #16 · Comprobar actualización y reparar caché sin perder notas, marcadores ni sesión
     const diagEst = h("p", { class: "app-diag-est", role: "status", text: "Si notas que tu navegador conserva una versión anterior, puedes refrescar los archivos de la app en un toque sin perder tus notas, marcadores, planes ni tu cuenta de Escudriña." });
