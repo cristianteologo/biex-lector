@@ -206,6 +206,9 @@ jobs:
       - name: Páginas fijas de capítulos y versos (no gastan la cuota de funciones, caben, están al día y dicen lo mismo que el lector)
         # L16 (BiEx, 22-dic-2026): «todas ya, pero siempre y cuando no gastemos la cuota de cloudflare».
         run: node .github/pruebas/paginas_fijas.js
+      - name: Jünemann alineado con el griego (nada se pierde, cada pasaje en su verso y con su número de la UNAM a la vista)
+        # L19 (BiEx, 23-dic-2026): «Alinear con nota».
+        run: node .github/pruebas/junemann.js
       - name: Nombres sin declarar (ESLint no-undef)
         # AO4 G (BiEx, 28-nov-2026): un nombre que nadie declara solo falla en el teléfono de quien llega a esa línea.
         run: node .github/pruebas/nombres.js
