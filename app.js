@@ -1142,7 +1142,7 @@
     Promise.all(ESC.vivas.map((a) => a.finished)).then(() => { if (turno !== ESC.turno) return; ESC.vivas = []; if (c.hidePopover) { try { c.hidePopover(); } catch (e) { /* ya cerrada */ } } c.remove(); }, () => {});
   }
   window.addEventListener("click", (e) => {
-    if (!e.isTrusted || !e.detail || ap.mov === "no" || REDUCED_LIG.matches || !Element.prototype.animate) return; // con teclado no hay punto tocado
+    if (!e.detail || ap.mov === "no" || REDUCED_LIG.matches || !Element.prototype.animate) return; // con teclado o desde el código no hay punto tocado
     const el = e.target.closest && e.target.closest(ESC_TOCA);
     if (!el || el.disabled || el.closest(".bc")) return; // la arena tiene sus propios efectos
     if (!ESC.q) requestAnimationFrame(escarcha);
