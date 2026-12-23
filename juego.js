@@ -3495,6 +3495,7 @@ html[data-mov="no"] .l49-card{animation:none}
     const ant = cont.firstElementChild, alto = cambia && ant ? Math.round(ant.getBoundingClientRect().height) : 0;
     const nueva = h("div", { class: "in" }, h("section", { class: "panel jg" }, ...hijos));
     cont.replaceChildren(nueva);
+    soltarDesprendidas();
     reservarAlturas(nueva.firstElementChild, kSec);
     if (alto > 240 && !MV.pend && !vuelta && window.scrollY > 4) {
       nueva.style.minHeight = alto + "px";
@@ -3515,6 +3516,11 @@ html[data-mov="no"] .l49-card{animation:none}
     if (S.vistaAnim !== k) { S.vistaAnim = k; const primera = !VISTAS_VISTAS.has(k); VISTAS_VISTAS.add(k); if (!vuelta && primera && !MV.pend) requestAnimationFrame(() => animarCifras(cont)); }
   }
   const VISTAS_VISTAS = new Set();
+  // L77 (BiEx, 22-dic-2026, auditoría): lo que una tarjeta deja apuntado fuera de ella (animaciones sin fin, avisos del documento) la
+  // retenía en memoria después de salir de la sección. Cada tarjeta deja aquí cómo soltarse y, al dibujar la sección siguiente, se suelta la
+  // que ya no está en la página. La función devuelve true cuando terminó; nada que siga a la vista se toca.
+  const DESPRENDIDAS = new Set();
+  function soltarDesprendidas() { for (const f of [...DESPRENDIDAS]) { try { if (f()) DESPRENDIDAS.delete(f); } catch (e) { DESPRENDIDAS.delete(f); } } }
   function repintar() { if (S.cont) vista(S.cont, S.sub); }
   // ------------------------------------------------------------------ alturas reservadas por sección
   // AP1 y AP2 (BiEx, 28-nov-2026): «cuando en Mundo se carga el Coloso hay un sobresalto» y «al cambiar de vista con la página
@@ -10156,6 +10162,7 @@ html[data-mov="no"] .l49-card{animation:none}
     };
     const vista = () => { if (!tarj.isConnected) { O7_VISTAS.delete(vista); return; } pintar(); };
     O7_VISTAS.add(vista);
+    DESPRENDIDAS.add(() => !tarj.isConnected && (O7_VISTAS.delete(vista), true));
     if (O7.c && O7.vit && av7() && Date.now() < O7.vit.prox) pintar();
     else zona.append(h("p", { class: "cargando", text: "Abriendo la vitrina…" }));
     Promise.all([cargarOla7(false), S.token ? cargarPoder(false).catch(() => null) : null]).then(([o]) => {
@@ -10561,6 +10568,8 @@ html[data-mov="no"] .l49-card{animation:none}
       }, { rootMargin: "40px" }) : null;
       if (io) io.observe(caja);
       document.addEventListener("visibilitychange", syncAnims);
+      // si el árbol se fue sin haber estado en pantalla, el IntersectionObserver no avisa y nadie soltaba sus animaciones
+      DESPRENDIDAS.add(() => { if (caja.isConnected) return false; syncAnims(); return true; });
     }
     return caja;
   }
