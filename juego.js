@@ -9445,7 +9445,7 @@ html[data-mov="no"] .l49-card{animation:none}
   }
   // L73 (BiEx, 22-dic-2026) · El ser interior en 3D. ser3d.js se pide solo cuando la figura del Árbol está por verse; si el aparato no puede,
   // o ahorra datos, queda el dibujo de siempre. Una sola escena: pasa de una figura a la siguiente sin volver a empezar.
-  const SER3D_V = "15bd16e135"; // huella de ser3d.js
+  const SER3D_V = "6aadf29116"; // huella de ser3d.js
   let SER3D_CARGA = null, SER3D_VISTO = false;
   // vive en un archivo aparte: antes de usarla se comprueba que trae lo que se le pide; si no, sigue el dibujo de siempre
   const SER3D_PARTES = ["monta", "luce"], ser3D = () => { const m = window["BiExSer3D"]; return m && SER3D_PARTES.every((k) => typeof m[k] === "function") ? m : null; }, ser3DPrueba = () => window["__biexSer3D"];
