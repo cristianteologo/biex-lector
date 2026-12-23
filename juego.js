@@ -2836,6 +2836,13 @@ html[data-mov="no"] .jg-pd-gema,html[data-mov="no"] .jg-pd-sombra,html[data-mov=
 .jg-col-inm-btn{appearance:none;display:inline-flex;align-items:center;gap:5px;max-width:100%;min-width:0;padding:5px 11px;border-radius:999px;border:1px solid rgba(244,207,115,.54);background:rgba(10,9,8,.78);color:#fae3a7;font:600 .72rem/1.1 var(--f-ui);letter-spacing:.04em;cursor:pointer;pointer-events:auto;transition:border-color .16s,background-color .16s,color .16s}
 .jg-col-inm-btn:hover,.jg-col-inm-btn:focus-visible{border-color:#fff2c6;background:rgba(28,22,14,.92);color:#ffffff;outline:none}
 /* PR #19 · Modo Combate Inmersivo a pantalla completa del Coloso (enmarca desde el Coloso hasta la 3.ª opción sin desplazamiento) */
+/* L74 (22-dic-2026) · La entrada a la arena en 3D, bajo la imagen del Coloso */
+.jg-col-3d{display:grid;justify-items:center;gap:9px;padding:16px 16px 15px;text-align:center;border-top:1px solid color-mix(in srgb,var(--oro) 30%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--col-c1,#f4cf73) 9%,transparent),transparent)}
+.jg-col-3d[hidden]{display:none}
+.jg-col-escena.con3d .jg-col-stage{max-height:min(375px,max(208px,calc(100dvh - 480px)))} /* el botón, a la vista sin desplazarse */
+.jg-col-3d .btn{min-height:50px;width:100%;max-width:340px;font-size:1.06rem;justify-content:center}
+.jg-col-3d p{margin:0;font:400 .82rem/1.46 var(--f-ui);color:var(--tinta-2);text-wrap:balance}
+.jg-col-3d-alt{appearance:none;border:0;background:none;min-height:40px;padding:4px 12px;font:500 .8rem/1.2 var(--f-ui);color:var(--tinta-2);text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,var(--oro) 55%,transparent);cursor:pointer}
 html.jg-col-inm{overflow:hidden!important}
 html.jg-col-inm header.barra,html.jg-col-inm .jg-muelle,html.jg-col-inm .faro-btn,html.jg-col-inm .saltos-rap,html.jg-col-inm .adelante{opacity:0!important;pointer-events:none!important}
 .jg-col-escena.inm{position:fixed!important;inset:0!important;z-index:120!important;width:100vw!important;height:100dvh!important;max-width:none!important;margin:0!important;border:0!important;border-radius:0!important;display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(150px,1fr) auto auto!important;overflow:hidden!important;background:#090807!important}
@@ -4620,6 +4627,7 @@ html[data-mov="no"] .l49-card{animation:none}
   }
   const alSalirRuta = () => {
     if (!/^#\/escudrina\/coloso(\/|$)/.test(location.hash)) document.documentElement.classList.remove("jg-col-inm");
+    if (!enRutaArena()) cerrarArena3D();
     if (!/^#\/escudrina(\/|$)/.test(location.hash)) { muelle(null); MV.k = null; S.marcoK = null; terminarVista(); }
   };
   window.addEventListener("hashchange", alSalirRuta);
@@ -5321,6 +5329,17 @@ html[data-mov="no"] .l49-card{animation:none}
     if (poner()) { const iv = setInterval(() => { if (!el.isConnected) { clearInterval(iv); return; } if (!document.hidden && !poner()) clearInterval(iv); }, 30e3); }
     return el;
   }
+  // lo que responde el servidor tras un golpe pasa a ser lo último que se sabe del Coloso
+  function colosoAlDia(c, r) {
+    if (r.yo) actualizarYo(r.yo);
+    const nuevo = Object.assign({}, c, r.coloso || r);
+    for (const k of ["vida", "cargas", "cargaEn", "miAporte"]) if (r[k] != null) nuevo[k] = r[k];
+    if (r.estado) nuevo.estado = r.estado;
+    if (Array.isArray(r.top)) nuevo.top = r.top;
+    COLOSO_CACHE.d = nuevo; COLOSO_CACHE.t = Date.now();
+    guardarSnapColoso(nuevo);
+    return nuevo;
+  }
   function guardarSnapColoso(r) {
     if (!r || r.error || !A || !A.store) return;
     const j = r.jefe || {};
@@ -5423,7 +5442,7 @@ html[data-mov="no"] .l49-card{animation:none}
     if (window.BiEx25D && window.BiEx25D.refrescar) window.BiEx25D.refrescar();
     const yaC = COLOSO_CACHE.d;
     const zona = h("div", { class: "jg jg-col-arena" }, yaC ? null : h("p", { class: "cargando", text: "Despertando la incursión…" }));
-    marco(cont, cabSub("El Coloso de la Tradición", "Incursión cooperativa · observa su postura, sintoniza el Pulso y aprovecha cada brecha.", "#/escudrina/mundo"), A.guiaSeccion ? A.guiaSeccion("coloso") : null, zona);
+    marco(cont, cabSub("El Coloso de la Tradición", "Incursión cooperativa · toda la comunidad contra un mismo Coloso, golpe a golpe.", "#/escudrina/mundo"), A.guiaSeccion ? A.guiaSeccion("coloso") : null, zona);
     let rachaTac = 0, idxPost = Math.floor(Date.now() / 16000) % COLOSO_POSTURAS.length, tPost = 0, resRaf = 0, ultGolpe = null, salirInmTimer = 0, inmManualOff = false, refSync = null;
     const pararRes = () => { if (resRaf) { cancelAnimationFrame(resRaf); resRaf = 0; } };
     const aplicarInm = (escEl, btnEl, on) => {
@@ -5599,16 +5618,7 @@ html[data-mov="no"] .l49-card{animation:none}
         enviandoAcc = false;
         if (r.error) return A.avisar(mensaje(r));
         const dano = Number(r.dano || r.impacto || 0);
-        if (r.yo) actualizarYo(r.yo);
-        const nuevo = Object.assign({}, c, r.coloso || r);
-        if (r.vida != null) nuevo.vida = r.vida;
-        if (r.cargas != null) nuevo.cargas = r.cargas;
-        if (r.cargaEn != null) nuevo.cargaEn = r.cargaEn;
-        if (r.miAporte != null) nuevo.miAporte = r.miAporte;
-        if (r.estado) nuevo.estado = r.estado;
-        if (Array.isArray(r.top)) nuevo.top = r.top;
-        COLOSO_CACHE.d = nuevo; COLOSO_CACHE.t = Date.now();
-        guardarSnapColoso(nuevo);
+        const nuevo = colosoAlDia(c, r);
         if (crit || precision === "resonancia" || brecha) rachaTac++;
         else rachaTac = 0;
         idxPost = (idxPost + 1) % posturas.length;
@@ -5861,15 +5871,23 @@ html[data-mov="no"] .l49-card{animation:none}
           habBtns.push({ id, cost, bt, goTxt, tagBr });
           return bt;
         })))) : null;
+      const con3D = !derrotado && arena3DCabe(jefe.id) && !COMBATE_SENCILLO;
+      const listas3D = cargasAhora(c).cg;
+      const cta3D = con3D ? h("div", { class: "jg-col-3d" },
+        h("button", { class: "btn oro", type: "button", disabled: listas3D < 1, onclick: () => { inmManualOff = true; A.irA("#/escudrina/coloso/arena"); } }, h("span", { text: listas3D < 1 ? "Sin cargas por ahora" : "Entrar a la arena" })),
+        h("p", { text: listas3D < 1 ? "La próxima carga llega en " + restaTexto(cargasAhora(c).prox || Date.now()) + "." : "Defiende con el escudo, corta por la grieta y une palabras griegas. Tienes " + plural(listas3D, "carga lista", "cargas listas") + "." }),
+        h("button", { class: "jg-col-3d-alt", type: "button", text: "Prefiero el combate sencillo", onclick: () => { COMBATE_SENCILLO = true; inmManualOff = false; pintar(c, null); } })) : null;
+      if (con3D && comb) comb.hidden = true;
       const esEnt = !infoGolpe && !sinAnim() && !(A.esVuelta && A.esVuelta());
       const escena = h("section", {
-        class: "jg-col-escena" + (esEnt ? " jg-col-entra" : ""),
+        class: "jg-col-escena" + (esEnt ? " jg-col-entra" : "") + (con3D ? " con3d" : ""),
         style: "--col-c1:" + tema.c1 + ";--col-c2:" + tema.c2,
         "data-fase": faseNumColoso(pct, derrotado),
-      }, stage, hud, comb);
+      }, stage, cta3D, hud, comb);
       if (esEnt) setTimeout(() => { if (escena.isConnected) escena.classList.remove("jg-col-entra"); }, 950);
       escenaRef = escena;
-      aplicarInm(escena, btnInm, !derrotado && cargas > 0 && !inmManualOff);
+      if (con3D) btnInm.hidden = true;
+      aplicarInm(escena, btnInm, !con3D && !derrotado && cargas > 0 && !inmManualOff);
       escena.addEventListener("pointerdown", () => { if (window.BiEx25D && window.BiEx25D.pedirPermiso) window.BiEx25D.pedirPermiso(); }, { passive: true });
       if (infoGolpe && infoGolpe.dano) lanzarImpactoEscena(infoGolpe.dano, infoGolpe.hab || "golpe", infoGolpe.crit, infoGolpe.brecha, infoGolpe.etiq);
       // B5 · Enseñanza del jefe + cita real de BiEx
@@ -5905,8 +5923,8 @@ html[data-mov="no"] .l49-card{animation:none}
         cgTitB.textContent = ncargas + " / " + cmax + " cargas";
         cgSubTiempo.textContent = ncargas >= cmax ? "Al máximo" : c.cargaEn ? "+1 en " + restaTexto(c.cargaEn) : "+1 cada 3 h";
         cristalesEls.forEach((elCr, i) => elCr.classList.toggle("on", i < ncargas));
-        btnInm.hidden = ncargas <= 0;
-        aplicarInm(escenaRef, btnInm, ncargas > 0 && !inmManualOff);
+        btnInm.hidden = con3D || ncargas <= 0;
+        aplicarInm(escenaRef, btnInm, !con3D && ncargas > 0 && !inmManualOff);
         for (const hb of habBtns) {
           const lista = ncargas >= hb.cost;
           const faltaCg = Math.max(0, hb.cost - ncargas);
@@ -5940,6 +5958,42 @@ html[data-mov="no"] .l49-card{animation:none}
       if (der0 !== der1 || !refSync) pintar(d, null);
       else refSync(d);
     }
+    if (cont === S.cont && enRutaArena()) entrarArena3D(d);
+  }
+  // La arena (L74): su propia dirección, para que Atrás salga de ella. Todo lo que se juega pasa por el mismo servidor de siempre.
+  async function entrarArena3D(c) {
+    const fuera = () => { if (enRutaArena()) location.replace("#/escudrina/coloso"); };
+    const jefe = (c && c.jefe) || {}, k = c ? cargasAhora(c) : null;
+    if (!c || c.estado === "derrotado" || (c.vida | 0) <= 0 || !k || k.cg < 1 || !arena3DCabe(jefe.id)) return fuera();
+    if (ARENA3D) return;
+    // lo que lleva puesto viene del Árbol: se pide mientras llega la arena (y si no llega, entra con lo último que se supo)
+    const [lista] = await Promise.all([arena3DPedir(), av7() ? null : cargarPoder().catch(() => null)]);
+    if (!lista) { A.avisar("La arena no se pudo abrir. Puedes atacar desde aquí."); COMBATE_SENCILLO = true; return fuera(); }
+    if (!enRutaArena() || ARENA3D) return;
+    const av = av7() || (S.yo && S.yo.av) || {}, cita = parseCitaColoso(jefe.cita), d3 = ser3DDatos(av, S.yo), lin = (x) => { const n = parseInt(String(x).slice(1), 16), f = (q) => Math.pow(q / 255, 2.2); return [f(n >> 16), f((n >> 8) & 255), f(n & 255)]; };
+    let actual = c;
+    if (A.decirKoine) A.decirKoine(""); // la voz, lista antes de la primera palabra
+    ARENA3D = arena3D()["abre"]({
+      coloso: jefe.id, nombre: jefe.nombre, vida: c.vida | 0, max: Math.max(1, c.vidaMax | 0), cargas: k.cg, cargasMax: k.max, hab: c.habilidades, aporte: c.miAporte | 0,
+      equipo: { etapa: Math.max(1, Math.min(5, av.etapa | 0 || 3)), eq: Object.assign({}, av.eq), acc: { aura: d3.aura ? "" : (d3.acc.aura || ""), manto: d3.manto ? "propio" : (d3.acc.manto || ""), corona: "", sello: "" } },
+      aura: d3.aura ? lin(d3.aura) : null, telas: d3.manto ? { propio: [lin(d3.manto[0]).map((v) => v * 0.95), lin(d3.manto[1]).map((v) => v * 0.35)] } : null,
+      giro: A.giro, vibra: vibrar, callada: !S.yo || !!S.yo.tranquilo || !!S.silencio, ligera: modoLigero,
+      tablas: A.tablas, analisis: A.analisis, codigo: A.codigoLibro, libro: nombreLibro, decir: A.decirKoine && ((g) => A.decirKoine(g, { repetir: 1 })),
+      verso: () => cita ? A.versos(cita.lib, cita.cap, cita.v1, cita.v2).then((ls) => ls && ls.length ? { nodos: ls.map(([, n]) => h("div", {}, n)), cita: nombreLibro(cita.lib) + " " + cita.cap + ":" + cita.v1 + (cita.v2 > cita.v1 ? "–" + cita.v2 : "") + " · Lectura BiEx" } : null) : null,
+      espera: () => { const q = cargasAhora(actual); return q.prox ? "La próxima carga llega en " + restaTexto(q.prox) + ". Cada 3 horas recuperas una." : "Cada 3 horas recuperas una carga."; },
+      ataca: async (a) => {
+        const r = await pedir("/coloso/accion", { metodo: "POST", cuerpo: { hab: a.hab, calidad: a.calidad, brecha: a.brecha, resumen: a.resumen } });
+        if (r.error) return { error: r.error, vida: r.vida, cargas: r.cargas, dice: mensaje(r) };
+        actual = colosoAlDia(actual, r);
+        const dano = Number(r.dano || 0), p = r.premio;
+        novedadLocal("coloso", { txt: ((COLOSO_HABS.find((x) => x[0] === a.hab) || [])[1] || "Ataque") + " contra El Coloso (−" + fmt(dano) + ")", xp: r.xp | 0, dr: r.dr | 0 });
+        return { dano, vida: actual.vida | 0, cargas: actual.cargas | 0, cargaEn: actual.cargaEn, bono: r.bono && r.bono.mult ? Math.round((r.bono.mult - 1) * 100) / 100 : null, limitado: !!(r.bono && r.bono.limitado),
+          premio: p && (p.h || p.dr) ? "Cayó entre todos: +" + String(p.h || 0).replace(".", ",") + " h de experiencia doble y +" + fmt(p.dr | 0) + " dracmas" : "" };
+      },
+      lleva: (ir) => { ARENA3D = null; A.irA(ir); },
+      sale: () => { ARENA3D = null; A.volver("#/escudrina/coloso"); },
+    });
+    ARENA3D.listo.then((si) => { if (si === false && ARENA3D) COMBATE_SENCILLO = true; }).catch(() => { cerrarArena3D(); COMBATE_SENCILLO = true; fuera(); });
   }
 
   // ================================================================== B6 + B5 · Ajedrez Bíblico («Escudriña · Estrategia»)
@@ -9445,7 +9499,7 @@ html[data-mov="no"] .l49-card{animation:none}
   }
   // L73 (BiEx, 22-dic-2026) · El ser interior en 3D. ser3d.js se pide solo cuando la figura del Árbol está por verse; si el aparato no puede,
   // o ahorra datos, queda el dibujo de siempre. Una sola escena: pasa de una figura a la siguiente sin volver a empezar.
-  const SER3D_V = "6aadf29116"; // huella de ser3d.js
+  const SER3D_V = "415ddae692"; // huella de ser3d.js
   let SER3D_CARGA = null, SER3D_VISTO = false;
   // vive en un archivo aparte: antes de usarla se comprueba que trae lo que se le pide; si no, sigue el dibujo de siempre
   const SER3D_PARTES = ["monta", "luce"], ser3D = () => { const m = window["BiExSer3D"]; return m && SER3D_PARTES.every((k) => typeof m[k] === "function") ? m : null; }, ser3DPrueba = () => window["__biexSer3D"];
@@ -9459,6 +9513,17 @@ html[data-mov="no"] .l49-card{animation:none}
     const s = document.createElement("script"); s.src = BASE_JG + "ser3d.js?v=" + SER3D_V; s.async = true;
     s.onload = () => ok(!!ser3D()); s.onerror = () => { SER3D_CARGA = null; s.remove(); ok(false); }; document.head.append(s);
   }));
+  // L74 (BiEx, 22-dic-2026) · La arena del Coloso en 3D. Vive en coloso3d.js, que usa el motor de ser3d.js y se pide solo al entrar. Si el aparato no
+  // puede, ahorra datos, está en «Sin animaciones» o el Coloso de la semana aún no tiene su arena, queda el combate de siempre.
+  const COLOSO3D_V = "8ac08fd2b9", COLOSO3D_DE = ["ruido", "credulidad"]; // huella de coloso3d.js y Colosos que ya tienen su arena
+  let COLOSO3D_CARGA = null, ARENA3D = null, COMBATE_SENCILLO = false;
+  const ARENA_PARTES = ["abre"], arena3D = () => { const m = window["BiExArena"]; return m && ARENA_PARTES.every((k) => typeof m[k] === "function") ? m : null; };
+  const arena3DCabe = (id) => COLOSO3D_DE.includes(id) && !sinAnim() && ser3DCabe(), enRutaArena = () => /^#\/escudrina\/coloso\/arena(\?|$)/.test(location.hash);
+  const arena3DPedir = () => arena3D() ? Promise.resolve(true) : COLOSO3D_CARGA || (COLOSO3D_CARGA = ser3DPedir().then((si) => !si ? false : new Promise((ok) => {
+    const s = document.createElement("script"); s.src = BASE_JG + "coloso3d.js?v=" + COLOSO3D_V; s.async = true;
+    s.onload = () => ok(!!arena3D()); s.onerror = () => { s.remove(); ok(false); }; document.head.append(s);
+  })).then((si) => { if (!si) COLOSO3D_CARGA = null; return si; }));
+  const cerrarArena3D = () => { if (ARENA3D) { const a = ARENA3D; ARENA3D = null; a["cierra"](); } };
   // colores de lo que lleva puesto: los de siempre ya los conoce la escena; los de la Ola 7 van con su propio color
   function ser3DDatos(av, y) {
     const acc = av.acc || {}, propio = (id, ran) => { const p = c7(id); return p ? [l49ColorDe(id, ran, p), l49Color2De(id, ran, p, l49ColorDe(id, ran, p))] : null; }, au = acc.aura && propio(acc.aura, "aura"), ma = acc.manto && propio(acc.manto, "manto");

@@ -6945,7 +6945,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "4de5c9dde2", juego: "6e1c760638", paralelos: "af729ff5cc", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "4de5c9dde2", juego: "b98c262f59", paralelos: "af729ff5cc", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -7013,6 +7013,9 @@
         fechaHoraJerusalen,
         notificar: (tag, tit, cue, ruta, cat) => BIEX_NOTIF.enviar(tag, tit, cue, ruta, cat),
         giro: (r) => GIRO.valor(r), giroReiniciar: () => GIRO.reiniciar(), // L42: la misma lectura del giroscopio, sin saltos
+        // L74: la arena del Coloso saca sus palabras griegas de estas tablas (con la traducción de ese momento), busca en qué verso están y las dice
+        tablas: () => tablas(), analisis: (c) => analisis(c), codigoLibro: (i) => (D && D.libros[i] ? D.libros[i].c : ""),
+        decirKoine: (f, op) => { try { if (f) KOINE_S1.hablar(f, op); else if (!KOINE_S1.tieneNeural()) KOINE_S1.activarNeural(); } catch (e) { /* sin voz */ } }, // sin palabra, deja lista la voz
 
         ubicarFaro: () => FARO.ubicar(),
         // L43: con la pila en reposo el escudo no se ve (salvo mientras asoma por la experiencia): sus chispas al azar esperan
@@ -16391,8 +16394,9 @@
     { sec: "arbol", t: "Tu ser interior y la cosecha", d: "Reparte tus puntos de atributo libres para subir poder y recoge tu cesta de la cosecha cuando se llene: trae experiencia y un verso especial." },
     { sec: "arbol", t: "Las ramas de tu árbol", d: "En «Las ramas» puedes pellizcar con dos dedos o usar + y − para acercarte a quienes llegaron gracias a tu enlace." },
     // Escudriña › El Coloso
-    { sec: "coloso", t: "Lee la postura del Coloso", d: "Antes de atacar, observa la brecha que anuncia arriba: usar una habilidad alineada y acertar la zona dorada del Pulso multiplica tu aporte." },
-    { sec: "coloso", t: "Un esfuerzo en comunidad", d: "Todos los lectores debilitan juntos al mismo Coloso durante la incursión. Tus cargas se recargan leyendo y cada golpe queda registrado." },
+    { sec: "coloso", t: "Busca su punto débil", d: "En cada brecha hay un ataque que aporta más. Y cuanto mejor lo hagas, más suma: apaga los βέλη a tiempo, corta por la grieta y une las letras griegas sin errores." },
+    { sec: "coloso", t: "Aprende griego peleando", d: "En la arena, cada palabra que unes te dice qué significa y en qué verso está. La siguiente vez te la pide solo en griego y, después, de memoria." },
+    { sec: "coloso", t: "Un esfuerzo en comunidad", d: "Todos los lectores debilitan juntos al mismo Coloso durante la incursión. Recuperas una carga cada 3 horas y cada golpe queda registrado." },
     // Escudriña › Ajedrez Bíblico
     { sec: "ajedrez", t: "Dos modos para entrenar la mente", d: "Enfrenta a 13 figuras bíblicas con dificultad progresiva o resuelve los Enigmas del Códice (que se abren tras leer 5 versos hoy)." },
     { sec: "ajedrez", t: "Pausa cuando quieras", d: "Cada jugada se guarda al instante: puedes salir a leer un capítulo y volver después exactamente en el mismo movimiento." },
