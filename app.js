@@ -861,7 +861,7 @@
   // (el texto base es su suma; en la lectura organizada, una pospositiva movida se halla buscando desde el comienzo).
   // En los textos del autor solo vale una coincidencia única (no hay alineación palabra por palabra).
   // (7-nov-2026) la lectura puede mostrar una pieza recortada: el significado de un nombre solo va en su primera aparición del
-  // capítulo (Mashíaḥ [Ungido] → Mashíaḥ), el Nombre o YēshŪ́aʿ cambian de forma… Si la pieza entera no está, se busca su
+  // capítulo (después, el nombre va sin su [significado]), el Nombre o YēshŪ́aʿ cambian de forma… Si la pieza entera no está, se busca su
   // núcleo (sin lo que va entre [ ] ni los superíndices); y una palabra que quede sola sin hallar entre dos halladas toma el
   // hueco que dejan (antes la palabra tocada caía en la palabra griega anterior: Yôḥānā́n 1:41).
   const nucleoPieza = (s) => { let x = s, y; do { y = x; x = x.replace(/\s*\[[^\[\]]*\]/g, ""); } while (x !== y); return x.replace(/[ⁿᵐᶠ]/g, "").trim(); };
@@ -6552,7 +6552,8 @@
   const cargarAV = (cod) => AVC[cod] || (AVC[cod] = cargar("datos/av/jnm/" + cod + ".json").catch((e) => { delete AVC[cod]; throw e; }));
   // (BiEx, 22-nov-2026, 15:59) la perícopa del verso que se está leyendo, en la Nueva Voluntad de Jünemann, para comparar: ventana flotante
   // desde el ícono de la franja del libro. Texto íntegro de su edición (corpus paralelo GIL-UNAM, CC0); la única modificación de BiEx es el
-  // Nombre que es sobre todo nombre y el título original (tools/av/junemann_nv.py.txt del Taller)
+  // Nombre que es sobre todo nombre y el título traducido, «Ungido» (tools/av/junemann_nv.py.txt del Taller). En 1 Corintios 1:14 la copia
+  // digital trae por errata el título donde el griego dice Κρίσπον [Crispo]: se corrige antes de aplicar las formas (BiEx, 22-dic-2026)
   const JNMC = {};
   const cargarJNM = (cod) => JNMC[cod] || (JNMC[cod] = cargar("datos/nv/jnm/" + cod + ".json").catch((e) => { delete JNMC[cod]; throw e; }));
   // el verso que cruza la línea de lectura (40 % del alto de la ventana) o, si ninguno la cruza, el más cercano a ella
@@ -6599,7 +6600,7 @@
     // AL13 (BiEx, 22-nov-2026, 18:53): la nota dice que el título también cambia en las palabras que se forman con él, y las dos citas
     // van en su propia línea, centradas y enteras (en el teléfono, una debajo de la otra): simétricas
     const pie = h("div", { class: "jnm-pie" },
-      h("p", { text: "Traducción íntegra de la edición de Wilhelm [Guillermo] Jünemann Beckschäfer (dominio público), con la única modificación de BiEx de usar el Nombre que es sobre todo nombre, su título original y las palabras que se forman con él:" }),
+      h("p", { text: "Traducción íntegra de la edición de Wilhelm [Guillermo] Jünemann Beckschäfer (dominio público), con la única modificación de BiEx de usar el Nombre que es sobre todo nombre, su título traducido, «Ungido», y las palabras que se forman con él:" }),
       h("p", { class: "jnm-citas" }, h("a", { href: "#/ACT/4/l/12", text: lib("ACT") + " 4:12" }), h("span", { class: "jnm-sep", "aria-hidden": "true", text: "·" }), h("a", { href: "#/PHP/2/l/9", text: lib("PHP") + " 2:9-10" })),
       h("small", { text: "Texto digital: corpus paralelo GIL-UNAM (CC0)." }));
     abrirModal(() => cajaModal(cabModal("La perícopa en Jünemann", nombreLibro(b) + " " + cap + ":" + (a === z ? a : a + "–" + z)), cuerpo));
