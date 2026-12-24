@@ -2582,11 +2582,7 @@ html.con-modal .adelante.vis { opacity: 0; transform: translate3d(0, 10px, 0) sc
 .adelante:hover { opacity: 1; border-color: color-mix(in srgb, var(--oro) 50%, transparent); }
 .adelante:focus-visible { opacity: 1; outline: 2px solid var(--oro-vivo); outline-offset: 2px; }
 /* (BiEx, 21-nov-2026, AF1) dentro de una ventana, «Adelante» va abajo a la izquierda (no en la cabecera) */
-.modal > .adelante.m-adelante, html.con-modal .modal > .adelante.vis { position: absolute; z-index: 6; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); opacity: .95; transform: none; pointer-events: auto; }
-/* L75 (BiEx, 23-dic-2026: «Adelante» tapaba una fila del Historial): tiene su franja, debajo de todo lo de la ventana, para no tapar
-   nada; el pie y sus botones quedan como sin ella (BiEx, 24-dic-2026: que no vuelva asimétrico el botón del Historial) */
-.modal.m-con-adelante > .m-caja { padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px)); }
-.modal.m-con-adelante > .m-caja > .m-pie { padding-bottom: 6px; }
+.modal > .adelante.m-adelante, html.con-modal .modal > .adelante.vis { position: absolute; z-index: 6; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); opacity: .95; transform: none; pointer-events: auto; }
 @media (prefers-reduced-motion: reduce) { .adelante { transition: opacity .2s; transform: none; } }
 
 /* Capas del fondo: luces y motas (-3) < fondo de los contenedores (-2) < letras meteoro (-1) < texto y controles.
@@ -2739,7 +2735,7 @@ html[data-mov="no"] .pal-sel.destello { animation: none; }
 .hist-ref .trad { color: var(--tenue); font-size: .9em; }
 .hist-m { font-size: .78rem; color: var(--tenue); white-space: nowrap; }
 .hist a > svg { width: 16px; height: 16px; color: var(--oro); }
-@media (max-width: 480px) { .hist a { grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; } .hist-m { grid-column: 1; white-space: normal; } .hist a > svg { grid-row: 1 / span 2; grid-column: 2; } }
+@media (max-width: 480px) { .hist a { grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; } .hist-m { grid-column: 1; } .hist a > svg { grid-row: 1 / span 2; grid-column: 2; } }
 /* Deslizar entre versos dentro de una ventana: el contenido entra desde el lado del gesto */
 @media (prefers-reduced-motion: no-preference) {
   .modal[data-paso="sig"] .m-cuerpo { animation: entraDer .3s cubic-bezier(.2, .7, .2, 1); }

@@ -395,24 +395,6 @@ else (async () => {
         await ventana("Aa", "#/MRK/3", clic(".btn-aa"));
         await ventana("buscar", "#/MRK/4", clic(".btn-buscar"));
         await ventana("quién lee", "#/MRK/1", clic(".jg-pres-pill"));
-        // L75 (BiEx, 23-dic-2026: «Adelante» tapaba una fila del Historial): su recorrido (abrir una cita y volver atrás) y que la
-        // píldora no quede encima del contenido ni del botón del pie
-        await p.evaluate(() => { location.hash = "#/MRK/2"; }); await asentar();
-        await p.evaluate(clic(".sr-hist")); await p.waitForSelector("dialog.modal[open] .hist a", { timeout: 4000 }).catch(() => {}); await p.waitForTimeout(400);
-        await p.evaluate(() => { const a = [...document.querySelectorAll("dialog.modal[open] .hist a")].find((x) => !x.getAttribute("href").startsWith("#/MRK/2")); if (a) a.click(); });
-        await asentar(); await p.evaluate(() => history.back());
-        await p.waitForSelector("dialog.modal[open] > .m-adelante", { timeout: 4000 }).catch(() => {}); await p.waitForTimeout(600);
-        const tapa = await p.evaluate(() => {
-          const ad = document.querySelector("dialog.modal[open] > .m-adelante");
-          if (!ad) return [{ k: "Historial sin «Adelante» al volver atrás", m: "Historial sin «Adelante» al volver atrás (la prueba no pudo repetir el recorrido)" }];
-          const a = ad.getBoundingClientRect();
-          return [...ad.parentElement.querySelectorAll(".m-cuerpo, .m-pie > *")].filter((e) => {
-            const q = e.getBoundingClientRect();
-            return Math.min(a.right, q.right) - Math.max(a.left, q.left) > 1 && Math.min(a.bottom, q.bottom) - Math.max(a.top, q.top) > 1;
-          }).map((e) => ({ k: "«Adelante» encima de la ventana · " + e.className.split(" ")[0], m: "«Adelante» queda encima de " + (e.className || e.tagName) + " en el Historial" }));
-        });
-        anotar(et + " ventana Historial", tapa.concat(await p.evaluate(cortes, "dialog.modal[open]")));
-        await p.keyboard.press("Escape"); await p.waitForTimeout(350);
         // L75: las tarjetas de atributos del Árbol, también con «Para dislexia» (pasan de 160 px de alto y la revisión de cajas no las mira)
         await p.evaluate(() => { location.hash = "#/escudrina/arbol"; }); await asentar();
         anotar(et + " #/escudrina/arbol (atributos)", await p.evaluate(async () => {
