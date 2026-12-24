@@ -2264,11 +2264,6 @@
     if (!hay) { if (act) act.remove(); return; }
     const ad = act || h("button", { class: "adelante vis m-adelante", type: "button", "aria-label": "Adelante: volver a la vista de la que se regresó", title: "Adelante", onclick: () => history.forward() }, h("span", { text: "Adelante" }), svg(ICO.der));
     if (!act) modal.append(ad);
-    // L75 (BiEx, 23-dic-2026: «Adelante» tapaba una fila del Historial): la píldora tiene su carril y no flota sobre el contenido: en la
-    // fila del pie, a la izquierda, o en una franja propia debajo si la ventana no tiene pie
-    const pie = $(":scope > .m-caja > .m-pie", modal);
-    modal.classList.toggle("m-adelante-pie", !!pie);
-    modal.style.setProperty("--ad-w", Math.ceil(ad.offsetWidth) + "px");
   }
   // L42 (BiEx, 12-dic-2026, ante la ventana de quién lee a pantalla entera con medio cuadro vacío: «no quiero ventanas así mal
   // optimizadas, mal aprovechadas… revisa en dónde más se emplea ese tipo de diseño tan mal aprovechado y encárgate de solucionarlo»).
