@@ -9496,7 +9496,7 @@ html[data-mov="no"] .l49-card{animation:none}
   }));
   // L74 (BiEx, 22-dic-2026) · La arena del Coloso en 3D. Vive en coloso3d.js, que usa el motor de ser3d.js y se pide solo al entrar. Si el aparato no
   // puede, ahorra datos, está en «Sin animaciones» o el Coloso de la semana aún no tiene su arena, queda el combate de siempre.
-  const COLOSO3D_V = "8ac08fd2b9", COLOSO3D_DE = ["ruido", "credulidad"]; // huella de coloso3d.js y Colosos que ya tienen su arena
+  const COLOSO3D_V = "8aefdde8ba", COLOSO3D_DE = ["ruido", "credulidad"]; // huella de coloso3d.js y Colosos que ya tienen su arena
   let COLOSO3D_CARGA = null, ARENA3D = null, COMBATE_SENCILLO = false;
   const ARENA_PARTES = ["abre"], arena3D = () => { const m = window["BiExArena"]; return m && ARENA_PARTES.every((k) => typeof m[k] === "function") ? m : null; };
   const arena3DCabe = (id) => COLOSO3D_DE.includes(id) && !sinAnim() && ser3DCabe(), enRutaArena = () => /^#\/escudrina\/coloso\/arena(\?|$)/.test(location.hash);
