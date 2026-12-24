@@ -265,7 +265,7 @@
     document.addEventListener("pointercancel", () => { tap = null; }, { passive: true, capture: true });
   }
   // PR #20 · Congelado universal de animaciones fuera del viewport (.anim-fuera) para máximo ahorro de batería en toda la web
-  const SEL_FUERA = '.encab .h [lang="he"], .banda, .hero .acciones > .btn, .jg-coloso, .jg-col-escena, .jg-col-prev, .fr-gr, .ap-gr-v, .ap-gr-b, .co-medidor, .co-cesta, .lk-libs, .aj-card-ent, .jg-yo, .jg-llave, .jg-lz.on, .ap-poder, .jg-pp-escena, .jg-piedras, .holo-ef';
+  const SEL_FUERA = '.encab .h [lang="he"], .banda, .hero .acciones > .btn, .jg-coloso, .jg-col-escena, .jg-col-prev, .fr-gr, .ap-gr-v, .ap-gr-b, .co-medidor, .co-cesta, .lk-libs, .aj-card-ent, .jg-yo, .jg-llave, .jg-lz.on, .ap-poder, .jg-pp-escena, .jg-piedras, .holo-ef, .ap-lumbre, .ap-vitrina li.raro, .fa-luz';
   const OBS_FUERA = new WeakSet();
   const IO_FUERA = "IntersectionObserver" in window ? new IntersectionObserver((es) => {
     for (const e of es) e.target.classList.toggle("anim-fuera", !e.isIntersecting);
