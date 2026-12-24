@@ -265,7 +265,7 @@
     document.addEventListener("pointercancel", () => { tap = null; }, { passive: true, capture: true });
   }
   // PR #20 · Congelado universal de animaciones fuera del viewport (.anim-fuera) para máximo ahorro de batería en toda la web
-  const SEL_FUERA = '.encab .h [lang="he"], .banda, .panorama, .hero .acciones > .btn, .jg-coloso, .jg-col-escena, .jg-col-prev, .fr-gr, .ap-gr-v, .ap-gr-b, .co-medidor, .co-cesta, .lk-libs, .aj-card-ent, .jg-yo, .jg-llave, .jg-lz.on, .ap-poder, .jg-pp-escena, .jg-piedras, .holo-ef';
+  const SEL_FUERA = '.encab .h [lang="he"], .banda, .panorama, .hero .acciones > .btn, .jg-coloso, .jg-col-escena, .jg-col-prev, .fr-gr, .ap-gr-v, .ap-gr-b, .co-medidor, .co-cesta, .lk-libs, .aj-card-ent, .jg-yo, .jg-llave, .jg-lz.on, .ap-poder, .jg-pp-escena, .jg-piedras, .holo-ef, .ap-lumbre, .ap-vitrina li.raro, .fa-luz';
   const OBS_FUERA = new WeakSet();
   const IO_FUERA = "IntersectionObserver" in window ? new IntersectionObserver((es) => {
     for (const e of es) e.target.classList.toggle("anim-fuera", !e.isIntersecting);
@@ -7337,7 +7337,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "4de5c9dde2", juego: "52717884c9", paralelos: "af729ff5cc", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "4de5c9dde2", juego: "0b10fcf7cc", paralelos: "af729ff5cc", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];

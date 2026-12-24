@@ -5017,7 +5017,7 @@ html[data-mov="no"] .l49-card{animation:none}
     let derrotado = !!opts.derrotado;
     let danoFrac = derrotado ? 1 : (100 - pct) / 100;
     const rgb1 = opts.rgb1 || "255,214,122", rgb2 = opts.rgb2 || "224,142,46";
-    let w = 0, hC = 0, dpr = 1, raf = 0, visible = true, tSim = 0;
+    let w = 0, hC = 0, dpr = 1, raf = 0, tm = 0, visible = true, tSim = 0;
     const nBrasas = derrotado ? 14 : Math.round(28 + danoFrac * 18);
     const brasas = Array.from({ length: nBrasas }, (_, i) => ({
       x: ((i * 73.1 + 19) % 100) / 100,
@@ -5195,8 +5195,11 @@ html[data-mov="no"] .l49-card{animation:none}
     const spOro = mkBrasa("rgba(255,248,214,1)", "rgba(" + rgb1 + ",.54)");
     const spAmbar = mkBrasa("rgba(255,232,176,1)", "rgba(" + rgb2 + ",.48)");
     let ult = performance.now();
+    const frenar = () => { clearTimeout(tm); tm = 0; if (raf) { cancelAnimationFrame(raf); raf = 0; } };
+    // L76: se duerme hasta poco antes del siguiente dibujo y solo entonces pide el cuadro; el ritmo que se ve es el mismo
+    const siguiente = (intMs) => { tm = setTimeout(() => { tm = 0; raf = requestAnimationFrame(paso); }, Math.max(0, intMs - (performance.now() - ult) - 4)); };
     const limpiar = () => {
-      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      frenar();
       if (io) io.disconnect();
       if (ro) ro.disconnect();
       document.removeEventListener("visibilitychange", onVis);
@@ -5213,21 +5216,21 @@ html[data-mov="no"] .l49-card{animation:none}
       if (!document.documentElement.classList.contains("con-modal")) {
         dibujar(desl ? dtRaw * 0.5 : dtRaw);
       }
-      raf = requestAnimationFrame(paso);
+      siguiente(intMs);
     };
     const arrancar = () => {
       if (!canvas.isConnected || !medir()) return;
       if (sinAnim()) { dibujar(0.016); return; }
-      if (!raf && visible && !document.hidden) { ult = performance.now(); raf = requestAnimationFrame(paso); }
+      if (!raf && !tm && visible && !document.hidden) { ult = performance.now(); raf = requestAnimationFrame(paso); }
     };
     const onVis = () => {
       if (!canvas.isConnected) return limpiar();
-      if (document.hidden) { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+      if (document.hidden) frenar();
       else arrancar();
     };
     const io = window.IntersectionObserver ? new IntersectionObserver((es) => {
       visible = !!(es[0] && es[0].isIntersecting);
-      if (visible) arrancar(); else if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      if (visible) arrancar(); else frenar();
     }, { threshold: 0.04 }) : null;
     if (io) io.observe(canvas);
     const ro = window.ResizeObserver ? new ResizeObserver(() => { if (medir() && sinAnim()) dibujar(0.016); }) : null;
