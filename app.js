@@ -9210,7 +9210,7 @@
     const vistos = store.get("lemasVistos", []).filter((x) => x >= 0 && x < T.L.length).slice(0, 12);
     vista().replaceChildren(h("div", { class: "in" }, h("section", { class: "panel" },
       barraVolver(),
-      cabPanel( h("span", { class: "eyebrow", text: "Concordancia" }), h("h1", { text: "Elige una palabra griega" }),
+      cabPanel( h("span", { class: "eyebrow", text: "Concordancia" }), h("h1", { class: "texto", text: "Elige una palabra griega" }),
         h("p", { class: "nota-ui", text: "Cada lema (la forma de diccionario) reúne todas sus formas y apariciones en la Nueva Voluntad. Escríbelo en griego, con letras latinas, por su traducción o por su código Strong (G3056)." })),
       h("div", { class: "cc-buscar" }, svg(ICO.buscar), entrada),
       vistos.length ? h("div", { class: "cc-vistos" }, h("span", { class: "rotulo", text: "Vistos hace poco" }), h("div", { class: "chips" }, vistos.map((li) => h("a", { class: "chip", lang: "grc", href: "#/lema/" + li, text: T.L[li] })))) : null,
@@ -11228,7 +11228,7 @@
     const previo = decodificar(location.hash.split("?")[1] || ""); if (previo) entrada.value = previo;
     vista().replaceChildren(h("div", { class: "in" }, h("section", { class: "panel" },
       barraVolver(),
-      cabPanel( h("span", { class: "eyebrow", text: "Diccionario de raíces" }), h("h1", { text: "Las palabras por su raíz" }),
+      cabPanel( h("span", { class: "eyebrow", text: "Diccionario de raíces" }), h("h1", { class: "texto", text: "Las palabras por su raíz" }),
         h("p", { class: "nota-ui", text: "Cada raíz reúne las palabras de la Nueva Voluntad que la comparten: sus prefijos visibles, su formación, su origen y cómo se traduce cada una según su morfología y su contexto. Busca en griego, con letras latinas, por su traducción o por su código Strong." }),
         h("div", { style: "margin-top:12px;display:flex;flex-wrap:wrap;gap:9px;align-items:center" },
           h("a", { class: "btn chico oro", href: "#/raices/repaso" }, svg(ICO.tarjetas), h("span", { text: "Repaso diario · 1 min" })))),
@@ -11340,7 +11340,7 @@
     const ejemplo = async () => { try { const toks = await versoTokens("JHN", "1", 1); area.value = toks.map((t) => T.F[t[0]] + (t[4] || "")).join(" "); analizar(); } catch (e) { /* ignorar */ } };
     vista().replaceChildren(h("div", { class: "in" }, h("section", { class: "panel" },
       barraVolver(),
-      cabPanel( h("span", { class: "eyebrow", text: "Analizador" }), h("h1", { text: "Analizar texto griego" }),
+      cabPanel( h("span", { class: "eyebrow", text: "Analizador" }), h("h1", { class: "texto", text: "Analizar texto griego" }),
         h("p", { class: "nota-ui", text: "Escribe o pega cualquier pasaje en griego. Cada palabra muestra todos sus análisis posibles en la Nueva Voluntad: su lema (forma de diccionario), su gramática, su código Strong, cómo se traduce y su raíz." })),
       h("div", { class: "tarjeta an-entrada" }, area, h("div", { class: "m-pie" }, h("button", { class: "btn chico oro", type: "button", onclick: analizar }, svg(ICO.lupa), "Analizar"), h("button", { class: "btn chico", type: "button", onclick: ejemplo }, svg(ICO.libro), "Probar con un verso"), h("button", { class: "btn chico", type: "button", onclick: () => { area.value = ""; analizar(); area.focus(); } }, "Borrar"))),
       h("div", { class: "columnas an-cols" }, h("div", { class: "tarjeta" }, resumen, salida), ficha),
@@ -18541,7 +18541,7 @@
       barraVolver(),
       cabPanel(
         h("span", { class: "eyebrow", text: "Geografía de la Nueva Voluntad" }),
-        h("h1", { text: "Atlas bíblico interactivo" }),
+        h("h1", { class: "texto", text: "Atlas bíblico interactivo" }),
         h("p", { class: "nota-ui", text: `Recorre ${ATLAS_LUGARES.length} enclaves históricos del Levante y el Mediterráneo con las transliteraciones de BiEx. Has visitado en tu lectura ${leidosTot} de ${ATLAS_LUGARES.length} lugares.` })),
       guiaSeccion("mapa"),
       filtros,
@@ -18773,7 +18773,7 @@
         h("a", { class: "btn chico", href: "#/raices" }, svg(ICO.raiz), "Todas las raíces")),
       cabPanel(
         h("span", { class: "eyebrow", text: "Repaso espaciado · 1 min al día" }),
-        h("h1", { text: "Tarjetas de raíces griegas" }),
+        h("h1", { class: "texto", text: "Tarjetas de raíces griegas" }),
         h("p", { class: "nota-ui", text: "Rondas breves de 5 raíces reales de la Nueva Voluntad. Memoriza la raíz y reconoce de golpe toda su familia de palabras." })),
       guiaSeccion("repaso"),
       statsBox,
