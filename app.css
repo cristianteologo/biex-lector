@@ -5148,22 +5148,24 @@ html.pila-quieta.en-cap:not(.pila-ver-izq) .pila-sol-izq:hover, html.pila-quieta
 .pila-sol:focus-visible { outline: 2px solid var(--oro-vivo); outline-offset: 2px; }
 .pila-sol.en-pie, html.con-modal .pila-sol, html.contemplar .pila-sol, html.jg-col-inm .pila-sol, html.cn-fs-on .pila-sol, html.mp-fs-on .pila-sol { opacity: 0 !important; pointer-events: none !important; }
 /* L75 (BiEx, 24-dic-2026, sobre la muestra: «las pestañas estaban bien»): en teléfono y tableta el texto deja 16 px a cada lado y un botón
-   redondo siempre rozaba algo. El Faro y Jünemann van como pestañas en el borde izquierdo y, en reposo, Compartir y el Historial en el
-   derecho (al desplazar salen redondos, como siempre). En Escudriña (html.jg-con-muelle) y desde 1280 px todo queda como estaba. */
+   redondo siempre rozaba algo. En reposo, los cuatro van como pestañas en el borde: el Faro y Jünemann a la izquierda, Compartir y el
+   Historial a la derecha; también en Escudriña. Al desplazar, los dos lados salen redondos a la vez (html.flot-plenos lo pone app.js con
+   los saltos rápidos; BiEx, 24-dic-2026: «dos de los íconos de la izquierda no se normalizan»), y la solapa de la izquierda muestra
+   redondos los suyos (html.pila-ver-izq). Desde 1280 px todo queda como estaba. */
 @media (max-width: 1279px) {
-  html:not(.jg-con-muelle) .jnm-fl, html:not(.jg-con-muelle) .faro-btn { left: env(safe-area-inset-left, 0px); width: 11px; height: 36px; border-radius: 0 10px 10px 0; }
-  html:not(.jg-con-muelle) .jnm-fl svg { width: 9px; height: 9px; }
-  html:not(.jg-con-muelle) .jnm-fl::before { display: none; }
-  html:not(.jg-con-muelle) .faro-btn::after, html:not(.jg-con-muelle) .jnm-fl::after { inset: -2px -15px -2px 0; border-radius: 0; }
-  html:not(.jg-con-muelle) .faro-btn .faro-onda { border-radius: 0 12px 12px 0; }
-  html:not(.jg-con-muelle) .faro-btn .faro-cnt { left: 0; right: auto; }
-  html:not(.jg-con-muelle) .saltos-rap.sr-solo-comp { right: env(safe-area-inset-right, 0px); gap: 6px; }
-  html:not(.jg-con-muelle) .saltos-rap.sr-solo-comp .sr-btn:not(.pila-sol) { width: 11px; height: 40px; padding: 0; border-radius: 10px 0 0 10px; border-right: 0; box-shadow: 0 4px 12px -4px rgba(0, 0, 0, .5); }
-  html:not(.jg-con-muelle) .saltos-rap.sr-solo-comp .sr-btn:not(.pila-sol) svg { width: 9px; height: 9px; }
-  html:not(.jg-con-muelle) .saltos-rap.sr-solo-comp .sr-btn:not(.pila-sol)::after { content: ""; position: absolute; inset: -2px 0 -2px -15px; }
-  html:not(.jg-con-muelle) .saltos-rap.sr-solo-comp .pila-sol-der { right: 0; }
+  html:is(:not(.flot-plenos), .pila-quieta):not(.pila-ver-izq) :is(.jnm-fl, .faro-btn) { left: env(safe-area-inset-left, 0px); width: 11px; height: 36px; border-radius: 0 10px 10px 0; }
+  html:is(:not(.flot-plenos), .pila-quieta):not(.pila-ver-izq) .jnm-fl svg { width: 9px; height: 9px; }
+  html:is(:not(.flot-plenos), .pila-quieta):not(.pila-ver-izq) .jnm-fl::before { display: none; }
+  html:is(:not(.flot-plenos), .pila-quieta):not(.pila-ver-izq) :is(.jnm-fl, .faro-btn)::after { inset: -2px -15px -2px 0; border-radius: 0; }
+  html:is(:not(.flot-plenos), .pila-quieta):not(.pila-ver-izq) .faro-btn .faro-onda { border-radius: 0 12px 12px 0; }
+  html:is(:not(.flot-plenos), .pila-quieta):not(.pila-ver-izq) .faro-btn .faro-cnt { left: 0; right: auto; }
+  .saltos-rap.sr-solo-comp { right: env(safe-area-inset-right, 0px); gap: 6px; }
+  .saltos-rap.sr-solo-comp .sr-btn:not(.pila-sol) { width: 11px; height: 40px; padding: 0; border-radius: 10px 0 0 10px; border-right: 0; box-shadow: 0 4px 12px -4px rgba(0, 0, 0, .5); }
+  .saltos-rap.sr-solo-comp .sr-btn:not(.pila-sol) svg { width: 9px; height: 9px; }
+  .saltos-rap.sr-solo-comp .sr-btn:not(.pila-sol)::after { content: ""; position: absolute; inset: -2px 0 -2px -15px; }
+  .saltos-rap.sr-solo-comp .pila-sol-der { right: 0; }
   /* la solapa de la pila va encima de la pestaña de Jünemann en la esquina, y no baja con el acople del comienzo (app.js, pilaBaja) */
-  html:not(.jg-con-muelle) .pila-sol-izq { margin-bottom: calc(46px + var(--pila-sol-acople, 0px)); }
+  .pila-sol-izq { margin-bottom: calc(46px + var(--pila-sol-acople, 0px)); }
 }
 :root[data-theme="light"] .pila-sol { background: radial-gradient(circle at 30% 24%, rgba(255, 255, 255, .92), rgba(247, 241, 229, .94)); box-shadow: 0 6px 16px -8px rgba(60, 45, 20, .3), inset 0 1px 0 rgba(255, 255, 255, .9); }
 @media print { .pila-sol { display: none !important; } }

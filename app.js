@@ -13391,6 +13391,8 @@
     const verFalta = () => {
       const ver = caja.classList.contains("vis") && !caja.classList.contains("sr-solo-comp");
       if (mins.classList.contains("vis") !== ver) { mins.classList.toggle("vis", ver); mins.tabIndex = ver ? 0 : -1; }
+      // L75: con los saltos enteros, el Faro y Jünemann también salen redondos; en reposo, los dos lados son pestañas (app.css)
+      const raiz = document.documentElement; if (raiz.classList.contains("flot-plenos") !== ver) raiz.classList.toggle("flot-plenos", ver);
     };
     // X12 (BiEx, 13-nov-2026): en las páginas con secciones (concordancia del lema, raíces, estudios…), «Secciones» sobre las
     // flechas: sus nombres llevan directo a cada parte sin buscarla desplazándose. Las vistas las declaran con data-sec.

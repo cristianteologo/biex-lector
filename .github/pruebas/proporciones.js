@@ -527,7 +527,11 @@ else (async () => {
           const b = document.querySelector(".saltos-rap .sr-comp");
           if (!b) return "falta botón Compartir";
           const cs = getComputedStyle(b), r = b.getBoundingClientRect();
-          if (parseFloat(cs.opacity) < 0.5 || r.width < 24 || r.right > window.innerWidth + 1) return "Compartir oculto o fuera (" + cs.opacity + ", " + Math.round(r.width) + " px)";
+          if (parseFloat(cs.opacity) < 0.5 || r.width < 10 || r.right > window.innerWidth + 1) return "Compartir oculto o fuera (" + cs.opacity + ", " + Math.round(r.width) + " px)";
+          // L75 (BiEx, 24-dic-2026: también en Escudriña «al borde de la pantalla»): la pestaña es fina, pero se toca en 24 px o más
+          const y = r.top + r.height / 2; let z = 0;
+          for (let x = Math.min(r.right, window.innerWidth) - 1; x > 0; x--) { const e = document.elementFromPoint(x, y); if (!e || !b.contains(e)) break; z++; }
+          if (z < 24) return "Compartir se toca en solo " + z + " px";
           return "";
         });
         if (compEsc) anotar(et + " #/escudrina Compartir", [{ k: "compartir oculto en Escudriña", m: compEsc + " en #/escudrina" }]);

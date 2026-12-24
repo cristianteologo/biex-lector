@@ -6,6 +6,8 @@
 //      tocar (nada los tapa) y no se enciman con la barra de secciones ni entre ellos; ninguno queda en la cabecera;
 //   2) al leer, el tiempo y los versos que faltan van a la izquierda, sin encimarse con el resto de la columna, y se van en reposo;
 //   3) sus cifras: los versos que quedan por debajo de la línea de lectura; el tiempo baja al avanzar y sigue el ritmo guardado de cada quien.
+//   4) por debajo de 1280 px los dos lados cambian de forma a la vez (L75; BiEx, 24-dic-2026: «dos de los íconos de la izquierda no se
+//      normalizan»): pestañas en el borde en reposo, también en Escudriña, y redondos al desplazar en la Lectura.
 // Uso: python3 -m http.server 8766 (en la raíz del repositorio) y node .github/pruebas/puestos.js [url]      Opcional: ANCHOS=360
 "use strict";
 require("./aislar"); // ninguna prueba llama al servidor real del juego ni al sitio publicado (aislar.js)
@@ -21,6 +23,7 @@ const caja = (p, s) => p.evaluate((s) => {
   const q = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2);
   return { l: r.left, r: r.right, t: r.top, b: r.bottom, o, toca: !!q && (e === q || e.contains(q)), txt: e.textContent };
 }, s);
+const pestana = (x, w) => x.r - x.l < 13 && (x.l < 1 || x.r > w - 1), redondo = (x) => x.r - x.l > 24 && Math.abs(x.r - x.l - (x.b - x.t)) < 2;
 const pisa = (a, b) => !!a && !!b && a.o > 0.05 && b.o > 0.05 && Math.min(a.r, b.r) - Math.max(a.l, b.l) > 1.5 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 1.5;
 (async () => {
   const nav = await chromium.launch();
@@ -44,6 +47,7 @@ const pisa = (a, b) => !!a && !!b && a.o > 0.05 && b.o > 0.05 && Math.min(a.r, b
         ok(lado === "izq" ? x.r < w * 0.3 : x.l > w * 0.7, n + e + " no está a la " + (lado === "izq" ? "izquierda" : "derecha")); ok(x.t > hh * 0.4, n + e + " no está abajo (" + Math.round(x.t) + " px)");
         ok(x.toca, n + "algo tapa " + e); ok(!pisa(x, m), n + e + " se encima con la barra de secciones");
       }
+      if (w < 1280) for (const [e, x] of [["el Faro", f], ["Compartir", c], ["el Historial", hi]]) if (x) ok(pestana(x, w), n + "en reposo, " + e + " no es una pestaña en el borde (" + Math.round(x.l) + " a " + Math.round(x.r) + " px)");
       ok(!pisa(f, c) && !pisa(c, hi), n + "los íconos se enciman"); ok(!(await p.$(".panel-cab .faro-cnt, .panel-cab [class*=faro]")), n + "el Faro sigue en la cabecera");
     }
     // 2) y 3) al leer
@@ -58,7 +62,10 @@ const pisa = (a, b) => !!a && !!b && a.o > 0.05 && b.o > 0.05 && Math.min(a.r, b
       const d = await p.evaluate(() => { const max = document.documentElement.scrollHeight - innerHeight, li = innerHeight * Math.min(1, scrollY / max); return { m: parseInt(document.querySelector(".falta-t").textContent.replace(/\D+/g, ""), 10), v: +document.querySelector(".falta-v").textContent, debajo: [...document.querySelectorAll(".hoja [id^='v']")].filter((e) => /^v\d+$/.test(e.id) && e.getBoundingClientRect().top >= li).length }; });
       ok(Math.abs(d.v - d.debajo) <= 1, n + "dice " + d.v + " versos y faltan " + d.debajo); ok(d.m >= 1 && d.m < ant, n + "el tiempo no baja al avanzar (" + ant + " → " + d.m + ")"); ant = d.m;
     }
+    const lados = async (que, bien) => { for (const [e, sel] of [["el Faro", ".faro-btn"], ["Jünemann", ".jnm-fl"], ["Compartir", ".sr-comp"], ["el Historial", ".sr-hist"]]) { const x = await caja(p, sel); if (x && x.o > 0.05) ok(bien(x, w), n + que + ", " + e + " mide " + Math.round(x.r - x.l) + " × " + Math.round(x.b - x.t) + " px y va de " + Math.round(x.l) + " a " + Math.round(x.r)); else if (e !== "el Faro") fallos.push(n + que + ", " + e + " no se ve"); } };
+    await lados("al desplazar", redondo);
     await p.waitForTimeout(3400); const q = await caja(p, ".falta-izq"); ok(!q || q.o < 0.05, n + "en reposo, el tiempo sigue sobre el texto");
+    if (w < 1280) await lados("en reposo", pestana);
     if (w === 412) { // a otro ritmo, otro tiempo
       const min = async (r) => { await p.evaluate((r) => localStorage.setItem("biex:ritmo", JSON.stringify(r)), r); await p.reload(); await p.waitForSelector(".hoja #v31"); await p.waitForTimeout(1800); await lee(alto * 0.35); return parseInt(await p.textContent(".falta-t").then((t) => t.replace(/\D+/g, "")), 10); };
       const a = await min({ m: 100, n: 20 }), b2 = await min({ m: 300, n: 20 }), c = await min({ m: 300, n: 3 }); ok(a > b2 * 2 && c > b2, n + "el tiempo no sigue el ritmo del lector (" + [a, b2, c].join(", ") + ")");
