@@ -109,12 +109,13 @@ function medir(raizSel) {
         anotar(et + " " + r, await p.evaluate(medir, null));
       }
       // ventanas
-      const ventana = async (nom, ruta, abrir) => {
+      const ventana = async (nom, ruta, abrir, ademas) => {
         await p.evaluate((r) => { location.hash = r; }, ruta); await asentar();
         if (!(await p.evaluate(abrir))) { anotar(et, ["no se pudo abrir la ventana · " + nom]); return; }
         await p.waitForSelector("dialog.modal[open]", { timeout: 4000 }).catch(() => {}); await p.waitForTimeout(600);
         if (!(await p.$("dialog.modal[open]"))) { anotar(et, ["no se pudo abrir la ventana · " + nom]); return; }
         anotar(et + " ventana " + nom, await p.evaluate(medir, "dialog.modal[open]"));
+        if (ademas) await ademas();
         await p.keyboard.press("Escape"); await p.waitForTimeout(350);
       };
       const clic = (sel) => `(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return false; e.click(); return true; })()`;
@@ -122,7 +123,15 @@ function medir(raizSel) {
       await ventana("capítulo", "#/2TH/1", clic(".btn-cap"));
       await ventana("verso", "#/EPH/2", clic("#vista .vl, #vista .vs"));
       await ventana("palabra", "#/EPH/2/a", clic("#vista .av .pal"));
-      await ventana("Aa", "#/MRK/3", clic(".btn-aa"));
+      await ventana("Aa", "#/MRK/3", clic(".btn-aa"), async () => {
+        // L86: con la letra para dislexia, el control de volumen ensanchaba la ventana por dentro (280 px desde el tamaño 6), y como la
+        // ventana recorta lo que se sale, medir() no lo veía
+        await p.evaluate(() => document.documentElement.setAttribute("data-letra", "dislexia"));
+        await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(250);
+        const s = await p.evaluate(() => { const c = document.querySelector("dialog.modal[open] .m-cuerpo"); return c.scrollWidth - c.clientWidth; });
+        anotar(et + " ventana Aa · Para dislexia", s > 1 ? ["la ventana se sale hacia el lado (+" + s + " px)"] : []);
+        await p.evaluate(() => document.documentElement.setAttribute("data-letra", "clara"));
+      });
       await ventana("buscar", "#/MRK/4", clic(".btn-buscar"));
       await ctx.close();
     }
