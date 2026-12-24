@@ -1148,6 +1148,7 @@ html[data-mov="no"] .jg-coloso::after,html[data-mov="no"] .jg-coloso-dot::after{
 @container (max-width:44ch){html[data-letra="dislexia"] .ap-atr>li{grid-column:span 3}}
 @container (max-width:23.5ch){html[data-letra="dislexia"] .ap-atr>li{grid-column:span 6}}
 @container (min-width:532px) and (min-width:66ch){.ap-atr>li{grid-column:span 1}}
+@container (min-width:532px) and (max-width:82ch){html[data-letra="dislexia"] .ap-atr>li{grid-column:span 2}}
 .ap-atr li{display:grid;justify-items:center;gap:7px;padding:10px 6px 9px;border-radius:16px;border:1px solid color-mix(in srgb,var(--ac) 26%,var(--linea-2));background:radial-gradient(120% 85% at 50% 0%,color-mix(in srgb,var(--ac) 15%,transparent),transparent 70%),linear-gradient(180deg,color-mix(in srgb,var(--tinta) 4%,transparent),transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.07);transition:border-color .2s,box-shadow .2s}
 .ap-atr li.sel{border-color:color-mix(in srgb,var(--ac) 72%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 14%,transparent),inset 0 1px 0 rgba(255,255,255,.1)}
 .ap-atr li.sube .ap-val{text-shadow:0 0 12px color-mix(in srgb,var(--ac) 70%,transparent)}
