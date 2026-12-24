@@ -798,6 +798,8 @@ html[data-paso="ant"] #vista .hoja > :not(.barra-hoja) { animation: entraIzq .32
 .ap-fila { display: grid; gap: 10px; }
 .ap-fila > h4 { margin: 0; font-family: var(--f-ui); font-size: .7rem; letter-spacing: .2em; text-transform: uppercase; color: var(--oro); font-weight: 500; display: flex; justify-content: space-between; gap: 10px; }
 .ap-fila > h4 span { color: var(--tenue); letter-spacing: .06em; text-transform: none; font-size: .78rem; font-weight: 400; }
+/* L85: en pantallas muy angostas, el estado baja bajo su rótulo en vez de ensanchar la ventana */
+@media (max-width: 340px) { .ap-fila > h4 { flex-wrap: wrap; } }
 .ap-tams { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 5px; }
 .ap-tams button, .ap-ops button { border: 1px solid var(--linea-2); background: var(--hoja-2); color: var(--tinta); border-radius: 12px; }
 .ap-tams button { height: 52px; min-width: 0; display: grid; place-items: center; font-family: var(--f-griego); line-height: 1; padding: 0; }
@@ -3058,8 +3060,8 @@ html[data-dal="mono"] [data-area="atlas"] { --art-c: var(--tinta-2); }
 html[data-dal="mono"] [data-area="estudio"] { --art-c: var(--tinta); }
 /* Guía de lectura (L79, BiEx, 23-dic-2026: «es muy invasiva esa línea debajo del texto si se activa "suave" en la configuración, además el
    sutil subrayado que ya de base hace la página es mucho mejor logrado»): «Suave» lleva el mismo fondo tenue con que Escudriña señala el
-   verso, sin ninguna línea; donde Escudriña ya lo señala no se suma nada. «Foco» atenúa los demás versos (solo opacidad). La línea queda
-   solo para el foco del teclado, que necesita verse */
+   verso, sin ninguna línea, y existe solo sin sesión: con ella, ese fondo ya es el de «Normal» (L85). «Foco» atenúa los demás versos (solo
+   opacidad). La línea queda solo para el foco del teclado, que necesita verse */
 html[data-guia="si"] .lectura .vl:is(.guia-act, .marcado) { border-radius: 10px; background: color-mix(in srgb, var(--oro) 9%, transparent); }
 html[data-guia="si"] .continuo .vs:is(.guia-act, .marcado) { border-radius: 5px; background: color-mix(in srgb, var(--oro) 14%, transparent); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 html[data-guia] .lectura .vl:focus-visible { background: color-mix(in srgb, var(--oro) 10%, transparent); box-shadow: inset 3px 0 0 var(--oro); }

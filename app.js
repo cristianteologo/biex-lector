@@ -187,6 +187,7 @@
     set(k, v) {
       try { localStorage.setItem("biex:" + k, JSON.stringify(v)); } catch (e) { /* sin almacenamiento */ }
       if (k === "jg:t" && COPIA) COPIA.enviar(v);
+      if (k === "jg:t" && store.alSesion) store.alSesion(); // L85: al entrar o salir, la guía de lectura
       // Caché de vistas: cualquier dato guardado la invalida (marcadores, leídos, ajustes, juego…), salvo los que no se ven en
       // ninguna vista guardada; «ultimo» solo refresca «Seguir leyendo» en su sitio
       if (k === "ultimo") ultimoVer++;
@@ -586,7 +587,7 @@
     if (leerLigero() === "si") r.setAttribute("data-ligero", "si"); else r.removeAttribute("data-ligero");
     // visión del color (BiEx, 13-nov-2026): rv = protanopía y deuteranopía, az = tritanopía, mono = acromatopsia
     if (ap.dal) r.setAttribute("data-dal", ap.dal); else r.removeAttribute("data-dal");
-    if (conGuia()) r.setAttribute("data-guia", ap.guia); else r.removeAttribute("data-guia");
+    guiaVa = guiaActual(); if (conGuia()) r.setAttribute("data-guia", guiaVa); else r.removeAttribute("data-guia");
     // L44 (BiEx, 12-dic-2026: «Hay un efecto como de brillo en general en toda la pantalla … causa una terrible fatiga visual … más bien como
     // reducirlo primero a ver qué tal quedaría»; «como opción en apariencia por ahora así puedo comparar directamente en cada tema la
     // diferencia»): negro puro (los píxeles de las pantallas AMOLED se apagan), texto y azul de lectura más bajos y las luces del fondo, el
@@ -597,8 +598,15 @@
     if (typeof ajustarBarra === "function") requestAnimationFrame(ajustarBarra);
     try { const vz = document.getElementById("vista"); document.dispatchEvent(new CustomEvent("biex:vista-escala", { detail: { zoom: (vz && vz.style.zoom ? parseFloat(vz.style.zoom) : 1) || 1, tam: ap.tam } })); } catch (e) {}
   }
-  // la guía de lectura: «si» (Suave) o «foco» (L79: atenúa los demás versos); apagada de fábrica
-  function conGuia() { return ap.guia === "si" || ap.guia === "foco"; }
+  // la guía de lectura: «no» (Normal, de fábrica), «si» (Suave) o «foco» (L79: atenúa los demás versos).
+  // L85 (BiEx, 23-dic-2026: «seleccionado suave o apagada, generan exactamente el mismo efecto esas 2 opciones»): con sesión, Escudriña
+  // ya pone ese fondo tenue en el verso, así que «Suave» se ofrece y se aplica solo sin sesión. Lo elegido no se borra: quien la tenía
+  // guardada ve «Normal» mientras está en su cuenta y la recupera al salir
+  let guiaVa = "no";
+  const conSesionJg = () => !!store.get("jg:t", null);
+  function guiaActual() { return ap.guia === "foco" ? "foco" : ap.guia === "si" && !conSesionJg() ? "si" : "no"; }
+  function conGuia() { return guiaVa !== "no"; }
+  store.alSesion = () => { if (guiaActual() !== guiaVa) aplicarAp(); };
   let guiaActEl = null, guiaRaf = 0, ILUM_VERSO = null;
   function marcarGuiaEl(el) {
     if (guiaActEl === el) return;
@@ -2597,7 +2605,7 @@
   function abrirApariencia() {
     abrirModal(() => {
       const ws = D && D.portada ? D.portada.p.slice(0, 5) : [];
-      const valor = { tam: () => ap.tam, letra: () => ap.letra, tit: () => ap.tit || "auto", inter: () => ap.inter, mov: () => ap.mov, ligero: leerLigero, dal: () => ap.dal || "", guia: () => ap.guia || "no", luz: () => luzEfectiva(), tema: temaActual, caja: () => prefs.caja, vib: () => store.get("vib", "normal"), cont: () => document.documentElement.classList.contains("contemplar") ? "si" : "no", son: () => AMBIENTE_B40.estado().on ? "si" : "no" };
+      const valor = { tam: () => ap.tam, letra: () => ap.letra, tit: () => ap.tit || "auto", inter: () => ap.inter, mov: () => ap.mov, ligero: leerLigero, dal: () => ap.dal || "", guia: guiaActual, luz: () => luzEfectiva(), tema: temaActual, caja: () => prefs.caja, vib: () => store.get("vib", "normal"), cont: () => document.documentElement.classList.contains("contemplar") ? "si" : "no", son: () => AMBIENTE_B40.estado().on ? "si" : "no" };
       const muestraGs = ws.map((w) => h("span", { class: "g", lang: "grc", "data-gk": w.g }, gk(w.g)));
       const sonEst0 = AMBIENTE_B40.estado();
       const sonEstado = h("span", { text: sonEst0.on ? sonEst0.nombre + " · " + sonEst0.vol + " %" : "Apagado" });
@@ -2689,6 +2697,9 @@
             ["normal", op("Normal", "Vibración completa en premios y toques (también en Modo tranquilo)")],
             ["suave", op("Suave", "Pulsos más breves y delicados para momentos en calma")],
             ["no", op("Desactivada", "Sin vibración en ningún momento")]])),
+          // L85 (BiEx, 23-dic-2026: «En ajustes no veo "avisos y notificaciones", ¿es en el botón Aa?»): la puerta a la tarjeta de los avisos
+          fila("Avisos y notificaciones", h("span", { text: BIEX_NOTIF.activa() ? "Activados" : BIEX_NOTIF.permiso() === "denied" ? "Bloqueados" : "Sin activar" }),
+            h("div", { class: "ap-pie" }, h("button", { class: "btn chico", type: "button", onclick: () => irDesdeModal("#/app?avisos=1", { reabrir: true }) }, svg(ICO.campana), "Elegir qué avisos recibir"))),
           fila("Paisajes sonoros", sonEstado, h("div", { class: "ap-son-wrap" },
             grupo("son", [
               ["no", op("Apagado", "Lectura en silencio")],
@@ -2707,9 +2718,9 @@
             ["az", op("Azul y amarillo", "Tritanopía: tonos que no dependen del azul ni del amarillo")],
             ["mono", op("Sin color", "Acromatopsia: todo se distingue por la forma y el brillo")]], "ap-ops ap-dal")),
           fila("Guía de lectura", grupo("guia", [
-            ["no", op("Apagada", "Lectura continua habitual")],
-            ["si", op("Suave", "Un fondo tenue en el verso que señala la flecha, sin líneas")],
-            ["foco", op("Foco", "Atenúa los demás versos: ayuda a no perder el renglón")]])),
+            ["no", op("Normal", conSesionJg() ? "El resaltado sutil de siempre en el verso que señala la flecha" : "Solo se ilumina el número del verso que señala la flecha")],
+            conSesionJg() ? null : ["si", op("Suave", "Un fondo tenue en todo el verso que señala la flecha, sin líneas")],
+            ["foco", op("Foco", "Atenúa los demás versos: ayuda a no perder el renglón")]].filter(Boolean))),
           h("div", { class: "ap-pie" },
             h("button", { class: "btn chico oro", type: "button", onclick: () => empujar(vistaOpciones()) }, svg(ICO.opciones), "Opciones del texto: colores, corchetes, paréntesis"),
             h("button", { class: "btn chico", type: "button", onclick: () => { ap = Object.assign({}, AP0, { rst: 1, rtit: 1 }); store.set("ap", ap); store.set("vib", "normal"); store.set("ligero", "no"); AMBIENTE_B40.activar(false); aplicarAp(); pintarModal(); } }, "Restablecer lectura")),
@@ -3189,6 +3200,7 @@
         cat("Juego y app",
           hr(ICO.juego, "Escudriña · el juego", "Cada verso que lees de verdad te da experiencia: misiones pequeñas cada día, hallazgos raros, clasificaciones por ciudad, departamento o estado y país, y tu árbol de la siembra. Se entra con un apodo.", "Jugar", "#/escudrina"),
           (() => { const el = hr(ICO.descargar, "Exportar a Obsidian", "Guarda capítulos, estudios y tus marcadores como notas listas para Obsidian (.md), conservando los colores de BiEx y los enlaces a cada verso.", "Exportar", "#/"); el.addEventListener("click", (e) => { e.preventDefault(); encima(() => abrirExportar()); }); return el; })(),
+          hr(ICO.campana, "Avisos y notifica\u00adciones", "Versos para tus misiones, tu cesta llena, tu sala o El Coloso de la Tradición: elige cuáles quieres recibir en este dispositivo.", "Ajustar los avisos", "#/app?avisos=1"),
           hr(ICO.guia, "Guía animada", "Todo lo que puedes hacer, en pocos pasos, con imágenes en movimiento y textos breves que se pueden escuchar.", "Ver la guía", "#/guia"),
           // S (BiEx, 30-nov-2026): el buzón público; abre la ventana para proponer (lo más pedido está en su página)
           (() => { const el = hr(ICO.pide, "¿Qué texto o función necesitas?", "Propónla aquí: un texto o manuscrito, una herramienta u otra cosa. Lo más pedido se publica y se apoya con un toque.", "Proponer", "#/escudrina/pide");
@@ -7088,7 +7100,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "4de5c9dde2", juego: "845636bdc1", paralelos: "af729ff5cc", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "4de5c9dde2", juego: "52717884c9", paralelos: "af729ff5cc", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
