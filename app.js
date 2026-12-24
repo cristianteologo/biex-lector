@@ -7337,7 +7337,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "4de5c9dde2", juego: "da0c81efca", paralelos: "af729ff5cc", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "4de5c9dde2", juego: "ea5ea7ee35", paralelos: "af729ff5cc", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -13557,12 +13557,19 @@
       if (!mkPan.hidden || caja.classList.contains("sr-solo-comp")) return;
       if (!(caja.matches(":hover") && !toqueUlt) && !caja.contains(document.activeElement)) {
         alternarSecs(false);
-        if (enlazable() && !modal.open) { caja.classList.add("vis", "sr-solo-comp"); if (!secBtn.hidden) secBtn.hidden = true; }
-        else caja.classList.remove("vis");
-        verFalta();
+        conMov(() => {
+          if (enlazable() && !modal.open) { caja.classList.add("vis", "sr-solo-comp"); if (!secBtn.hidden) secBtn.hidden = true; }
+          else caja.classList.remove("vis");
+          verFalta(); pilaConSaltos();
+        });
       }
     };
-    function mostrar(solo) {
+    // lo que cambia de forma se mueve (conMov); al cambiar de página no: esa vista ya se va
+    function mostrar(solo, alDesplazar) {
+      const pleno = caja.classList.contains("vis") && !caja.classList.contains("sr-solo-comp");
+      if (!solo && !pleno && caja.classList.contains("vis") && (largo() || leyendoCap())) conMov(() => { mostrarYa(solo); if (alDesplazar) raizPila.classList.remove("pila-quieta"); }); else mostrarYa(solo);
+    }
+    function mostrarYa(solo) {
       const esLargo = largo(), enCap = leyendoCap();
       const soloComp = !!(solo || (!esLargo && !enCap)) && enlazable();
       if ((!esLargo && !enCap && !soloComp) || modal.open) {
@@ -13641,7 +13648,7 @@
       if (!modal.open && caja.classList.contains("vis") && !caja.classList.contains("sr-solo-comp")) {
         clearTimeout(reloj);
         if (mkPan.hidden) reloj = setTimeout(ocultarQuieto, !secLista.hidden ? 6000 : caja.classList.contains("en-fin") ? 800 : 2600);
-      } else mostrar(false);
+      } else mostrar(false, true);
       if (!ATADO && !pendiente) { pendiente = true; requestAnimationFrame(girar); }
     }, { passive: true });
     window.addEventListener("resize", () => { largoV = null; }, { passive: true });
@@ -13839,20 +13846,52 @@
     const p = t.split(" ").map(parseFloat);
     return [p[0] || 0, p[1] || 0];
   }
-  // cuadros clave del acople de un grupo: abajo del primer verso mientras no llega (yIni) y encima de lo que sigue al último (aFin)
+  // L75 · El freno elástico (BiEx, 24-dic-2026: «al llegar la parte donde se detienen de golpe, me parece que ese detenimiento no está bien
+  // logrado, necesito que tenga algún efecto ligeramente elástico que le permita bajar un poco más»). Antes, el ícono pasaba en un punto
+  // exacto de ir con la pantalla a ir con la página. Ahora entra a un resorte con la velocidad que traía: frena poco a poco, baja unos
+  // 10 px de más y vuelve a su sitio. El resorte corre con el desplazamiento, no con el reloj, así que lo sigue moviendo el compositor.
+  // `brinco(s, L)`: a cuántos píxeles queda de su sitio tras desplazar `s` desde que empieza a frenar (de −L, donde empieza, a 0)
+  const FRENO = { L: 34, z: 0.5, pasa: 0.299, fin: 10.4 }; // L: cuánto antes empieza a frenar; pasa: cuánto se pasa (por L); fin: cuándo ya está quieto (por L)
+  function brinco(s, L) {
+    const t = s / L, w = Math.sqrt(1 - FRENO.z * FRENO.z);
+    return t >= FRENO.fin ? 0 : L * Math.exp(-FRENO.z * t) * ((1 - 2 * FRENO.z * FRENO.z) / w * Math.sin(w * t) - 2 * FRENO.z * Math.cos(w * t));
+  }
+  // cuánto mueve el acople un ícono con la página en `y`: `ini`, abajo del primer verso mientras no llega; `fin`, encima de lo que sigue al
+  // último (a 13 px; en lo más bajo del vaivén, a 3). Con poco recorrido el resorte se acorta, y sin recorrido queda el freno seco
+  function frenosDe(ac) {
+    if (ac.frenos) return ac.frenos;
+    const hueco = ac.yIni != null && ac.aFin != null ? (ac.aFin - ac.yIni) / 6 : Infinity, tope = Math.min(FRENO.L, hueco);
+    let Li = ac.yIni != null ? Math.min(tope, ac.yIni) : 0, Lf = ac.aFin != null ? Math.min(tope, (ac.aFin + 5) / (1 + FRENO.pasa)) : 0;
+    if (Li < 4) Li = 0;
+    if (Lf < 4) Lf = 0;
+    const para = ac.aFin != null ? (Lf ? ac.aFin + 5 - FRENO.pasa * Lf : ac.aFin) : null; // donde queda parado al final
+    return (ac.frenos = { Li, Lf, para });
+  }
+  function acopleIni(ac, y) {
+    if (ac.yIni == null) return 0;
+    const { Li } = frenosDe(ac), s = y - (ac.yIni - Li);
+    return s <= 0 ? ac.yIni - y : Li ? -brinco(s, Li) : 0;
+  }
+  function acopleFin(ac, y) {
+    if (ac.aFin == null) return 0;
+    const { Lf, para } = frenosDe(ac), s = y - (para - Lf);
+    return s <= 0 ? 0 : para - y + (Lf ? brinco(s, Lf) : 0);
+  }
+  // cuadros clave del acople de un grupo: rectos lejos del freno y seguidos dentro de él
+  const FRENO_T = [0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1, 2.4, 2.8, 3.2, 3.6, 4.1, 4.6, 5.2, 5.9, 6.8, 8, FRENO.fin];
   function acoplar(e, ac, maxS, y0) {
-    const f = (y) => (ac.yIni != null ? Math.max(0, ac.yIni - y) : 0) - (ac.aFin != null ? Math.max(0, y - ac.aFin) : 0);
-    const ys = [0, maxS];
-    if (ac.yIni != null && ac.yIni > 0 && ac.yIni < maxS) ys.push(ac.yIni);
-    if (ac.aFin != null && ac.aFin > 0 && ac.aFin < maxS) ys.push(ac.aFin);
-    ys.sort((a, b) => a - b);
-    const kf = ys.map((y, i) => ({ offset: i === 0 ? 0 : i === ys.length - 1 ? 1 : y / maxS, translate: "0 " + Math.round(f(y)) + "px" }));
+    const f = (y) => acopleIni(ac, y) + acopleFin(ac, y), fr = frenosDe(ac);
+    let ys = [0, maxS];
+    if (ac.yIni != null) ys.push(...(fr.Li ? FRENO_T.map((t) => ac.yIni - fr.Li + t * fr.Li) : [ac.yIni]));
+    if (ac.aFin != null) ys.push(...(fr.Lf ? FRENO_T.map((t) => fr.para - fr.Lf + t * fr.Lf) : [ac.aFin]));
+    ys = ys.filter((y) => y >= 0 && y <= maxS).sort((a, b) => a - b).filter((y, i, l) => !i || y - l[i - 1] > 0.5 || y === maxS);
+    const kf = ys.map((y, i) => ({ offset: i === 0 ? 0 : i === ys.length - 1 ? 1 : y / maxS, translate: "0 " + Math.round(f(y) * 10) / 10 + "px" }));
     const firma = kf.map((k) => k.offset.toFixed(5) + k.translate).join("|");
     if (e.__flFirma === firma && e.__flAn) return;
     e.__flFirma = firma;
     if (e.__flAn) { e.__flAn.effect.setKeyframes(kf); return; }
     // una animación nueva empieza en el cuadro siguiente: este cuadro ya va en su lugar con el mismo valor puesto en línea
-    e.style.translate = "0 " + Math.round(f(y0 == null ? window.scrollY : y0)) + "px";
+    e.style.translate = "0 " + Math.round(f(y0 == null ? window.scrollY : y0) * 10) / 10 + "px";
     const an = e.animate(kf, { timeline: flTimeline(), fill: "both", easing: "linear" });
     e.__flAn = an; flAcoplados.add(e);
     an.ready.then(() => { if (e.__flAn === an) e.style.removeProperty("translate"); }, () => {});
@@ -14070,6 +14109,130 @@
     medirFl();
   }
   setTimeout(observarFinVista, 0);
+  // L75 · El movimiento de los botones flotantes (BiEx, 24-dic-2026: «sobre los botones cuando se ponen al borde de la pantalla o salen,
+  // también un efecto bonito y agradable, actualmente está muy parco y simple»). Cada botón es siempre el mismo disco: al recogerse se hunde
+  // en el canto de la pantalla hasta dejar fuera su pestaña, se pasa un poco y vuelve, y un hilo de luz corre por el borde donde entró; al
+  // salir, emerge del canto con el mismo resorte. Los que no quedan a la vista (las flechas, el marcador) se difuminan uno tras otro.
+  // `conMov(cambio)` toma la foto, hace el cambio de clases y anima de una foto a la otra: el diseño final queda puesto desde el primer
+  // cuadro y solo se mueven transform, opacity y el desenfoque (más el radio del borde, que repinta un botón de 34 px). Si algo cambia a
+  // medio camino, la foto siguiente sale de donde el botón se ve en ese momento.
+  const MOV = { sel: ".saltos-rap .sr-btn:not(.pila-sol), .faro-btn, .jnm-fl", vivos: new Map(), dentro: false, fan: null };
+  const movListo = (() => { try { return typeof Element.prototype.animate === "function" && "composite" in KeyframeEffect.prototype; } catch (e) { return false; } })();
+  const movPuede = () => movListo && !MOV.dentro && !document.hidden && !quieto() && raizPila.classList.contains("fl-listo") && !raizPila.classList.contains("con-modal");
+  // resortes amortiguados, como curva del navegador (linear()): de donde estaba (0) a donde queda (1); con z < 1 se pasa un poco y vuelve.
+  // Dos cuadros clave por animación y la curva la resuelve él: despertar no cuesta más que antes ni en un teléfono lento
+  const MOV_MS = 700;
+  const resorte = (z, w) => {
+    try { if (!CSS.supports("transition-timing-function", "linear(0, 1)")) return z < 0.7 ? "cubic-bezier(.3, 1.3, .5, 1)" : "cubic-bezier(.2, .8, .2, 1)"; } catch (e) { return "ease-out"; }
+    const d = w * Math.sqrt(1 - z * z), l = [];
+    for (let i = 0; i <= 28; i++) { const t = i / 28 * MOV_MS / 1000; l.push(i === 28 ? 1 : +(1 - Math.exp(-z * w * t) * (Math.cos(d * t) + ((z * w) / d) * Math.sin(d * t))).toFixed(4)); }
+    return "linear(" + l.join(",") + ")";
+  };
+  const CURVA = movListo ? { hunde: resorte(0.56, 16), sale: resorte(0.56, 14), baja: resorte(0.88, 10.5), sube: resorte(0.88, 13) } : null;
+  function movFoto() {
+    const m = new Map(), caja = document.querySelector(".saltos-rap");
+    const derVe = !!caja && caja.classList.contains("vis") && !caja.classList.contains("en-pie");
+    for (const e of document.querySelectorAll(MOV.sel)) {
+      const der = e.classList.contains("sr-btn");
+      if (e.hidden || (der ? !derVe : e.classList.contains("en-pie"))) continue;
+      const r = e.getBoundingClientRect();
+      if (r.width < 2) continue;
+      const cs = getComputedStyle(e);
+      if (+cs.opacity < 0.05) continue;
+      // el disco entero, también la parte que queda tras el canto cuando es pestaña
+      const D = der ? 34 : 29, pest = e.offsetWidth < 15, w = pest ? D : r.width;
+      const cx = pest ? (der ? r.left + D / 2 : r.right - D / 2) : (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+      const rad = parseFloat(der ? cs.borderTopLeftRadius : cs.borderTopRightRadius) || 0, pct = /%/.test(der ? cs.borderTopLeftRadius : cs.borderTopRightRadius);
+      const hijos = [...e.children].filter((h) => h.matches("svg, .faro-nucleo, .faro-cnt")).map((h) => { const q = h.getBoundingClientRect(); return { h, x: (q.left + q.right) / 2 - cx, y: (q.top + q.bottom) / 2 - cy, w: q.width }; });
+      m.set(e, { der, pest: pest || e.classList.contains("mov-pest"), D, w, h: r.height, cx, cy, rad: pct ? D / 2 : Math.min(rad, D / 2), hijos });
+    }
+    return m;
+  }
+  function movSoltar(e) {
+    const l = MOV.vivos.get(e);
+    if (!l) return;
+    MOV.vivos.delete(e);
+    for (const a of l) { a.onfinish = null; a.cancel(); }
+    e.classList.remove("mov-pest");
+  }
+  // de la foto A a la foto B, con el diseño de B ya puesto
+  function movMorfar(e, A, B, espera) {
+    const dx = A.cx - B.cx, dy = A.cy - B.cy, kw = A.w / B.w, kh = A.h / B.h, l = [];
+    if (Math.abs(dx) < 0.6 && Math.abs(dy) < 0.6 && Math.abs(kh - 1) < 0.02 && A.pest === B.pest) return;
+    if (B.pest) e.classList.add("mov-pest"); // solo mientras se mueve, el disco entero (app.css); su lugar en el diseño no cambia
+    const px = (n) => n.toFixed(2) + "px", op = { duration: MOV_MS, delay: espera, fill: "backwards", easing: B.pest ? CURVA.hunde : CURVA.sale };
+    // de lado manda el resorte; a lo alto, uno más sereno: primero se hunde en el canto y luego baja por él. A la derecha lo mueve el
+    // compositor (transform y translate); a la izquierda, `translate` es del acople al texto y las dos partes se suman en transform
+    const alto = Object.assign({}, op, { easing: B.pest ? CURVA.baja : CURVA.sube }), lado = "translate(" + px(dx) + ",0px) scale(" + kw.toFixed(4) + "," + kh.toFixed(4) + ")", fin = "translate(0px,0px) scale(1,1)";
+    const a = e.animate([{ transform: lado }, { transform: fin }], B.der ? op : Object.assign({ composite: "add" }, op));
+    l.push(a, B.der ? e.animate([{ translate: "0px " + px(dy) }, { translate: "0px 0px" }], alto) : e.animate([{ transform: "translate(0px," + px(dy) + ")" }, { transform: "translate(0px,0px)" }], Object.assign({ composite: "add" }, alto)));
+    // el borde, de disco a pestaña (el radio vertical descuenta la escala, para que el arco salga limpio)
+    if (Math.abs(A.rad - B.rad) > 0.5) l.push(e.animate([{ borderRadius: px(A.rad) + " / " + px(A.rad / kh) }, { borderRadius: px(B.rad) + " / " + px(B.rad) }], op));
+    // el dibujo de dentro viaja a lo que queda a la vista
+    for (const b of B.hijos) {
+      const o = A.hijos.find((x) => x.h === b.h);
+      if (!o || !b.w || !o.w) continue;
+      const nx = !B.pest ? b.x : b.h.matches(".faro-cnt") ? 1 - B.D / 2 + b.w / 2 : 0, z = o.w / b.w; // nx: dónde lo pone el diseño dentro del disco entero
+      if (Math.abs(o.x - b.x) < 0.5 && Math.abs(z - 1) < 0.02 && Math.abs(b.x - nx) < 0.5) continue;
+      l.push(b.h.animate([{ transform: "translate(" + px(o.x - nx) + ",0px) scale(" + z.toFixed(3) + "," + (z / kh).toFixed(3) + ")" }, { transform: "translate(" + px(b.x - nx) + ",0px) scale(1,1)" }], op));
+    }
+    MOV.vivos.set(e, l);
+    a.onfinish = () => { if (MOV.vivos.get(e) === l) movSoltar(e); };
+    if (B.pest && !A.pest) movLuz(B, espera);
+  }
+  // el hilo de luz: una línea fina que nace donde entra el botón y se abre por el canto
+  function movLuz(B, espera) {
+    const l = h("i", { class: "canto-luz " + (B.der ? "cl-der" : "cl-izq"), "aria-hidden": "true" });
+    l.style.top = Math.round(B.cy) + "px";
+    document.body.append(l);
+    const a = l.animate([{ opacity: 0, transform: "scaleY(.08)", easing: "cubic-bezier(.2,.7,.3,1)" }, { opacity: 0.95, transform: "scaleY(.5)", offset: 0.28, easing: "cubic-bezier(.3,.1,.3,1)" }, { opacity: 0, transform: "scaleY(1.35)" }], { duration: 820, delay: espera + 110, fill: "both" });
+    a.onfinish = a.oncancel = () => l.remove();
+  }
+  // los que salen del canto o se difuminan
+  const movEntrar = (e, espera) => {
+    const l = [e.animate([{ transform: "translate(24px,0px) scale(.45)" }, { transform: "translate(0px,0px) scale(1)" }], { duration: MOV_MS, delay: espera, fill: "backwards", easing: CURVA.sale }),
+      e.animate([{ opacity: 0, filter: "blur(6px)", offset: 0 }], { duration: 340, delay: espera, fill: "backwards", easing: "cubic-bezier(.2,.6,.3,1)" })];
+    MOV.vivos.set(e, l);
+    l[0].onfinish = () => { if (MOV.vivos.get(e) === l) movSoltar(e); };
+  };
+  function movSalir(e, A, espera) {
+    if (!MOV.fan || !MOV.fan.isConnected) { MOV.fan = h("div", { class: "flot-fan", "aria-hidden": "true" }); document.body.append(MOV.fan); }
+    const c = e.cloneNode(true), giros = [...e.querySelectorAll(".sr-m i")];
+    c.hidden = false; c.tabIndex = -1; c.removeAttribute("aria-label"); c.removeAttribute("title");
+    [...c.querySelectorAll(".sr-m i")].forEach((x, i) => { const t = giros[i] && giros[i].style.transform; x.style.animation = "none"; if (t) x.style.transform = t; });
+    c.style.left = A.cx - A.w / 2 + "px"; c.style.top = A.cy - A.h / 2 + "px";
+    MOV.fan.append(c);
+    const a = c.animate([{ opacity: A.op, filter: "blur(0px)", transform: "none" }, { opacity: A.op * 0.55, filter: "blur(2.5px)", transform: "translate(3px,-2px) scale(.96)", offset: 0.4 }, { opacity: 0, filter: "blur(8px)", transform: "translate(12px,-7px) scale(.8)" }], { duration: 400, delay: espera, fill: "both", easing: "cubic-bezier(.3,.1,.4,1)" });
+    a.onfinish = a.oncancel = () => c.remove();
+  }
+  function conMov(cambio) {
+    if (!movPuede()) { cambio(); return; }
+    MOV.dentro = true;
+    try {
+      const c = raizPila.classList, caja = document.querySelector(".saltos-rap");
+      const clave = () => [caja ? (caja.classList.contains("vis") ? 1 : 0) + "·" + (caja.classList.contains("sr-solo-comp") ? 1 : 0) : "", (c.contains("flot-plenos") ? 1 : 0) + "·" + (c.contains("pila-quieta") ? 1 : 0) + "·" + (c.contains("pila-ver-izq") ? 1 : 0)];
+      const antes = movFoto(), k0 = clave();
+      for (const [e, A] of antes) A.op = +getComputedStyle(e).opacity;
+      cambio();
+      const k1 = clave(), toca = (der) => (der ? k0[0] !== k1[0] : k0[1] !== k1[1]);
+      if (!toca(true) && !toca(false)) return;
+      const lista = [...document.querySelectorAll(MOV.sel)].filter((e) => toca(e.classList.contains("sr-btn")));
+      // la foto de llegada, sin lo que venía andando ni la transición de CSS de Jünemann
+      for (const e of lista) { movSoltar(e); e.style.setProperty("transition-property", "opacity, filter", "important"); }
+      const luego = movFoto();
+      // uno tras otro, y primero el que va delante (el de abajo si bajan, el de arriba si suben), para que no se alcancen
+      for (const der of [true, false]) {
+        const l = lista.filter((e) => luego.has(e) && antes.has(e) && luego.get(e).der === der);
+        const baja = l.reduce((n, e) => n + luego.get(e).cy - antes.get(e).cy, 0) >= 0;
+        l.sort((x, y) => (luego.get(y).cy - luego.get(x).cy) * (baja ? 1 : -1)).forEach((e, i) => movMorfar(e, antes.get(e), luego.get(e), (baja && der && k1[0] !== k0[0] ? 50 : 0) + i * 55));
+      }
+      if (caja && caja.classList.contains("vis") && !caja.classList.contains("en-pie")) {
+        lista.filter((e) => luego.has(e) && !antes.has(e) && luego.get(e).der).sort((x, y) => luego.get(y).cy - luego.get(x).cy).forEach((e, i) => { if (antes.size) movEntrar(e, 50 + i * 45); });
+        lista.filter((e) => antes.has(e) && !luego.has(e) && antes.get(e).der).sort((x, y) => antes.get(y).cy - antes.get(x).cy).forEach((e, i) => movSalir(e, antes.get(e), i * 26));
+      }
+      for (const e of lista) e.style.removeProperty("transition-property");
+    } finally { MOV.dentro = false; }
+  }
   // L43 · La pila en reposo. BiEx, 12-dic-2026, ante la auditoría (la pila de íconos de abajo tapaba palabras del capítulo en reposo),
   // eligió por tarjeta que se recojan, con sus cambios: «no se ocultan al leer el texto bíblico, ni el botón de Jünemann ni el botón de
   // compartir, son esenciales, y ten en cuenta que como vamos a ocultar el escudo, tiene que salir visible cada vez que reciba incrementos
@@ -14082,7 +14245,7 @@
   // (en los saltos rápidos), los saltos enteros. El escudo sale solo al sumar experiencia o subir de nivel (juego.js, .jg-asoma).
   const raizPila = document.documentElement;
   const PILA_IZQ = ".jg-med, .jg-pres-pill, .faro-btn, .jnm-fl, .falta-izq, .pila-sol-izq";
-  let pilaT = 0, pilaVerT = 0;
+  let pilaT = 0, pilaVence = 0, pilaVerT = 0;
   const pilaSolIzq = h("button", { type: "button", class: "pila-sol pila-sol-izq", hidden: true, "aria-label": "Mostrar los íconos de la izquierda", title: "Mostrar los íconos",
     onclick: (e) => {
       const tecla = !e.detail;
@@ -14099,23 +14262,24 @@
     }
     return false;
   };
-  function pilaDespierta() {
-    if (raizPila.classList.contains("pila-quieta")) raizPila.classList.remove("pila-quieta");
-    clearTimeout(pilaT); pilaT = setTimeout(pilaReposa, 2600);
+  function pilaDespierta(e) {
+    if (raizPila.classList.contains("pila-quieta")) { const f = () => raizPila.classList.remove("pila-quieta"); if (e && e.type === "scroll") conMov(f); else f(); }
+    clearTimeout(pilaT); pilaT = setTimeout(pilaReposa, 2600); pilaVence = performance.now() + 2600;
   }
+  // los saltos de la derecha se recogen a la vez: si a la pila le falta un instante, van en el mismo paso (una sola medida)
+  function pilaConSaltos() { if (pilaT && pilaVence - performance.now() < 200) { clearTimeout(pilaT); pilaReposa(); } }
   function pilaReposa() {
     pilaT = 0;
     if (!raizPila.classList.contains("en-cap")) return;
     if (pilaEnUso(false)) { pilaT = setTimeout(pilaReposa, 2600); return; }
-    pilaBaja();
-    raizPila.classList.add("pila-quieta");
+    conMov(() => { pilaBaja(); raizPila.classList.add("pila-quieta"); });
   }
   // cuánto baja Jünemann para quedar en la esquina, con su centro a la altura del de Compartir (35 px del borde). Si el acople al texto ya
   // lo tiene más abajo (el primer verso aún no llega a la columna), baja solo lo que falta; si el final del capítulo lo empuja hacia arriba,
   // queda encima de lo que sigue al último verso. Solo con la pila en reposo: despierta, Jünemann está en su lugar
   function pilaBaja() {
     const g = FL.grupos.find((x) => x.lado === "izq"), ac = g && g.vivo ? g.acople : null;
-    const abajo = ac && ac.yIni != null ? Math.max(0, ac.yIni - window.scrollY) : 0;
+    const abajo = ac ? acopleIni(ac, window.scrollY) : 0;
     // L75: con las pestañas, la solapa no puede bajar con el acople (quedaría sobre la de Jünemann en la esquina)
     pilaSolIzq.style.setProperty("--pila-sol-acople", Math.round(abajo) + "px");
     if (typeof FARO === "undefined" || !FARO.jnm || !(FARO.jnmB > 0)) return;
@@ -14124,9 +14288,9 @@
     if (FARO.jnm.style.getPropertyValue("--pila-baja") !== v) FARO.jnm.style.setProperty("--pila-baja", v);
   }
   function pilaVerIzq(ms) {
-    raizPila.classList.add("pila-ver-izq");
+    if (!raizPila.classList.contains("pila-ver-izq")) conMov(() => raizPila.classList.add("pila-ver-izq"));
     clearTimeout(pilaVerT);
-    const fin = () => { if (pilaEnUso(true)) { pilaVerT = setTimeout(fin, 2600); return; } raizPila.classList.remove("pila-ver-izq"); };
+    const fin = () => { if (pilaEnUso(true)) { pilaVerT = setTimeout(fin, 2600); return; } conMov(() => raizPila.classList.remove("pila-ver-izq")); };
     pilaVerT = setTimeout(fin, ms);
   }
   window.addEventListener("scroll", pilaDespierta, { passive: true });

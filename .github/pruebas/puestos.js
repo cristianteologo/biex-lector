@@ -8,6 +8,9 @@
 //   3) sus cifras: los versos que quedan por debajo de la línea de lectura; el tiempo baja al avanzar y sigue el ritmo guardado de cada quien.
 //   4) por debajo de 1280 px los dos lados cambian de forma a la vez (L75; BiEx, 24-dic-2026: «dos de los íconos de la izquierda no se
 //      normalizan»): pestañas en el borde en reposo, también en Escudriña, y redondos al desplazar en la Lectura.
+//   5) el movimiento (L75; BiEx, 24-dic-2026: «que tenga algún efecto ligeramente elástico … y no se detenga de golpe»): al final del capítulo
+//      los íconos frenan poco a poco, se pasan un poco y vuelven, sin tocar lo que sigue; al recogerse y al salir se mueven (no cambian de
+//      golpe) y no queda nada del movimiento cuando acaba; con «Sin animaciones», ninguno se mueve.
 // Uso: python3 -m http.server 8766 (en la raíz del repositorio) y node .github/pruebas/puestos.js [url]      Opcional: ANCHOS=360
 "use strict";
 require("./aislar"); // ninguna prueba llama al servidor real del juego ni al sitio publicado (aislar.js)
@@ -63,9 +66,30 @@ const pisa = (a, b) => !!a && !!b && a.o > 0.05 && b.o > 0.05 && Math.min(a.r, b
       ok(Math.abs(d.v - d.debajo) <= 1, n + "dice " + d.v + " versos y faltan " + d.debajo); ok(d.m >= 1 && d.m < ant, n + "el tiempo no baja al avanzar (" + ant + " → " + d.m + ")"); ant = d.m;
     }
     const lados = async (que, bien) => { for (const [e, sel] of [["el Faro", ".faro-btn"], ["Jünemann", ".jnm-fl"], ["Compartir", ".sr-comp"], ["el Historial", ".sr-hist"]]) { const x = await caja(p, sel); if (x && x.o > 0.05) ok(bien(x, w), n + que + ", " + e + " mide " + Math.round(x.r - x.l) + " × " + Math.round(x.b - x.t) + " px y va de " + Math.round(x.l) + " a " + Math.round(x.r)); else if (e !== "el Faro") fallos.push(n + que + ", " + e + " no se ve"); } };
-    await lados("al desplazar", redondo);
+    await p.waitForTimeout(500); await lados("al desplazar", redondo);
     await p.waitForTimeout(3400); const q = await caja(p, ".falta-izq"); ok(!q || q.o < 0.05, n + "en reposo, el tiempo sigue sobre el texto");
     if (w < 1280) await lados("en reposo", pestana);
+    if (w === 412 || w === 1280) { // 5) el movimiento
+      const fr = await p.evaluate(async () => {
+        const o = { hueco: [], morf: 0, resto: 0 }, cuadro = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))), pausa = (ms) => new Promise((r) => setTimeout(r, ms));
+        const vivos = () => document.getAnimations().filter((a) => !(a instanceof CSSTransition) && !(a instanceof CSSAnimation) && a.playState === "running" && a.timeline === document.timeline && a.effect.target.closest(".saltos-rap, .faro-btn, .jnm-fl, .flot-fan, .canto-luz")).length;
+        // al despertar y al recogerse
+        scrollBy(0, 30); await cuadro(); o.morf = vivos(); await pausa(1300); o.resto = vivos() + document.querySelectorAll(".mov-pest, .canto-luz, .flot-fan > *").length;
+        // el freno: de 10 en 10 px, a cuánto queda la columna de la derecha de lo que sigue al último verso
+        const e = document.querySelector(".saltos-rap"), er = e.getBoundingClientRect(), f0 = document.querySelector("#vista .fin-leido");
+        const fin = [...(f0.children.length ? f0.children : [f0]), ...document.querySelectorAll("#vista .jg-relee, #vista .ps-cap, #vista nav.fin-cap, #vista .jg-pres, #vista .inst-cap, footer.pie-a")].filter((x) => { const r = x.getBoundingClientRect(); return r.height > 2 && r.right > er.left - 8 && r.left < er.right + 8; }).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0];
+        const y0 = scrollY + fin.getBoundingClientRect().top - innerHeight - 60;
+        for (let d = 0; d <= 460; d += 10) { scrollTo({ top: y0 + d, behavior: "instant" }); await cuadro(); if (e.classList.contains("en-pie")) break; o.hueco.push(Math.round((fin.getBoundingClientRect().top - e.getBoundingClientRect().bottom) * 10) / 10); }
+        return o;
+      });
+      await p.emulateMedia({ reducedMotion: "reduce" }); await p.evaluate(() => scrollTo(0, 2600)); await p.waitForTimeout(3300);
+      const mudo = await p.evaluate(async () => { scrollBy(0, 40); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); return document.getAnimations().filter((a) => !(a instanceof CSSTransition) && !(a instanceof CSSAnimation) && a.timeline === document.timeline && a.effect.target.closest(".saltos-rap, .faro-btn, .jnm-fl, .flot-fan, .canto-luz")).length; });
+      ok(mudo === 0, n + "sin animaciones, los botones se mueven igual (" + mudo + ")"); await p.emulateMedia({ reducedMotion: null });
+      const paso = fr.hueco.slice(1).map((x, i) => fr.hueco[i] - x), brusco = Math.max(...paso.slice(1).map((x, i) => Math.abs(x - paso[i]))), min = Math.min(...fr.hueco), ult = fr.hueco[fr.hueco.length - 1];
+      ok(brusco <= 5.5, n + "los íconos se detienen de golpe al final (el paso cambia " + brusco.toFixed(1) + " px de 10): " + fr.hueco.join(" ")); ok(min >= 1, n + "al frenar tocan lo que sigue (" + min + " px)"); ok(ult - min >= 5, n + "el freno no es elástico (" + min + " → " + ult + " px)");
+      if (process.env.VER) console.log(n + fr.hueco.join(" ") + " · " + fr.morf + " animaciones, quedan " + fr.resto + ", mudo " + mudo);
+      ok(fr.morf >= 4, n + "los botones cambian de golpe al desplazar (" + fr.morf + " animaciones)"); ok(fr.resto === 0, n + "queda algo del movimiento cuando ya acabó (" + fr.resto + ")");
+    }
     if (w === 412) { // a otro ritmo, otro tiempo
       const min = async (r) => { await p.evaluate((r) => localStorage.setItem("biex:ritmo", JSON.stringify(r)), r); await p.reload(); await p.waitForSelector(".hoja #v31"); await p.waitForTimeout(1800); await lee(alto * 0.35); return parseInt(await p.textContent(".falta-t").then((t) => t.replace(/\D+/g, "")), 10); };
       const a = await min({ m: 100, n: 20 }), b2 = await min({ m: 300, n: 20 }), c = await min({ m: 300, n: 3 }); ok(a > b2 * 2 && c > b2, n + "el tiempo no sigue el ritmo del lector (" + [a, b2, c].join(", ") + ")");

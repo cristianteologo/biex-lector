@@ -1644,7 +1644,7 @@ button.jg-pel:focus-visible{outline:2px solid var(--oro-vivo);outline-offset:2px
 .jg-comp-ico{width:36px;height:36px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--linea);color:var(--oro);flex:none}
 .jg-comp-ico svg{width:20px;height:20px}
 .jg-mis-t{font-size:1.12rem}
-.jg-sala-p{position:sticky;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:70;display:flex;align-items:center;gap:8px;width:max-content;max-width:calc(100vw - 120px);height:34px;box-sizing:border-box;margin:-34px auto 0;padding:0 14px;border-radius:999px;border:1px solid color-mix(in srgb,var(--oro) 48%,var(--linea));background:linear-gradient(180deg,color-mix(in srgb,var(--hoja-2) 94%,transparent),color-mix(in srgb,var(--hoja) 97%,transparent));color:var(--tinta);font:500 .8rem/1 var(--f-ui);cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,248,224,.16),0 8px 24px -8px rgba(0,0,0,.62);white-space:nowrap;transition:opacity .14s ease,transform .16s ease}
+.jg-sala-p{position:sticky;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:70;display:flex;align-items:center;gap:8px;width:max-content;max-width:calc(100vw - 120px);height:34px;box-sizing:border-box;margin:-34px auto 0;padding:0 14px;border-radius:999px;border:1px solid color-mix(in srgb,var(--oro) 48%,var(--linea));background:linear-gradient(180deg,color-mix(in srgb,var(--hoja-2) 94%,transparent),color-mix(in srgb,var(--hoja) 97%,transparent));color:var(--tinta);font:500 .8rem/1 var(--f-ui);cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,248,224,.16),0 8px 24px -8px rgba(0,0,0,.62);white-space:nowrap;transition:opacity .4s ease,filter .42s ease,transform .5s cubic-bezier(.2,.9,.25,1.12)}
 .jg-sala-p span{overflow:hidden;text-overflow:ellipsis}
 .jg-sala-p b{font-weight:400;color:var(--tenue)}
 .jg-sala-p i{position:relative;width:8px;height:8px;border-radius:50%;background:var(--tenue);flex:none}
@@ -2092,7 +2092,7 @@ html.jg-con-muelle .jg-sala-p{bottom:calc(92px + env(safe-area-inset-bottom,0px)
 html[data-mov="no"] .ap-fig .fa-luz.on{animation:none;opacity:.85}html[data-mov="no"] .jg-epica .jg-brasa,html[data-mov="no"] .jg-epica .jg-brasa::after,html[data-mov="no"] .ap-lumbre::after{animation:none}html[data-mov="no"] .jg-escena *,html[data-mov="no"] .jg-escena *::after,html[data-mov="no"] .jg-yo .jg-emb::after,html[data-mov="no"] .jg-yo .jg-barra>i::after,html[data-mov="no"] .jg-llave::before,html[data-mov="no"] .jg-llave .jg-codigo span,html[data-mov="no"] .jg-muelle,html[data-mov="no"] .jg-tiembla,html[data-mov="no"] .jg-rec-sello,html[data-mov="no"] .jg-rec-sello::before{animation:none!important}
 /* N10 + Nitidez HD (Neon, 23-nov-2026): sombra aplicada solo al SVG (no al padre) para que NIVEL, cifra y bonos
    se dibujen nítidos a densidad real sin pasar por capa rasterizada de filtro; tipografía en px fijos inmune a --k */
-.jg-med{position:fixed;z-index:74;left:calc(10px + env(safe-area-inset-left,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));width:50px;height:59px;display:block;text-decoration:none;-webkit-tap-highlight-color:transparent;--m1:#fbe7a6;--m2:#d1a640;--m3:#6f5016;--mg:rgba(209,166,64,.55);transition:opacity .14s ease,transform .16s ease}
+.jg-med{position:fixed;z-index:74;left:calc(10px + env(safe-area-inset-left,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));width:50px;height:59px;display:block;text-decoration:none;-webkit-tap-highlight-color:transparent;--m1:#fbe7a6;--m2:#d1a640;--m3:#6f5016;--mg:rgba(209,166,64,.55);transition:opacity .42s cubic-bezier(.3,.1,.3,1),filter .46s cubic-bezier(.3,.1,.3,1),transform .56s cubic-bezier(.2,.9,.25,1.12)}
 .jg-med.sube,.jg-med.pulso{z-index:76}
 .jg-med[data-r="0"]{--m1:#f6d2ad;--m2:#bd844c;--m3:#5a381a;--mg:rgba(189,132,76,.5)}
 .jg-med[data-r="1"]{--m1:#f5f7fb;--m2:#b6bfcc;--m3:#535b67;--mg:rgba(182,191,204,.5)}
@@ -2143,7 +2143,11 @@ html.jg-con-muelle .jg-hito{bottom:calc(250px + var(--i,0) * 86px + env(safe-are
 @media (prefers-reduced-motion:reduce){.jg-med .barrido,.jg-med.sube .rayos,.jg-med.pulso{animation:none}.jg-med .arco{transition:none}}
 html[data-mov="no"] .jg-med .barrido,html[data-mov="no"] .jg-med.sube .rayos,html[data-mov="no"] .jg-med.pulso{animation:none}
 html.con-modal .jg-med{opacity:0;pointer-events:none}
-.jg-med.en-pie,.jg-sala-p.en-pie{opacity:0!important;pointer-events:none!important;transform:translate3d(0,10px,0) scale(.94)!important;transition:opacity .14s ease,transform .16s ease!important}
+/* L75: se deshacen hacia arriba, desenfocándose, como los demás flotantes (app.css, .en-pie) */
+.jg-med.en-pie{opacity:0!important;pointer-events:none!important;filter:blur(8px);transform:translate3d(0,-16px,0) scale(.9)!important;transition-delay:.02s}
+.jg-sala-p.en-pie{opacity:0!important;pointer-events:none!important;filter:blur(6px);transform:translate3d(0,-10px,0) scale(.94)!important}
+@media (prefers-reduced-motion:reduce){.jg-med,.jg-sala-p{transition:opacity .2s ease;filter:none!important}}
+html[data-mov="no"] :is(.jg-med,.jg-sala-p){transition:opacity .2s ease;filter:none!important}
 html.jg-con-med .adelante{bottom:calc(122px + env(safe-area-inset-bottom,0px))}
 html.jg-con-med.jg-con-lb .adelante{bottom:calc(134px + env(safe-area-inset-bottom,0px))}
 .jg-rota{display:inline-block}

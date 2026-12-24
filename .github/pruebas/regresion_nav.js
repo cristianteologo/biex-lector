@@ -606,6 +606,7 @@ async function exigirLadosEnteros(target, etiqueta) {
     const m = await target.evaluate((ICON) => {
       const vh = innerHeight;
       const visible = (e) => {
+        if (e.classList.contains("en-pie")) return false; // apartado: se difumina en medio segundo (L75); que termine de irse se mira al final
         let op = 1;
         for (let x = e; x && x !== document.documentElement; x = x.parentElement) {
           const cs = getComputedStyle(x);
@@ -615,6 +616,8 @@ async function exigirLadosEnteros(target, etiqueta) {
         return op > 0.3;
       };
       const caja = (e) => { const r = e.getBoundingClientRect(); return { t: r.top, b: r.bottom, l: r.left, r: r.right }; };
+      // su borde de arriba sin lo que lo mueve y lo achica al irse (.en-pie)
+      const arriba = (e) => { const r = e.getBoundingClientRect(), tr = getComputedStyle(e).transform, m = tr && tr !== "none" ? new DOMMatrixReadOnly(tr) : null; return m && m.d ? r.top - m.f - (r.height / m.d) * (1 - m.d) / 2 : r.top; };
       const obst = [];
       for (const f of document.querySelectorAll("#vista .fin-leido")) { if (!f.children.length) obst.push(f); else for (const c of f.children) obst.push(c); }
       for (const e of document.querySelectorAll("#vista .ps-cap, #vista nav.fin-cap, #vista .jg-pres, footer.pie-a")) obst.push(e);
@@ -622,12 +625,12 @@ async function exigirLadosEnteros(target, etiqueta) {
       const out = { sy: Math.round(scrollY), lados: {} };
       for (const lado of ["izq", "der"]) {
         const els = ICON[lado].map((s) => document.querySelector(s)).filter((e) => e && !e.hidden);
-        out.lados[lado] = els.map((e) => ({ n: e.className.split(" ")[0], v: visible(e), c: caja(e), enPie: e.classList.contains("en-pie") }));
+        out.lados[lado] = els.map((e) => ({ n: e.className.split(" ")[0], v: visible(e), c: caja(e), t0: arriba(e) }));
       }
       // la presencia va con el lado donde está (como en el lector) o sola, si va al centro
       for (const e of ICON.libre.map((s) => document.querySelector(s)).filter((e) => e && !e.hidden)) {
         const c = caja(e), cx = (c.l + c.r) / 2, lado = cx < innerWidth * 0.36 ? "izq" : cx > innerWidth * 0.64 ? "der" : "centro";
-        (out.lados[lado] = out.lados[lado] || []).push({ n: e.className.split(" ")[0], v: visible(e), c, enPie: e.classList.contains("en-pie") });
+        (out.lados[lado] = out.lados[lado] || []).push({ n: e.className.split(" ")[0], v: visible(e), c, t0: arriba(e) });
       }
       out.vh = vh;
       out.ob = ob;
@@ -643,7 +646,7 @@ async function exigirLadosEnteros(target, etiqueta) {
         const o = m.ob.find((o) => o.t < x.c.b && o.b > x.c.t && o.l < x.c.r && o.r > x.c.l);
         if (o) fallos.push(`${x.n} visible encima de ${o.n} en y=${m.sy}`);
       }
-      const t = Math.min(...st.map((x) => x.c.t - (x.enPie ? 10 : 0))), b = Math.max(...st.map((x) => x.c.b));
+      const t = Math.min(...st.map((x) => x.t0)), b = Math.max(...st.map((x) => x.c.b));
       const l = Math.min(...st.map((x) => x.c.l)), r = Math.max(...st.map((x) => x.c.r));
       // (un lado que el final ya empujó fuera de la pantalla, por arriba, no cuenta: no se ve)
       if (!nv && b > 0 && !m.ob.some((o) => o.t < b + 60 && o.b > t - 60 && o.l < r + 24 && o.r > l - 24)) fallos.push(`lado ${lado} apartado sin nada cerca en y=${m.sy}`);
@@ -652,6 +655,9 @@ async function exigirLadosEnteros(target, etiqueta) {
     }
     if (fallos.length >= 6) break;
   }
+  await target.waitForTimeout(700);
+  const quedan = await target.evaluate(() => [...document.querySelectorAll(".faro-btn.en-pie, .jnm-fl.en-pie, .jg-med.en-pie, .saltos-rap.en-pie, .jg-pres-pill.en-pie")].filter((e) => !e.hidden && +getComputedStyle(e).opacity > 0.02).map((e) => e.className.split(" ")[0]));
+  if (quedan.length) fallos.push(`no terminan de irse: ${quedan.join(", ")}`);
   if (fallos.length) throw new Error(`Íconos flotantes al final del capítulo en ${etiqueta}:\n  ` + fallos.join("\n  "));
 }
 

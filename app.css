@@ -4387,16 +4387,34 @@ html.con-modal .hero .acciones > .btn,
 .app-diag { display: grid; gap: 9px; margin-top: 10px; }
 .app-diag-est { font: 500 .8rem/1.4 var(--f-ui); color: var(--tinta-2); margin: 0; }
 
-/* PR #18 · Ocultación inmediata de iconos flotantes al llegar al final de cualquier página (.en-pie) */
+/* Los flotantes al final de la página (.en-pie). L75 (BiEx, 24-dic-2026: «cuando desaparecen también deben ponerse ese efecto bien lindo,
+   cuidado, como un difuminado elegante»): se deshacen hacia arriba, desenfocándose, uno tras otro; y vuelven a tomar forma al subir. Las
+   pestañas se van por su canto. El desenfoque solo existe mientras dura el cambio */
+.faro-btn, .adelante:not(.m-adelante), .jg-pres-pill, .falta-izq { --difumina: opacity .4s cubic-bezier(.3, .1, .3, 1), filter .46s cubic-bezier(.3, .1, .3, 1), transform .56s cubic-bezier(.2, .9, .25, 1.12), border-color .18s; transition: var(--difumina); }
+.jnm-fl { transition: opacity .4s cubic-bezier(.3, .1, .3, 1), filter .46s cubic-bezier(.3, .1, .3, 1), transform .56s cubic-bezier(.2, .9, .25, 1.12); }
+.saltos-rap { transition: opacity .4s cubic-bezier(.3, .1, .3, 1), filter .46s cubic-bezier(.3, .1, .3, 1), transform .56s cubic-bezier(.2, .9, .25, 1.12); }
 .faro-btn.en-pie,
 .jnm-fl.en-pie,
 .adelante.en-pie:not(.m-adelante),
 .saltos-rap.en-pie {
   opacity: 0 !important;
   pointer-events: none !important;
-  transform: translate3d(0, 10px, 0) scale(.94) !important;
-  transition: opacity .14s ease, transform .16s ease !important;
+  filter: blur(8px);
+  transform: translate3d(0, -16px, 0) scale(.9) !important;
 }
+.jg-pres-pill.en-pie, .falta-izq.en-pie, .falta-izq:not(.vis) { filter: blur(6px); }
+.falta-izq { transform-origin: 0 60%; }
+.falta-izq:not(.vis) { transform: translate3d(-10px, 0, 0) scale(.9); }
+html.pila-ver-izq .falta-izq { filter: none; transform: none; }
+.jnm-fl.en-pie { transition-delay: .04s; }
+.jg-pres-pill.en-pie, .adelante.en-pie { transition-delay: .08s; }
+.saltos-rap .sr-btn:not(.pila-sol) { transition: border-color .2s, background-color .2s, opacity .34s ease, filter .4s ease, transform .5s cubic-bezier(.2, .9, .25, 1.2); }
+.saltos-rap .sr-btn:not(.pila-sol):active { transition-duration: .15s; }
+.saltos-rap.en-pie .sr-btn:not(.pila-sol) { opacity: 0; filter: blur(5px); transform: translate3d(0, -8px, 0) scale(.82); }
+.saltos-rap.en-pie .sr-med { transition-delay: .03s; } .saltos-rap.en-pie .sr-ini { transition-delay: .06s; } .saltos-rap.en-pie .sr-hist { transition-delay: .09s; }
+.saltos-rap.en-pie .sr-comp { transition-delay: .12s; } .saltos-rap.en-pie .sr-mk { transition-delay: .15s; } .saltos-rap.en-pie .sr-sec { transition-delay: .18s; }
+@media (prefers-reduced-motion: reduce) { .faro-btn, .jnm-fl, .adelante:not(.m-adelante), .jg-pres-pill, .falta-izq, .saltos-rap, .saltos-rap .sr-btn:not(.pila-sol) { transition: opacity .2s ease; filter: none !important; } }
+html[data-mov="no"] :is(.faro-btn, .jnm-fl, .adelante:not(.m-adelante), .jg-pres-pill, .falta-izq, .saltos-rap, .sr-btn) { transition: opacity .2s ease; filter: none !important; }
 .faro-btn.en-pie .faro-onda { animation-play-state: paused !important; }
 
 /* PR #18 · Atlas / Geografía Bíblica de museo interactiva (#/mapa, .mp-*) + Directorio con efecto hoja de libro */
@@ -4855,7 +4873,6 @@ html.mp-fs-on header.barra, html.mp-fs-on .faro-btn, html.mp-fs-on .jnm-fl, html
   color: var(--tinta); font: 600 .76rem/1 var(--f-ui); font-variant-numeric: tabular-nums;
   cursor: pointer; opacity: .9;
   box-shadow: 0 8px 20px -10px rgba(0, 0, 0, .72), inset 0 1px 0 rgba(255, 255, 255, .14);
-  transition: opacity .2s, border-color .18s;
 }
 .jg-pres-pill[hidden] { display: none !important; }
 .jg-pres-pill:hover, .jg-pres-pill:focus-visible { opacity: 1; border-color: var(--pres-verde); outline: none; }
@@ -5107,20 +5124,18 @@ html.oculto .jnm-fl::before, html.contemplar .jnm-fl::before, html.con-modal .jn
    desplazar en un capítulo) el escudo, quién lee y el Faro se desvanecen en su lugar y lo ambiental de los dos se pausa; el escudo sale
    mientras suma experiencia o sube de nivel (.jg-asoma) y el Faro con un aviso nuevo (.faro-asoma). Jünemann baja a la esquina, con su
    centro a la altura del de Compartir (--pila-baja, de app.js), y vuelve a subir con un movimiento suave. La solapa de la izquierda
-   (html.pila-ver-izq) muestra su columna 10 s. Solo opacidad y transform. */
+   (html.pila-ver-izq) muestra su columna 10 s. Opacidad, transform y, mientras cambia, un desenfoque (L75). */
 html.pila-quieta:not(.pila-ver-izq) .jg-med:not(.jg-asoma),
-html.pila-quieta:not(.pila-ver-izq) .faro-btn:not(.faro-asoma) { opacity: 0; pointer-events: none; transition: opacity .42s ease, transform .2s ease; }
+html.pila-quieta:not(.pila-ver-izq) .faro-btn:not(.faro-asoma) { opacity: 0; pointer-events: none; filter: blur(5px); transition: opacity .5s ease, filter .5s ease, transform .5s cubic-bezier(.3, .1, .3, 1); }
+html.pila-quieta:not(.pila-ver-izq) .jg-med:not(.jg-asoma) { transform: translate3d(0, 6px, 0) scale(.92); }
 html.pila-quieta:not(.pila-ver-izq) .jg-med:not(.jg-asoma) rect,
 html.pila-quieta:not(.pila-ver-izq) .faro-btn:not(.faro-asoma) .faro-onda { animation-play-state: paused; }
-.jnm-fl { transition: transform .34s cubic-bezier(.2, .8, .2, 1), opacity .2s ease; }
 html.pila-quieta:not(.pila-ver-izq) .jnm-fl { transform: translate3d(0, var(--pila-baja, 0px), 0); }
 html.pila-quieta:not(.pila-ver-izq) .jnm-fl:hover, html.pila-quieta:not(.pila-ver-izq) .jnm-fl:focus-visible { transform: translate3d(0, var(--pila-baja, 0px), 0) scale(1.09); }
 html.pila-quieta:not(.pila-ver-izq) .jnm-fl:active { transform: translate3d(0, var(--pila-baja, 0px), 0) scale(.93); }
-html.pila-quieta:not(.pila-ver-izq) .jnm-fl.en-pie { transform: translate3d(0, calc(var(--pila-baja, 0px) + 10px), 0) scale(.94) !important; }
+html.pila-quieta:not(.pila-ver-izq) .jnm-fl.en-pie { transform: translate3d(0, calc(var(--pila-baja, 0px) - 16px), 0) scale(.9) !important; }
 /* mientras el escudo asoma en reposo (al sumar experiencia), Jünemann vuelve a su lugar, encima de él: nada flotante sobre otro */
 html.jg-med-asoma .jnm-fl { --pila-baja: 0px !important; }
-@media (prefers-reduced-motion: reduce) { .jnm-fl { transition: opacity .2s ease; } }
-html[data-mov="no"] .jnm-fl { transition: opacity .2s ease; }
 /* Las solapas: una pestaña fina en cada borde (11 px), que no llega al texto (los números de verso empiezan a 12 px del borde en el
    teléfono) y se toca en 28 × 52 px. La de la izquierda va 76 px sobre el borde de abajo, por encima del escudo (que asoma al sumar experiencia
    y ocupa hasta 71 px), o sobre «Adelante», si se ve (--pila-sol-b, de app.js); la de la derecha, a la misma altura, dentro de los saltos
@@ -5131,8 +5146,13 @@ html[data-mov="no"] .jnm-fl { transition: opacity .2s ease; }
   color: var(--oro-vivo); border: 1px solid color-mix(in srgb, var(--oro) 48%, transparent);
   background: radial-gradient(circle at 30% 24%, rgba(255, 248, 224, .16), transparent 64%), color-mix(in srgb, var(--hoja-2) 92%, transparent);
   box-shadow: 0 6px 16px -8px rgba(0, 0, 0, .7), inset 0 1px 0 rgba(255, 248, 224, .16);
-  opacity: 0; pointer-events: none; transition: opacity .3s ease; -webkit-tap-highlight-color: transparent;
+  opacity: 0; pointer-events: none; transform: translate3d(var(--sol-x, -12px), 0, 0); -webkit-tap-highlight-color: transparent;
+  transition: opacity .3s ease, transform .3s cubic-bezier(.5, 0, .75, .4);
 }
+.pila-sol-der { --sol-x: 12px; }
+html.pila-quieta.en-cap:not(.pila-ver-izq) .pila-sol-izq, html.pila-quieta.en-cap .saltos-rap.sr-solo-comp .pila-sol-der { transform: none; transition: opacity .3s ease .24s, transform .62s cubic-bezier(.2, .9, .25, 1.35) .24s; }
+@media (prefers-reduced-motion: reduce) { .pila-sol { transform: none; transition: opacity .2s ease !important; } }
+html[data-mov="no"] .pila-sol { transform: none; transition: opacity .2s ease !important; }
 .pila-sol::after { content: ""; position: absolute; top: -4px; bottom: -4px; width: 28px; }
 .pila-sol svg { width: 9px; height: 9px; }
 .pila-sol[hidden] { display: none !important; }
@@ -5164,9 +5184,23 @@ html.pila-quieta.en-cap:not(.pila-ver-izq) .pila-sol-izq:hover, html.pila-quieta
   .saltos-rap.sr-solo-comp .sr-btn:not(.pila-sol) svg { width: 9px; height: 9px; }
   .saltos-rap.sr-solo-comp .sr-btn:not(.pila-sol)::after { content: ""; position: absolute; inset: -2px 0 -2px -15px; }
   .saltos-rap.sr-solo-comp .pila-sol-der { right: 0; }
+  /* mientras se mueve (app.js, conMov), el disco entero: lo que sobra queda tras el canto y su lugar en el diseño sigue siendo de 11 px */
+  html .saltos-rap.sr-solo-comp .sr-btn.mov-pest:not(.pila-sol) { width: 34px; margin-right: -23px; border: 1px solid color-mix(in srgb, var(--oro) 48%, transparent); }
+  html:is(:not(.flot-plenos), .pila-quieta):not(.pila-ver-izq) :is(.jnm-fl, .faro-btn).mov-pest { width: 29px; margin-left: -18px; }
+  .saltos-rap.sr-solo-comp.en-pie { transform: translate3d(16px, 0, 0) !important; }
+  html:is(:not(.flot-plenos), .pila-quieta):not(.pila-ver-izq) :is(.jnm-fl, .faro-btn).en-pie { transform: translate3d(-16px, var(--pila-baja, 0px), 0) !important; }
   /* la solapa de la pila va encima de la pestaña de Jünemann en la esquina, y no baja con el acople del comienzo (app.js, pilaBaja) */
   .pila-sol-izq { margin-bottom: calc(46px + var(--pila-sol-acople, 0px)); }
 }
+/* L75: el hilo de luz que corre por el canto donde entra un botón, y la capa de los que se difuminan (los dos duran menos de un segundo) */
+.canto-luz { position: fixed; z-index: 61; width: 2px; height: 128px; margin-top: -64px; border-radius: 2px; pointer-events: none; opacity: 0; background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--oro-vivo) 70%, transparent) 30%, #fff3cf 50%, color-mix(in srgb, var(--oro-vivo) 70%, transparent) 70%, transparent); }
+.canto-luz::after { content: ""; position: absolute; top: 12%; bottom: 12%; width: 22px; background: radial-gradient(closest-side, color-mix(in srgb, var(--oro-vivo) 42%, transparent), transparent); }
+.cl-der { right: 0; } .cl-der::after { right: -11px; } .cl-izq { left: 0; } .cl-izq::after { left: -11px; }
+:root[data-theme="light"] .canto-luz { background: linear-gradient(180deg, transparent, #e9bf62 30%, #f7dc9a 50%, #e9bf62 70%, transparent); }
+:root[data-theme="light"] .canto-luz::after { background: radial-gradient(closest-side, rgba(236, 194, 96, .5), transparent); }
+.flot-fan { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: clip; }
+.flot-fan > .sr-btn { position: absolute; margin: 0; }
+@media print { .canto-luz, .flot-fan { display: none; } }
 :root[data-theme="light"] .pila-sol { background: radial-gradient(circle at 30% 24%, rgba(255, 255, 255, .92), rgba(247, 241, 229, .94)); box-shadow: 0 6px 16px -8px rgba(60, 45, 20, .3), inset 0 1px 0 rgba(255, 255, 255, .9); }
 @media print { .pila-sol { display: none !important; } }
 /* al abrir la página nada flota antes de la primera medida de la columna con la vista ya dibujada (el Faro se veía unos 60 ms) */
