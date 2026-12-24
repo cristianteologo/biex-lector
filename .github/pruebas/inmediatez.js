@@ -5,8 +5,11 @@
 //   1. que el segundo toque, 150 ms después del primero, llegue a su botón y mande (barra de Escudriña y barra de arriba del lector);
 //   2. que, tras el cambio, lo que hay bajo el dedo sea la página y nunca una imagen de ella (ninguna transición de página en marcha);
 //   3. que la entrada de la vista mueva solo opacidad y traslado, dure 250 ms o menos y no deje nada puesto al terminar;
-//   4. que con Atrás y con «Sin animaciones» no haya entrada: la vista está en su sitio desde el primer cuadro.
-// Puerto 8766. AUTOPRUEBA=1 vuelve a poner la transición de página y comprueba que la prueba la ve.
+//   4. que con Atrás y con «Sin animaciones» no haya entrada: la vista está en su sitio desde el primer cuadro;
+//   5. (L87; BiEx, 23-dic-2026: «pasar los capítulos ya no sea inmediato como pasaba hasta ayer») que al pasar de capítulo el texto se pinte
+//      primero y los puntos de las variantes después, y que lleguen todos: ponerlos antes retrasaba el capítulo un tercio, y ninguna
+//      prueba lo vio.
+// Puerto 8766. AUTOPRUEBA=1 vuelve a poner la transición de página y los puntos antes del texto, y comprueba que la prueba los ve.
 require("./aislar");
 const { chromium } = require("playwright");
 const fs = require("fs"), path = require("path");
@@ -24,6 +27,11 @@ const LAT = +(process.env.LATENCIA || 120), DT = 150;
   for (const mov of ["si", "no"]) {
     const ctx = await b.newContext({ bypassCSP: true, viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true });
     await ctx.route("**/api/juego/**", async (r) => { const d = mockRespuesta(r.request().url()); await new Promise((f) => setTimeout(f, LAT)); await r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(d) }); });
+    if (AUTO) await ctx.route(/\/app\.js(\?|$)/, async (r) => {
+      const q = await r.fetch(), t = await q.text(), m = "const conPuntos = (";
+      if (!t.includes(m)) mal("autoprueba: no se halló en app.js dónde se ponen los puntos");
+      await r.fulfill({ response: q, body: t.replace(m, m + "true || ") });
+    });
     await ctx.addInitScript(([yo, mov, auto]) => {
       try {
         localStorage.setItem("biex:intro:visto", "1"); localStorage.setItem("biex:jg:t", JSON.stringify("tok-prueba-123")); localStorage.setItem("biex:jg:yo", JSON.stringify(yo)); localStorage.setItem("biex:jg:guia", "1");
@@ -68,6 +76,22 @@ const LAT = +(process.env.LATENCIA || 120), DT = 150;
       await dos("lector, " + r + " → inicio y enseguida Libros", "header .marca", "header .btn-libros", "document.querySelector('dialog[open]')");
       await p.evaluate(() => history.back()); await p.waitForTimeout(900);
     }
+    // pasar de capítulo (con el dedo, tras leer un rato el anterior): primero el texto, luego sus puntos
+    for (const cap of [4, 5, 6]) {
+      await p.evaluate((k) => { location.hash = "#/MRK/" + k; }, cap); await p.waitForTimeout(cap === 4 ? 4500 : 3200);
+      const q = await p.evaluate(() => { const b = [...document.querySelectorAll('#vista button[aria-label="Capítulo siguiente"]')].find((x) => { const r = x.getBoundingClientRect(); return r.width && r.top > 0 && r.bottom < innerHeight; }); if (!b) return null; const r = b.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+      if (!q) { mal("pasar de Marcos " + cap + ": no está el botón"); continue; }
+      await p.evaluate(() => {
+        const R = window.__cap = { v: document.querySelector("#vista #v1") }, n = () => document.querySelectorAll("#vista .vm-w").length;
+        const mo = new MutationObserver(() => { const v = document.querySelector("#vista #v1"); if (!v || v === R.v) return; mo.disconnect(); R.entra = n(); requestAnimationFrame(() => { R.cuadro = n(); }); });
+        mo.observe(document.getElementById("vista"), { childList: true, subtree: true });
+      });
+      await toca(q); await p.waitForTimeout(1800);
+      const r = await p.evaluate(() => ({ entra: window.__cap.entra, cuadro: window.__cap.cuadro, al: document.querySelectorAll("#vista .vm-w").length, h: location.hash }));
+      const et = "pasar de Marcos " + cap + " a " + (cap + 1) + (mov === "no" ? " (sin animaciones)" : "");
+      if (r.entra == null || !r.h.startsWith("#/MRK/" + (cap + 1))) mal(et + ": el capítulo no cambió (" + r.h + ")");
+      else { if (r.entra || r.cuadro) mal(et + ": el texto esperó a los puntos de las variantes (" + Math.max(r.entra, r.cuadro) + " ya puestos)"); if (!r.al) mal(et + ": los puntos de las variantes no llegaron"); }
+    }
     // Atrás: en su sitio desde el primer cuadro
     await p.evaluate(() => { location.hash = "#/MRK/3"; }); await p.waitForTimeout(1500); await p.evaluate(() => { location.hash = "#/raices"; }); await p.waitForTimeout(1500);
     await p.evaluate(() => { window.__inm.entradas = []; history.back(); }); await p.waitForTimeout(1000);
@@ -75,7 +99,9 @@ const LAT = +(process.env.LATENCIA || 120), DT = 150;
     await ctx.close();
   }
   await b.close();
-  if (AUTO) { const ve = fallos.filter((x) => /se perdió|detuvo la pantalla/.test(x)).length; if (ve < 6) { console.error("✗ autoprueba: la transición de página puesta a propósito no se vio (" + ve + ")"); process.exit(1); } console.log("✓ autoprueba: la prueba ve la transición de página (" + ve + " avisos)"); return; }
+  if (AUTO) { const ve = fallos.filter((x) => /se perdió|detuvo la pantalla/.test(x)).length; if (ve < 6) { console.error("✗ autoprueba: la transición de página puesta a propósito no se vio (" + ve + ")"); process.exit(1); }
+    const vp = fallos.filter((x) => /esperó a los puntos/.test(x)).length; if (vp < 3) { console.error("✗ autoprueba: los puntos puestos antes del texto no se vieron (" + vp + ")"); process.exit(1); }
+    console.log("✓ autoprueba: la prueba ve la transición de página (" + ve + " avisos) y los puntos antes del texto (" + vp + ")"); return; }
   if (fallos.length) { console.error("✗ inmediatez: " + fallos.length + " fallos"); process.exit(1); }
-  console.log("✓ inmediatez: todo segundo toque llega, ninguna imagen tapa la página y la entrada solo mueve opacidad y traslado");
+  console.log("✓ inmediatez: todo segundo toque llega, ninguna imagen tapa la página, la entrada solo mueve opacidad y traslado y el texto del capítulo nunca espera a sus puntos");
 })();
