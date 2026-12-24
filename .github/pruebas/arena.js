@@ -3,7 +3,8 @@
 //   2) unir una palabra griega y cortar lleguen al servidor con lo que él lee, y la palabra muestre su traducción tal como está en los datos,
 //      suene en koiné una vez y quede apuntada para repasarla;
 //   3) el sensor de movimiento llegue a la arena y se suelte al salir;
-//   4) donde no puede ir (sin WebGL2, con otro Coloso, sin cargas, con «Sin animaciones» o si su archivo no llega) quede el combate de siempre.
+//   4) al salir, un libro se abra y se vea (BiEx, 23-dic-2026: «la pantalla se puso negra»), y en la tarjeta final cada palabra se oiga otra vez;
+//   5) donde no puede ir (sin WebGL2, con otro Coloso, sin cargas, con «Sin animaciones» o si su archivo no llega) quede el combate de siempre.
 // El juego va simulado: nada llega al servidor. Los límites con que él juzga cada ataque no se prueban aquí.
 // Uso: python3 -m http.server 8766 (en la raíz del repositorio) y node .github/pruebas/arena.js [url]
 // Opcional: SOLO=pelea|casos  CAPTURAS=carpeta  AUTOPRUEBA=1 (no deja llegar el archivo de la arena y comprueba que la prueba lo ve)
@@ -67,7 +68,7 @@ const mira = (p) => p.evaluate(() => {
   const b = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required"] });
   try {
     if (!SOLO || SOLO === "pelea") {
-      const s = await abrir(b), p = s.p, $ = (q) => "#jg-arena3d " + q; const antes = await mira(p); juzga(antes.entrar === "sí" && !antes.siempre, "la página del Coloso ofrece la arena");
+      const s = await abrir(b, { cargas: 3 }), p = s.p, $ = (q) => "#jg-arena3d " + q; const antes = await mira(p); juzga(antes.entrar === "sí" && !antes.siempre, "la página del Coloso ofrece la arena");
       await p.click(".jg-col-3d .btn"); const abre = await p.waitForSelector($(".bc-ini.ve"), { timeout: 120000 }).then(() => true, () => false); const a = await mira(p);
       juzga(abre && a.ruta === "#/escudrina/coloso/arena" && a.quietos > 0, `la arena abre con su propia dirección y lo de detrás queda quieto (${a.quietos})`);
       if (abre) {
@@ -91,8 +92,15 @@ const mira = (p) => p.evaluate(() => {
         await brecha(); await p.click($(".bc-mo [data-h=golpe]")); await p.waitForTimeout(1200);
         for (const an of [0.4, 2.2, -1.2, 1.2, 3.0]) { const x = Math.cos(an) * 85, y = Math.sin(an) * 85; await p.mouse.move(206 - x, 330 - y); await p.mouse.down(); await p.mouse.move(206 + x, 330 + y, { steps: 4 }); await p.mouse.up(); await p.waitForTimeout(60); }
         const c2 = await llega(2); juzga(sano(c2, "golpe"), `los tajos llegan al servidor: ${JSON.stringify(c2 || null)}`); await foto(p, "arena_golpe");
+        const final = await p.waitForSelector($(".bc-fin.ve .bc-oye"), { timeout: 90000 }).then(() => true, () => false); let veces = 0;
+        if (final) { await p.waitForTimeout(900); await p.evaluate(() => { window.__suena = 0; const f = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...a) { window.__suena++; return f.apply(this, a); }; }); for (let i = 0; i < 2; i++) { await p.click($(".bc-fin .bc-oye")); await p.waitForTimeout(1700); } veces = await p.evaluate(() => window.__suena); }
+        juzga(final && veces >= 2 && (await mira(p)).arena, `en la tarjeta final, tocar la palabra la dice otra vez y no sale de la arena (${veces} de 2)`);
         await p.goBack(); await p.waitForTimeout(1800); const f = await mira(p), quieto = await p.evaluate(() => window.BiExSer3D.motor.Marcha.Giro.lee(0.05)[0]);
         juzga(!f.arena && !f.quietos && !f.clases && f.ruta === "#/escudrina/coloso" && quieto === 0, "Atrás la cierra, suelta el sensor y deja la página como estaba");
+        await p.evaluate(() => { location.hash = "#/MAT/2/1"; }); await p.waitForSelector("main .vl, main .vs", { timeout: 60000 }).catch(() => 0); await p.waitForTimeout(2500); await foto(p, "arena_libro_despues");
+        const t = await p.evaluate(() => [...document.querySelectorAll("body *")].filter((e) => { const c = getComputedStyle(e), q = e.getBoundingClientRect(); return c.position === "fixed" && q.width >= innerWidth && q.height >= innerHeight * 0.9 && c.visibility !== "hidden" && +c.opacity > 0.5 && c.pointerEvents !== "none" && !/rgba\(0, 0, 0, 0\)/.test(c.backgroundColor); }).map((e) => e.tagName.toLowerCase() + "." + e.className));
+        const centro = await p.evaluate(() => { const e = document.elementFromPoint(innerWidth / 2, innerHeight / 2); return !!e && !!e.closest("main") && getComputedStyle(e).position !== "fixed"; });
+        juzga(!t.length && centro, "después se abre un libro y se ve" + (t.length ? ": lo tapa " + t.join(", ") : ""));
       }
       if (s.errores.length) juzga(false, "errores: " + s.errores.slice(0, 2).join("; ")); await s.cerrar();
     }
