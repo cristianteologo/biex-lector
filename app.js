@@ -942,8 +942,8 @@
   const letraAl = (ch) => !!ch && /[\p{L}\p{M}]/u.test(ch) && !/[ⁿᵐᶠ]/.test(ch);
   const AUX_AL = new Set("ha han he has hemos habéis había habían habiendo haber siendo estando estaba estaban estar ser es son fue fueron era eran sea sean está están".split(" "));
   const clavePieza = (tr) => palabrasPieza(tr).filter((w) => w.length >= 3 && !VACIAS_AL.has(w) && !AUX_AL.has(w)).sort((x, y) => y.length - x.length)[0] || "";
-  function alinearTokens(L, toks) {
-    const raw = crudoVerso(L), bajo = raw.toLowerCase(), out = [];
+  function alinearTokens(L, toks, ref) {
+    const raw = crudoVerso(L, ref), bajo = raw.toLowerCase(), out = [];
     let cur = 0;
     // textos del autor: solo vale una coincidencia única (no hay alineación palabra por palabra)
     const unica = (tr) => { if (tr.length < 3) return -1; const p = bajo.indexOf(tr); return p >= 0 && bajo.indexOf(tr, p + 1) < 0 ? p : -1; };
@@ -1040,6 +1040,14 @@
       if (/\p{L}/u.test(hueco) && !pisaOtra(j, a, z) && (una || comparte)) out[j] = [a, z];
     }
     return out;
+  }
+  // L87 (BiEx, 23-dic-2026): lo ya alineado se recuerda por verso mientras su texto sea el mismo (Textual o Lectura). Nadie cambia estos tramos
+  const ALINEADOS = new WeakMap();
+  const yaAlineado = (L, toks, ref) => { const m = ALINEADOS.get(L); return m && m.toks === toks && m.raw === crudoVerso(L, ref) ? m.al : null; };
+  function alineados(L, toks, ref) {
+    const ya = yaAlineado(L, toks, ref); if (ya) return ya;
+    const al = alinearTokens(L, toks, ref); ALINEADOS.set(L, { raw: crudoVerso(L, ref), toks, al });
+    return al;
   }
   // carácter bajo el dedo o el puntero → posición en el texto crudo del verso
   function indiceToque(e, el) {
@@ -3323,9 +3331,14 @@
     if (syncMkRapido) syncMkRapido();
     const cuerpo = modo === "a" ? cuerpoAnalisis(b, cap, A.caps[cap] || [], versos) : cuerpoLectura(b, cap, versos);
     const nuevo = estructuraLibro(b, cap, modo, versos, cuerpo);
-    // L77 (2) (BiEx, 23-dic-2026): los puntos de las variantes se ponen antes de que el capítulo entre en la página, si sus datos ya están
-    // en memoria: llegan con el texto, en el primer cuadro, y no un instante después
-    const conPuntos = ponerVariantesSiYa(nuevo, c, cap, modo, versos);
+    // L87 (BiEx, 23-dic-2026: «que pasar los capítulos ya no sea inmediato como pasaba hasta ayer»): el texto nunca espera a los puntos de
+    // las variantes. Puestos antes (L77 (2)), calcular a qué palabra va cada uno retrasaba el capítulo un tercio. Van después de pintarlo, con
+    // las cuentas ya hechas mientras se leía el anterior (prepararPuntos). Al volver a un lugar guardado o saltar a un verso sí van antes, para
+    // que ningún renglón pueda cambiar después de llegar; y en la vista continua, si sus cuentas ya están hechas (unos 10 ms): ahí la palabra
+    // con punto no se parte con guion y, puesta después, a veces corría el renglón
+    const conPuntos = (v != null || enSitio || RP.esVuelta || restaurando() || (modo !== "a" && prefs.disp === "continuo" && puntosListos(c, cap, versos))) && ponerVariantesSiYa(nuevo, c, cap, modo, versos);
+    // el punto mismo se dibuja tras el primer cuadro: su palabra ya ocupa su sitio y nada se mueve
+    if (conPuntos && v == null && !enSitio) { const z = $(".lectura, .continuo", nuevo); if (z) { z.classList.add("vm-tras"); trasPintar().then(() => z.classList.remove("vm-tras")); } }
     ponerLibro(nuevo);
     hojaHecha = c + "/" + cap;
     if (enSitio) { aplicarAnclaEnSitio(anclaS); fundirTexto(); }
@@ -3340,7 +3353,7 @@
     juegoCapitulo(c, cap, modo);
     if (!conPuntos) aplicarVariantesCapitulo(c, cap, modo, versos);
     // L77 (2): las variantes del capítulo siguiente (unos 10 KB, que se iban a pedir al pasar a él), en calma, para que ya estén
-    if (cap < b.caps.length && prefs.varMs !== false) setTimeout(() => { if (esc.libro === c && esc.cap === cap && !redLenta() && !document.hidden) msCap(c, cap + 1).catch(() => {}); }, 1500);
+    if (cap < b.caps.length && prefs.varMs !== false) setTimeout(() => { if (esc.libro === c && esc.cap === cap && !redLenta() && !document.hidden) prepararPuntos(c, cap, cap + 1); }, 1500);
     // Mientras se lee (solo con buena conexión), precarga análisis, referencias, léxico y manuscritos del capítulo para abrir palabras y notas al instante sin saltos
     if (!redLenta()) {
       if (modo !== "a") setTimeout(() => { if (esc.libro === c && !redLenta() && !document.hidden) { analisis(c).catch(() => {}); tablas().catch(() => {}); refsDe(c).catch(() => {}); lexico().catch(() => {}); testigos().catch(() => {}); msCap(c, cap).catch(() => {}); } }, 450);
@@ -4423,7 +4436,7 @@
       const L = (esc.versos || []).find((x) => x.v === v);
       if (!Array.isArray(mapa) || !mapa.length || !L) return;
       let a = q, z = q + 1;
-      const tr = toks && toks.length ? alinearTokens(L, toks).find((r) => r && r[1] > r[0] && q >= r[0] && q < r[1]) : null;
+      const tr = toks && toks.length ? alineados(L, toks).find((r) => r && r[1] > r[0] && q >= r[0] && q < r[1]) : null;
       if (tr) { a = tr[0]; z = tr[1]; }
       else {
         const raw = crudoVerso(L);
@@ -5987,7 +6000,7 @@
             h("div", { class: "chips" }, chips.filter((c) => c[0]).map(([x, k]) => h("span", { class: "chip" + (k ? " k" : ""), style: k ? "--k:var(--c-" + cl + ")" : null, text: x }))),
             h("div", { class: "bloque" }, h("h4", { text: "En el verso" }), contexto, ctx.L ? (() => {
               // X11 (BiEx, 13-nov-2026): tocar la palabra española también lleva a su análisis, como la griega
-              const al = alinearTokens(ctx.L, toks), r = al[ctx.i], fr = txtVerso(ctx.L, r ? [r] : null), sp = h("span", { class: "vtx" }, fr); sp.__mapa = fr.mapa;
+              const al = alineados(ctx.L, toks), r = al[ctx.i], fr = txtVerso(ctx.L, r ? [r] : null), sp = h("span", { class: "vtx" }, fr); sp.__mapa = fr.mapa;
               const p = h("p", { class: "contexto-es toca", style: "margin:0", title: "Toca una palabra para ver su análisis" }, sp);
               p.addEventListener("click", (e) => { const k = indiceToque(e, p); if (k == null) return; const j = al.findIndex((q) => q && k >= q[0] && k < q[1]); if (j >= 0 && j !== ctx.i) mover(j); });
               if (r) requestAnimationFrame(() => { const m = p.querySelector(".pal-sel"); if (m) destello(m); });
@@ -6895,7 +6908,7 @@
       let elToque = null;
       const alinearToque = (toks) => {
         if (ctx.toque == null || !L) return null;
-        const rs = alinearTokens(L, toks), q = ctx.toque; ctx.toque = null;
+        const rs = alineados(L, toks), q = ctx.toque; ctx.toque = null;
         let idx = rs.findIndex((r) => r && q >= r[0] && q < r[1]);
         if (idx < 0) { let mejor = 1e9; rs.forEach((r, j) => { if (!r) return; const d = q < r[0] ? r[0] - q : q >= r[1] ? q - r[1] + 1 : 0; if (d < mejor) { mejor = d; idx = j; } }); }
         return zona.children[idx] || null;
@@ -7278,7 +7291,7 @@
     return cruza;
   }
   const ILUM_LOCAL = (() => {
-    let haloEl = null, hojaEl = null, flechaEl = null, vSen = 0, vivT = 0, vivY = 0, vivF = "", raf = 0, medirRaf = 0, st = 0, on = false, activos = [], pos = [], T0 = 0, H0 = 0, ro = null, ultimo = "", vAct = 0;
+    let reciente = false; let haloEl = null, hojaEl = null, flechaEl = null, vSen = 0, vivT = 0, vivY = 0, vivF = "", raf = 0, medirRaf = 0, st = 0, on = false, activos = [], pos = [], T0 = 0, H0 = 0, ro = null, ultimo = "", vAct = 0;
     let Z = [0, 0], zOk = false, antesZ = [], yAnt = null, txt = [0, 0], halosX = [], ultX = [], ultF = "", verF = null;
     const conJuego = () => !!(window.BiExJuego && store.get("jg:t", null));
     const tope = () => {
@@ -7376,7 +7389,7 @@
       return "translate3d(" + (q.x + q.w / 2 - w / 2).toFixed(1) + "px," + (q.yh + q.h / 2 - hh / 2).toFixed(1) + "px,0) scale(" + (w / 40).toFixed(3) + "," + (hh / 40).toFixed(3) + ")";
     };
     const pintar = () => {
-      raf = 0;
+      raf = 0; if (medirRaf) return; /* L87: aún sin medir este capítulo; al medir se pinta */
       if (!haloEl || !hojaEl || !hojaEl.isConnected) { desmontar(); return; }
       const y = scrollY, H = H0 || innerHeight;
       // la flecha se ve cuando la zona está sobre el texto del capítulo (con o sin sesión); nunca sobre la banda del libro ni el pie
@@ -7420,7 +7433,7 @@
     const remedir = () => {
       if (!on || medirRaf) return;
       zOk = false;
-      medirRaf = requestAnimationFrame(() => { medirRaf = 0; if (!on) return; medir(); pintar(); });
+      medirRaf = requestAnimationFrame(() => { medirRaf = 0; if (!on) return; if (reciente) { reciente = false; medirRaf = requestAnimationFrame(() => { medirRaf = 0; if (!on) return; medir(); pintar(); }); return; } medir(); pintar(); });
     };
     const desmontar = () => {
       clearTimeout(st); st = 0;
@@ -7443,7 +7456,7 @@
       if (modo === "a") { desmontar(); return; }
       const h0 = document.querySelector("#vista .hoja");
       if (!h0) { desmontar(); return; }
-      hojaEl = h0; vAct = 0; ultimo = ""; antesZ = []; yAnt = null; zOk = false;
+      hojaEl = h0; vAct = 0; ultimo = ""; antesZ = []; yAnt = null; zOk = false; reciente = true; // L87: primero se pinta el capítulo; la luz, en el cuadro siguiente
       activos = [...h0.querySelectorAll("[id^='v']")].filter((el) => /^v\d+$/.test(el.id)).map((el) => {
         const num = el.querySelector(".vn, sup") || el;
         const tn = [...num.childNodes].reverse().find((x) => x.nodeType === 3) || num;
@@ -7680,8 +7693,43 @@
       MC = res[0];
       if (modo !== "a") A = res[1];
     } catch (e) { return; }
-    if (!MC || esc.libro !== c || esc.cap !== cap || esc.modo !== modo) return;
-    ponerVariantes(null, c, cap, modo, versos, MC, A);
+    const sigue = () => esc.libro === c && esc.cap === cap && esc.modo === modo;
+    if (!MC || !sigue()) return;
+    // L87: primero se pinta el texto; luego los puntos, por tandas cortas, para que ningún toque espere
+    await trasPintar(); if (!sigue()) return;
+    if (modo === "a") { ponerVariantes(null, c, cap, modo, versos, MC, A); return; }
+    const con = conVariantes(versos, MC);
+    for (let i = 0; i < con.length;) {
+      const t0 = performance.now();
+      do ponerVariantes(null, c, cap, modo, [con[i++]], MC, A); while (i < con.length && performance.now() - t0 < 7);
+      if (i < con.length) { await cederHilo(); if (!sigue()) return; }
+    }
+  }
+  const cederHilo = () => (window.scheduler && scheduler.yield ? scheduler.yield() : new Promise((r) => setTimeout(r, 0)));
+  // cuando lo que hay en la página ya se pintó (con la pestaña oculta no hay cuadros: el plazo)
+  const trasPintar = () => new Promise((r) => { const t = setTimeout(r, 400); requestAnimationFrame(() => setTimeout(() => { clearTimeout(t); r(); }, 0)); });
+  const conVariantes = (versos, MC) => (versos || []).filter((L) => { const X = MC[String(L.v)]; return X && X.v && X.v.length; });
+  const toksDeCap = (A, cap) => new Map(((A && A.caps && A.caps[cap]) || []).map(([v, tk]) => [v, tk]));
+  // L87: las cuentas de los puntos del capítulo siguiente (qué tramo del español es de cada palabra griega: unos 50 ms en un teléfono) se
+  // hacen mientras se lee este, verso por verso y solo en los ratos libres del navegador
+  async function prepararPuntos(c, cap, sig) {
+    try {
+      const [MC, A, Lc] = await Promise.all([msCap(c, sig), analisis(c), lectura(c), tablas()]);
+      const sigue = () => esc.libro === c && esc.cap === cap && esc.modo !== "a" && !document.hidden;
+      if (!window.requestIdleCallback || !sigue()) return;
+      const con = conVariantes(Lc.caps[sig], MC), tk = toksDeCap(A, sig); let i = 0;
+      const tanda = (d) => {
+        if (!sigue()) return;
+        while (i < con.length && d.timeRemaining() > 5) { const L = con[i++], t = tk.get(L.v); if (t && t.length) alineados(L, t, claveOpcV(c, sig, L.v)); }
+        if (i < con.length) requestIdleCallback(tanda);
+      };
+      requestIdleCallback(tanda);
+    } catch (e) { /* sin esos datos, los puntos llegan después del texto */ }
+  }
+  // las cuentas de los puntos de este capítulo ya están hechas
+  function puntosListos(c, cap, versos) {
+    const MC = MS_CAP_SYNC.get(c + "." + cap), A = DATOS_MEM["datos/analisis/" + c + ".json"]; if (!MC || !A || !T) return false;
+    const tk = toksDeCap(A, cap); return conVariantes(versos, MC).every((L) => { const t = tk.get(L.v); return !t || !t.length || yaAlineado(L, t); });
   }
   // los datos de las variantes, si ya están en memoria (nada se pide ni se espera); true si los puntos quedaron puestos
   function ponerVariantesSiYa(raiz, c, cap, modo, versos) {
@@ -7705,13 +7753,15 @@
 
     if (!A || !A.caps || !A.caps[cap]) return;
     const toksPorV = new Map((A.caps[cap] || []).map(([v, tk]) => [v, tk]));
+    // fuera de la página no hay índice de id: buscar cada verso recorría el capítulo entero
+    const elsV = raiz ? new Map([...raiz.querySelectorAll(".vl, .vs")].map((e) => [e.id, e])) : null;
     for (const L of versos || []) {
       const X = MC[String(L.v)]; if (!X || !X.v || !X.v.length) continue;
-      const vEl = raiz ? raiz.querySelector("#v" + L.v) : document.getElementById("v" + L.v); if (!vEl || vEl.dataset.vmOk === "1") continue;
+      const vEl = elsV ? elsV.get("v" + L.v) : document.getElementById("v" + L.v); if (!vEl || vEl.dataset.vmOk === "1") continue;
       const vtxEl = vEl.querySelector(".vtx"); if (!vtxEl) continue;
       const toks = toksPorV.get(L.v) || [];
       const resV = resumenVariantesVerso(X, toks.length);
-      const al = toks.length ? alinearTokens(L, toks) : [];
+      const al = toks.length ? alineados(L, toks) : [];
       const rangos = [], vacios = [];
       const detDe = (info) => (VM_NOM[info.tipo] || info.tipo) + " (" + info.n + (info.n === 1 ? " variante manuscrita)" : " variantes manuscritas)");
       for (const [idx, info] of resV.porIdx) {

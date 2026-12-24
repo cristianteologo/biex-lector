@@ -5,16 +5,19 @@
 //      el corrimiento de medio píxel solo se ve en lo pintado; y que la capitular quede fuera;
 //   3. que, al cambiar el ancho de la pantalla, los versos queden igual que en una página recién abierta con ese ancho;
 //   4. que a 280 px, con la letra más grande, ninguna palabra que sale de su verso quede recortada;
-//   5. que, al pasar al capítulo siguiente con sus datos ya traídos, los puntos estén en el primer cuadro.
+//   5. que, al pasar al capítulo siguiente con sus datos ya traídos, los puntos lleguen solos y todos en menos de un segundo. (Hasta L87 se
+//      pedían en el primer cuadro, y el texto tenía que esperarlos: que el texto vaya primero lo vigila inmediatez.js.)
+//   6. que, en la vista continua y tras leer un rato el anterior, ningún verso cambie de renglón después de verse (L87): ahí la palabra con punto no
+//      se parte con guion, así que sus puntos llegan con el texto, con las cuentas ya hechas.
 // Puerto 8766. AUTOPRUEBA=1 hace que encenderse cambie el alto de los versos y, en la continua, quita el aislamiento de origen, y comprueba que ve las dos cosas.
 require("./aislar");
 const { chromium } = require("playwright");
 const URL = process.argv[2] || "http://127.0.0.1:8766/index.html", AUTO = process.env.AUTOPRUEBA === "1";
 (async () => {
   const b = await chromium.launch(), fallos = []; const mal = (x) => { fallos.push(x); console.error("✗ " + x); };
-  const abrir = async (ancho, tam, ruta) => {
+  const abrir = async (ancho, tam, ruta, disp) => {
     const ctx = await b.newContext({ bypassCSP: true, viewport: { width: ancho, height: 915 }, isMobile: true, hasTouch: true });
-    await ctx.addInitScript(([t]) => { try { localStorage.setItem("biex:intro:visto", "1"); localStorage.setItem("biex:ap", JSON.stringify({ v: 9, rst: 1, letra: "clara", tam: t })); } catch (e) { /* nada */ } }, [tam]);
+    await ctx.addInitScript(([t, d]) => { try { if (d) localStorage.setItem("biex:prefs", JSON.stringify({ disp: d })); localStorage.setItem("biex:intro:visto", "1"); localStorage.setItem("biex:ap", JSON.stringify({ v: 9, rst: 1, letra: "clara", tam: t })); } catch (e) { /* nada */ } }, [tam, disp]);
     const p = await ctx.newPage(); p.on("pageerror", (e) => mal("error de la página: " + e.message));
     await p.goto(URL + "#/" + ruta); await p.waitForSelector("#vista .vl, #vista .continuo", { timeout: 20000 }); await p.evaluate(() => document.fonts.ready); return { ctx, p };
   };
@@ -69,12 +72,26 @@ const URL = process.argv[2] || "http://127.0.0.1:8766/index.html", AUTO = proces
     const { ctx, p } = await abrir(412, 4, "MRK/1"); await p.waitForSelector(LISTO, { timeout: 15000, state: "attached" });
     // los datos del capítulo siguiente llegan en calma
     await p.waitForFunction(() => performance.getEntriesByType("resource").some((r) => /manuscritos\/MRK\/2\.json/.test(r.name) && r.responseEnd), null, { timeout: 15000 }).catch(() => mal("las variantes del capítulo siguiente no se traen en calma")); await p.waitForTimeout(500);
-    const n = await p.evaluate(() => new Promise((ok) => { const v0 = document.querySelector("#vista .btn-cap"); const f = () => { const v = document.querySelector("#vista .btn-cap"); if (v && v !== v0 && document.querySelector("#vista .vl")) return ok(document.querySelectorAll("#vista .vm-w").length); requestAnimationFrame(f); }; document.querySelector('#vista button[aria-label="Capítulo siguiente"]').click(); requestAnimationFrame(f); }));
-    if (!n) mal("MRK/2: los puntos de las variantes no estaban en el primer cuadro");
+    await p.evaluate(() => { document.querySelector('#vista button[aria-label="Capítulo siguiente"]').click(); }); await p.waitForTimeout(1000);
+    const n = await p.evaluate(() => document.querySelectorAll("#vista .vm-w").length); await p.waitForTimeout(1500);
+    const tot = await p.evaluate(() => document.querySelectorAll("#vista .vm-w").length);
+    if (!n || n !== tot) mal("MRK/2: al segundo de pasar de capítulo había " + n + " puntos de variantes de " + tot);
     await ctx.close();
+    // 6 · en la continua, al pasar de capítulo tras leer un rato, ningún renglón cambia después del primer cuadro
+    const k = await abrir(412, 4, "MRK/1", "continuo"); await k.p.waitForSelector("#vista .continuo .vm-w", { timeout: 15000, state: "attached" });
+    for (const cap of [2, 3, 4]) {
+      await k.p.waitForTimeout(4200);
+      const x = await k.p.evaluate(() => new Promise((ok) => {
+        const v0 = document.querySelector("#vista #v1"), mide = () => [...document.querySelectorAll("#vista .continuo .vs")].map((e) => { const r = e.getBoundingClientRect(); return (r.top + scrollY).toFixed(1) + "/" + r.height.toFixed(1) + "/" + r.width.toFixed(1); });
+        const f = () => { const v = document.querySelector("#vista #v1"); if (!v || v === v0) return requestAnimationFrame(f); const base = document.querySelector("#vista"); base.getAnimations().forEach((a) => a.finish()); const a = mide(); setTimeout(() => { const z = mide(); ok([a.length, a.filter((q, i) => q !== z[i]).length, document.querySelectorAll("#vista .vm-w").length]); }, 1000); };
+        document.querySelector('#vista button[aria-label="Capítulo siguiente"]').click(); requestAnimationFrame(f);
+      }));
+      if (!x[0] || !x[2]) mal("continua, MRK/" + cap + ": la prueba no mira nada"); if (x[1]) mal("continua, MRK/" + cap + ": " + x[1] + " de " + x[0] + " versos cambian de renglón después de verse");
+    }
+    await k.ctx.close();
   }
   await b.close();
   if (AUTO) { if (!fallos.some((x) => /un verso cambia/.test(x)) || !fallos.some((x) => /puntos de lo pintado/.test(x))) { console.error("✗ autoprueba: no vio el alto falso o el corrimiento en la continua"); process.exit(1); } console.log("✓ autoprueba: la prueba ve un verso que cambia de alto y un renglón corrido en la continua"); return; }
   if (fallos.length) { console.error("✗ ligero: " + fallos.length + " fallos"); process.exit(1); }
-  console.log("✓ ligero: ningún verso se mueve, en la continua no cambia un píxel y los puntos llegan con el texto");
+  console.log("✓ ligero: ningún verso se mueve, en la continua no cambia un píxel y los puntos llegan enseguida del texto");
 })();
