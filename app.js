@@ -265,7 +265,7 @@
     document.addEventListener("pointercancel", () => { tap = null; }, { passive: true, capture: true });
   }
   // PR #20 · Congelado universal de animaciones fuera del viewport (.anim-fuera) para máximo ahorro de batería en toda la web
-  const SEL_FUERA = '.encab .h [lang="he"], .banda, .hero .acciones > .btn, .jg-coloso, .jg-col-escena, .jg-col-prev, .fr-gr, .ap-gr-v, .ap-gr-b, .co-medidor, .co-cesta, .lk-libs, .aj-card-ent, .jg-yo, .jg-llave, .jg-lz.on, .ap-poder, .jg-pp-escena, .jg-piedras, .holo-ef';
+  const SEL_FUERA = '.encab .h [lang="he"], .banda, .panorama, .hero .acciones > .btn, .jg-coloso, .jg-col-escena, .jg-col-prev, .fr-gr, .ap-gr-v, .ap-gr-b, .co-medidor, .co-cesta, .lk-libs, .aj-card-ent, .jg-yo, .jg-llave, .jg-lz.on, .ap-poder, .jg-pp-escena, .jg-piedras, .holo-ef';
   const OBS_FUERA = new WeakSet();
   const IO_FUERA = "IntersectionObserver" in window ? new IntersectionObserver((es) => {
     for (const e of es) e.target.classList.toggle("anim-fuera", !e.isIntersecting);
@@ -2987,6 +2987,225 @@
     });
     return caja;
   }
+  // ------------------------------------------------------------------ el renglón vivo de la portada (L75)
+  // BiEx, 22-dic-2026: «los movimientos deben siempre variar, que todo se sienta natural y nada robótico ni repetitivo». La portada promete «del
+  // griego al español, palabra por palabra»: aquí se ve. Un renglón de códice se escribe en griego; sus palabras se despegan de la hoja una por
+  // una, se vuelven español en el aire y cada una va a su lugar de la frase (el orden cambia entre idiomas y se cruzan).
+  // Los versos no se copian aquí: de cada uno va solo su cita, y su texto sale en el momento de los mismos datos que la Lectura, con «solo la
+  // palabra base». Si una traducción cambia, la portada muestra la nueva; si con ella alguna palabra ya no calza, ese verso no sale.
+  // Todo es texto vectorial y mueve solo transform y opacity; entre verso y verso no hay nada en marcha; fuera de la vista, con la pestaña
+  // oculta o con una ventana encima, espera donde iba.
+  const RGL_CITAS = ("JHN.1.2 JHN.3.30 JHN.6.48 JHN.9.5 JHN.10.30 1JN.4.19 LUK.1.46 LUK.2.30 LUK.3.6 LUK.17.32 LUK.24.48 MAT.3.8 MAT.5.5 MAT.5.7 MAT.7.1 MAT.12.8 MAT.19.30 MAT.22.14 MAT.22.38 MAT.24.13 " +
+    "ACT.8.8 ACT.12.24 ACT.13.30 ROM.12.15 ROM.14.16 1CO.3.23 1CO.10.26 1CO.11.1 1CO.12.27 1CO.15.26 1CO.16.14 GAL.1.24 GAL.5.9 EPH.4.5 EPH.4.27 EPH.5.1 PHP.2.14 PHP.4.4 COL.3.2 COL.4.2 " +
+    "1TH.4.18 1TH.5.19 1TH.5.21 1TH.5.25 2TI.4.9 HEB.10.21 HEB.12.29 HEB.13.1 HEB.13.25 JAS.1.16 JAS.4.10 2JN.1.13 REV.16.20 REV.22.21").split(" ");
+  const RGL_VISTAS = []; // las últimas citas mostradas: no se repiten hasta dar la vuelta
+  const LETRA_RX = /[\p{L}\p{M}ʾʿʼ]/u;
+  const enLetras = (s) => String(s).match(/\P{M}\p{M}*/gu) || [];
+  // el verso en trozos: { g: palabras griegas en su orden, e: trozos del español en el suyo, cada uno con la palabra griega de que sale }
+  function piezasRenglon(L, toks) {
+    if (!L || !toks || toks.length < 3 || toks.length > 10) return null;
+    const p0 = opcForzado, c0 = corForzado; let fr;
+    opcForzado = { cor: "base", par: true, ang: true, sup: false }; corForzado = "base";
+    try { fr = txtVersoL(L); } finally { opcForzado = p0; corForzado = c0; }
+    let txt = fr.textContent; const mapa = fr.mapa;
+    if (!mapa || txt.length !== mapa.length || txt.length > 72 || /[\u0370-\u03ff\u1f00-\u1fff()[\]<>*⟪⟫]/.test(txt)) return null;
+    // siempre la Lectura, aunque quien lee tenga elegida la Textual
+    const al = alinearTokens(Object.assign({}, L, { t: L.o || L.t, o: null }), toks);
+    if (al.some((q) => !q)) return null;
+    const tr = [];
+    for (let i = 0; i < txt.length; i++) {
+      if (!LETRA_RX.test(txt[i])) continue;
+      const j = al.findIndex((q) => mapa[i] >= q[0] && mapa[i] < q[1]);
+      if (j < 0) return null;
+      const u = tr[tr.length - 1];
+      if (u && u.j === j) u.z = i + 1; else tr.push({ j, a: i, z: i + 1 });
+    }
+    if (tr.length !== toks.length || new Set(tr.map((x) => x.j)).size !== toks.length) return null;
+    // los signos: los que cierran van con la palabra que termina; los que abren («¡¿), con la que empieza
+    tr.forEach((x, k) => {
+      const fin = k + 1 < tr.length ? tr[k + 1].a : txt.length, hueco = txt.slice(x.z, fin), esp = hueco.indexOf(" ");
+      x.z += k + 1 < tr.length && esp >= 0 ? esp : hueco.trimEnd().length;
+      if (k + 1 < tr.length && esp >= 0) tr[k + 1].a -= hueco.length - hueco.lastIndexOf(" ") - 1;
+    });
+    if (/\S/.test(txt.slice(0, tr[0].a))) tr[0].a = 0;
+    const e = tr.map((x) => ({ j: x.j, t: txt.slice(x.a, x.z).trim() }));
+    // un verso que empieza o termina a mitad de un dicho trae una sola comilla: sola, en la portada, parecería una errata
+    if ((txt.match(/«/g) || []).length !== (txt.match(/»/g) || []).length) for (const x of e) x.t = x.t.replace(/[«»]/g, "");
+    return { g: toks.map((t) => T.F[t[0]]), e };
+  }
+  function renglonVivo(alFallar) {
+    const az = (a, b) => a + Math.random() * (b - a), uno = (l) => l[Math.random() * l.length | 0];
+    const es = h("p", { class: "rgl-es", "aria-hidden": "true" }), gr = h("div", { class: "rgl-gr" }), aire = h("div", { class: "rgl-aire", "aria-hidden": "true" }), voz = h("p", { class: "sr" });
+    const hoja = h("div", { class: "rgl-hoja" }, h("i", { class: "rgl-piel", "aria-hidden": "true" }), es, gr, aire);
+    const cita = h("a", { class: "rgl-cita" });
+    const caja = h("button", { type: "button", class: "rgl-b rgl-caja", onclick: () => { prefs.heroCaja = prefs.heroCaja === "may" ? "min" : "may"; guardarPrefs(); pintarCaja(); if (R.V) { R.V.g.forEach((g, j) => ponerGriego(gr.children[j], g)); } } });
+    const pintarCaja = () => { const m = prefs.heroCaja === "may"; caja.textContent = m ? "αβγ" : "ΑΒΓ"; const t = m ? "Griego en minúsculas, con acentos y espíritus" : "Griego en mayúsculas, como en los códices"; caja.title = t; caja.setAttribute("aria-label", t); };
+    const bPausa = h("button", { type: "button", class: "rgl-b", onclick: () => { R.quieta = !R.quieta; pintarPausa(); revisar(); if (!R.quieta && R.fija) siguiente(); } });
+    const pintarPausa = () => { const t = R.quieta ? "Seguir con el movimiento" : "Detener el movimiento"; bPausa.replaceChildren(svg(R.quieta ? ICO.play : ICO.pausa)); bPausa.title = t; bPausa.setAttribute("aria-label", t); };
+    const bOtro = h("button", { type: "button", class: "rgl-b rgl-otro", title: "Otro verso", "aria-label": "Mostrar otro verso", onclick: () => { R.quieta = false; pintarPausa(); siguiente(); } }, svg(ICO.der));
+    const el = h("section", { class: "rgl", "aria-label": "Del griego al español, palabra por palabra" }, voz, hoja, h("div", { class: "rgl-pie" }, cita, h("div", { class: "rgl-mandos" }, caja, bPausa, bOtro)));
+    const R = { V: null, turno: 0, quieta: false, visto: false, anda: true, vivas: new Set(), esperas: new Set(), prox: null, obs: null };
+    pintarCaja(); pintarPausa();
+    // ---------- el reloj: todo (movimientos y esperas) se detiene y sigue donde iba
+    const anima = (n, kf, op, pseudo) => { const a = n.animate(kf, Object.assign({ fill: "backwards", easing: "linear" }, op, pseudo ? { pseudoElement: pseudo } : null)); R.vivas.add(a); if (!R.anda) a.pause(); const f = () => R.vivas.delete(a); a.finished.then(f, f); return a; };
+    const espera = (ms) => new Promise((ok) => { const x = { resta: ms, t: 0, id: 0, ok, turno: R.turno }; x.pon = () => { x.t = performance.now(); x.id = setTimeout(() => { R.esperas.delete(x); ok(); }, x.resta); }; x.quita = () => { clearTimeout(x.id); x.resta = Math.max(0, x.resta - (performance.now() - x.t)); }; R.esperas.add(x); if (R.anda) x.pon(); });
+    const vale = (t) => t === R.turno && el.isConnected;
+    const sinMov = () => ap.mov === "no" || REDUCED_LIG.matches;
+    const revisar = () => {
+      const si = R.visto && !document.hidden && !modal.open && !R.quieta;
+      if (si === R.anda) return;
+      R.anda = si;
+      for (const a of R.vivas) if (si) a.play(); else a.pause();
+      for (const x of R.esperas) if (si) x.pon(); else x.quita();
+    };
+    const cortar = () => { R.turno++; for (const x of R.esperas) clearTimeout(x.id); R.esperas.clear(); for (const a of [...R.vivas]) a.cancel(); R.vivas.clear(); aire.replaceChildren(); };
+    // ---------- las palabras
+    const ponerGriego = (b, g) => { const t = gk(g, prefs.heroCaja); b.classList.toggle("may", prefs.heroCaja === "may"); b.replaceChildren(...enLetras(t).map((c) => { const s = document.createElement("span"); s.textContent = c; return s; })); b.dataset.t = t; };
+    const pareja = (j, si) => { for (const n of [gr.children[j], es.querySelector('[data-j="' + j + '"]')]) if (n) n.classList.toggle("rgl-par", si); };
+    const armar = (V) => {
+      es.replaceChildren(...V.e.flatMap((x, k) => { const s = document.createElement("span"); s.className = "rgl-e"; s.dataset.j = x.j; s.dataset.t = s.textContent = x.t; return k ? [" ", s] : [s]; }));
+      gr.replaceChildren(...V.g.map((g, j) => { const esp = V.e.find((x) => x.j === j).t; const b = h("button", { type: "button", class: "rgl-g", lang: "grc", "aria-label": g + ": " + esp + ". Abrir su análisis", onclick: () => abrir(j) }); ponerGriego(b, g); return b; }));
+    };
+    const cabeA = (k, aire) => { hoja.style.setProperty("--esc", k); return es.offsetHeight + gr.offsetHeight <= hoja.clientHeight - aire && es.scrollWidth <= es.clientWidth + 1 && gr.scrollWidth <= gr.clientWidth + 1; };
+    // el verso corto crece hasta llenar la hoja con aire alrededor; el largo va a su medida
+    const cabe = () => cabeA(1.24, 72) || cabeA(1.12, 64) || cabeA(1, 28);
+    async function abrir(j) {
+      const V = R.V; if (!V) return;
+      pareja(j, true);
+      let k = j;
+      abrirModal(vistaPalabra({ b: V.b, cap: V.cap, v: V.v, toks: V.toks, i: j, L: V.L, desde: "portada", alMover: (n) => { pareja(k, false); k = n; pareja(k, true); } }), () => { pareja(k, false); setTimeout(revisar, 0); });
+      revisar();
+    }
+    es.addEventListener("click", (e) => { const s = e.target.closest(".rgl-e"); if (s) abrir(+s.dataset.j); });
+    for (const z of [es, gr]) for (const [ev, si] of [["pointerover", true], ["pointerout", false]]) z.addEventListener(ev, (e) => { if (e.pointerType !== "mouse") return; const n = e.target.closest(".rgl-e, .rgl-g"); if (n) pareja(n.dataset.j != null ? +n.dataset.j : [...gr.children].indexOf(n), si); });
+    // ---------- un vuelo: se despega, se vuelve español en el aire y se posa. Cada uno con su curva, su giro y su ritmo
+    const soltarPan = (x, y, w, n) => { // pan de oro que se desprende al levantarse la tinta
+      for (let i = 0; i < n; i++) {
+        const m = document.createElement("i"), t = az(1.2, 3), x0 = x + az(-.5, .5) * w, y0 = y + az(-6, 8), dx = az(-16, 16), dy = az(16, 46);
+        m.className = "rgl-pan"; m.style.width = t.toFixed(1) + "px"; m.style.height = (t * az(.5, 1)).toFixed(1) + "px"; aire.append(m);
+        const g = az(-160, 160), en = (k, kx, ky, o) => ({ offset: k, opacity: o, transform: "translate3d(" + (x0 + dx * kx).toFixed(1) + "px," + (y0 + dy * ky).toFixed(1) + "px,0) rotate(" + (g * k).toFixed(0) + "deg)" });
+        anima(m, [en(0, 0, 0, 0), en(.14, .1, -.16, az(.6, 1)), en(.55, az(.3, .9), .3, az(.4, .8)), en(1, 1, 1, 0)], { duration: az(700, 1500), delay: az(0, 240), fill: "both" }).finished.then(() => m.remove(), () => {});
+      }
+    };
+    function volar(j, t) {
+      const G = gr.children[j], E = es.querySelector('[data-j="' + j + '"]'), base = hoja.getBoundingClientRect(), z = base.width / hoja.offsetWidth || 1;
+      const de = G.getBoundingClientRect(), a = E.getBoundingClientRect(), lig = esLigero();
+      const c = (r) => [(r.left + r.width / 2 - base.left) / z, (r.top + r.height / 2 - base.top) / z], [x0, y0] = c(de), [x3, y3] = c(a), lejos = Math.hypot(x3 - x0, y3 - y0);
+      const dur = az(1040, 1360) + Math.min(640, lejos * az(1.3, 2.1)), lado = Math.random() < .5 ? -1 : 1;
+      // curva de Bézier: sube despegándose hacia un lado y llega desde arriba
+      const x1 = x0 + lado * az(6, 30), y1 = y0 - az(22, 48), x2 = x3 - lado * az(0, 34) + az(-8, 8), y2 = y3 - az(12, 34), alza = az(.1, .22), gira = az(1.2, 4.6) * -lado, tarda = az(.42, .62);
+      const cam = [], N = 18;
+      for (let i = 0; i <= N; i++) {
+        const q = i / N, s = q < tarda ? .5 * Math.pow(q / tarda, 2.1) : 1 - .5 * Math.pow((1 - q) / (1 - tarda), 2.5), r = 1 - s, bz = (p0, p1, p2, p3) => r * r * r * p0 + 3 * r * r * s * p1 + 3 * r * s * s * p2 + s * s * s * p3;
+        const alto = Math.pow(Math.sin(Math.PI * Math.pow(q, .82)), 1.15);
+        cam.push({ q, x: bz(x0, x1, x2, x3), y: bz(y0, y1, y2, y3), e: 1 + alza * alto, g: gira * Math.sin(Math.PI * 2 * q * .92) * (1 - q * q), alto });
+      }
+      const carro = document.createElement("div"), capaG = document.createElement("span"), capaE = document.createElement("span"), sombra = document.createElement("span");
+      carro.className = "rgl-carro"; capaG.className = "rgl-v rgl-vg" + (prefs.heroCaja === "may" ? " may" : ""); capaE.className = "rgl-v rgl-ve"; sombra.className = "rgl-v rgl-vs" + (prefs.heroCaja === "may" ? " may" : ""); sombra.textContent = G.dataset.t;
+      // el hebreo (el Nombre) va siempre entero: letra por letra, cada una en su caja, quedaría al revés
+      const letras = (capa, txt) => { const l = lig || /[\u0590-\u05ff]/.test(txt) ? [txt] : enLetras(txt); return l.map((c) => { const s = document.createElement("span"); s.textContent = c === " " ? "\u00a0" : c; capa.append(s); return s; }); };
+      const lg = letras(capaG, G.dataset.t), le = letras(capaE, E.dataset.t);
+      carro.append(capaG, capaE); aire.append(sombra, carro);
+      const tf = (p) => "translate3d(" + p.x.toFixed(2) + "px," + p.y.toFixed(2) + "px,0) rotate(" + p.g.toFixed(2) + "deg) scale(" + p.e.toFixed(4) + ")";
+      const va = anima(carro, cam.map((p) => ({ offset: p.q, transform: tf(p) })), { duration: dur, fill: "both" });
+      // la sombra sobre la hoja: se separa y se aclara cuanto más alto va la palabra
+      anima(sombra, cam.map((p) => ({ offset: p.q, opacity: p.q > .56 ? 0 : .62 * Math.min(1, p.q * 9) * (1 - .55 * p.alto) * (1 - Math.max(0, p.q - .3) / .26), transform: "translate3d(" + (p.x + 7 * p.alto).toFixed(1) + "px," + (p.y + 5 + 20 * p.alto).toFixed(1) + "px,0) scale(" + (1 + .06 * p.alto).toFixed(3) + ")" })), { duration: dur, fill: "both" });
+      // la tinta que queda en la hoja: el griego sigue ahí, más tenue
+      anima(G, [{ opacity: 1 }, { opacity: .5 }], { duration: 320 }); G.classList.add("rgl-ido");
+      // de griego a español, letra por letra; el orden de las letras también varía
+      const sentido = uno([0, 1, 2]), turnoL = (i, n) => (n < 2 ? 0 : sentido === 0 ? i / (n - 1) : sentido === 1 ? 1 - i / (n - 1) : Math.abs(i / (n - 1) - .5) * 2), ini = az(.15, .24);
+      lg.forEach((s, i) => { const d = (ini + .17 * turnoL(i, lg.length) + az(0, .04)) * dur; anima(s, [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translate3d(" + az(-3, 3).toFixed(1) + "px," + az(-11, -3).toFixed(1) + "px,0) scale(" + az(.8, 1.1).toFixed(2) + ")" }], { duration: az(170, 260), delay: d, easing: "ease-in", fill: "both" }); });
+      le.forEach((s, i) => { const d = (ini + .07 + .2 * turnoL(i, le.length) + az(0, .05)) * dur; anima(s, [{ opacity: 0, transform: "translate3d(" + az(-3, 3).toFixed(1) + "px," + az(4, 11).toFixed(1) + "px,0) scale(" + az(.86, 1.06).toFixed(2) + ")" }, { opacity: 1, transform: "none" }], { duration: az(230, 340), delay: d, easing: "cubic-bezier(.2,.7,.3,1)", fill: "both" }); });
+      soltarPan(x0, y0, de.width / z, lig ? 2 : 3 + (Math.random() * 5 | 0));
+      return va.finished.then(() => { if (!vale(t)) return; E.classList.add("rgl-puesta"); carro.remove(); sombra.remove(); anima(E, [{ opacity: 1 }, { opacity: 0 }], { duration: az(600, 1000), easing: "ease-out" }, "::after"); }, () => {});
+    }
+    // ---------- un verso entero
+    async function contar(V, t) {
+      const L = [...gr.children].flatMap((b, j) => [...b.children].map((s) => [s, j]));
+      // se escribe: cada letra con su propio pulso, y un respiro entre palabras
+      let d = 0, ant = 0;
+      for (const [s, j] of L) { if (j !== ant) { d += az(30, 110); ant = j; } anima(s, [{ opacity: 0, transform: "translate3d(0,3px,0)" }, { opacity: 1, transform: "none" }], { duration: az(200, 340), delay: d, easing: "ease-out" }); d += az(16, 46); }
+      gr.classList.add("rgl-lista");
+      await espera(d + az(520, 900)); if (!vale(t)) return;
+      const vuelos = [];
+      for (let j = 0; j < V.g.length; j++) {
+        vuelos.push(volar(j, t));
+        if (j === V.g.length - 1) break;
+        // a veces dos van casi juntas (el artículo y su nombre); tras un signo, una pausa
+        const corta = V.g[j].length <= 3, signo = /[.,;:!?»]$/.test(V.e.find((x) => x.j === j).t);
+        await espera(corta && Math.random() < .7 ? az(130, 280) : az(360, 720) + (signo ? az(160, 380) : 0)); if (!vale(t)) return;
+      }
+      await Promise.all(vuelos); if (!vale(t)) return;
+      await espera(az(260, 480)); if (!vale(t)) return;
+      // la frase completa: una luz la recorre en el orden en que se lee
+      let q = 0; for (const s of es.children) { anima(s, [{ opacity: 0 }, { opacity: .95, offset: .35 }, { opacity: 0 }], { duration: az(560, 760), delay: q, easing: "ease-in-out" }, "::after"); q += 60 + s.textContent.length * az(12, 18); }
+      const letras = V.e.reduce((n, x) => n + x.t.length, 0);
+      await espera(q + 3400 + letras * 62 + az(0, 900)); if (!vale(t)) return;
+      // la tinta se recoge y viene otro
+      for (const n of [...es.children, ...gr.children]) anima(n, [{ opacity: n.classList.contains("rgl-ido") ? .5 : 1, transform: "none" }, { opacity: 0, transform: "translate3d(0," + az(-7, -2).toFixed(1) + "px,0)" }], { duration: az(320, 520), delay: az(0, 260), easing: "ease-in", fill: "both" });
+      await espera(820); if (!vale(t)) return;
+      siguiente();
+    }
+    async function traerCita(x) {
+      const [c, cap, v] = [x.split(".")[0], +x.split(".")[1], +x.split(".")[2]], b = libroDe(c); if (!b) return null;
+      const [Lc, toks] = await Promise.all([lectura(c), versoTokens(c, cap, v)]), L = (Lc.caps[cap] || []).find((y) => y.v === v), P = piezasRenglon(L, toks);
+      return P && Object.assign(P, { b, c, cap, v, L, toks });
+    }
+    // ---------- elegir el que sigue: aleatoriamente, sin repetir; mientras uno se ve, el próximo se prepara
+    async function buscar(cerca) { // cerca: varios seguidos no cupieron (letra muy grande): se prueba con los libros que ya están
+      for (let k = 0; k < 14; k++) {
+        const libres = RGL_CITAS.filter((x) => !RGL_VISTAS.includes(x)), enMem = libres.filter((x) => DATOS_MEM["datos/analisis/" + x.split(".")[0] + ".json"] && DATOS_MEM["datos/libros/" + x.split(".")[0] + ".json"]);
+        // con datos del teléfono o la red lenta, de los libros que ya se trajeron; si no, casi siempre de cualquiera
+        const con = navigator.connection, poca = !!(con && con.type === "cellular"), cortos = poca ? libres.filter((x) => (libroDe(x.split(".")[0]) || {}).nPal < 7000) : libres;
+        if (redLenta() && !enMem.length) return null;
+        const x = enMem.length && (cerca || poca || redLenta() || Math.random() < .35) ? uno(enMem) : uno(cortos.length ? cortos : libres);
+        if (!x) { RGL_VISTAS.splice(0, RGL_VISTAS.length - 6); continue; }
+        RGL_VISTAS.push(x); if (RGL_VISTAS.length > RGL_CITAS.length - 8) RGL_VISTAS.shift();
+        const V = await traerCita(x); if (V) return V;
+      }
+      return null;
+    }
+    async function siguiente() {
+      cortar(); const t = R.turno;
+      let V = null;
+      try { hoja.classList.remove("rgl-larga"); for (let k = 0; k < 18; k++) { V = await (R.prox || buscar(k > 3)); R.prox = null; if (!vale(t)) return; if (!V) break; es.className = "rgl-es"; gr.className = "rgl-gr"; armar(V); if (cabe()) break; if (k === 17) hoja.classList.add("rgl-larga"); } } catch (e) { V = null; }
+      if (!vale(t)) return;
+      if (!V) { if (!R.V && alFallar) alFallar(); return; }
+      R.V = V; medida = talla();
+      cita.href = "#/" + V.c + "/" + V.cap + "/l/" + V.v; cita.replaceChildren(...etLibro(V.b, V.cap + ":" + V.v).filter(Boolean).flatMap((x) => (x.nodeType ? [" ", x] : [x]))); cita.classList.toggle("rgl-larguisima", nombreLibro(V.b).length > 32); cita.setAttribute("aria-label", "Leer " + nombreLibro(V.b) + " " + V.cap + ":" + V.v);
+      voz.textContent = nombreLibro(V.b) + " " + V.cap + ":" + V.v + ". " + V.e.map((x) => x.t).join(" ");
+      el.classList.add("rgl-con");
+      // sin animaciones, o en pausa y vuelto a medir: el verso completo y quieto
+      if (sinMov() || R.quieta) { es.classList.add("rgl-toda"); gr.classList.add("rgl-lista", "rgl-toda"); R.fija = true; return; }
+      R.fija = false;
+      contar(V, t);
+      espera(2500).then(() => { if (vale(t) && !R.prox) { R.prox = buscar(); R.prox.catch(() => {}); } });
+    }
+    // si la hoja o la letra cambian de medida (girar el teléfono, «Aa», ajustar la ventana), el mismo verso se vuelve a medir y empieza de nuevo;
+    // si ya no cabe, sale otro. La barra del navegador, que solo cambia el alto de la ventana, no cuenta
+    let medida = "", tMed = 0;
+    const talla = () => hoja.clientWidth + "/" + (parseFloat(getComputedStyle(gr).fontSize) / (+hoja.style.getPropertyValue("--esc") || 1)).toFixed(1);
+    if (window.ResizeObserver) new ResizeObserver(() => {
+      if (!R.V || !el.isConnected) return;
+      clearTimeout(tMed); tMed = setTimeout(() => { if (!el.isConnected || !R.V) return; const m = talla(); if (m === medida) return; medida = m; R.prox = Promise.resolve(R.V); siguiente(); }, 60);
+    }).observe(hoja);
+    // ---------- solo mientras se ve
+    const ob = new MutationObserver(revisar), oc = () => revisar();
+    new IntersectionObserver((l) => {
+      const si = l[l.length - 1].isIntersecting && el.isConnected;
+      if (si === R.visto) return;
+      R.visto = si;
+      if (si) { ob.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-mov"] }); document.addEventListener("visibilitychange", oc); }
+      else { ob.disconnect(); document.removeEventListener("visibilitychange", oc); }
+      revisar();
+      if (si && !R.V && !R.turno) { const ir = () => { if (el.isConnected && !R.turno) siguiente(); }; trasPintar().then(ir); }
+    }, { rootMargin: "20px 0px" }).observe(el);
+    R.anda = false;
+    if (navigator.webdriver) window.__biexRenglon = { // para renglon.js
+      poner: (x) => { R.quieta = false; pintarPausa(); R.prox = traerCita(x); return siguiente(); },
+      revisar: async () => { const o = []; for (const x of RGL_CITAS) { const V = await traerCita(x), L = ((await lectura(x.split(".")[0])).caps[x.split(".")[1]] || []).find((y) => y.v === +x.split(".")[2]); const sc = (t) => t.replace(/\s+/g, " ").trim(); const l = L ? sc(window.__biexTextoBase(L)) : "", par = (l.match(/«/g) || []).length === (l.match(/»/g) || []).length; o.push({ cita: x, ok: !!V, muestra: V ? sc(V.e.map((y) => y.t).join(" ")) : "", lectura: par ? l : l.replace(/[«»]/g, "") }); } return o; } };
+    return el;
+  }
   function portada(irLibros) {
     document.title = "BiEx · Lector y analizador de la Nueva Voluntad";
     navActual(irLibros ? "#/libros" : "#/");
@@ -3035,11 +3254,15 @@
         const y = window.scrollY; portada(false); saltarA(y);
       } }, t)));
     const ult = store.get("ultimo", null), ub = ult && libroDe(ult.c);
-    vista().replaceChildren(
-      h("section", { class: "hero" }, h("div", { class: "in" },
-        h("div", { class: "hero-tit" },
-          h("span", { class: "eyebrow", text: "Nueva Voluntad · griego koiné → español" }),
-          h("h1", {}, "Del griego al español, ", h("em", { text: "palabra por palabra" }), "."),
+    // sin red o con la red muy lenta y nada guardado: el verso del día, quieto, palabra por palabra
+    const codiceQuieto = () => h("div", { class: "codice" },
+          h("div", { class: "codice-cab" },
+            h("span", { class: "ref" }, h("b", { text: (lb.t || lb.n) + " " + P.cap + ":" + P.v }), " [" + lb.n + "]"),
+            h("div", { class: "seg seg-hero", role: "group", "aria-label": "Escritura del griego" }, cajaBtn("may", "ΑΒΓ", "Mayúsculas, como los códices unciales"), cajaBtn("min", "αβγ", "Minúsculas con acentos y espíritus"))),
+          h("div", { class: "interlineal" }, botones),
+          h("p", { class: "pista", text: "Toca una palabra, en griego o en español, para abrir su análisis" }));
+    const vivo = renglonVivo(() => vivo.replaceWith(codiceQuieto()));
+    const textos = h("div", { class: "hero-tit hero-txt" },
           h("p", { text: "Lee cada libro en su estado actual de traducción y abre cualquier palabra para ver su forma, su transliteración, su lema, su análisis morfológico completo y todas las veces que aparece." }),
           h("p", { class: "hero-sub2" },
             h("strong", { text: "Más allá de la Nueva Voluntad." }),
@@ -3047,7 +3270,13 @@
             h("span", { class: "hero-enlaces" },
               h("button", { type: "button", class: "hero-enlace", onclick: () => abrirLibros() }, svg(ICO.libros), h("span", { text: "Biblioteca" })),
               " · ",
-              h("a", { class: "hero-enlace", href: "#/paralelos" }, svg(ICO.sinopsis), h("span", { text: "Textos en paralelo" }))))),
+              h("a", { class: "hero-enlace", href: "#/paralelos" }, svg(ICO.sinopsis), h("span", { text: "Textos en paralelo" })))));
+    vista().replaceChildren(
+      h("section", { class: "hero" }, h("div", { class: "in" },
+        h("div", { class: "hero-tit" },
+          h("span", { class: "eyebrow", text: "Nueva Voluntad · griego koiné → español" }),
+          h("h1", {}, "Del griego al español, ", h("em", { text: "palabra por palabra" }), ".")),
+        vivo,
         // BiEx (21-nov-2026, con la propuesta de Neon): las acciones antes del códice, para que «Leer» o «Seguir leyendo» se vean
         // sin desplazar (a 1440 × 900 quedaban debajo del pliegue)
         h("div", { class: "acciones" },
@@ -3057,12 +3286,7 @@
           h("a", { class: "btn", href: "#/" + P.c + "/" + P.cap + "/a/" + P.v }, svg(ICO.lupa), "Analizar palabra por palabra"),
           h("a", { class: "btn", href: "#/libros" }, svg(ICO.rejilla), "Los 27 libros"),
           h("a", { class: "btn", href: "#/escudrina" }, svg(ICO.juego), "Escudriña · el juego")),
-        h("div", { class: "codice" },
-          h("div", { class: "codice-cab" },
-            h("span", { class: "ref" }, h("b", { text: (lb.t || lb.n) + " " + P.cap + ":" + P.v }), " [" + lb.n + "]"),
-            h("div", { class: "seg seg-hero", role: "group", "aria-label": "Escritura del griego" }, cajaBtn("may", "ΑΒΓ", "Mayúsculas, como los códices unciales"), cajaBtn("min", "αβγ", "Minúsculas con acentos y espíritus"))),
-          h("div", { class: "interlineal" }, botones),
-          h("p", { class: "pista", text: "Toca una palabra, en griego o en español, para abrir su análisis" })))),
+        textos)),
       h("section", { class: "cifras" }, h("div", { class: "in" },
         h("div", { class: "c" }, h("b", { text: pct(D.palabras) }), h("span", { text: "de las palabras ya traducidas en el texto base (preliminar, en revisión)" })),
         h("div", { class: "c" }, h("b", { text: fmt(D.palabrasTotal) }), h("span", { text: "palabras griegas analizadas" })),
