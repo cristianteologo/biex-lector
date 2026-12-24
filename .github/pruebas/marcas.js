@@ -7,17 +7,40 @@
 //   3) cada color dice su nombre, a la vista y sin cortar; la ficha no tapa el verso que se marca y nada fijo queda encima de ella;
 //   4) elegir un color marca ese verso y no la cierra; ↓ pasa al siguiente y las teclas 1 a 9 eligen;
 //   5) un clic fuera la cierra y no abre la palabra de debajo; Esc también la cierra;
-//   6) la guía viene apagada; «Suave» no pone ninguna línea y «Foco» atenúa los demás versos, no el activo.
+//   6) la guía viene apagada; «Suave» no pone ninguna línea y «Foco» atenúa los demás versos, no el activo;
+//   7) L85 (BiEx, 23-dic-2026: «seleccionado suave o apagada, generan exactamente el mismo efecto esas 2 opciones»): cada opción que
+//      ofrece «Lectura y apariencia» se ve distinta de las demás, comparando los píxeles de los versos, sin sesión y con una sesión
+//      simulada, en las dos vistas; con sesión no se ofrece «Suave», y quien la tenía guardada ve «Normal» y la recupera al salir;
+//   8) L85 («En ajustes no veo "avisos y notificaciones"»): desde esa ventana y desde Herramientas se llega a la tarjeta de los avisos, y
+//      Atrás vuelve a la ventana.
 // Uso: python3 -m http.server 8766 (en la raíz del repositorio) y node .github/pruebas/marcas.js [url]
 "use strict";
 require("./aislar"); // ninguna prueba llama al servidor real del juego ni al sitio publicado (aislar.js)
 const { chromium } = require("playwright");
+const fs = require("fs"), path = require("path");
 const PAGINA = process.argv[2] || "http://127.0.0.1:8766/index.html";
 const fallos = [];
 const ok = (c, m) => { if (!c) fallos.push(m); };
 
-async function abrir(b, ancho, alto, disp, guia) {
+// la sesión simulada (sin servidor), como en zona.js
+const API = new URL("/api/juego", PAGINA).href, TOK = "eyJrIjoicyIsImoiOiJwcnVlYmEifQ.firmaDePrueba_juego-1";
+const FIJO = JSON.parse(fs.readFileSync(path.join(__dirname, "peticiones_juego.json"), "utf8"));
+async function simular(ctx) {
+  await ctx.route(/\/api\/juego\//, (r) => {
+    const rt = new URL(r.request().url()).pathname.replace(/^.*\/api\/juego/, ""), json = (o) => r.fulfill({ contentType: "application/json", body: JSON.stringify(o) });
+    if (rt === "/config") return json(FIJO.config);
+    if (rt === "/yo") return json({ yo: FIJO.yo });
+    if (rt === "/sincro") return json({ notas: { n: 0, t: 0, copia: 0, marcas: {}, temas: null }, nube: { ts: 0, planes: null, estudio: null, ajedrez: null, ajustes: { t: 1 } }, leidos: { n: 0, t: 0, copia: 0, leidos: {} } });
+    if (rt === "/presentes") return json({ libros: {}, caps: {}, lectores: [], salas: {}, total: 1, t: Date.now() });
+    if (rt === "/salas") return json({ salas: [], t: Date.now() });
+    return json({ ok: true });
+  });
+  await ctx.routeWebSocket(/\/presentes\/ws/, (ws) => ws.close({ code: 1011, reason: "sin vivo" }));
+}
+
+async function abrir(b, ancho, alto, disp, guia, ses) {
   const ctx = await b.newContext({ viewport: { width: ancho, height: alto } });
+  if (ses) { await simular(ctx); await ctx.addInitScript(([api, tok]) => { window.BIEX_JUEGO_API = api; try { if (!sessionStorage.getItem("l85")) { sessionStorage.setItem("l85", "1"); localStorage.setItem("biex:jg:t", JSON.stringify(tok)); } } catch (e) { /* sin almacenamiento */ } }, [API, TOK]); }
   await ctx.addInitScript(([disp, guia]) => {
     try {
       localStorage.setItem("biex:intro:visto", "1"); localStorage.setItem("obraVista", String(Date.now()));
@@ -99,7 +122,66 @@ const estado = (p) => p.evaluate(() => {
     else { ok(g.act, n + "ningún verso señalado"); ok(g.linea === "none", n + "el verso lleva una línea (" + g.linea + ")"); ok(g.opA > 0.8, n + "el verso activo está atenuado (" + g.opA + ")"); ok(guia === "foco" ? g.opO < 0.6 : g.opO > 0.8, n + "la opacidad de los demás versos es " + g.opO); if (guia === "si") ok(!/, 0\)$|\/ 0\)$/.test(g.fondo), n + "el verso no lleva su fondo tenue"); }
     await ctx.close();
   }
+  // 7) cada opción ofrecida se ve distinta de las demás, con sesión y sin ella
+  const lienzo = await (await b.newContext()).newPage(); // aparte: compara dos capturas y cuenta los píxeles que cambian
+  const distintos = (a, c) => lienzo.evaluate(async ([a, c]) => {
+    const px = async (d) => { const m = await createImageBitmap(await (await fetch("data:image/png;base64," + d)).blob()), k = new OffscreenCanvas(m.width, m.height).getContext("2d"); k.drawImage(m, 0, 0); return k.getImageData(0, 0, m.width, m.height).data; };
+    const x = await px(a), y = await px(c); let n = 0; for (let i = 0; i < x.length; i += 4) if (Math.max(Math.abs(x[i] - y[i]), Math.abs(x[i + 1] - y[i + 1]), Math.abs(x[i + 2] - y[i + 2])) > 3) n++; return n;
+  }, [a.toString("base64"), c.toString("base64")]);
+  const grupoGuia = (p) => p.locator(".ap-fila", { has: p.locator("h4", { hasText: "Guía de lectura" }) }).locator("button");
+  // el botón se toca por guion: con la barra recogida al bajar, Playwright subiría la página hasta el principio para alcanzarlo
+  const ventana = async (p) => { await p.evaluate(() => document.querySelector('button[title="Lectura y apariencia"]').click()); await p.waitForSelector("dialog[open] .ap-fila"); };
+  const ofrece = (p) => grupoGuia(p).evaluateAll((l) => l.map((x) => [x.querySelector("b").textContent, x.getAttribute("aria-pressed") === "true"]));
+  // la franja de versos alrededor del activo, sin lo que se mueve o flota encima
+  const QUIETO = ".jg-ah, .biex-luz-v, .biex-zona-f, .jg-lb, .jg-pb, .jg-pie, .faro, [class*='faro-'], .pila-f, .jg-prueba-tag, .aviso { visibility: hidden !important; } *, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; }";
+  for (const ses of [false, true]) for (const disp of ["continuo", "versos"]) {
+    const n = (ses ? "con sesión" : "sin sesión") + " · " + (disp === "continuo" ? "continua" : "por versos") + ": ";
+    const { ctx, p } = await abrir(b, 412, 915, disp, "si", ses);
+    if (ses) { await p.waitForFunction(() => window.__biexJg && document.querySelector(".jg-ah"), null, { timeout: 20000 }).catch(() => fallos.push(n + "la sesión simulada no encendió Escudriña")); }
+    await p.addStyleTag({ content: QUIETO });
+    await p.evaluate(() => { const r = document.getElementById("v7").getBoundingClientRect(); scrollTo({ top: scrollY + r.top - innerHeight * 0.4, behavior: "instant" }); });
+    await p.waitForTimeout(ses ? 1800 : 900);
+    const y0 = await p.evaluate(() => Math.round(scrollY));
+    const foto = async () => { await p.mouse.move(2, 2); await p.waitForTimeout(650); const y = await p.evaluate(() => Math.round(scrollY)); ok(y0 > 300 && Math.abs(y - y0) <= 1, n + "la página no quedó en su sitio al cerrar la ventana (" + y0 + " → " + y + ")"); return p.screenshot({ clip: { x: 0, y: 230, width: 412, height: 420 } }); };
+    await ventana(p); const L = await ofrece(p), nombres = L.map((x) => x[0]).join(", "), fotos = [];
+    ok(nombres === (ses ? "Normal, Foco" : "Normal, Suave, Foco"), n + "la guía ofrece «" + nombres + "»");
+    ok(L.filter((x) => x[1]).map((x) => x[0]).join() === (ses ? "Normal" : "Suave"), n + "con «Suave» guardada, la opción marcada es «" + L.filter((x) => x[1]).map((x) => x[0]).join() + "»");
+    await p.keyboard.press("Escape"); await p.waitForTimeout(500);
+    const guardada = await foto();
+    for (let i = 0; i < L.length; i++) { await ventana(p); await grupoGuia(p).nth(i).click(); await p.waitForTimeout(150); await p.keyboard.press("Escape"); await p.waitForTimeout(500); fotos.push(await foto()); }
+    const ruido = await distintos(fotos[L.length - 1], await foto());
+    ok(ruido < 40, n + "la misma opción cambia sola entre dos capturas (" + ruido + " píxeles): la comparación no vale");
+    for (let i = 0; i < fotos.length; i++) for (let j = i + 1; j < fotos.length; j++) { const d = await distintos(fotos[i], fotos[j]); ok(d > 400, n + "«" + L[i][0] + "» y «" + L[j][0] + "» se ven iguales (" + d + " píxeles distintos)"); }
+    const g = await distintos(guardada, fotos[ses ? 0 : 1]); ok(g < 40, n + "«Suave» guardada no se ve como «" + (ses ? "Normal" : "Suave") + "» (" + g + " píxeles)");
+    // autoprueba: una opción sin ningún estilo tiene que verse igual que «Normal» en esta comparación
+    await p.evaluate(() => document.documentElement.setAttribute("data-guia", "nada"));
+    const nada = await distintos(fotos[0], await foto()); ok(nada < 400, n + "la prueba no ve una opción que no hace nada (" + nada + " píxeles)");
+    if (p.errores.length) fallos.push(n + "errores de la página: " + p.errores.slice(0, 2).join(" | "));
+    await ctx.close();
+  }
+  { // al salir de la cuenta vuelve «Suave»; al entrar, se aparta. Sin recargar
+    const { ctx, p } = await abrir(b, 412, 915, "continuo", "si", true), attr = () => p.evaluate(() => document.documentElement.getAttribute("data-guia"));
+    await p.waitForTimeout(1200); const a = [await attr()];
+    for (const t of [null, TOK]) { await p.evaluate((t) => window.__biexSes.set(t), t); a.push(await attr()); }
+    ok(JSON.stringify(a) === '[null,"si",null]', "«Suave» guardada, con sesión, al salir y al volver a entrar: " + JSON.stringify(a));
+    await ctx.close();
+  }
+  // 8) la puerta a los avisos
+  for (const [cual, boton, enlace] of [["Lectura y apariencia", "Lectura y apariencia", "Elegir qué avisos recibir"], ["Herramientas", "Herramientas", "Avisos y notificaciones"]]) {
+    const { ctx, p } = await abrir(b, 412, 915, "continuo"), n = "avisos desde «" + cual + "»: ";
+    await p.locator('button[aria-label^="' + boton + '"], button[title^="' + boton + '"]').first().click(); await p.waitForSelector("dialog[open] .m-cuerpo"); await p.waitForTimeout(400);
+    const e = p.locator("dialog[open] :is(button, a)", { hasText: enlace }).first();
+    if (!(await e.count())) { fallos.push(n + "no está"); await ctx.close(); continue; }
+    await e.click(); await p.waitForSelector("#app-avisos", { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(1500);
+    const v = await p.evaluate(() => { const c = document.getElementById("app-avisos"), r = c && c.getBoundingClientRect(); return { modal: !!document.querySelector("dialog[open]"), ve: !!r && r.top >= 0 && r.top < innerHeight * 0.6 }; });
+    ok(!v.modal && v.ve, n + "no se llega a la tarjeta de los avisos (" + JSON.stringify(v) + ")");
+    await p.goBack(); await p.waitForTimeout(1200);
+    const t = await p.evaluate(() => { const d = document.querySelector("dialog[open] .m-tit"); return (d ? d.textContent : "") + "|" + location.hash; });
+    ok(t.includes(cual) && t.includes("1CO/1"), n + "Atrás no vuelve a la ventana (" + t + ")");
+    if (p.errores.length) fallos.push(n + "errores de la página: " + p.errores.slice(0, 2).join(" | "));
+    await ctx.close();
+  }
   await b.close();
   if (fallos.length) { for (const f of fallos) console.log("✗ " + f); console.log("✗ marcas: " + fallos.length + " fallos"); process.exit(1); }
-  console.log("✓ marcas: la barra de colores se queda en su verso hasta un clic fuera o Esc, con el nombre de cada etiqueta; la guía de lectura, apagada de fábrica y sin líneas");
+  console.log("✓ marcas: la barra de colores se queda en su verso hasta un clic fuera o Esc, con el nombre de cada etiqueta; la guía de lectura, apagada de fábrica, sin líneas y con cada opción distinta de las demás, con sesión y sin ella; los avisos, a un toque desde «Lectura y apariencia» y desde Herramientas");
 })();
