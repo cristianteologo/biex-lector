@@ -2,7 +2,9 @@
 //   1) ninguna clase nueva compartida entre app.css y el CSS de juego.js (un nombre repetido cambia las dos partes);
 //   2) nunca :has() sobre html, body, :root o #vista (obliga a repasar la página entera en cada cambio);
 //   3) las animaciones (@keyframes) mueven solo transform y opacity (translate, rotate y scale son transform), que no repintan;
-//   4) ningún nombre de animación definido dos veces (la última pisa a la anterior en toda la página).
+//   4) ningún nombre de animación definido dos veces (la última pisa a la anterior en toda la página);
+//   5) los estilos que traen dentro los archivos armados (coloso3d.js y ser3d.js) cuelgan de una clase que nadie más usa: el 23-dic-2026 la
+//      arena y las cifras de la ficha de cada libro se llamaban las dos «bc», y al salir de la arena la página quedaba en negro.
 // Uso: node .github/pruebas/css.js          (necesita css-tree@3, acorn y acorn-walk)
 const fs = require("fs"), path = require("path"), cp = require("child_process"), acorn = require("acorn"), walk = require("acorn-walk"), csstree = require("css-tree");
 const RAIZ = path.resolve(__dirname, "..", "..");
@@ -83,6 +85,27 @@ const { clases, animaciones } = revisar(hojas, fallos, avisos);
 const app = clases["app.css"] || new Set(), jg = clases["juego.js"] || new Set();
 const cruce = [...jg].filter((c) => app.has(c));
 for (const c of cruce) if (!COMPARTIDAS.has(c)) fallos.push(`✗ la clase «.${c}» ahora está en app.css y en el CSS de juego.js: usa un nombre con prefijo propio`);
+// 5) la clase que abre cada regla de los archivos armados
+function raices(css) {
+  const R = new Set(), ast = csstree.parse(css); let marco = 0;
+  csstree.walk(ast, { enter(n) {
+    if (n.type === "Atrule" && /keyframes$/.test(n.name)) marco++;
+    if (marco || n.type !== "Selector") return;
+    const p = n.children.first; if (p && p.type === "ClassSelector") R.add(p.name); else if (p && !(p.type === "TypeSelector" && p.name === "html")) R.add("(sin clase) " + csstree.generate(n).slice(0, 60));
+  }, leave(n) { if (n.type === "Atrule" && /keyframes$/.test(n.name)) marco--; } });
+  return R;
+}
+if ([...raices(".bc{top:0}.bc b{top:0}html.x .y{top:0}@media print{.zz i{top:0}}@keyframes k{to{opacity:0}}")].join() !== "bc,zz") { console.log("✗ la prueba de CSS no ve la clase que abre cada regla"); process.exit(1); }
+let armados = 0;
+for (const f of ["ser3d.js", "coloso3d.js"]) {
+  walk.full(acorn.parse(leer(f), { ecmaVersion: "latest" }), (n) => {
+    const t = n.type === "Literal" && typeof n.value === "string" ? n.value : n.type === "TemplateElement" ? n.value.cooked : null;
+    if (!t || t.length < 400 || !/[.\w-]\{[\w-]+:[^{}]+\}/.test(t) || /\bvoid main\b|#version/.test(t)) return;
+    armados++;
+    for (const c of raices(t)) if (app.has(c) || jg.has(c) || c.startsWith("(")) fallos.push(`✗ ${f}: sus reglas cuelgan de «.${c}», que también usa la página: ponle un nombre propio`);
+  });
+}
+if (!armados) fallos.push("✗ no se halló la hoja de estilos de coloso3d.js: revisa la prueba");
 const sobran = [...COMPARTIDAS].filter((c) => !cruce.includes(c));
 if (sobran.length) console.log("aviso: ya no se comparten (quítalas de la lista): " + sobran.join(" "));
 for (const k of Object.keys(CONOCIDAS)) if (![...avisos].some((a) => a.startsWith("⚠ " + k + " "))) console.log(`aviso: la animación conocida «${k}» ya no hace falta en la lista`);
