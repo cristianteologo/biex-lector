@@ -28,7 +28,8 @@ const RUTAS = (process.env.RUTAS || "#/ #/libros #/MRK/1 #/MRK/1/a #/JHN/3/o #/c
 // Casos conocidos que no bloquean (⚠), con su motivo y, si lo tienen, dónde se aceptan (en: todas las veces deben caer ahí; fuera de
 // ese lugar, el mismo caso falla).
 const CONOCIDOS = [
-  { que: /^flotante sobre el texto · (button\.jnm-fl\S* abajo a la izquierda|div\.saltos-rap\S* abajo a la derecha)$/, motivo: "BiEx, 12-dic-2026: «no se ocultan al leer el texto bíblico, ni el botón de Jünemann ni él botón de compartir, son esenciales»: en reposo quedan solos en las esquinas de abajo y rozan el último renglón" },
+  // L75 (BiEx, 24-dic-2026): desde entonces, por debajo de 1280 px van como pestañas en el margen y ya no pueden rozar el texto
+  { que: /^flotante sobre el texto · (button\.jnm-fl\S* abajo a la izquierda|div\.saltos-rap\S* abajo a la derecha)$/, en: /^1280 px/, motivo: "BiEx, 12-dic-2026: «no se ocultan al leer el texto bíblico, ni el botón de Jünemann ni él botón de compartir, son esenciales»: en reposo quedan solos en las esquinas de abajo y rozan el último renglón" },
   { que: /^flotante sobre el texto · button\.adelante/, motivo: "BiEx, 12-dic-2026, por tarjeta: «Adelante», «Siempre a la vista» (mientras exista, queda fija como Jünemann y Compartir)" },
   { que: /^flotante sobre el texto · button\.jg-lb\S* abajo al centro$/, en: /al principio$/, motivo: "en el capítulo 1, que conserva la banda entera del libro, el verso 1 empieza tan abajo (648 px de 780 en el teléfono; 725 los días de la nota de la obra) que el «Leído» no cabe debajo de él y flota encima. Desde el capítulo 2 la banda se pliega (BiEx, 13-dic-2026, por tarjeta: «A · Banda plegada») y el verso 1 empieza a 441 px (518 con la nota)" },
 ];
@@ -172,6 +173,12 @@ function flotantes() {
     }
   }
   if (!cajas.length) return out;
+  // L75: ningún ícono de un flotante que se ve queda cortado contra un borde lateral (las pestañas miden 12 px)
+  for (const r0 of tops) for (const e of r0.querySelectorAll("svg")) {
+    const r = e.getBoundingClientRect();
+    if (r.width < 2 || r.bottom <= 0 || r.top >= vh || r.right <= 0 || r.left >= W || opacidad(e) <= 0.05) continue;
+    if (r.left < -0.5 || r.right > W + 0.5) out.push({ k: "ícono cortado en el borde · " + nombre(r0), m: "ícono cortado en el borde · " + nombre(r0) + " (" + Math.round(Math.max(-r.left, r.right - W)) + " px)" });
+  }
   // el texto de lectura (versos y sus números, o las palabras del análisis), letra por letra donde un renglón toca una caja
   const cuenta = new Map();
   const tw = document.createTreeWalker(document.getElementById("vista") || document.body, NodeFilter.SHOW_TEXT);

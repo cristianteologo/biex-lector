@@ -14112,10 +14112,12 @@
   // lo tiene más abajo (el primer verso aún no llega a la columna), baja solo lo que falta; si el final del capítulo lo empuja hacia arriba,
   // queda encima de lo que sigue al último verso. Solo con la pila en reposo: despierta, Jünemann está en su lugar
   function pilaBaja() {
-    if (typeof FARO === "undefined" || !FARO.jnm || !(FARO.jnmB > 0)) return;
-    const muelle = raizPila.classList.contains("jg-con-muelle"), piso = muelle ? 92 : 20.5, nB = muelle ? Math.max(92, FARO.jnmB) : FARO.jnmB;
     const g = FL.grupos.find((x) => x.lado === "izq"), ac = g && g.vivo ? g.acople : null;
     const abajo = ac && ac.yIni != null ? Math.max(0, ac.yIni - window.scrollY) : 0;
+    // L75: con las pestañas, la solapa no puede bajar con el acople (quedaría sobre la de Jünemann en la esquina)
+    pilaSolIzq.style.setProperty("--pila-sol-acople", Math.round(abajo) + "px");
+    if (typeof FARO === "undefined" || !FARO.jnm || !(FARO.jnmB > 0)) return;
+    const muelle = raizPila.classList.contains("jg-con-muelle"), piso = muelle ? 92 : 20.5, nB = muelle ? Math.max(92, FARO.jnmB) : FARO.jnmB;
     const v = Math.max(0, Math.round(nB - piso - abajo)) + "px";
     if (FARO.jnm.style.getPropertyValue("--pila-baja") !== v) FARO.jnm.style.setProperty("--pila-baja", v);
   }
