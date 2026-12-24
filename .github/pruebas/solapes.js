@@ -173,7 +173,7 @@ function flotantes() {
     }
   }
   if (!cajas.length) return out;
-  // L75: ningún ícono de un flotante que se ve queda cortado contra un borde lateral (las pestañas miden 12 px)
+  // L75: ningún ícono de un flotante que se ve queda cortado contra un borde lateral (las pestañas miden 11 px)
   for (const r0 of tops) for (const e of r0.querySelectorAll("svg")) {
     const r = e.getBoundingClientRect();
     if (r.width < 2 || r.bottom <= 0 || r.top >= vh || r.right <= 0 || r.left >= W || opacidad(e) <= 0.05) continue;
