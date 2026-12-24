@@ -395,6 +395,18 @@ else (async () => {
         await ventana("Aa", "#/MRK/3", clic(".btn-aa"));
         await ventana("buscar", "#/MRK/4", clic(".btn-buscar"));
         await ventana("quién lee", "#/MRK/1", clic(".jg-pres-pill"));
+        // L75: las tarjetas de atributos del Árbol, también con «Para dislexia» (pasan de 160 px de alto y la revisión de cajas no las mira)
+        await p.evaluate(() => { location.hash = "#/escudrina/arbol"; }); await asentar();
+        anotar(et + " #/escudrina/arbol (atributos)", await p.evaluate(async () => {
+          const d = document.documentElement, antes = d.dataset.letra, out = [];
+          for (const letra of ["clara", "dislexia"]) {
+            d.dataset.letra = letra; await new Promise((r) => setTimeout(r, 200)); await document.fonts.ready;
+            const li = [...document.querySelectorAll(".ap-atr > li")];
+            if (!li.length) out.push({ k: "Árbol sin tarjetas de atributos", m: "Árbol sin tarjetas de atributos (la prueba no las pudo medir)" });
+            if (li.some((x) => x.scrollWidth > x.clientWidth + 1)) out.push({ k: "atributo fuera de su tarjeta (" + letra + ")", m: "el nombre o los botones de un atributo se salen de su tarjeta, letra " + letra });
+          }
+          d.dataset.letra = antes; return out;
+        }));
         // L45 (1) · Tanda A: contraste de .jg-etapa en Pergamino (H-01) y holgura de .jg-sala-p sobre .jg-muelle (H-02)
         if (w <= 420 || w === 1280) {
           await p.evaluate(() => { location.hash = "#/escudrina"; }); await asentar();
