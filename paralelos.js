@@ -333,6 +333,8 @@
     copia: { cat: "Corregido con la segunda copia", cl: "cp", el: "la primera copia digital", dice: "dice", llano: "Hay dos copias digitales del impreso de Swete, hechas por separado. La primera, leída por una máquina, se equivocaba o perdía palabras; la segunda las trae, y así se muestra. Aquí queda lo que decía la primera." },
     hart: { cat: "Hart (1909)", cl: "var", el: "Hart", dice: "lee", llano: "Este texto es el de Swete, que sigue el Codex [Códice] Vaticanus (s. IV d.H.D.). J. H. A. Hart publicó en 1909 d.H.D. el de otro manuscrito, el códice 248, copiado muchos siglos después (s. XIII–XIV d.H.D.), que añade versos y frases y cambia palabras. Aquí queda todo lo que Hart dice de otra manera, según su copia digital." },
   };
+  // lo que quiere decir una nota, debajo de ella: el rótulo se escribe solo aquí (BiEx, 25-dic-2026: el de antes «se ve absolutamente antinatural»)
+  const significa = (...x) => h("div", { class: "kp-ap-llano" }, h("span", { class: "kp-ap-ll-t", text: "Qué significa: " }), ...x);
   function aparatoObra(T, cap, v, t) {
     const es = ((T.ap || {})[cap] || {})[v], O = OTRO[T.apt];
     if (!es || !O) return [];
@@ -362,7 +364,7 @@
     const caja = h("div", { class: "kp-ap kp-obra-ap", lang: "es", hidden: true });
     let listo = false;
     const btn = h("button", { type: "button", class: "kp-vb", "aria-expanded": "false", title: "Aparato crítico: en qué se aparta " + O.el, onclick: () => {
-      if (!listo) { listo = true; caja.append(h("ul", { class: "kp-ap-l" }, L.map((x) => h("li", { class: "kp-ap-e" }, h("div", { class: "kp-ap-tec" }, h("span", { class: "kp-ap-cat kp-ap-cat-" + O.cl, text: O.cat }), x)))), h("div", { class: "kp-ap-llano" }, h("span", { class: "kp-ap-ll-t", text: "En palabras sencillas: " }), O.llano)); }
+      if (!listo) { listo = true; caja.append(h("ul", { class: "kp-ap-l" }, L.map((x) => h("li", { class: "kp-ap-e" }, h("div", { class: "kp-ap-tec" }, h("span", { class: "kp-ap-cat kp-ap-cat-" + O.cl, text: O.cat }), x)))), significa(O.llano)); }
       caja.hidden = !caja.hidden; btn.setAttribute("aria-expanded", String(!caja.hidden));
     } }, h("span", { text: "Aparato" }), h("b", { text: String(L.length) }));
     return [h("div", { class: "kp-obra-b", lang: "es" }, btn), caja];
@@ -1079,7 +1081,7 @@
   // ------------------------------------------------------------------ aparato del verso: erudito y explicado
   const CAT = { wlc: "Nota de la WLC", qk: "Lo escrito y lo leído", acc: "Acentos", var: "Otros manuscritos y ediciones", cot: "Cotejo por revisar", rev: "Revisado", sw: "Aparato de Swete",
     mg: "Impreso", nab: "Nablus 6", lag: "Laguna por cotejar", cp: "Corregido con la segunda copia", br: "Brenton (1851)" };
-  // lo que dice cada nota, en palabras sencillas
+  // lo que quiere decir cada nota
   const LLANO = {
     "1": "La edición de Stuttgart (BHS) siguió aquí el códice aunque la forma es discutible; se conserva.",
     "4": "Los escribas pusieron puntos sobre (o bajo) estas letras: así señalaban, desde antiguo, que dudaban de ellas o que se leían con cuidado especial.",
@@ -1164,7 +1166,7 @@
       const ex = explicar(a, V);
       return h("li", { class: "kp-ap-e" },
         h("div", { class: "kp-ap-tec" }, h("span", { class: "kp-ap-cat kp-ap-cat-" + a[2], text: CAT[a[2]] || a[2] }), pal(k, a[1]), " ", k === "lxx" && a[2] === "sw" ? h("span", { lang: "grc", text: a[3] }) : texto(a[3])),
-        ex ? h("div", { class: "kp-ap-llano" }, h("span", { class: "kp-ap-ll-t", text: "En palabras sencillas: " }), ex) : null);
+        ex ? significa(ex) : null);
     };
     const bloque = (k, kids, extra) => kids.length ? h("section", { class: "kp-ap-b" }, h("h3", { class: "kp-ap-t", text: NOMBRE_COL[k] }), extra || null, h("ul", { class: "kp-ap-l" }, kids)) : null;
     const F = D.fuentes.fuentes.lxx, lx = [];
@@ -1181,7 +1183,7 @@
       const R = D.rollos[q.r] || {};
       return h("li", { class: "kp-ap-e" }, h("div", { class: "kp-ap-tec" }, h("span", { class: "kp-ap-cat", text: q.r }), R.s ? [sigla(R.s), " · "] : null, R.o ? [h("span", { class: "kp-olim" }, "(olim ", sigla(R.o), ")"), " · "] : null, (R.l ? R.l + " · " : "") + q.u,
         R.paleo >= 0.5 ? " · escrito en letra paleohebrea" : "", " · ", h("a", { href: D.fuentes.fuentes.q.foto.url, target: "_blank", rel: "noopener", text: "fotos (Leon Levy)" })), R.sn && R.sn.length ? h("div", { class: "kp-ap-sn", text: R.sn.join(" ") }) : null,
-        h("div", { class: "kp-ap-llano" }, h("span", { class: "kp-ap-ll-t", text: "En palabras sencillas: " }), "«" + q.r + "» es el número del manuscrito: rollo " + q.r.replace(/^(\d+)Q.*/, "de la cueva $1 de Qumrā́n") + (R.s ? "; su sigla tradicional dice la cueva, el libro y, con la letra volada, qué copia es de ese libro" : "") + ". «frg.» es el fragmento y «l.» la línea donde está el verso."));
+        significa("«" + q.r + "» es el número del manuscrito: rollo " + q.r.replace(/^(\d+)Q.*/, "de la cueva $1 de Qumrā́n") + (R.s ? "; su sigla tradicional dice la cueva, el libro y, con la letra volada, qué copia es de ese libro" : "") + ". «frg.» es el fragmento y «l.» la línea donde está el verso."));
     });
     const out = [
       h("p", { class: "kp-ap-guia" }, h("button", { type: "button", class: "kp-btn kp-btn-s", onclick: () => guia("aparato") }, X.svg(X.ICO.guia || X.ICO.info), "Cómo leer el aparato")),
@@ -1707,7 +1709,7 @@
           [h("span", { class: "kp-mu kp-m-c", lang: "he", text: "אבג" }), "Corregida: por el editor o por un escriba antiguo."],
           [h("i", { text: "vacat" }), "Espacio que el escriba dejó en blanco a propósito (marca un párrafo)."]])),
       sec("aparato", "El aparato crítico",
-        p("El aparato crítico reúne las notas que muestran de dónde viene el texto y qué leen otros manuscritos antiguos. Cada nota conserva su notación académica y, justo debajo, su explicación en palabras sencillas."),
+        p("El aparato crítico reúne las notas que muestran de dónde viene el texto y qué leen otros manuscritos antiguos. Cada nota conserva su notación académica y, justo debajo, explica qué significa."),
         dl([[h("b", { text: "]" }), "Separa la palabra del texto impreso (a la izquierda) de lo que leen otros manuscritos (a la derecha)."],
           [h("b", { text: "om" }), "omite: esos manuscritos no tienen la palabra."], [h("b", { text: "pr" }), "antepone: la ponen antes."], [h("b", { text: "+" }), "añade."],
           [h("b", { text: "A, B, F, ℵ…" }), "Siglas de los códices griegos: A Alexandrinus (siglo V), B Vaticanus (siglo IV), F Ambrosianus (siglo V), ℵ Sinaiticus (siglo IV)…"],
