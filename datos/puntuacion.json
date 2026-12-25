@@ -42,12 +42,12 @@
       "opciones": [
         {
           "titulo": "Puntuación A · Sin coma tras «ser humano» (cláusula continua)",
-          "lectura": "Estaba siendo laⁿ luzⁿ, loⁿ verídicoⁿ (lo) cual [que]ⁿ ilumina a todo a ser humano a aproximándose [viniéndose] [siendo aproximado]ᵐⁿ hacia el universo [orden].",
+          "lectura": "Estaba siendo laⁿ luzⁿ, laⁿ verídicaⁿ (lo) cual [que]ⁿ ilumina a todo a ser humano a aproximándose [viniéndose] [siendo aproximado]ᵐⁿ hacia el universo [orden].",
           "ediciones": "SBLGNT, THGNT, Westcott-Hort (1881)"
         },
         {
           "titulo": "Puntuación B · Coma tras «ser humano» (participio referido a «la luz»)",
-          "lectura": "Estaba siendo laⁿ luzⁿ, loⁿ verídicoⁿ (lo) cual [que]ⁿ ilumina a todo a ser humano, a aproximándose [viniéndose] [siendo aproximado]ᵐⁿ hacia el universo [orden].",
+          "lectura": "Estaba siendo laⁿ luzⁿ, laⁿ verídicaⁿ (lo) cual [que]ⁿ ilumina a todo a ser humano, a aproximándose [viniéndose] [siendo aproximado]ᵐⁿ hacia el universo [orden].",
           "ediciones": "NA28, UBS5, Nestle (1904), Tischendorf (8.ª ed.)"
         }
       ]
@@ -127,12 +127,12 @@
       "opciones": [
         {
           "titulo": "Puntuación A · Coma después de «en benevolencia» (cierra el verso 4)",
-          "lectura": "…ser [estar] a nosotros [nosotras] a consagrados [santificados] y [e] [incluso] [también] a intachables conforme en vista [presencia] de él [ello]ᵐⁿ en benevolencia, habiendo delimitado delante a nosotros [nosotras] hacia posición de hijo [adopción] a través de YēshŪ́aʿ de Ungido hacia él…",
+          "lectura": "…ser [estar] a nosotros [nosotras] a consagrados [santificados] y [e] [incluso] [también] a intachables conforme en vista [presencia] de él [ello]ᵐⁿ en benevolencia, habiendo delimitado delante a nosotros [nosotras] hacia adopción [posición de hijo] a través de YēshŪ́aʿ de Ungido hacia él…",
           "ediciones": "NA28, UBS5, SBLGNT, Westcott-Hort (1881), Tischendorf (8.ª ed.); THGNT no imprime coma antes ni después de ἐν ἀγάπῃ"
         },
         {
           "titulo": "Puntuación B · Coma antes de «en benevolencia» (la une al verso 5)",
-          "lectura": "…ser [estar] a nosotros [nosotras] a consagrados [santificados] y [e] [incluso] [también] a intachables conforme en vista [presencia] de él [ello]ᵐⁿ, en benevolencia habiendo delimitado delante a nosotros [nosotras] hacia posición de hijo [adopción] a través de YēshŪ́aʿ de Ungido hacia él…",
+          "lectura": "…ser [estar] a nosotros [nosotras] a consagrados [santificados] y [e] [incluso] [también] a intachables conforme en vista [presencia] de él [ello]ᵐⁿ, en benevolencia habiendo delimitado delante a nosotros [nosotras] hacia adopción [posición de hijo] a través de YēshŪ́aʿ de Ungido hacia él…",
           "ediciones": "Nestle (1904)"
         }
       ]
@@ -276,16 +276,16 @@
     "1CO:14:33": {
       "ref": "1 Κοrίndsιοι [1 Corintios] 14:33–34",
       "foco": "ἀλλʼ εἰρήνης · ὡς ἐν πάσαις ταῖς ἐκκλησίαις τῶν ἁγίων · αἱ γυναῖκες",
-      "resumen": "Ubicar el punto después o antes de «como en completas [cualquieras] las convocaciones fuera [asambleas] de los consagrados» decide si esa cláusula cierra la afirmación sobre la placidez de ʾĔlōhî́m (v. 33) o encabeza la instrucción a las mujeres (v. 34).",
+      "resumen": "Ubicar el punto después o antes de «como en completas [cualquieras] las asambleas [convocaciones fuera] de los consagrados» decide si esa cláusula cierra la afirmación sobre la placidez de ʾĔlōhî́m (v. 33) o encabeza la instrucción a las mujeres (v. 34).",
       "opciones": [
         {
           "titulo": "Puntuación A · Punto después de «consagrados [santificados]ᵐⁿ» (lo une al verso 33)",
-          "lectura": "porque no [ni] es [está] de inestabilidad [perturbación] [confusión] El [Lo]ᵐⁿ ʾĔlōhî́m [Dios] sino [mas] de placidez [paz], como en completas [cualquieras] las convocaciones fuera [asambleas] de los [las]ⁿᵐᶠ consagrados [santificados]ᵐⁿ. Las mujeres en las convocaciones fuera [asambleas] ¡silencien!;",
+          "lectura": "porque no [ni] es [está] de inestabilidad [perturbación] [confusión] El [Lo]ᵐⁿ ʾĔlōhî́m [Dios] sino [mas] de placidez [paz], como en completas [cualquieras] las asambleas [convocaciones fuera] de los [las]ⁿᵐᶠ consagrados [santificados]ᵐⁿ. Las mujeres en las asambleas [convocaciones fuera] ¡silencien!;",
           "ediciones": "SBLGNT (cierra paréntesis y pone coma tras εἰρήνης), THGNT y Westcott-Hort (1881) (coma tras εἰρήνης y punto tras ἁγίων). Es también la puntuación de esta Lectura"
         },
         {
-          "titulo": "Puntuación B · Punto tras «placidez [paz]» (une «como en completas las convocaciones fuera…» al verso 34)",
-          "lectura": "porque no [ni] es [está] de inestabilidad [perturbación] [confusión] El [Lo]ᵐⁿ ʾĔlōhî́m [Dios] sino [mas] de placidez [paz]. Como en completas [cualquieras] las convocaciones fuera [asambleas] de los [las]ⁿᵐᶠ consagrados [santificados]ᵐⁿ, las mujeres en las convocaciones fuera [asambleas] ¡silencien!;",
+          "titulo": "Puntuación B · Punto tras «placidez [paz]» (une «como en completas las asambleas…» al verso 34)",
+          "lectura": "porque no [ni] es [está] de inestabilidad [perturbación] [confusión] El [Lo]ᵐⁿ ʾĔlōhî́m [Dios] sino [mas] de placidez [paz]. Como en completas [cualquieras] las asambleas [convocaciones fuera] de los [las]ⁿᵐᶠ consagrados [santificados]ᵐⁿ, las mujeres en las asambleas [convocaciones fuera] ¡silencien!;",
           "ediciones": "NA28, UBS5, Tischendorf (8.ª ed.) (punto tras εἰρήνης y coma tras ἁγίων); Nestle (1904) imprime coma tras εἰρήνης con mayúscula Ὡς y coma tras ἁγίων"
         }
       ]
@@ -344,16 +344,16 @@
     "REV:13:8": {
       "ref": "Ἀpοκάlυpsις [Revelación] 13:8",
       "foco": "τοῦ ἀρνίου τοῦ ἐσφαγμένου · ἀπὸ καταβολῆς κόσμου",
-      "resumen": "La ausencia o presencia de coma tras «degollado» determina si «aparte de echada abajo [fundación] de universo [orden]» califica al corderito degollado o al registro del apelativo en el documento de la vida.",
+      "resumen": "La ausencia o presencia de coma tras «degollado» determina si «aparte de fundación [echada abajo] de universo [orden]» califica al corderito degollado o al registro del apelativo en el documento de la vida.",
       "opciones": [
         {
           "titulo": "Puntuación A · Sin coma tras «degollado» (califica al corderito)",
-          "lectura": "…de quienᵐⁿ no [ni] ha estado siendo grabado [escrito] [ha estado grabándose [escribiéndose]] elⁿ apelativo [nombre]ⁿ de él [ello]ᵐⁿ en lo [quien] [el]ⁿᵐ documento [certificado] [rollo]ⁿ de la vida de lo [del]ᵐⁿ corderitoⁿ, de lo [del]ᵐⁿ habiendo estado siendo degollado [habiéndose estado degollando]ⁿ aparte de echada abajo [fundación] de universo [orden].",
+          "lectura": "…de quienᵐⁿ no [ni] ha estado siendo grabado [escrito] [ha estado grabándose [escribiéndose]] elⁿ apelativo [nombre]ⁿ de él [ello]ᵐⁿ en el [lo] [quien]ⁿᵐ documento [certificado] [rollo]ⁿ de la vida del [de lo]ᵐⁿ corderitoⁿ, de lo [del]ᵐⁿ habiendo estado siendo degollado [habiéndose estado degollando]ⁿ aparte de fundación [echada abajo] de universo [orden].",
           "ediciones": "NA28, UBS5, SBLGNT, THGNT, Westcott-Hort (1881), Nestle (1904), Tischendorf (8.ª ed.)"
         },
         {
           "titulo": "Puntuación B · Coma tras «degollado» (califica «no ha estado siendo grabado»)",
-          "lectura": "…de quienᵐⁿ no [ni] ha estado siendo grabado [escrito] [ha estado grabándose [escribiéndose]] elⁿ apelativo [nombre]ⁿ de él [ello]ᵐⁿ en lo [quien] [el]ⁿᵐ documento [certificado] [rollo]ⁿ de la vida de lo [del]ᵐⁿ corderitoⁿ, de lo [del]ᵐⁿ habiendo estado siendo degollado [habiéndose estado degollando]ⁿ, aparte de echada abajo [fundación] de universo [orden].",
+          "lectura": "…de quienᵐⁿ no [ni] ha estado siendo grabado [escrito] [ha estado grabándose [escribiéndose]] elⁿ apelativo [nombre]ⁿ de él [ello]ᵐⁿ en el [lo] [quien]ⁿᵐ documento [certificado] [rollo]ⁿ de la vida del [de lo]ᵐⁿ corderitoⁿ, de lo [del]ᵐⁿ habiendo estado siendo degollado [habiéndose estado degollando]ⁿ, aparte de fundación [echada abajo] de universo [orden].",
           "ediciones": "Ninguna de las ediciones revisadas aquí (NA28, UBS5, SBLGNT, THGNT, Westcott-Hort 1881, Nestle 1904, Tischendorf 8.ª ed.). En Ἀpοκάlυpsις [Revelación] 17:8 la misma frase va con lo grabado en el documento de la vida"
         }
       ]

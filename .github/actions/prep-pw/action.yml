@@ -1,0 +1,75 @@
+name: Preparar Playwright y dependencias con caché
+description: Instala dependencias de prueba y Chromium en una carpeta temporal fuera del repositorio, reutilizando la caché de GitHub Actions.
+inputs:
+  pw_ver:
+    description: Versión fija de Playwright para la clave de caché
+    required: false
+    default: "1.66.1"
+  paquetes:
+    description: Paquetes npm adicionales (separados por espacio)
+    required: false
+    default: ""
+  navegador:
+    description: Si es "si", instala o restaura Chromium
+    required: false
+    default: "si"
+runs:
+  using: composite
+  steps:
+    - name: Calcular clave de paquetes
+      id: clave
+      shell: bash
+      env:
+        PW_VER: ${{ inputs.pw_ver }}
+        PAQ: ${{ inputs.paquetes }}
+      run: |
+        h=$(printf '%s|%s' "$PW_VER" "$PAQ" | sha256sum | cut -c1-12)
+        echo "hash=$h" >> "$GITHUB_OUTPUT"
+        echo "dir=${RUNNER_TEMP}/pw" >> "$GITHUB_OUTPUT"
+
+    - name: Caché de paquetes npm de prueba
+      id: cache_npm
+      uses: actions/cache@v4
+      with:
+        path: ${{ steps.clave.outputs.dir }}/node_modules
+        key: pw-nm-v1-${{ runner.os }}-${{ steps.clave.outputs.hash }}
+
+    - name: Instalar paquetes npm si no estaban en caché
+      if: steps.cache_npm.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        DIR: ${{ steps.clave.outputs.dir }}
+        PW_VER: ${{ inputs.pw_ver }}
+        PAQ: ${{ inputs.paquetes }}
+      run: |
+        mkdir -p "$DIR"
+        npm i --prefix "$DIR" --no-save --no-audit --no-fund "playwright@${PW_VER}" $PAQ > /dev/null 2>&1
+
+    - name: Exponer NODE_PATH y ejecutables temporales
+      shell: bash
+      env:
+        DIR: ${{ steps.clave.outputs.dir }}
+      run: |
+        echo "NODE_PATH=${DIR}/node_modules" >> "$GITHUB_ENV"
+        echo "${DIR}/node_modules/.bin" >> "$GITHUB_PATH"
+
+    - name: Caché de Chromium de Playwright
+      if: inputs.navegador == 'si'
+      id: cache_pw
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/ms-playwright
+        key: pw-chromium-v1-${{ runner.os }}-${{ inputs.pw_ver }}
+
+    - name: Instalar Chromium (o solo librerías del sistema si vino de caché)
+      if: inputs.navegador == 'si'
+      shell: bash
+      env:
+        HIT: ${{ steps.cache_pw.outputs.cache-hit }}
+        DIR: ${{ steps.clave.outputs.dir }}
+      run: |
+        if [ "$HIT" = "true" ]; then
+          "${DIR}/node_modules/.bin/playwright" install-deps chromium > /dev/null 2>&1
+        else
+          "${DIR}/node_modules/.bin/playwright" install --with-deps chromium > /dev/null 2>&1
+        fi
