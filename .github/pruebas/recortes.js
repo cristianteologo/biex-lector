@@ -61,7 +61,7 @@ const VISTAS = [[280, 653, true], [360, 780, true], [390, 844, true], [412, 915,
   .filter((v) => !process.env.ANCHOS || process.env.ANCHOS.split(",").includes(String(v[0])));
 const RUTAS = (process.env.RUTAS || "#/ #/libros #/MRK/1 #/MRK/1/a #/JHN/3/o #/cronologia #/datos #/fechas #/falacias #/planes #/planes/anual " +
   "#/lema #/lema/8 #/raices #/raices/repaso #/mapa #/constelacion #/sinopsis/EPH.2.8 #/marcadores #/app #/niveles #/fuente-q " +
-  "#/analizar #/ranking #/escudrina #/escudrina/mundo #/escudrina/tesoro #/escudrina/arbol #/escudrina/juntos #/escudrina/mas #/escudrina/ajedrez #/escudrina/clasificacion #/escudrina/prestigio #/apocrifos/WIS/15").split(" ");
+  "#/analizar #/ranking #/escudrina #/escudrina/mundo #/escudrina/tesoro #/escudrina/arbol #/escudrina/juntos #/escudrina/mas #/escudrina/ajedrez #/escudrina/clasificacion #/escudrina/prestigio #/apocrifos/WIS/15 #/apocrifos/SIR/0 #/apocrifos/SIR/31").split(" ");
 const TEMAS = ["dark", "light", "indigo", "sepia"];
 // [tamaño, letra, interlineado, letra de los títulos]
 const TODOS = [
@@ -462,7 +462,8 @@ const escalar = ([z, raiz]) => {
 };
 const clic = (sel) => `(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return false; e.click(); return true; })()`;
 const VENTANAS = [["Libros", "#/MRK/2", clic(".btn-libros")], ["capítulo", "#/2TH/1", clic(".btn-cap")], ["verso", "#/EPH/2", clic("#vista .vl, #vista .vs")],
-  ["palabra", "#/EPH/2/a", clic("#vista .av .pal")], ["Aa", "#/MRK/3", clic(".btn-aa")], ["buscar", "#/MRK/4", clic(".btn-buscar")]];
+  ["palabra", "#/EPH/2/a", clic("#vista .av .pal")], ["Aa", "#/MRK/3", clic(".btn-aa")], ["buscar", "#/MRK/4", clic(".btn-buscar")],
+  ["ficha de Sirácida", "#/apocrifos", clic('#vista .lib-chip[title*="[Sirácida]"]')]];
 const CODIGO = `(${medir.toString()})`;
 
 async function autoprueba() {
