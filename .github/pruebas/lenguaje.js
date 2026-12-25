@@ -17,6 +17,7 @@ const REGLAS = {
   originario: { re: re(L + "(?:idiomas?|lenguas?|textos?|manuscritos?)\\s+original(?:es)?" + F), di: "«originario» (o «texto base»), no «original»" },
   interno: { re: re(L + "prompt\\s+[a-z]" + F), di: "ninguna mención interna de prompts en textos públicos" },
   muerte: { re: re(L + "(?:muert[eo]s?|mortal(?:es)?)" + F), di: "nunca «muerte/muerto/mortal»: «fallecimiento», «fallecido», «letal/perecedero» (salvo «mar Muerto»)", sinMarMuerto: true },
+  natural: { re: re(L + "en\\s+(?:palabras|términos)\\s+(?:sencill|simple)[oa]?s" + F), di: "se explica sin anunciarlo («Qué significa:»), nunca «en palabras sencillas» (BiEx, 25-dic-2026)" },
 };
 // Cada excepción: archivo, regla, un trozo exacto del texto y su motivo.
 const EXCEPCIONES = [
@@ -26,8 +27,8 @@ const EXCEPCIONES = [
   { en: "datos/lugares.json", regla: "muerte", texto: "San Ignacio Río Muerto", motivo: "nombre legal oficial de municipio en Sonora, México (GeoNames; BiEx, 3-dic-2026: nombres legales de ciudades se conservan)" },
 ];
 // Muestras que la prueba debe señalar y dejar pasar: si una regla se rompe, la revisión lo dice antes de mirar la página.
-const DEBE = { verso: "Lee un Versículo", voluntad: "El Nuevo Testamento", azar: "Sorteo semanal", fechas: "en el año 70 d.C.", poder: "Tu poder crece", maestro: "Gran Maestro", originario: "Idioma original", interno: "regla del Prompt B", muerte: "Tras su muerte mortal" };
-const PASA = ["Washington, D.C.", "[Instituto para la Investigación del Nuevo Testamento]", "El poder en el ser interior", "para que se pueda poder", "70 d.H.D.", "versos de la Nueva Voluntad", "texto originario", "amaestrar", "suerte", "pronto volverá", "Yā́m hammélaḥ [mar Muerto]", "al fallecimiento de Shāʾū́l", "cuerpo perecedero"];
+const DEBE = { verso: "Lee un Versículo", voluntad: "El Nuevo Testamento", azar: "Sorteo semanal", fechas: "en el año 70 d.C.", poder: "Tu poder crece", maestro: "Gran Maestro", originario: "Idioma original", interno: "regla del Prompt B", muerte: "Tras su muerte mortal", natural: "En palabras sencillas: " };
+const PASA = ["Qué significa: ", "Washington, D.C.", "[Instituto para la Investigación del Nuevo Testamento]", "El poder en el ser interior", "para que se pueda poder", "70 d.H.D.", "versos de la Nueva Voluntad", "texto originario", "amaestrar", "suerte", "pronto volverá", "Yā́m hammélaḥ [mar Muerto]", "al fallecimiento de Shāʾū́l", "cuerpo perecedero"];
 
 function hallar(texto) {
   const t = String(texto).normalize("NFC"), r = [];
