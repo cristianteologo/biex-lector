@@ -1232,9 +1232,10 @@ html[data-mov="no"] .s3d-cv,html[data-mov="no"] .ser-in>*{transition:none}
 .ap-n small{font:400 .76rem/1.35 var(--f-ui);color:var(--tinta-2)}
 .ap-n small .ap-atn{font-weight:600;color:var(--ac)}
 :root[data-theme="light"] .ap-n small .ap-atn{color:color-mix(in srgb,var(--ac) 42%,var(--tinta))}
-.ap-ef{display:grid;justify-items:start;align-content:start;gap:6px;padding:10px 12px;border-radius:14px;border:1px solid var(--linea-2);background:color-mix(in srgb,var(--hoja-2) 70%,transparent)}
+.ap-ef{display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;align-content:start;gap:6px;padding:10px 12px;border-radius:14px;border:1px solid var(--linea-2);background:color-mix(in srgb,var(--hoja-2) 70%,transparent);min-width:0}
 .ap-ef:empty{display:none}
-.ap-ef p{margin:0;font:400 .95rem/1.55 var(--f-texto,var(--f-display));color:var(--tinta);overflow-wrap:anywhere}
+.ap-ef .ap-cita{max-width:100%;box-sizing:border-box;flex-wrap:wrap;row-gap:0;text-align:left}
+.ap-ef p{margin:0;min-width:0;max-width:100%;font:400 .95rem/1.55 var(--f-texto,var(--f-display));color:var(--tinta);overflow-wrap:anywhere}
 .jg-tarjeta .ap-nota{margin:0;font:400 .72rem/1.45 var(--f-ui);color:var(--tenue);text-align:center}
 .ap-tienda-cab{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
 /* Dracmas uniformes en Ser interior, Árbol, Atributos y Tienda; botones según si alcanzan (.dr-ok) o faltan (.dr-falta) */
