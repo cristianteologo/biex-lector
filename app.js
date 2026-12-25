@@ -7387,7 +7387,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "4de5c9dde2", juego: "807d65aaf1", paralelos: "57368add76", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "4de5c9dde2", juego: "27a2c592ff", paralelos: "57368add76", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -15411,26 +15411,33 @@
     // Árbol, 3500). Ahora se escribe solo en las piezas que la usan y están a la vista, y no se hereda (@property, en app.css). Quien use --px25
     // o --py25 en un estilo suma aquí su clase, o la toma de quien lo contiene con «inherit»; lo vigila .github/pruebas/movimiento.js.
     const SIGUEN_25D = "hero mp-marco ser-in jg-pd-tilt jg-pd-holo jg-lauro-tilt jg-lauro-holo jg-pp-halo jg-pp-tilt jg-pp-holo jg-pp-sombra jg-col-25d jg-col-fx jg-col-holo jg-col-aura co-medidor ap-gr-b fr-gr lk-libs lk-lib-a"
-      .split(" ").map((c) => document.getElementsByClassName(c)); // listas vivas: el navegador las lleva al día
+      .split(" ").map((c) => "." + c).join(",");
+    // L97: las piezas se apuntan una sola vez, al llegar a la página, mirando solo lo que llegó. Con listas vivas por clase, cada cambio de la
+    // página obligaba a recorrerla entera dieciocho veces: unos 50 ms al abrir el Árbol con el procesador a un cuarto
+    const piezas25 = new Set();
     let px = "0.000", py = "0.000";
-    const inclinar25 = (e) => { if (e._x25 === px && e._y25 === py) return; e._x25 = px; e._y25 = py; e.style.setProperty("--px25", px); e.style.setProperty("--py25", py); };
+    const inclinar25 = (e) => { if ((e._x25 || "0.000") === px && (e._y25 || "0.000") === py) return; e._x25 = px; e._y25 = py; e.style.setProperty("--px25", px); e.style.setProperty("--py25", py); };
     const io25 = window.IntersectionObserver ? new IntersectionObserver((l) => { for (const x of l) { x.target._ve25 = x.isIntersecting; if (x.isIntersecting) inclinar25(x.target); } }, { rootMargin: "160px" }) : null;
+    const apuntar25 = (e) => { if (!piezas25.has(e)) { piezas25.add(e); e._ve25 = true; if (io25) io25.observe(e); } if (e._ve25) inclinar25(e); };
+    const llegan25 = (n) => { if (n.nodeType !== 1) return; if (n.matches(SIGUEN_25D)) apuntar25(n); if (n.firstElementChild) for (const e of n.querySelectorAll(SIGUEN_25D)) apuntar25(e); };
     const escribirCss = (x, y) => {
       px = x.toFixed(3); py = y.toFixed(3);
-      for (const l of SIGUEN_25D) for (let i = 0; i < l.length; i++) {
-        const e = l[i];
-        if (e._ve25 === undefined) { e._ve25 = true; if (io25) io25.observe(e); }
-        if (e._ve25) inclinar25(e);
+      for (const e of piezas25) {
+        if (!e.isConnected) { piezas25.delete(e); if (io25) io25.unobserve(e); } // salió de la página: si vuelve, se apunta otra vez
+        else if (e._ve25) inclinar25(e);
       }
     };
     // lo que se pinta con el teléfono quieto (una sección que llega, una tarjeta que se refresca, una ventana que se abre) nace con la última
     // inclinación, antes de verse; solo se vigila en las secciones que la usan
-    const mo25 = window.MutationObserver ? new MutationObserver(() => escribirCss(ax, ay)) : null;
+    const mo25 = window.MutationObserver ? new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.isConnected) llegan25(n); }) : null;
     let mira25 = false;
     const reescribir = () => {
       const si = escenaCss();
-      if (mo25 && si !== mira25) { mira25 = si; if (si) mo25.observe(document.documentElement, { childList: true, subtree: true }); else mo25.disconnect(); }
       escribirCss(si ? ax : 0, si ? ay : 0);
+      if (si === mira25) return;
+      mira25 = si;
+      if (si) { if (mo25) mo25.observe(document.documentElement, { childList: true, subtree: true }); llegan25(document.documentElement); }
+      else { if (mo25) mo25.disconnect(); if (io25) io25.disconnect(); piezas25.clear(); } // la sección que se deja no queda retenida
     };
     const paso = (ahora) => {
       raf25 = 0;
