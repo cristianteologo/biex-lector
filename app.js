@@ -15406,7 +15406,7 @@
       return hh === "#/" || hh === "" || /^#\/(mapa|escudrina\/(coloso|arbol|tesoro))(\/|\?|$)/.test(hh);
     };
     const bloqueado = () => document.hidden || sinMov25() || document.documentElement.classList.contains("con-modal");
-    // L95 (BiEx, 25-dic-2026: «el fruto que está en el árbol, esos accesorios y el fruto, parecen entrecortando FPS»). La inclinación se escribía
+    // L96 (BiEx, 25-dic-2026: «el fruto que está en el árbol, esos accesorios y el fruto, parecen entrecortando FPS»). La inclinación se escribía
     // en la raíz de la página y, como una variable se hereda, el navegador volvía a calcular el estilo de todos sus elementos en cada cuadro (en el
     // Árbol, 3500). Ahora se escribe solo en las piezas que la usan y están a la vista, y no se hereda (@property, en app.css). Quien use --px25
     // o --py25 en un estilo suma aquí su clase, o la toma de quien lo contiene con «inherit»; lo vigila .github/pruebas/movimiento.js.

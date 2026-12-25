@@ -1,4 +1,4 @@
-// El movimiento del teléfono no detiene la página (L95; BiEx, 25-dic-2026: «el giroscopio cuando hace que las imágenes de los accesorios se
+// El movimiento del teléfono no detiene la página (L96; BiEx, 25-dic-2026: «el giroscopio cuando hace que las imágenes de los accesorios se
 // muevan, o el fruto que está en el árbol […] parecen entrecortando FPS, se ven con movimientos cortados»). La inclinación se escribía en la raíz
 // y, al heredarse, en cada cuadro se calculaba otra vez el estilo de toda la página; encima, el fruto llevaba una transición que volvía a empezar en
 // cada cuadro y lo dejaba clavado. Con el teléfono moviéndose, en la portada, el Atlas, el Tesoro, el Árbol y el Coloso, esta prueba exige que:
@@ -77,8 +77,12 @@ const VISTAS = [["Portada", "#/", ".hero", 160], ["Atlas", "#/mapa", ".mp-marco"
   if (!process.env.RUTAS) {
     // 4: lo que está lejos la recibe al llegar a la vista
     await p.evaluate(() => { location.hash = "#/escudrina/arbol"; }); await p.waitForSelector(".fr-gr"); await p.waitForTimeout(1200);
-    const lejos = await p.evaluate(async () => { scrollTo(0, 0); await new Promise((r) => setTimeout(r, 300)); window.BiEx25D.fijar(-0.6, 0.3); const e = document.querySelector(".fr-gr"), antes = e.getBoundingClientRect().top > innerHeight + 200; e.scrollIntoView({ block: "center", behavior: "instant" }); await new Promise((r) => setTimeout(r, 400)); return [antes, window.__repasa("#jg-fruto, .fr-c")]; });
-    juzga(lejos[0] && lejos[1].n > 0 && !lejos[1].sin.length, `el fruto grande, lejos y luego a la vista: ${lejos[1].n} piezas${lejos[1].sin.length ? ", sin recibirla: " + lejos[1].sin.join(" · ") : ""}`);
+    const lejos = await p.evaluate(async () => {
+      const d = (ms) => new Promise((r) => setTimeout(r, ms)), e = document.querySelector(".fr-gr"), falta = () => { const r = e.getBoundingClientRect(); return Math.round(Math.max(r.top - innerHeight, -r.bottom)); };
+      scrollTo(0, 0); await d(300); if (falta() < 300) { scrollTo(0, document.documentElement.scrollHeight); await d(300); } // arriba del todo o abajo del todo, donde quede más lejos
+      const f = falta(); window.BiEx25D.fijar(-0.6, 0.3); await d(200); e.scrollIntoView({ block: "center", behavior: "instant" }); await d(400); return [f, window.__repasa("#jg-fruto, .fr-c")];
+    });
+    juzga(lejos[0] > 160 && lejos[1].n > 0 && !lejos[1].sin.length, `el fruto grande, a ${lejos[0]} px de la vista y luego en ella: ${lejos[1].n} piezas${lejos[1].sin.length ? ", sin recibirla: " + lejos[1].sin.join(" · ") : ""}`);
     // 2, en una ventana: nace con la última inclinación de la página
     await p.evaluate(() => { location.hash = "#/escudrina/tesoro"; }); await p.waitForSelector(".jg-piedra.tiene"); await p.waitForTimeout(1200);
     await p.evaluate(() => { window.BiEx25D.fijar(0.4, 0.2); const e = document.querySelector(".jg-piedra.tiene"); e.scrollIntoView({ block: "center", behavior: "instant" }); e.click(); }); await p.waitForSelector("dialog[open] .jg-pd-tilt", { timeout: 8000 }).catch(() => {}); await p.waitForTimeout(500);

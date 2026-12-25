@@ -4167,7 +4167,7 @@ html.con-modal .fondo-vivo > i, html.con-modal .vivo-halo, html.con-modal .vivo-
 
 /* PR #18 · Brochazos caligráficos lengua de gato (finales suaves y sedosos, levitación sutil y paralaje 2.5D sin cajas ni <filter> SVG) */
 .hero { overflow-x: clip; }
-/* L95 · la inclinación del teléfono (app.js, INMERSION_25D) se escribe en cada pieza que la usa y no se hereda: heredada, cada cuadro volvía a
+/* L96 · la inclinación del teléfono (app.js, INMERSION_25D) se escribe en cada pieza que la usa y no se hereda: heredada, cada cuadro volvía a
    calcular el estilo de toda la página. Lo que está dentro de una de esas piezas, o su ::before y ::after, la toma de ella con «inherit» */
 @property --px25 { syntax: "<number>"; inherits: false; initial-value: 0; }
 @property --py25 { syntax: "<number>"; inherits: false; initial-value: 0; }
