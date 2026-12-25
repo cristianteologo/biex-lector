@@ -4301,7 +4301,7 @@
         o.caps ? [h("p", { class: "rotulo", text: "Capítulos del texto base" }),
           h("div", { class: "caps bib-caps", role: "group", "aria-label": "Capítulos de " + o.es }, (o.cl || []).map((n) => {
             const r = "#/apocrifos/" + o.c + "/" + n;
-            return h("a", { class: "cap", href: r, title: n ? "Capítulo " + n : "Prólogo", onclick: (e) => { e.preventDefault(); irDesdeModal(r); } }, n ? String(n) : "Pról.");
+            return h("a", { class: n ? "cap" : "cap cap-pro", href: r, title: n ? "Capítulo " + n : "Prólogo", onclick: (e) => { e.preventDefault(); irDesdeModal(r); } }, n ? String(n) : "Prólogo");
           }))]
           : h("div", { class: "bib-obra-aviso", role: "note" }, h("span", { class: "bib-sello", text: "En construcción" }), h("p", { text: "El texto base de esta obra, en la lengua en que se conserva, se incorporará en las próximas entregas." }))));
   }
