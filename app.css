@@ -425,7 +425,8 @@ html[data-mov="no"] .kp-destacada .kp-tira, html[data-mov="no"] .kp-destacada::a
 .rotulo { font-family: var(--f-ui); font-size: .7rem; letter-spacing: .2em; text-transform: uppercase; color: var(--tenue); margin: 0 0 10px; }
 .caps { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 5px; }
 .cap { position: relative; display: grid; place-items: center; height: 38px; border: 1px solid var(--linea-2); background: var(--hoja); border-radius: 8px; font-family: var(--f-display); font-size: 1.05rem; text-decoration: none; color: var(--tinta-2); overflow: hidden; }
-.cap-pro { grid-column: span 2; font: 500 .82rem/1 var(--f-ui); }
+/* el prólogo (Sirácida) va en su propio renglón, a lo ancho de la lista: en dos casillas, con letra grande, la palabra se salía de su caja */
+.cap-pro { grid-column: 1 / -1; height: auto; min-height: 38px; padding: .6em 12px; font: 500 .82rem/1 var(--f-ui); }
 .cap i { position: absolute; left: 0; bottom: 0; height: 2px; background: var(--oro); }
 .cap i.cap-pal { background: color-mix(in srgb, var(--oro) 30%, transparent); }
 /* O99/U2 y X2 (13-nov-2026) + PR #18: cifras del capítulo en una sola fila simétrica (0 px de salto entre Lectura y Textual) */
