@@ -925,9 +925,36 @@
     for (const x of [...out]) if (/[ⁿᵐᶠᵖ]/.test(x)) for (const g of ["el", "la"]) { const c = concordada(x, g); if (c !== x) out.push(c, contraida(c)); }
     return [...new Set(out)].filter((x) => x && x !== tr && x.length >= 2);
   }
-  const CONCORDA = { los: "las", esos: "esas", estos: "estas", todos: "todas", muchos: "muchas", consagrado: "consagrada", santificado: "santificada" };
-  // «lo» solo con su superíndice pegado («loⁿ»): «lo [quien] [el]ⁿᵐ» no cambia en la Lectura
-  const concordada = (tr, g) => tr.replace(/(^|[\s\[(])([a-záéíóúñ]+)(?=[\sⁿᵐᶠᵖ\]*)]|$)/g, (m, a, w, i) => a + (w === "lo" ? (/[ⁿᵐᶠᵖ]/.test(tr[i + m.length] || "") ? g : w) : g === "la" && CONCORDA[w] ? CONCORDA[w] : w));
+  const CONCORDA = {
+    los: "las", esos: "esas", estos: "estas", todos: "todas", muchos: "muchas",
+    consagrado: "consagrada", santificado: "santificada",
+    verídico: "verídica", todo: "toda", mucho: "mucha", magno: "magna", magnos: "magnas",
+    otro: "otra", otros: "otras", distinto: "distinta", distintos: "distintas",
+    segundo: "segunda", uno: "una", exclusivo: "exclusiva", ajeno: "ajena",
+    comprendido: "comprendida", justo: "justa", recto: "recta", completo: "completa",
+    apto: "apta", aptos: "aptas", mínimos: "mínimas", diestros: "diestras",
+    derechos: "derechas", vergonzoso: "vergonzosa", patrios: "patrias"
+  };
+  // «lo» con su superíndice pegado («loⁿ») y artículos neutros concordados al femenino en la Lectura (L83):
+  // «lo [quien] [el]ⁿᵐ» → «la [lo] [quien] [el]ⁿᵐ»; «de el [lo]ᵐⁿ» → «de la [lo] [del]ᵐⁿ»
+  const concordada = (tr, g) => {
+    let s = tr;
+    if (g === "el") {
+      s = s.replace(/^(para )?lo \[quien\] \[el\]ⁿᵐ$/, (_, p) => (p || "") + "el [lo] [quien]ⁿᵐ");
+      s = s.replace(/^de el \[lo\]ᵐⁿ$/, "del [de lo]ᵐⁿ");
+    } else if (g === "la") {
+      s = s.replace(/^(para )?lo \[quien\] \[el\]ⁿᵐ$/, (_, p) => (p || "") + "la [lo] [quien] [el]ⁿᵐ");
+      s = s.replace(/^de el \[lo\]ᵐⁿ$/, "de la [lo] [del]ᵐⁿ");
+    }
+    return s.replace(/(^|[\s\[(])([a-záéíóúñ]+)(?=[\sⁿᵐᶠᵖ\]*)]|-|$)/g, (m, a, w, i) => {
+      if (w === "lo") return a + (/[ⁿᵐᶠᵖ]/.test(s[i + m.length] || "") ? g : w);
+      if (g === "la" && CONCORDA[w]) {
+        if (w === "todo" && s.slice(i + m.length, i + m.length + 2) === "ⁿᵖ") return a + w;
+        return a + CONCORDA[w];
+      }
+      return a + w;
+    });
+  };
   // «a el» → «al», «de el» → «del»
   const contraida = (c) => c.replace(/^(a|de) el(?=[\sⁿᵐᶠᵖ]|$)/, (m, p) => (p === "a" ? "al" : "del"));
   const concordadasExactas = (tr) => {
@@ -3423,7 +3450,7 @@
         cat("Historia del texto",
           tarjetaParalelos(),
           item(ICO.manuscrito, "Manuscritos antiguos", "Cada verso en los papiros y códices más antiguos: qué dicen, en qué difieren y su transcripción letra por letra.", "ms", 3),
-          hr(ICO.mapa, "Atlas bíblico", "Mapa interactivo del Mediterráneo y el Levante: los lugares de la vida de YēshŪ́aʿ, los viajes de Pαῦlος [Pablo] y las 7 convocaciones fuera [asambleas] de Ἀpοκάlυpsις.", "Explorar el mapa", "#/mapa"),
+          hr(ICO.mapa, "Atlas bíblico", "Mapa interactivo del Mediterráneo y el Levante: los lugares de la vida de YēshŪ́aʿ, los viajes de Pαῦlος [Pablo] y las 7 asambleas [convocaciones fuera] de Ἀpοκάlυpsις.", "Explorar el mapa", "#/mapa"),
           animIco(hr(ICO.tiempo, "Línea del tiempo", "Los acontecimientos y la fecha en que se escribió cada libro, hasta la destrucción del templo en el año 70.", "Abrir", "#/cronologia"), "herr-ico-tiempo"),
           animIco(hr(ICO.fechas, "Por qué estas fechas", "Las razones de la datación temprana que sigue BiEx: el año 70, el final de Prάc̅ṣεις y el templo en presente.", "Leer", "#/fechas"), "herr-ico-fechas"),
           hr(ICO.chispa, "Lo que pocos saben", "Datos de la historia del texto y de las traducciones que cambian la manera de leer, con sus pasajes y sus fuentes.", "Descubrir", "#/datos"),
@@ -11101,9 +11128,9 @@
     { k: "πειθω", sub: "confiabilidad", tit: "Persuadir, confiar y ser confiable", nota: "En griego, persuadir, confiar y mantenerse confiable nacen del mismo tronco: recorre cómo se despliegan en el orden en que se escribieron los libros." },
     { k: "χαιρω", sub: "gozo · favor", tit: "Gozo, favor y gratitud", nota: "Alegría, favor gratuito y agradecimiento brotan de la misma raíz griega; sigue su huella desde las primeras cartas hasta los relatos de la vida de YēshŪ́aʿ." },
     { k: "δικη", sub: "justicia · rectitud", tit: "Justicia y rectitud", nota: "Una de las familias más amplias del vocabulario griego: irrumpe con fuerza en Gαlάται [Gálatas] y ῾Hrōmαῖοι [Romanos] y atraviesa los demás libros." },
-    { k: "πνεω", sub: "soplo · espíritu", tit: "Soplo y espíritu", nota: "Del aliento a la vida en el espíritu: observa dónde se intensifica desde las cartas a las convocaciones fuera [asambleas] hasta Prάc̅ṣεις [Hechos del espíritu Santo] y los relatos." },
+    { k: "πνεω", sub: "soplo · espíritu", tit: "Soplo y espíritu", nota: "Del aliento a la vida en el espíritu: observa dónde se intensifica desde las cartas a las asambleas [convocaciones fuera] hasta Prάc̅ṣεις [Hechos del espíritu Santo] y los relatos." },
     { k: "βασιλευς", sub: "rey · realeza", tit: "Rey y realeza", nota: "Predomina en los relatos sobre YēshŪ́aʿ y reaparece en las cartas y en Ἀpοκάlυpsις [Revelación] como horizonte final." },
-    { k: "καλεω", sub: "llamar · asamblea", tit: "Llamar, asamblea y consuelo", nota: "Llamamiento, convocación fuera [asamblea] y aliento cercano comparten un mismo origen griego: descubre en qué libros se concentra." },
+    { k: "καλεω", sub: "llamar · asamblea", tit: "Llamar, asamblea y consuelo", nota: "Llamamiento, asamblea [convocación fuera] y aliento cercano comparten un mismo origen griego: descubre en qué libros se concentra." },
     { k: "αληθης", sub: "veracidad · verdad", tit: "Veracidad y fidelidad a lo real", nota: "Presente desde las primeras cartas hasta alcanzar su máxima densidad en el relato y las cartas de YÔḥānā́n [Juan]." },
   ];
   async function vistaRaices() {
@@ -17133,7 +17160,7 @@
     { sec: "sinopsis", t: "Compara dos pasajes a la vez", d: "Elige dos versos cualesquiera o toca uno de los ejemplos de arriba: las palabras con el mismo lema griego brillan en oro y las de la misma raíz en azul.", ir: { t: "Abrir Mesa sinóptica", href: "#/sinopsis" } },
     { sec: "sinopsis", t: "Ilumina una palabra en ambos", d: "Toca cualquier ficha dorada o palabra griega para ver dónde reaparece en el otro pasaje, abrir su concordancia o guardar el par en tu diario." },
     // Atlas bíblico
-    { sec: "mapa", t: "Capas históricas vivas", d: "Cambia arriba entre el mapa completo, la vida de YēshŪ́aʿ, los viajes de Pαῦlος [Pablo] o las 7 convocaciones fuera [asambleas] de Ἀpοκάlυpsις; cada punto abre sus pasajes.", ir: { t: "Abrir Atlas bíblico", href: "#/mapa" } },
+    { sec: "mapa", t: "Capas históricas vivas", d: "Cambia arriba entre el mapa completo, la vida de YēshŪ́aʿ, los viajes de Pαῦlος [Pablo] o las 7 asambleas [convocaciones fuera] de Ἀpοκάlυpsις; cada punto abre sus pasajes.", ir: { t: "Abrir Atlas bíblico", href: "#/mapa" } },
     { sec: "mapa", t: "Tu progreso en el mapa", d: "Los puntos en verde señalan lugares cuyos versos ya marcaste como leídos. Pellizca con dos dedos o usa + y − para acercarte." },
     // Repaso de raíces · 1 min
     { sec: "repaso", t: "Un minuto que fija familias enteras", d: "Cada tarjeta muestra una raíz griega de la Nueva Voluntad. Según qué tan fácil la recuerdes, vuelve a aparecer en 1, 2, 4, 8 o 16 días.", ir: { t: "Abrir Repaso", href: "#/raices/repaso" } },
@@ -17935,7 +17962,7 @@
     ]
 };
   const ATLAS_LUGARES = [
-    {"id": "jerusalen", "n": "Yᵉrūshāláyim", "tr": "Jerusalén", "reg": "Yehudā́h [Judea]", "x": 852.0, "y": 454.0, "lat": 31.78, "lon": 35.24, "pri": 1, "capas": ["yeshua", "paulos"], "desc": "Centro del recinto sagrado y de la primera convocación fuera [asamblea] tras la resurrección [puesta en pie arriba]. Escenario del Pésaḥ [Paso por encima] final de YēshŪ́aʿ, de la fecha de la quincuagésima y del encuentro de Prάc̅ṣεις 15.", "citas": [["LUK", 2, 41], ["MAT", 21, 1], ["ACT", 2, 1], ["ACT", 15, 2], ["GAL", 2, 1]]},
+    {"id": "jerusalen", "n": "Yᵉrūshāláyim", "tr": "Jerusalén", "reg": "Yehudā́h [Judea]", "x": 852.0, "y": 454.0, "lat": 31.78, "lon": 35.24, "pri": 1, "capas": ["yeshua", "paulos"], "desc": "Centro del recinto sagrado y de la primera asamblea [convocación fuera] tras la resurrección [puesta en pie arriba]. Escenario del Pésaḥ [Paso por encima] final de YēshŪ́aʿ, de la fecha de la quincuagésima y del encuentro de Prάc̅ṣεις 15.", "citas": [["LUK", 2, 41], ["MAT", 21, 1], ["ACT", 2, 1], ["ACT", 15, 2], ["GAL", 2, 1]]},
     {"id": "belen", "n": "Bḗṯ-Leḥém", "tr": "Belén", "reg": "Yehudā́h [Judea]", "x": 849.0, "y": 462.5, "lat": 31.7, "lon": 35.21, "pri": 0, "capas": ["yeshua"], "desc": "Ciudad de Dāvî́ḏ [David] en Yehudā́h, al sur de Yᵉrūshāláyim, donde nació YēshŪ́aʿ según lo escrito en Mîḵā́h.", "citas": [["MAT", 2, 1], ["LUK", 2, 4], ["JHN", 7, 42]]},
     {"id": "betania", "n": "Bēṯ-ʿAnyā́h", "tr": "Betania", "reg": "Yehudā́h [Judea]", "x": 860.5, "y": 455.5, "lat": 31.77, "lon": 35.26, "pri": 0, "capas": ["yeshua"], "desc": "Aldea en la ladera oriental del monte de las olivas, hogar de Martā́ʾ [Marta], Miryā́m [María] y Laʿzā́r [Lázaro], junto a Yᵉrūshāláyim.", "citas": [["JHN", 11, 1], ["JHN", 12, 1], ["LUK", 24, 50]]},
     {"id": "jerico", "n": "Yᵉrîḥṓ", "tr": "Jericó", "reg": "Valle del Yardḗn", "x": 863.0, "y": 446.5, "lat": 31.87, "lon": 35.44, "pri": 0, "capas": ["yeshua"], "desc": "Ciudad oasis junto al descenso hacia el mar Muerto, paso habitual de quienes subían desde Gālī́l hacia Yᵉrūshāláyim.", "citas": [["MRK", 10, 46], ["LUK", 19, 1], ["HEB", 11, 30]]},
@@ -17950,31 +17977,31 @@
     {"id": "tiro", "n": "Ṫzṓr", "tr": "Tiro", "reg": "Fenicia", "x": 851.9, "y": 397.6, "lat": 33.27, "lon": 35.2, "pri": 0, "capas": ["yeshua", "paulos"], "desc": "Antiguo puerto fenicio cuya región visitó YēshŪ́aʿ y donde luego los aprendices [estudiantes] despidieron a Pαῦlος en la playa.", "citas": [["MAT", 15, 21], ["MRK", 7, 24], ["ACT", 21, 3]]},
     {"id": "sidon", "n": "Ṫzîdṓn", "tr": "Sidón", "reg": "Fenicia", "x": 857.6, "y": 386.6, "lat": 33.56, "lon": 35.37, "pri": 0, "capas": ["yeshua", "paulos"], "desc": "Ciudad costera al norte de Ṫzṓr donde Pαῦlος hizo escala camino a ῾Hrṓmē y pudo visitar a los entrañables [afectuosos].", "citas": [["MRK", 7, 31], ["ACT", 27, 3]]},
     {"id": "damasco", "n": "Damméśeq", "tr": "Damasco", "reg": "Siria", "x": 888.5, "y": 388.5, "lat": 33.51, "lon": 36.31, "pri": 1, "capas": ["paulos"], "desc": "Ciudad caravanera antigua de Siria; en su camino YēshŪ́aʿ se apareció a Shāʾū́l [Saulo / Pαῦlος] y allí comenzó a proclamarlo.", "citas": [["ACT", 9, 2], ["2CO", 11, 32], ["GAL", 1, 17]]},
-    {"id": "antioquia", "n": "Ἀnτιόχεια", "tr": "Antioquía de Siria", "reg": "Siria", "x": 883.7, "y": 286.1, "lat": 36.2, "lon": 36.16, "pri": 1, "capas": ["paulos"], "desc": "Metrópoli junto al Orontes donde los aprendices [estudiantes] fueron titulados por primera vez Mᵉshîḥiyyî́m [Del Ungido] y punto de partida de los viajes de Pαῦlος.", "citas": [["ACT", 11, 26], ["ACT", 13, 1], ["GAL", 2, 11]]},
+    {"id": "antioquia", "n": "Ἀnτιόχεια", "tr": "Antioquía de Siria", "reg": "Siria", "x": 883.7, "y": 286.1, "lat": 36.2, "lon": 36.16, "pri": 1, "capas": ["paulos"], "desc": "Metrópoli junto al Orontes donde los aprendices [estudiantes] fueron titulados por primera vez Mᵉshîḥiyyî́m [(Los) del Ungido] y punto de partida de los viajes de Pαῦlος.", "citas": [["ACT", 11, 26], ["ACT", 13, 1], ["GAL", 2, 11]]},
     {"id": "tarso", "n": "Ταrsός", "tr": "Tarso", "reg": "Cilicia", "x": 841.9, "y": 258.9, "lat": 36.92, "lon": 34.9, "pri": 1, "capas": ["paulos"], "desc": "Ciudad universitaria y comercial de Cilicia, lugar de nacimiento de Shāʾū́l — Pαῦlος [Pablo].", "citas": [["ACT", 9, 11], ["ACT", 21, 39], ["ACT", 22, 3]]},
     {"id": "chipre", "n": "Κύprος", "tr": "Chipre · Pάfος y Sαlαmίς", "reg": "Mediterráneo oriental", "x": 784.3, "y": 334.9, "lat": 34.92, "lon": 33.15, "pri": 1, "capas": ["paulos"], "desc": "Isla natal de Bar-Nᵉḇā́ʾ [Bernabé] y primera etapa del primer viaje de Pαῦlος, atravesada de Sαlαmίς a Pάfος.", "citas": [["ACT", 4, 36], ["ACT", 13, 4], ["ACT", 13, 6]]},
     {"id": "perge", "n": "Pέrgē", "tr": "Perge", "reg": "Panfilia", "x": 708.5, "y": 257.3, "lat": 36.96, "lon": 30.85, "pri": 0, "capas": ["paulos"], "desc": "Ciudad de Panfilia adonde llegaron Pαῦlος y Bar-Nᵉḇā́ʾ [Bernabé] desde Pάfος; desde allí regresó YÔḥānā́n Μᾶrκος a Yᵉrūshāláyim.", "citas": [["ACT", 13, 13], ["ACT", 14, 25]]},
     {"id": "antioquia-pisidia", "n": "Ἀnτιόχεια (Pisidia)", "tr": "Antioquía de Pisidia", "reg": "Galacia · Asia Menor", "x": 719.6, "y": 206.1, "lat": 38.31, "lon": 31.19, "pri": 1, "capas": ["paulos"], "desc": "Colonia romana del interior de Asia Menor donde Pαῦlος habló extensamente en la reunión del shabbā́ṯ.", "citas": [["ACT", 13, 14], ["2TI", 3, 11]]},
     {"id": "iconio", "n": "Ἰκόnιοn", "tr": "Iconio", "reg": "Licaonia · Asia Menor", "x": 762.4, "y": 222.7, "lat": 37.87, "lon": 32.49, "pri": 0, "capas": ["paulos"], "desc": "Ciudad en la ruta comercial de Anatolia donde en la reunión confiaron [creyeron] multitud de Yᵉhūdī́m [Judíos/Judeanos] y de Ἑllḗnōn [Griegos].", "citas": [["ACT", 14, 1], ["ACT", 16, 2]]},
     {"id": "listra", "n": "Lύsτrα", "tr": "Listra", "reg": "Licaonia · Asia Menor", "x": 761.4, "y": 233.9, "lat": 37.58, "lon": 32.46, "pri": 0, "capas": ["paulos"], "desc": "Colonia licaonia donde Pαῦlος fue apedreado y de donde era originario Τιmόdsεος [Timoteo].", "citas": [["ACT", 14, 8], ["ACT", 16, 1], ["2TI", 3, 11]]},
-    {"id": "derbe", "n": "Δέrβē", "tr": "Derbe", "reg": "Licaonia · Asia Menor", "x": 791.3, "y": 242.3, "lat": 37.36, "lon": 33.36, "pri": 0, "capas": ["paulos"], "desc": "Límite oriental del primer viaje por Asia Menor; allí anunciaron el buen mensaje e hicieron aprendices [estudiantes] antes de volver fortaleciendo cada convocación fuera [asamblea].", "citas": [["ACT", 14, 20], ["ACT", 16, 1]]},
-    {"id": "colosas", "n": "Κοlοssαί", "tr": "Colosas", "reg": "Valle del Lico · Asia", "x": 666.0, "y": 226.5, "lat": 37.79, "lon": 29.26, "pri": 0, "capas": ["paulos"], "desc": "Ciudad del valle del Lico vecina de Lαοδίκεια; a su convocación fuera [asamblea] y a Fιlḗmōn dirigió Pαῦlος dos cartas.", "citas": [["COL", 1, 2], ["PHM", 1, 1]]},
-    {"id": "laodicea", "n": "Lαοδίκεια", "tr": "Laodicea", "reg": "Las 7 convocaciones fuera · Asia", "x": 654.0, "y": 221.5, "lat": 37.84, "lon": 29.11, "pri": 0, "capas": ["paulos", "apokalypsis"], "desc": "Acaudalada ciudad comercial y bancaria del valle del Lico; séptima convocación fuera [asamblea] de Ἀpοκάlυpsις, amonestada por su tibieza.", "citas": [["REV", 3, 14], ["COL", 4, 16]]},
-    {"id": "filadelfia", "n": "Fιlαδέlfεια", "tr": "Filadelfia", "reg": "Las 7 convocaciones fuera · Asia", "x": 631.4, "y": 204.4, "lat": 38.35, "lon": 28.52, "pri": 0, "capas": ["apokalypsis"], "desc": "Ciudad en una zona sísmica de Lidia; sexta convocación fuera [asamblea] de Ἀpοκάlυpsις, ante la cual se pone una entrada [abertura] abierta.", "citas": [["REV", 3, 7], ["REV", 1, 11]]},
-    {"id": "sardis", "n": "Sάrδεις", "tr": "Sardis", "reg": "Las 7 convocaciones fuera · Asia", "x": 615.6, "y": 199.2, "lat": 38.49, "lon": 28.04, "pri": 0, "capas": ["apokalypsis"], "desc": "Antigua capital lidia famosa por su acrópolis; quinta convocación fuera [asamblea] de Ἀpοκάlυpsις, llamada a velar y afianzar lo restante.", "citas": [["REV", 3, 1], ["REV", 1, 11]]},
-    {"id": "tiatira", "n": "Dsυάτειrα", "tr": "Tiatira", "reg": "Las 7 convocaciones fuera · Asia", "x": 609.0, "y": 182.7, "lat": 38.92, "lon": 27.84, "pri": 0, "capas": ["paulos", "apokalypsis"], "desc": "Ciudad artesanal célebre por sus gremios y su púrpura (de allí era Λυδία [Lidia]) y cuarta convocación fuera [asamblea] de Ἀpοκάlυpsις.", "citas": [["REV", 2, 18], ["ACT", 16, 14]]},
-    {"id": "pergamo", "n": "Pέrgαmος", "tr": "Pérgamo", "reg": "Las 7 convocaciones fuera · Asia", "x": 587.3, "y": 174.7, "lat": 39.13, "lon": 27.18, "pri": 1, "capas": ["apokalypsis"], "desc": "Capital administrativa de Asia, célebre por sus santuarios y su biblioteca en pergamino; tercera convocación fuera [asamblea] de Ἀpοκάlυpsις.", "citas": [["REV", 2, 12], ["REV", 1, 11]]},
-    {"id": "esmirna", "n": "Smύrnα", "tr": "Esmirna", "reg": "Las 7 convocaciones fuera · Asia", "x": 586.0, "y": 201.8, "lat": 38.42, "lon": 27.14, "pri": 0, "capas": ["apokalypsis"], "desc": "Puerto de la costa jonia; segunda convocación fuera [asamblea] de Ἀpοκάlυpsις, animada a ser confiable [fiel] en la tribulación [aflicción].", "citas": [["REV", 2, 8], ["REV", 1, 11]]},
-    {"id": "efeso", "n": "Ἔfεsος", "tr": "Éfeso", "reg": "Las 7 convocaciones fuera · Asia", "x": 592.6, "y": 220.0, "lat": 37.94, "lon": 27.34, "pri": 1, "capas": ["paulos", "apokalypsis"], "desc": "Gran puerto de Asia donde Pαῦlος enseñó más de dos años y primera de las siete convocaciones fuera [asambleas] de Ἀpοκάlυpsις.", "citas": [["ACT", 19, 1], ["EPH", 1, 1], ["1TI", 1, 3], ["REV", 2, 1]]},
-    {"id": "mileto", "n": "Μίlēτος", "tr": "Mileto", "reg": "Costa de Asia", "x": 590.4, "y": 235.6, "lat": 37.53, "lon": 27.28, "pri": 0, "capas": ["paulos"], "desc": "Puerto al sur de Ἔfεsος donde Pαῦlος mandó llamar a los más viejos [mayores] de la convocación fuera [asamblea] efesia camino a Yᵉrūshāláyim.", "citas": [["ACT", 20, 17], ["2TI", 4, 20]]},
+    {"id": "derbe", "n": "Δέrβē", "tr": "Derbe", "reg": "Licaonia · Asia Menor", "x": 791.3, "y": 242.3, "lat": 37.36, "lon": 33.36, "pri": 0, "capas": ["paulos"], "desc": "Límite oriental del primer viaje por Asia Menor; allí anunciaron el buen mensaje e hicieron aprendices [estudiantes] antes de volver fortaleciendo cada asamblea [convocación fuera].", "citas": [["ACT", 14, 20], ["ACT", 16, 1]]},
+    {"id": "colosas", "n": "Κοlοssαί", "tr": "Colosas", "reg": "Valle del Lico · Asia", "x": 666.0, "y": 226.5, "lat": 37.79, "lon": 29.26, "pri": 0, "capas": ["paulos"], "desc": "Ciudad del valle del Lico vecina de Lαοδίκεια; a su asamblea [convocación fuera] y a Fιlḗmōn dirigió Pαῦlος dos cartas.", "citas": [["COL", 1, 2], ["PHM", 1, 1]]},
+    {"id": "laodicea", "n": "Lαοδίκεια", "tr": "Laodicea", "reg": "Las 7 asambleas · Asia", "x": 654.0, "y": 221.5, "lat": 37.84, "lon": 29.11, "pri": 0, "capas": ["paulos", "apokalypsis"], "desc": "Acaudalada ciudad comercial y bancaria del valle del Lico; séptima asamblea [convocación fuera] de Ἀpοκάlυpsις, amonestada por su tibieza.", "citas": [["REV", 3, 14], ["COL", 4, 16]]},
+    {"id": "filadelfia", "n": "Fιlαδέlfεια", "tr": "Filadelfia", "reg": "Las 7 asambleas · Asia", "x": 631.4, "y": 204.4, "lat": 38.35, "lon": 28.52, "pri": 0, "capas": ["apokalypsis"], "desc": "Ciudad en una zona sísmica de Lidia; sexta asamblea [convocación fuera] de Ἀpοκάlυpsις, ante la cual se pone una entrada [abertura] abierta.", "citas": [["REV", 3, 7], ["REV", 1, 11]]},
+    {"id": "sardis", "n": "Sάrδεις", "tr": "Sardis", "reg": "Las 7 asambleas · Asia", "x": 615.6, "y": 199.2, "lat": 38.49, "lon": 28.04, "pri": 0, "capas": ["apokalypsis"], "desc": "Antigua capital lidia famosa por su acrópolis; quinta asamblea [convocación fuera] de Ἀpοκάlυpsις, llamada a velar y afianzar lo restante.", "citas": [["REV", 3, 1], ["REV", 1, 11]]},
+    {"id": "tiatira", "n": "Dsυάτειrα", "tr": "Tiatira", "reg": "Las 7 asambleas · Asia", "x": 609.0, "y": 182.7, "lat": 38.92, "lon": 27.84, "pri": 0, "capas": ["paulos", "apokalypsis"], "desc": "Ciudad artesanal célebre por sus gremios y su púrpura (de allí era Λυδία [Lidia]) y cuarta asamblea [convocación fuera] de Ἀpοκάlυpsις.", "citas": [["REV", 2, 18], ["ACT", 16, 14]]},
+    {"id": "pergamo", "n": "Pέrgαmος", "tr": "Pérgamo", "reg": "Las 7 asambleas · Asia", "x": 587.3, "y": 174.7, "lat": 39.13, "lon": 27.18, "pri": 1, "capas": ["apokalypsis"], "desc": "Capital administrativa de Asia, célebre por sus santuarios y su biblioteca en pergamino; tercera asamblea [convocación fuera] de Ἀpοκάlυpsις.", "citas": [["REV", 2, 12], ["REV", 1, 11]]},
+    {"id": "esmirna", "n": "Smύrnα", "tr": "Esmirna", "reg": "Las 7 asambleas · Asia", "x": 586.0, "y": 201.8, "lat": 38.42, "lon": 27.14, "pri": 0, "capas": ["apokalypsis"], "desc": "Puerto de la costa jonia; segunda asamblea [convocación fuera] de Ἀpοκάlυpsις, animada a ser confiable [fiel] en la tribulación [aflicción].", "citas": [["REV", 2, 8], ["REV", 1, 11]]},
+    {"id": "efeso", "n": "Ἔfεsος", "tr": "Éfeso", "reg": "Las 7 asambleas · Asia", "x": 592.6, "y": 220.0, "lat": 37.94, "lon": 27.34, "pri": 1, "capas": ["paulos", "apokalypsis"], "desc": "Gran puerto de Asia donde Pαῦlος enseñó más de dos años y primera de las siete asambleas [convocaciones fuera] de Ἀpοκάlυpsις.", "citas": [["ACT", 19, 1], ["EPH", 1, 1], ["1TI", 1, 3], ["REV", 2, 1]]},
+    {"id": "mileto", "n": "Μίlēτος", "tr": "Mileto", "reg": "Costa de Asia", "x": 590.4, "y": 235.6, "lat": 37.53, "lon": 27.28, "pri": 0, "capas": ["paulos"], "desc": "Puerto al sur de Ἔfεsος donde Pαῦlος mandó llamar a los más viejos [mayores] de la asamblea [convocación fuera] efesia camino a Yᵉrūshāláyim.", "citas": [["ACT", 20, 17], ["2TI", 4, 20]]},
     {"id": "patmos", "n": "Pάτmος", "tr": "Patmos", "reg": "Mar Egeo", "x": 566.3, "y": 243.5, "lat": 37.32, "lon": 26.55, "pri": 1, "capas": ["apokalypsis"], "desc": "Pequeña isla rocosa del Egeo donde YÔḥānā́n [Juan] estuvo desterrado y recibió las visiones de Ἀpοκάlυpsις.", "citas": [["REV", 1, 9]]},
     {"id": "troas", "n": "Τrōͅάς", "tr": "Troas", "reg": "Misia · Egeo", "x": 553.4, "y": 151.0, "lat": 39.75, "lon": 26.16, "pri": 0, "capas": ["paulos"], "desc": "Puerto del noroeste de Asia donde Pαῦlος tuvo la visión del varón de Macedonia y embarcó hacia Europa.", "citas": [["ACT", 16, 8], ["ACT", 20, 6], ["2CO", 2, 12]]},
-    {"id": "filipos", "n": "Fίlιppοι", "tr": "Filipos", "reg": "Macedonia", "x": 491.7, "y": 103.2, "lat": 41.01, "lon": 24.29, "pri": 1, "capas": ["paulos"], "desc": "Colonia romana en la Vía Egnatia y primera convocación fuera [asamblea] establecida por Pαῦlος en Europa; destinataria de Fιlιppḗsιοι.", "citas": [["ACT", 16, 12], ["PHP", 1, 1], ["1TH", 2, 2]]},
+    {"id": "filipos", "n": "Fίlιppοι", "tr": "Filipos", "reg": "Macedonia", "x": 491.7, "y": 103.2, "lat": 41.01, "lon": 24.29, "pri": 1, "capas": ["paulos"], "desc": "Colonia romana en la Vía Egnatia y primera asamblea [convocación fuera] establecida por Pαῦlος en Europa; destinataria de Fιlιppḗsιοι.", "citas": [["ACT", 16, 12], ["PHP", 1, 1], ["1TH", 2, 2]]},
     {"id": "tesalonica", "n": "Dsεssαlοnίκē", "tr": "Tesalónica", "reg": "Macedonia", "x": 447.4, "y": 117.5, "lat": 40.64, "lon": 22.94, "pri": 1, "capas": ["paulos"], "desc": "Capital portuaria de Macedonia; destinataria de las dos primeras cartas conservadas de Pαῦlος.", "citas": [["ACT", 17, 1], ["1TH", 1, 1], ["2TH", 1, 1]]},
     {"id": "berea", "n": "Βέrοια", "tr": "Berea", "reg": "Macedonia", "x": 422.9, "y": 121.8, "lat": 40.52, "lon": 22.2, "pri": 0, "capas": ["paulos"], "desc": "Ciudad macedonia célebre porque sus oyentes examinaban cada día las Escrituras para comprobar si estas cosas eran así.", "citas": [["ACT", 17, 10], ["ACT", 17, 11]]},
     {"id": "atenas", "n": "Ἀdsē̂nαι", "tr": "Atenas", "reg": "Acaya", "x": 473.2, "y": 218.8, "lat": 37.97, "lon": 23.73, "pri": 1, "capas": ["paulos"], "desc": "Cuna filosófica de Grecia donde Pαῦlος habló en el Ἀrείου pάgου [Areópago] ante estoicos y epicúreos acerca del altar «para un Dios desconocido».", "citas": [["ACT", 17, 16], ["ACT", 17, 22], ["1TH", 3, 1]]},
     {"id": "corinto", "n": "Κόrιndsος", "tr": "Corinto", "reg": "Acaya", "x": 445.2, "y": 221.3, "lat": 37.91, "lon": 22.88, "pri": 1, "capas": ["paulos"], "desc": "Puerto estratégico entre dos mares donde Pαῦlος permaneció un año y medio junto a Ἀκύlας [Aquila] y Prίsκιllα [Priscila].", "citas": [["ACT", 18, 1], ["1CO", 1, 2], ["2CO", 1, 1]]},
-    {"id": "creta", "n": "Κrḗτē", "tr": "Creta", "reg": "Mar Mediterráneo", "x": 512.6, "y": 328.8, "lat": 35.08, "lon": 24.92, "pri": 1, "capas": ["paulos"], "desc": "Gran isla mediterránea donde quedó Τίτος [Tito] poniendo en orden las convocaciones fuera [asambleas] y que bordeó la nave de Pαῦlος antes de la tormenta.", "citas": [["TIT", 1, 5], ["ACT", 27, 7]]},
+    {"id": "creta", "n": "Κrḗτē", "tr": "Creta", "reg": "Mar Mediterráneo", "x": 512.6, "y": 328.8, "lat": 35.08, "lon": 24.92, "pri": 1, "capas": ["paulos"], "desc": "Gran isla mediterránea donde quedó Τίτος [Tito] poniendo en orden las asambleas [convocaciones fuera] y que bordeó la nave de Pαῦlος antes de la tormenta.", "citas": [["TIT", 1, 5], ["ACT", 27, 7]]},
     {"id": "malta", "n": "Μεlίτē", "tr": "Malta", "reg": "Mediterráneo central", "x": 166.3, "y": 297.2, "lat": 35.91, "lon": 14.43, "pri": 1, "capas": ["paulos"], "desc": "Isla donde encalló la nave que llevaba a Pαῦlος hacia ῾Hrṓmē y donde pasaron el invierno con hospitalidad.", "citas": [["ACT", 28, 1], ["ACT", 28, 11]]},
     {"id": "roma", "n": "῾Hrṓmē", "tr": "Roma", "reg": "Italia", "x": 102.0, "y": 69.7, "lat": 41.89, "lon": 12.49, "pri": 1, "capas": ["paulos"], "desc": "Capital del Imperio; destinataria de la carta a ῾Hrōmαῖοι y lugar donde Pαῦlος enseñó con libertad durante su custodia.", "citas": [["ACT", 28, 16], ["ACT", 28, 30], ["ROM", 1, 7], ["2TI", 1, 17]]},
   ];
@@ -17984,7 +18011,7 @@
     { id: "r3", capa: "paulos", t: "3er viaje de Pαῦlος", ids: ["antioquia", "tarso", "antioquia-pisidia", "efeso", "troas", "filipos", "corinto", "troas", "mileto", "tiro", "cesarea", "jerusalen"] },
     { id: "r4", capa: "paulos", t: "Travesía a ῾Hrṓmē", ids: ["cesarea", "sidon", "creta", "malta", "roma"] },
     { id: "ry", capa: "yeshua", t: "Senda de YēshŪ́aʿ", ids: ["belen", "nazaret", "jordan", "cana", "capernaum", "tiberias", "tiro", "samaria", "jerico", "betania", "jerusalen"] },
-    { id: "ra", capa: "apokalypsis", t: "Las 7 convocaciones fuera", ids: ["patmos", "efeso", "esmirna", "pergamo", "tiatira", "sardis", "filadelfia", "laodicea"] },
+    { id: "ra", capa: "apokalypsis", t: "Las 7 asambleas", ids: ["patmos", "efeso", "esmirna", "pergamo", "tiatira", "sardis", "filadelfia", "laodicea"] },
   ];
   const ATLAS_LIBRO_DEF = {
     ROM: ["roma"], "1CO": ["corinto"], "2CO": ["corinto"], EPH: ["efeso"], PHP: ["filipos"],
