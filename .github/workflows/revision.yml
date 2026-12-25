@@ -599,12 +599,13 @@ jobs:
         if: needs.detectar.outputs.ui_completa == 'true'
         run: node .github/pruebas/wix_vigente.js
 
-  # El que exige la regla de la rama. «always()»: si se saltara por un fallo anterior, GitHub lo daría por bueno.
+  # El que exige la regla de la rama. «always() && !cancelled()»: si un trabajo anterior falla, corre y falla igual; si la
+  # corrida entera se cancela por concurrencia (p. ej. al abrir y etiquetar a la vez), no deja un falso fallo sobre el commit.
   # Comprueba que los 4 trabajos obligatorios terminen en «success» y que cada trabajo condicional solo pueda estar en «skipped»
   # cuando «detectar» indicó exactamente que no aplicaba.
   revision:
     needs: [detectar, protegidos, rastros, base, atras, pantallas, proporciones, solapes, recortes, encabezado, zona, calidad, escenas, fluidez, portada, traspaso]
-    if: always()
+    if: ${{ always() && !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
