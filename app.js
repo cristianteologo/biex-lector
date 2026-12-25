@@ -7387,7 +7387,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "4de5c9dde2", juego: "828a1e6548", paralelos: "57368add76", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "4de5c9dde2", juego: "807d65aaf1", paralelos: "57368add76", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -15406,10 +15406,31 @@
       return hh === "#/" || hh === "" || /^#\/(mapa|escudrina\/(coloso|arbol|tesoro))(\/|\?|$)/.test(hh);
     };
     const bloqueado = () => document.hidden || sinMov25() || document.documentElement.classList.contains("con-modal");
+    // L96 (BiEx, 25-dic-2026: «el fruto que está en el árbol, esos accesorios y el fruto, parecen entrecortando FPS»). La inclinación se escribía
+    // en la raíz de la página y, como una variable se hereda, el navegador volvía a calcular el estilo de todos sus elementos en cada cuadro (en el
+    // Árbol, 3500). Ahora se escribe solo en las piezas que la usan y están a la vista, y no se hereda (@property, en app.css). Quien use --px25
+    // o --py25 en un estilo suma aquí su clase, o la toma de quien lo contiene con «inherit»; lo vigila .github/pruebas/movimiento.js.
+    const SIGUEN_25D = "hero mp-marco ser-in jg-pd-tilt jg-pd-holo jg-lauro-tilt jg-lauro-holo jg-pp-halo jg-pp-tilt jg-pp-holo jg-pp-sombra jg-col-25d jg-col-fx jg-col-holo jg-col-aura co-medidor ap-gr-b fr-gr lk-libs lk-lib-a"
+      .split(" ").map((c) => document.getElementsByClassName(c)); // listas vivas: el navegador las lleva al día
+    let px = "0.000", py = "0.000";
+    const inclinar25 = (e) => { if (e._x25 === px && e._y25 === py) return; e._x25 = px; e._y25 = py; e.style.setProperty("--px25", px); e.style.setProperty("--py25", py); };
+    const io25 = window.IntersectionObserver ? new IntersectionObserver((l) => { for (const x of l) { x.target._ve25 = x.isIntersecting; if (x.isIntersecting) inclinar25(x.target); } }, { rootMargin: "160px" }) : null;
     const escribirCss = (x, y) => {
-      const st = document.documentElement.style;
-      st.setProperty("--px25", x.toFixed(3));
-      st.setProperty("--py25", y.toFixed(3));
+      px = x.toFixed(3); py = y.toFixed(3);
+      for (const l of SIGUEN_25D) for (let i = 0; i < l.length; i++) {
+        const e = l[i];
+        if (e._ve25 === undefined) { e._ve25 = true; if (io25) io25.observe(e); }
+        if (e._ve25) inclinar25(e);
+      }
+    };
+    // lo que se pinta con el teléfono quieto (una sección que llega, una tarjeta que se refresca, una ventana que se abre) nace con la última
+    // inclinación, antes de verse; solo se vigila en las secciones que la usan
+    const mo25 = window.MutationObserver ? new MutationObserver(() => escribirCss(ax, ay)) : null;
+    let mira25 = false;
+    const reescribir = () => {
+      const si = escenaCss();
+      if (mo25 && si !== mira25) { mira25 = si; if (si) mo25.observe(document.documentElement, { childList: true, subtree: true }); else mo25.disconnect(); }
+      escribirCss(si ? ax : 0, si ? ay : 0);
     };
     const paso = (ahora) => {
       raf25 = 0;
@@ -15497,20 +15518,18 @@
       my = Math.max(-0.85, Math.min(0.85, ((e.clientY / Math.max(1, window.innerHeight)) - 0.5) * 1.6));
       despertar25();
     }, { passive: true });
-    window.addEventListener("hashchange", () => {
-      if (!escenaCss()) escribirCss(0, 0);
-      else escribirCss(ax, ay);
-    });
+    window.addEventListener("hashchange", reescribir);
     const api = {
       leer: () => ({ x: ax, y: ay, z: az, giro: tieneGiro }),
       fijar: (nx, ny) => { mx = Math.max(-1, Math.min(1, +nx || 0)); my = Math.max(-1, Math.min(1, +ny || 0)); ax = mx; ay = my; if (escenaCss()) escribirCss(ax, ay); subs.forEach((fn) => { try { fn(ax, ay); } catch (e) {} }); },
       recalibrar: () => { GIRO.reiniciar(); mx = 0; my = 0; mz = 0; },
-      refrescar: () => { if (!escenaCss()) escribirCss(0, 0); else escribirCss(ax, ay); revisarSensor(); },
+      refrescar: () => { reescribir(); revisarSensor(); },
       pedirPermiso,
       suscribir: (fn) => { subs.add(fn); revisarSensor(); return () => { subs.delete(fn); revisarSensor(); }; },
       // para lo que vive en una ventana (allí la inmersión general se pausa): recibe cada lectura mientras la pide; devuelve cómo dejarla
       oir: (fn) => { oidos.add(fn); revisarSensor(); return () => { oidos.delete(fn); revisarSensor(); }; },
     };
+    reescribir();
     revisarSensor();
     window.BiEx25D = api;
     return api;
