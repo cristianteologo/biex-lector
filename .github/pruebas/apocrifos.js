@@ -12,7 +12,7 @@ const leer = (f) => JSON.parse(fs.readFileSync(path.join(DIR, f), "utf8"));
 const DOS_NUEVES = "ODE 4"; // las dos odas de Isaías que Swete numera IV α y β tienen cada una su verso 9
 
 function revisar(c, T, o) {
-  const F = [], K = Object.keys(T.caps).map(Number).sort((a, b) => a - b);
+  const F = [], K = Object.keys(T.caps).map(Number).filter(Boolean).sort((a, b) => a - b);   // el 0 es el prólogo
   K.forEach((k, i) => { if (k !== i + 1) F.push(c + ": tras el capítulo " + (K[i - 1] || 0) + " viene el " + k); });
   let n = 0;
   for (const k of K) {
@@ -27,7 +27,7 @@ function revisar(c, T, o) {
       ant = v;
     }
   }
-  if (o.versos !== n || o.caps !== K.length || String(o.cl) !== String(K)) F.push(c + ": el catálogo dice " + o.caps + " capítulos y " + o.versos + " versos, y el texto trae " + K.length + " y " + n);
+  if (o.versos !== n || o.caps !== K.length || String(o.cl.filter(Boolean)) !== String(K) || o.cl.includes(0) !== ("0" in T.caps)) F.push(c + ": el catálogo dice " + o.caps + " capítulos y " + o.versos + " versos, y el texto trae " + K.length + " y " + n);
   return F;
 }
 
@@ -44,6 +44,7 @@ const ANTES = {
   "LJE": [72, 1262, "a52323b849659ac3"],
   "ODE": [207, 3502, "49d2b770947f77cf"],
   "PSS": [332, 4829, "0b6aee6c32e5abf5"],
+  "SIR": [1400, 19646, "fc0941237d3ee593"],
   "SUS": [64, 1141, "768654beaf77c6c8"],
   "TOB": [243, 5449, "6822c196d2e55d37"],
   "WIS": [424, 6733, "949d18f7d6bb9753"],
@@ -82,7 +83,7 @@ for (const g of leer("catalogo.json").cats) for (const o of g.obras) cat[o.c] = 
 const T = {};
 for (const f of fs.readdirSync(path.join(DIR, "textos"))) { const t = leer("textos/" + f); if (/Cotejado palabra por palabra/.test(t.fuente)) T[t.c] = t; }
 const fallos = Object.keys(T).flatMap((c) => [...revisar(c, T[c], cat[c]), ...perdido(c, T[c])]);
-if (Object.keys(T).length < 14) fallos.push("solo " + Object.keys(T).length + " textos cotejados; son 14");
+if (Object.keys(T).length < 15) fallos.push("solo " + Object.keys(T).length + " textos cotejados; son 15");
 
 if (process.env.AUTOPRUEBA) {
   const copia = () => JSON.parse(JSON.stringify(T.WIS)), ve = (que, f, señal) => {

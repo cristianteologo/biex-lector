@@ -4301,7 +4301,7 @@
         o.caps ? [h("p", { class: "rotulo", text: "Capítulos del texto base" }),
           h("div", { class: "caps bib-caps", role: "group", "aria-label": "Capítulos de " + o.es }, (o.cl || []).map((n) => {
             const r = "#/apocrifos/" + o.c + "/" + n;
-            return h("a", { class: "cap", href: r, title: "Capítulo " + n, onclick: (e) => { e.preventDefault(); irDesdeModal(r); } }, String(n));
+            return h("a", { class: "cap", href: r, title: n ? "Capítulo " + n : "Prólogo", onclick: (e) => { e.preventDefault(); irDesdeModal(r); } }, n ? String(n) : "Pról.");
           }))]
           : h("div", { class: "bib-obra-aviso", role: "note" }, h("span", { class: "bib-sello", text: "En construcción" }), h("p", { text: "El texto base de esta obra, en la lengua en que se conserva, se incorporará en las próximas entregas." }))));
   }
@@ -7360,7 +7360,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "4de5c9dde2", juego: "ea5ea7ee35", paralelos: "52a5c33c7f", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "4de5c9dde2", juego: "ea5ea7ee35", paralelos: "9e8224d603", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];

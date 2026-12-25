@@ -305,19 +305,20 @@
     const lista = o.cl || [];
     if (!lista.length) { vis.replaceChildren(h("div", { class: "in kp" }, h("p", { class: "kp-lead", text: "El texto base de esta obra está en construcción." }))); return; }
     cap = lista.includes(cap) ? cap : lista[0];
-    document.title = o.es + " " + cap + " · BiEx";
+    document.title = o.es + " " + (cap || "Prólogo") + " · BiEx";
     if (!(X.restaurando && X.restaurando())) vis.replaceChildren(h("div", { class: "in kp" }, X.cargando("Abriendo " + o.es + "…")));
     let T;
     try { T = await X.cargar("datos/apocrifos/textos/" + c + ".json"); } catch (e) { vis.replaceChildren(h("div", { class: "in" }, X.fallo("No se pudo cargar esta obra."))); return; }
     if (!X.enRuta()) return;
     const i = lista.indexOf(cap), ir = (k) => "#/apocrifos/" + c + "/" + k;
-    const flecha = (ico, et, k) => k ? h("a", { class: "kp-flecha", href: ir(k), "aria-label": et, title: et }, X.svg(ico)) : h("span", { class: "kp-flecha kp-flecha-no", "aria-hidden": "true" }, X.svg(ico));
-    const sCap = h("select", { class: "kp-sel", "aria-label": "Capítulo", onchange: (e) => { location.hash = ir(e.target.value); } }, lista.map((k) => h("option", { value: String(k), selected: k === cap ? true : null, text: "Capítulo " + k })));
+    const nomCap = (k) => (k ? "Capítulo " + k : "Prólogo");   // el 0 es el prólogo (Sirácida)
+    const flecha = (ico, et, k) => k != null ? h("a", { class: "kp-flecha", href: ir(k), "aria-label": et, title: et }, X.svg(ico)) : h("span", { class: "kp-flecha kp-flecha-no", "aria-hidden": "true" }, X.svg(ico));
+    const sCap = h("select", { class: "kp-sel", "aria-label": "Capítulo", onchange: (e) => { location.hash = ir(e.target.value); } }, lista.map((k) => h("option", { value: String(k), selected: k === cap ? true : null, text: nomCap(k) })));
     vis.replaceChildren(h("div", { class: "in kp kp-obra" },
       h("header", { class: "kp-cab kp-cab-cap" },
         h("a", { class: "eyebrow kp-volver", href: "#/apocrifos", text: g.t }),
         // el título como en el catálogo: transliterado (o en su lengua) y, debajo, el nombre usual en la forma de BiEx (ya trae sus [ ])
-        h("h1", { class: "kp-h1" }, h("span", { class: "kp-obra-or", text: o.tl || o.or || o.es }), " ", h("span", { class: "kp-h1-c", text: String(cap) })),
+        h("h1", { class: "kp-h1" }, h("span", { class: "kp-obra-or", text: o.tl || o.or || o.es }), " ", h("span", { class: "kp-h1-c", text: cap ? String(cap) : "Prólogo" })),
         o.tl || o.or ? h("p", { class: "kp-obra-es", text: o.es }) : null,
         h("div", { class: "kp-nav kp-nav-obra" }, flecha(X.ICO.izq, "Capítulo anterior", lista[i - 1]), sCap, flecha(X.ICO.der, "Capítulo siguiente", lista[i + 1]))),
       h("div", { class: "kp-banda", role: "note" }, h("span", { class: "kp-banda-sello", text: "En construcción" }), h("span", { class: "kp-banda-t", text: "Texto base " + (o.lengua.split(" (")[0]) + ", sin traducir · " + o.fecha + " · capítulos y versos de la edición; las perícopas se sumarán" })),
@@ -330,6 +331,7 @@
   // aparato crítico»): con el texto y estas notas se rehace, palabra por palabra, el que se leía antes. Qué es cada entrada, en la prueba apocrifos.js.
   const OTRO = {
     copia: { cat: "Corregido con la segunda copia", cl: "cp", el: "la primera copia digital", dice: "dice", llano: "Hay dos copias digitales del impreso de Swete, hechas por separado. La primera, leída por una máquina, se equivocaba o perdía palabras; la segunda las trae, y así se muestra. Aquí queda lo que decía la primera." },
+    hart: { cat: "Hart (1909)", cl: "var", el: "Hart", dice: "lee", llano: "Este texto es el de Swete, que sigue el Codex [Códice] Vaticanus (s. IV d.H.D.). J. H. A. Hart publicó en 1909 d.H.D. el de otro manuscrito, el códice 248, copiado muchos siglos después (s. XIII–XIV d.H.D.), que añade versos y frases y cambia palabras. Aquí queda todo lo que Hart dice de otra manera, según su copia digital." },
   };
   function aparatoObra(T, cap, v, t) {
     const es = ((T.ap || {})[cap] || {})[v], O = OTRO[T.apt];
