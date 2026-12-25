@@ -16,10 +16,10 @@ jobs:
       fail-fast: false
       matrix:
         orden:
-          - "node .github/pruebas/movimiento.js $U && node .github/pruebas/toque.js $U"
-          - "BIEX_URL=$U node .github/pruebas/escudrina_muelle.js; node .github/pruebas/inmediatez.js $U"
-          - "DETALLE=1 node .github/medir/paginas.js"
-          - "node .github/medir/calor2.js; node .github/medir/cuadro.js"
+          - "node .github/pruebas/escudrina_muelle.js $U && node .github/pruebas/inmediatez.js $U"
+          - "node .github/medir/iconos.js"
+          - "GIRO=1 PASES=2 node .github/medir/iconos.js"
+          - "FINO=1 ORDEN='ahora' node .github/medir/nombres.js"
         antes: ["3acdf6d18d6c623e1bf95d048bb3b891c38cac34"]
         ahora: ["698a0a3bef5c8ffa6d712d7f3d312cccdde02372"]
     steps:
