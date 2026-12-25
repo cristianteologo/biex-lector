@@ -12,6 +12,8 @@ const RAN = ["reliquia", "sello", "aura", "manto", "corona", "codice"], RAR = ["
 const campos = ["id", "ranura", "rareza", "nivel", "precio", "familia", "nombre", "cita", "ensenanza", "poder", "bonoTipo", "bonoPct", "imgVer", "misTipo", "misLib", "misCap", "misMeta", "motivo", "color", "color2"];
 const piezas = ids.map((id, i) => [id, RAN[i % 6], RAR[i % 4], 5, 120, "luz", "Pieza " + (i + 1), "MAT 5:14", "Enseñanza de prueba.", 60, "xp", 2, 1, "", "", 0, 0, "lampara", "#e0b044", "#ffe8a6"]);
 const TIENDA = { ver: "medida-1", campos, piezas, ranuras: RAN, rarezas: ["comun", "fino", "selecto", "excepcional", "incorruptible"], familias: { luz: "Luz" }, vitrina: ids.slice(0, 12), base: ids.slice(0, 10), dia: "2026-12-25", prox: Date.now() + 6 * 3600e3, n: 12, ciclo: 9 };
+// La red de afuera se corta en el navegador, no con route(): route() apaga la caché HTTP y, con ella, el código ya compilado
+const SIN_RED = ["--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE localhost , EXCLUDE 127.0.0.1"];
 const HAB = { golpe: { cargas: 1, dano: 100 }, palabra: { cargas: 2, dano: 260 }, fuerza: { cargas: 4, dano: 620 } };
 function api(url) {
   const p = url.replace(/^.*\/api\/juego/, "").split("?")[0];
@@ -26,7 +28,7 @@ const Z = new Map(), E = { v: "ahora", lat: 120, red: 0, log: [] };
 function servidor(puerto) {
   return new Promise((ok) => http.createServer((q, r) => {
     const u = new URL(q.url, "http://x"); let p = decodeURIComponent(u.pathname);
-    if (p.startsWith("/api/juego")) { E.log.push([Date.now(), q.method, q.url.replace("/api/juego", "")]); return void setTimeout(() => { r.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); r.end(JSON.stringify(api(q.url))); }, E.lat); }
+    if (p.startsWith("/api/juego")) { E.log.push([Date.now(), q.method, q.url.replace("/api/juego", "")]); return void setTimeout(() => { r.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); r.end(JSON.stringify((E.api || api)(q.url))); }, E.lat); }
     if (p === "/") p = "/index.html"; p = path.posix.normalize(p);
     let f = RAIZ + p; if (E.v === "antes" && fs.existsSync(ANTES + p)) f = ANTES + p;
     if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
@@ -36,7 +38,7 @@ function servidor(puerto) {
     const cab = { "content-type": T[e] || "application/octet-stream", "cache-control": /^\/(img|fuentes|icono)\//.test(p) ? "public, max-age=604800" : "public, max-age=0, must-revalidate", etag: b.t };
     const va = () => { if (q.headers["if-none-match"] === b.t) { r.writeHead(304, cab); return r.end(); } if (b.z) cab["content-encoding"] = "gzip"; r.writeHead(200, cab); r.end(b.d); };
     E.red ? setTimeout(va, E.red) : va();
-  }).listen(puerto, "127.0.0.1", ok));
+  }).listen(puerto, ok));
 }
 const INI = ([yo, o]) => {
   window.BIEX_JUEGO_API = location.origin + "/api/juego";
@@ -44,6 +46,7 @@ const INI = ([yo, o]) => {
   const p = (k, v) => { if (localStorage.getItem(k) == null) localStorage.setItem(k, v); };
   p("biex:intro:visto", "1"); p("biex:jg:t", JSON.stringify("tok-prueba-123")); p("biex:jg:yo", JSON.stringify(yo)); p("biex:jg:guia", "1"); p("biex:dsl2", JSON.stringify({ t: Date.now(), k: 9, an: Date.now() }));
   for (const k of ["biex:arena:cal6", "biex:ser:cal6", "biex:ser3d"]) p(k, JSON.stringify({ i: 4, modo: "auto", R: [30, 20, 15, 12, 8] }));
+  for (const k in o.ls || {}) p(k, o.ls[k]);
   if (o.ser) window.__biexSer3D = true;
   // giroscopio simulado: el teléfono en la mano, moviéndose suave (12° a los lados y 7° arriba y abajo), a 60 lecturas por segundo
   let id = 0; const G = window.__giro = { si() { if (id) return; const t0 = performance.now(); id = setInterval(() => { const t = (performance.now() - t0) / 1000; dispatchEvent(new DeviceOrientationEvent("deviceorientation", { alpha: 0, beta: 45 + 7 * Math.sin(t * 2.3), gamma: 12 * Math.sin(t * 3.1) })); }, 16); }, no() { clearInterval(id); id = 0; } };
@@ -56,14 +59,15 @@ const INI = ([yo, o]) => {
   // del toque a lo pintado (Event Timing) y a que la sección o la ventana nueva esté pintada
   const L = window.__toq = { ev: [], t: 0, dom: 0 };
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.interactionId) L.ev.push([e.name, e.startTime, e.duration, e.processingStart - e.startTime, e.processingEnd - e.processingStart]); }).observe({ type: "event", durationThreshold: 16 }); } catch (e) { /* sin medida */ }
+  L.lar = []; try { new PerformanceObserver((l) => { for (const e of l.getEntries()) L.lar.push([e.startTime, e.duration]); }).observe({ type: "longtask" }); } catch (e) { /* sin medida */ }
   addEventListener("pointerup", (e) => { if (!L.t) L.t = e.timeStamp; }, true);
 };
 async function abrir(o = {}) {
-  const b = o.ctx ? null : await chromium.launch(o.sinGl ? {} : { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"].concat(o.args || []) });
+  const b = o.ctx ? null : await chromium.launch(o.sinGl ? { args: SIN_RED } : { channel: o.canal, args: SIN_RED.concat(["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"], o.args || []) });
   const op = { bypassCSP: true, viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, deviceScaleFactor: o.dpr || 2, serviceWorkers: o.sw ? "allow" : "block", locale: "es-CO", timezoneId: "America/Bogota" };
-  const ctx = o.ctx || await b.newContext(op); if (!o.ctx) await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
+  const ctx = o.ctx || await b.newContext(op); 
   if (o.cambia) for (const [re, f] of o.cambia) await ctx.route(re, async (r) => { const q = await r.fetch(); await r.fulfill({ response: q, body: f(await q.text()) }); });
-  if (!o.ctx) await ctx.addInitScript(INI, [M.YO_BASE, { ser: !!o.ser, css: o.css || "" }]);
+  if (!o.ctx) await ctx.addInitScript(INI, [M.YO_BASE, { ser: !!o.ser, css: o.css || "", ls: E.ls }]);
   const p = await ctx.newPage(), c = await ctx.newCDPSession(p), err = []; p.on("pageerror", (e) => err.push(e.message.slice(0, 160)));
   await c.send("Performance.enable", { timeDomain: "threadTicks" });
   const met = async () => Object.fromEntries((await c.send("Performance.getMetrics")).metrics.map((m) => [m.name, m.value]));
@@ -74,11 +78,11 @@ async function abrir(o = {}) {
   // un toque: a lo pintado (INP) y a la vista nueva pintada
   const toque = async (sel, listo, ms) => {
     const q = await centro(sel); if (!q) return null;
-    await p.evaluate((listo) => { const L = window.__toq; L.ev = []; L.t = 0; L.dom = 0; const f = new Function("return (" + listo + ")"), paso = () => { if (L.t && f()) { const mc = new MessageChannel(); mc.port1.onmessage = () => { L.dom = performance.now(); }; requestAnimationFrame(() => mc.port2.postMessage(0)); return; } if (performance.now() - (L.ini = L.ini || performance.now()) > 8000) return; setTimeout(paso, 4); }; L.ini = 0; paso(); }, listo);
+    await p.evaluate((listo) => { const L = window.__toq; L.ev = []; L.lar = []; L.t = 0; L.dom = 0; const f = new Function("return (" + listo + ")"), paso = () => { if (L.t && f()) { const mc = new MessageChannel(); mc.port1.onmessage = () => { L.dom = performance.now(); }; requestAnimationFrame(() => mc.port2.postMessage(0)); return; } if (performance.now() - (L.ini = L.ini || performance.now()) > 8000) return; setTimeout(paso, 4); }; L.ini = 0; paso(); }, listo);
     await toca(q); await espera(ms || 1100);
-    return p.evaluate(() => { const L = window.__toq, x = L.ev.filter((e) => /pointerup|click|touchend/.test(e[0])); return { inp: Math.round(Math.max(0, ...x.map((e) => e[2]))), cola: Math.round(Math.max(0, ...x.map((e) => e[3]))), vista: L.dom && L.t ? Math.round(L.dom - L.t) : null }; });
+    return p.evaluate(() => { const L = window.__toq, x = L.ev.filter((e) => /pointerup|click|touchend/.test(e[0])); return { inp: Math.round(Math.max(0, ...x.map((e) => e[2]))), cola: Math.round(Math.max(0, ...x.map((e) => e[3]))), vista: L.dom && L.t ? Math.round(L.dom - L.t) : null, largas: Math.round(L.lar.filter((x) => x[0] >= L.t - 60).reduce((a, x) => a + x[1], 0)), fin: Math.round(Math.max(0, ...L.lar.filter((x) => x[0] >= L.t - 60).map((x) => x[0] + x[1] - L.t))) }; });
   };
   return { b, ctx, p, c, err, met, toca, centro, cpu, ir, toque, cerrar: () => (b ? b.close() : p.close()) };
 }
 const med = (l) => { l = l.filter((x) => x != null).sort((a, b) => a - b); return l.length ? l[(l.length - 1) >> 1] : null; };
-module.exports = { abrir, servidor, espera, med, E, INI, M, chromium, ids, RAIZ };
+module.exports = { api, SIN_RED, abrir, servidor, espera, med, E, INI, M, chromium, ids, RAIZ };

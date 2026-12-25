@@ -11,18 +11,17 @@ concurrency:
 jobs:
   medir:
     runs-on: ubuntu-latest
-    timeout-minutes: 14
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
         orden:
-          - "node .github/medir/estilos.js"
-          - "N=1 RUTA='#/escudrina/tesoro' node .github/medir/igual.js"
-          - "N=2 RUTA='#/escudrina/tesoro' node .github/medir/igual.js"
-          - "node .github/pruebas/movimiento.js"
-          - "AUTOPRUEBA=1 node .github/pruebas/movimiento.js"
-          - "QUE=arbol node .github/medir/giro.js"
-          - "QUE=tesoro node .github/medir/giro.js"
+          - "node .github/medir/iconos.js"
+          - "GIRO=1 node .github/medir/iconos.js"
+          - "TRAZA=1 PASES=2 node .github/medir/iconos.js"
+          - "PERFIL=1 PASES=2 ORDEN='antes ahora' node .github/medir/iconos.js"
+          - "node .github/medir/frio.js"
+          - "ORDEN='antes ahora' node .github/medir/calor.js"
         antes: ["a5f49021bacca7d2c1c5c014a157d9972b202c4f"]
         ahora: [""]
     steps:
@@ -35,8 +34,7 @@ jobs:
         run: |
           npm i --no-save --no-audit --no-fund playwright@1 > /dev/null 2>&1
           npx playwright install --with-deps chromium > /dev/null 2>&1
-          trae() { git fetch -q --depth=1 origin "$1"; mkdir -p "$2"; for f in app.js juego.js app.css index.html coloso3d.js ser3d.js; do git show "$1:$f" > "$2/$f"; done; }
+          trae() { git fetch -q --depth=1 origin "$1"; mkdir -p "$2"; for f in app.js juego.js app.css index.html coloso3d.js ser3d.js datos/archivos.json; do mkdir -p "$2/$(dirname $f)"; git show "$1:$f" > "$2/$f"; done; }
           trae "$ANTES" /tmp/antes
           if [ -n "$AHORA" ]; then trae "$AHORA" .; fi
-          (python3 -m http.server 8790 > /dev/null 2>&1 &) ; sleep 1
-          case "$ORDEN_CORRE" in *pruebas/movimiento*) eval "$ORDEN_CORRE http://127.0.0.1:8790/index.html";; *) eval "$ORDEN_CORRE";; esac
+          eval "$ORDEN_CORRE"

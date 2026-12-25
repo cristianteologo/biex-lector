@@ -1,0 +1,19 @@
+// Tras publicar una versión, con la caché del navegador encendida y el trabajador de servicio (localhost): cuánto se compila y cuánto tarda el
+// primer toque a cada ícono en la 1.ª, 2.ª, 3.ª y 4.ª apertura
+const B = require("./cuenta"), T = require("./traza"), { espera, med } = B, CPU = +(process.env.CPU || 4), fs = require("fs"), os = require("os"), path = require("path");
+const act = (s) => "document.querySelector('.jg-muelle a.act') && document.querySelector('.jg-muelle a.act').dataset.s === '" + s + "' && !!document.querySelector('#vista .panel.jg')";
+(async () => { await B.servidor(8766); const R = {}, C = {}, IC = ["mundo", "tesoro", "arbol", "juntos", "mas", "hoy"];
+  for (let k = 0; k < +(process.env.VUELTAS || 2); k++) { const dir = fs.mkdtempSync(path.join(os.tmpdir(), "n"));
+    B.E.v = "antes"; B.E.red = 40;
+    const abre = async (et, mira) => { // cada apertura es un navegador nuevo sobre el mismo perfil, como cerrar y volver a abrir la app
+      const ctx = await B.chromium.launchPersistentContext(dir, { channel: "chromium", args: B.SIN_RED.concat(["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]), bypassCSP: true, viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, locale: "es-CO", timezoneId: "America/Bogota" }); await ctx.addInitScript(B.INI, [B.M.YO_BASE, { ser: false, css: "", ls: B.E.ls }]);
+      const s = await B.abrir({ ctx }), { p, c } = s; await s.cpu(CPU); if (mira) await T.empieza(c, T.CATS); const t0 = Date.now(); await p.goto("http://localhost:8766/#/escudrina"); await p.waitForSelector(".jg-muelle a[data-s='mundo']", { timeout: 90000 }); const listo = Date.now() - t0; await espera(7000);
+      if (mira) { const ev = await T.termina(c), sc = ev.filter((e) => /^v8\.(compile|compileModule|produceCache)$/.test(e.name) && e.args && e.args.data && /app\.js|juego\.js/.test(e.args.data.url || "")).map((e) => (e.args.data.url.split("/").pop().split("?")[0]) + ":" + e.name.slice(3) + (e.args.data.consumedCacheSize ? " usa " + Math.round(e.args.data.consumedCacheSize / 1024) + " kB" : "") + (e.args.data.cacheRejected ? " RECHAZADA" : "") + (e.args.data.producedCacheSize ? " guarda " + Math.round(e.args.data.producedCacheSize / 1024) + " kB" : "") + " " + Math.round((e.dur || 0) / 1000) + " ms");
+        const sw = await p.evaluate(() => !!navigator.serviceWorker.controller), q = { listo, sw, sc, com: {}, inp: {}, seg: {} };
+        for (const vez of ["inp", "seg"]) for (const x of IC) { await T.empieza(c, T.CATS); const r = await s.toque('.jg-muelle a[data-s="' + x + '"]', act(x), 2300); const e2 = await T.termina(c), clic = e2.filter((e) => e.name === "EventDispatch" && e.args && e.args.data && e.args.data.type === "click").pop(); if (!r) continue; q[vez][x] = r.inp; if (vez === "inp" && clic) q.com[x] = Math.round((T.propio(e2, clic.pid + ":" + clic.tid, clic.ts, clic.ts + 2.3e6, (e) => T.GR(e.name)).compilar || 0) / 1000); }
+        (C[et] = C[et] || []).push(q); }
+      await espera(1500); await ctx.close(); };
+    for (let i = 0; i < 4; i++) await abre("", false); await abre("a) asentada", true); B.E.v = "ahora"; for (const [i, et] of ["b) 1.ª tras publicar", "c) 2.ª", "d) 3.ª", "e) 4.ª"].entries()) await abre(et, true); }
+  console.log("MEDIDA tras publicar, con la caché del navegador · procesador ×" + CPU);
+  for (const et in C) for (const q of C[et]) { console.log("== " + et + " · lista en " + q.listo + " ms · trabajador de servicio " + (q.sw ? "sí" : "no") + "\n   código: " + (q.sc.join(" | ") || "sin dato")); console.log("   primer toque, respuesta ms: " + IC.map((x) => x + " " + q.inp[x]).join(" · ") + "\n   de ellos, compilar ms:      " + IC.map((x) => x + " " + q.com[x]).join(" · ") + "\n   segundo toque:              " + IC.map((x) => x + " " + q.seg[x]).join(" · ")); }
+  process.exit(0); })().catch((e) => { console.log("CAYÓ", e.stack.slice(0, 700)); process.exit(1); });
