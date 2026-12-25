@@ -1,7 +1,7 @@
 // Tras publicar una versión, con la caché del navegador encendida y el trabajador de servicio (localhost): cuánto se compila y cuánto tarda el
 // primer toque a cada ícono en la 1.ª, 2.ª, 3.ª y 4.ª apertura
 const B = require("./cuenta"), T = require("./traza"), { espera, med } = B, CPU = +(process.env.CPU || 4), fs = require("fs"), os = require("os"), path = require("path");
-const act = (s) => "document.querySelector('.jg-muelle a.act') && document.querySelector('.jg-muelle a.act').dataset.s === '" + s + "' && !!document.querySelector('#vista .panel.jg')";
+const act = (s) => "(document.querySelector('#vista .panel.jg .jg-cab2 h1') || {}).textContent === '" + { hoy: "Hoy", mundo: "Mundo", tesoro: "Tesoro", arbol: "Tu Árbol", juntos: "Juntos", mas: "Más" }[s] + "'"; // la sección nueva, no solo el ícono encendido
 (async () => { await B.servidor(8766); const R = {}, C = {}, IC = ["mundo", "tesoro", "arbol", "juntos", "mas", "hoy"];
   for (let k = 0; k < +(process.env.VUELTAS || 2); k++) { const dir = fs.mkdtempSync(path.join(os.tmpdir(), "n"));
     B.E.v = "antes"; B.E.red = 40;

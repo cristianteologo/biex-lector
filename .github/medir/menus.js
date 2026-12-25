@@ -1,6 +1,6 @@
 // Menús: del toque a lo pintado, en frío y tras visitar Árbol, Tesoro, Coloso y la arena; dos versiones en rondas alternadas
 const B = require("./base"), CPU = +(process.env.CPU || 1), { espera, med } = B;
-const act = (s) => "document.querySelector('.jg-muelle a.act') && document.querySelector('.jg-muelle a.act').dataset.s === '" + s + "' && !!document.querySelector('#vista .panel.jg')";
+const act = (s) => "(document.querySelector('#vista .panel.jg .jg-cab2 h1') || {}).textContent === '" + { hoy: "Hoy", mundo: "Mundo", tesoro: "Tesoro", arbol: "Tu Árbol", juntos: "Juntos", mas: "Más" }[s] + "'"; // la sección nueva, no solo el ícono encendido
 const VEN = [["Libros", ".btn-libros"], ["Buscar", ".btn-buscar"], ["Herramientas", ".btn-herr"], ["Apariencia", ".btn-aa"]];
 (async () => { await B.servidor(8766); const R = {}, otros = {}, F = process.env.FASES || "1234";
   const orden = (process.env.ORDEN || "antes ahora ahora antes").split(" ");

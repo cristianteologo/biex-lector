@@ -1,6 +1,6 @@
 // Tras publicar una versión: la primera vez que se abre, frente a la tercera (mismo navegador, con su caché y su trabajador de servicio)
 const B = require("./base"), { espera, med } = B, CPU = +(process.env.CPU || 4), fs = require("fs"), os = require("os"), path = require("path");
-const act = (s) => "document.querySelector('.jg-muelle a.act') && document.querySelector('.jg-muelle a.act').dataset.s === '" + s + "' && !!document.querySelector('#vista .panel.jg')";
+const act = (s) => "(document.querySelector('#vista .panel.jg .jg-cab2 h1') || {}).textContent === '" + { hoy: "Hoy", mundo: "Mundo", tesoro: "Tesoro", arbol: "Tu Árbol", juntos: "Juntos", mas: "Más" }[s] + "'"; // la sección nueva, no solo el ícono encendido
 (async () => { await B.servidor(8766); const R = {}, C = {};
   for (let k = 0; k < 2; k++) { const dir = fs.mkdtempSync(path.join(os.tmpdir(), "n")), ctx = await B.chromium.launchPersistentContext(dir, { bypassCSP: true, viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, locale: "es-CO", timezoneId: "America/Bogota" }); await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort()); await ctx.addInitScript(B.INI, [B.M.YO_BASE, { ser: false, css: "" }]); B.E.v = "antes"; B.E.red = 60;
     const abre = async (et, mira) => { const s = await B.abrir({ ctx }), { p } = s; await s.cpu(CPU); const t0 = Date.now(); await p.goto("http://127.0.0.1:8766/#/escudrina"); await p.waitForSelector(".jg-muelle a[data-s='mundo']", { timeout: 90000 }); const listo = Date.now() - t0; await espera(6500);

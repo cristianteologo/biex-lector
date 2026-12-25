@@ -16,9 +16,11 @@ jobs:
       fail-fast: false
       matrix:
         orden:
-          - "node .github/medir/censo.js"
+          - "node .github/medir/iconos.js"
+          - "GIRO=1 PASES=2 node .github/medir/iconos.js"
+          - "ORDEN='ahora' node .github/medir/nombres.js"
         antes: ["a5f49021bacca7d2c1c5c014a157d9972b202c4f"]
-        ahora: [""]
+        ahora: ["4f474c3708ed36f1f098a9bddd7c9707c09c13b2"]
     steps:
       - uses: actions/checkout@v4
       - name: Medir
