@@ -3480,6 +3480,10 @@ html[data-mov="no"] .cc-pop { transition: none; }
 .jnm-v { margin: 0; font-family: var(--f-texto); font-size: .96rem; line-height: calc(1.7 * var(--lh)); color: var(--tinta); }
 .jnm-v sup { font: 600 .62em/1 var(--f-ui); color: var(--oro); margin-right: 2px; }
 .jnm-v.act { background: color-mix(in srgb, var(--oro) 7%, transparent); border-radius: 10px; padding: 4px 8px; margin-inline: -8px; }
+/* número de la copia de la UNAM, donde no coincide con el del griego, y la nota crítica que lo explica */
+.jnm-u { font: 500 .7rem/1.4 var(--f-ui); color: var(--tenue); white-space: nowrap; padding: 1px 6px; border: 1px solid var(--linea-2); border-radius: 7px; }
+.jnm-nota { margin: 14px 0 0; padding: 10px 12px; border-left: 2px solid var(--oro); background: color-mix(in srgb, var(--oro) 5%, transparent); border-radius: 0 10px 10px 0; font: 400 .8rem/1.6 var(--f-ui); color: var(--tinta); }
+.jnm-nota b { font-weight: 600; }
 .jnm-pie { margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--linea-2); font: 400 .74rem/1.55 var(--f-ui); color: var(--tenue); text-align: center; }
 .jnm-pie small { display: block; margin-top: 4px; font-size: .9em; opacity: .85; }
 /* AL13: las citas de la nota, centradas y enteras; en pantallas estrechas, una debajo de la otra (sin separador colgando) */
