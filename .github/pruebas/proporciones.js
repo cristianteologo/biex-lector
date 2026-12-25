@@ -670,6 +670,19 @@ else (async () => {
           await p.waitForSelector(".kp-obra-v li", { timeout: 8000 }).catch(() => {}); await asentar();
           const nApo = await p.locator(".kp-obra-v li").count();
           if (nApo < 1) anotar(et + " #/apocrifos/1CL/1", [{ k: "apocrifo vacio", m: "#/apocrifos/1CL/1 cargó vacío" }]);
+          // El aparato de un verso de la Septuaginta fuera del canon hebreo se abre y ocupa el ancho del verso (25-dic-2026: salía en una columna de 40 px)
+          await p.evaluate(() => { location.hash = "#/apocrifos/WIS/15"; });
+          await p.waitForSelector(".kp-obra-b button", { timeout: 8000 }).catch(() => {}); await asentar();
+          const apErr = await p.evaluate(() => {
+            const b = document.querySelector(".kp-obra-b button"); if (!b) return "ningún verso tiene aparato";
+            const li = b.closest("li"), t = li.querySelector(".kp-obra-t"), c = li.querySelector(".kp-obra-ap"); b.click();
+            const e = c && c.querySelector(".kp-ap-e"); if (!e || c.hidden) return "el aparato no abrió";
+            const a = e.getBoundingClientRect(), caja = c.getBoundingClientRect(), verso = li.getBoundingClientRect();
+            if (a.width < caja.width * 0.9 || caja.width < verso.width * 0.8) return "la nota mide " + Math.round(a.width) + " px de los " + Math.round(verso.width) + " del verso";
+            if (caja.right > document.documentElement.clientWidth + 1 || !t) return "la nota se sale de la pantalla";
+            return "";
+          });
+          if (apErr) anotar(et + " #/apocrifos/WIS/15", [{ k: "aparato de apócrifo", m: apErr }]);
         }
       }
       await ctx.close();

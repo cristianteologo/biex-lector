@@ -2019,7 +2019,7 @@ html[data-mov="no"] .kp-foco::before { animation: none; opacity: 0; }
 .kp-obra-es { margin: -4px 0 14px; color: var(--tenue); font-size: 1.02rem; line-height: 1.4; overflow-wrap: anywhere; }
 .kp-nav-obra { grid-template-columns: 44px minmax(0, 1fr) 44px; max-width: 420px; margin-inline: auto; }
 .kp-obra-v { max-width: 860px; margin: 18px auto 0; padding: 0; list-style: none; display: grid; gap: 10px; }
-.kp-obra-v li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 10px; align-items: baseline; padding-bottom: 10px; border-bottom: 1px solid var(--linea-2); }
+.kp-obra-v > li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 10px; align-items: baseline; padding-bottom: 10px; border-bottom: 1px solid var(--linea-2); }
 .kp-obra-b, .kp-obra-ap { grid-column: 2; } .kp-obra-b { display: flex; margin-top: -2px; } .kp-ap.kp-obra-ap { padding: 2px 0 6px; } .kp-ap.kp-obra-ap[hidden] { display: none; }
 .kp-ap-n { font: 600 .74rem/1 var(--f-ui); color: var(--oro); }
 .kp-obra-t { font-family: var(--f-griego); font-size: var(--kp-t-gr); line-height: calc(1.7 * var(--lh)); color: var(--tinta); overflow-wrap: anywhere; }
