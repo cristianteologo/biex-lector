@@ -90,10 +90,12 @@ const mira = (p) => p.evaluate(() => {
         await p.waitForTimeout(1500); const v = await p.evaluate(() => ({ dicho: window.BiExKoine && window.BiExKoine.ultimo(), sabe: Object.keys(JSON.parse(localStorage.getItem("biex:jg:griego") || "{}")).length }));
         juzga(!!v.dicho && v.dicho.forma === PALABRA && v.dicho.repetir === 1 && v.sabe === 1, "la dice en koiné, una vez, y la apunta para repasarla");
         await brecha(); await p.click($(".bc-mo [data-h=golpe]")); await p.waitForTimeout(1200);
+        await p.evaluate(() => { window.__suena = 0; const f = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...a) { window.__suena++; return f.apply(this, a); }; });
         for (const an of [0.4, 2.2, -1.2, 1.2, 3.0]) { const x = Math.cos(an) * 85, y = Math.sin(an) * 85; await p.mouse.move(206 - x, 330 - y); await p.mouse.down(); await p.mouse.move(206 + x, 330 + y, { steps: 4 }); await p.mouse.up(); await p.waitForTimeout(60); }
+        const suenan = await p.evaluate(() => window.__suena); juzga(suenan >= 4, `cada tajo suena y golpea (${suenan} sonidos en cinco tajos)`); // del 23 al 25-dic-2026 los tajos no sonaban ni empujaban al Coloso
         const c2 = await llega(2); juzga(sano(c2, "golpe"), `los tajos llegan al servidor: ${JSON.stringify(c2 || null)}`); await foto(p, "arena_golpe");
         const final = await p.waitForSelector($(".bc-fin.ve .bc-oye"), { timeout: 90000 }).then(() => true, () => false); let veces = 0;
-        if (final) { await p.waitForTimeout(900); await p.evaluate(() => { window.__suena = 0; const f = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...a) { window.__suena++; return f.apply(this, a); }; }); for (let i = 0; i < 2; i++) { await p.click($(".bc-fin .bc-oye")); await p.waitForTimeout(1700); } veces = await p.evaluate(() => window.__suena); }
+        if (final) { await p.waitForTimeout(900); await p.evaluate(() => { window.__suena = 0; }); for (let i = 0; i < 2; i++) { await p.click($(".bc-fin .bc-oye")); await p.waitForTimeout(1700); } veces = await p.evaluate(() => window.__suena); }
         juzga(final && veces >= 2 && (await mira(p)).arena, `en la tarjeta final, tocar la palabra la dice otra vez y no sale de la arena (${veces} de 2)`);
         await p.goBack(); await p.waitForTimeout(1800); const f = await mira(p), quieto = await p.evaluate(() => window.BiExSer3D.motor.Marcha.Giro.lee(0.05)[0]);
         juzga(!f.arena && !f.quietos && !f.clases && f.ruta === "#/escudrina/coloso" && quieto === 0, "Atrás la cierra, suelta el sensor y deja la página como estaba");
