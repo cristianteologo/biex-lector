@@ -17,7 +17,7 @@ const REGLAS = {
   originario: { re: re(L + "(?:idiomas?|lenguas?|textos?|manuscritos?)\\s+original(?:es)?" + F), di: "«originario» (o «texto base»), no «original»" },
   interno: { re: re(L + "prompt\\s+[a-z]" + F), di: "ninguna mención interna de prompts en textos públicos" },
   muerte: { re: re(L + "(?:muert[eo]s?|mortal(?:es)?)" + F), di: "nunca «muerte/muerto/mortal»: «fallecimiento», «fallecido», «letal/perecedero» (salvo «mar Muerto»)", sinMarMuerto: true },
-  natural: { re: re(L + "en\\s+(?:palabras|términos)\\s+(?:sencill|simple)[oa]?s" + F), di: "se explica sin anunciarlo («Qué significa:»), nunca «en palabras sencillas» (BiEx, 25-dic-2026)" },
+  natural: { re: re(L + "(?:en\\s+(?:palabras|términos)\\s+(?:sencill|simple)[oa]?s|lectura\\s+explicada)" + F), di: "se explica sin anunciarlo («Qué significa:»), nunca «en palabras sencillas» ni «lectura explicada» (BiEx, 25-dic-2026)" },
 };
 // Cada excepción: archivo, regla, un trozo exacto del texto y su motivo.
 const EXCEPCIONES = [
