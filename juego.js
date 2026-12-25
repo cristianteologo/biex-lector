@@ -3602,7 +3602,7 @@ html[data-mov="no"] .l49-card{animation:none}
     Array.from(sec.children).forEach(reservar);
     let listo = false, reloj = 0;
     const soltar = () => {
-      if (listo) return; if (faltan) { reloj = setTimeout(soltar, 1000); return; } listo = true; RED.al.delete(revisar); clearTimeout(reloj);
+      if (listo) return; if (faltan && sec.isConnected) { reloj = setTimeout(soltar, 1000); return; } listo = true; RED.al.delete(revisar); clearTimeout(reloj);
       for (const el of puestos) { el.style.minHeight = ""; el.classList.remove("jg-reserva"); }
       sec.__jgReserva = false;
       requestAnimationFrame(() => anotarAlturas(sec));
