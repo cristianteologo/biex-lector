@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: medidas
+  group: medidas-${{ github.run_id }}
   cancel-in-progress: true
 jobs:
   medir:
@@ -16,12 +16,7 @@ jobs:
       fail-fast: false
       matrix:
         orden:
-          - "node .github/medir/iconos.js"
-          - "GIRO=1 node .github/medir/iconos.js"
-          - "TRAZA=1 PASES=2 node .github/medir/iconos.js"
-          - "PERFIL=1 PASES=2 ORDEN='antes ahora' node .github/medir/iconos.js"
-          - "node .github/medir/frio.js"
-          - "ORDEN='antes ahora' node .github/medir/calor.js"
+          - "ORDEN='antes ahora' node .github/medir/forzados.js"
         antes: ["a5f49021bacca7d2c1c5c014a157d9972b202c4f"]
         ahora: [""]
     steps:
