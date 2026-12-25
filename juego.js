@@ -3109,12 +3109,13 @@ html[data-letra="dislexia"] .aj-tab-b{padding:8px 2px;letter-spacing:0!important
 :root[data-theme="light"] .co-medidor{filter:drop-shadow(0 14px 22px rgba(56,38,12,.34))}
 
 /* Fruto del espíritu holográfico nítido (cero velo lechoso) + profundidad + 3× giroscopio */
-.ap-gr-b{width:17.8%;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;transform:translate(-50%,-50%) perspective(480px) rotateY(calc(var(--px25,0)*16.5deg)) rotateX(calc(var(--py25,0)*-14.5deg)) translate3d(calc(var(--px25,0)*5px),calc(var(--py25,0)*4px),0);transition:transform .14s ease-out;transform-style:preserve-3d;overflow:visible}
+.ap-gr-som,.ap-gr-holo,.ap-gr-holo::after,.fr-gr-som,.fr-holo,.fr-holo::after,.jg-pd-holo::after,.jg-lauro-holo::after,.lk-libs>summary,.lk-libs>summary::after,.lk-lib-a::after{--px25:inherit;--py25:inherit}
+.ap-gr-b{width:17.8%;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;transform:translate(-50%,-50%) perspective(480px) rotateY(calc(var(--px25,0)*16.5deg)) rotateX(calc(var(--py25,0)*-14.5deg)) translate3d(calc(var(--px25,0)*5px),calc(var(--py25,0)*4px),0);transform-style:preserve-3d;overflow:visible}
 .ap-gr-b svg{position:relative;z-index:1;width:100%;height:100%;display:block;filter:drop-shadow(0 6px 12px rgba(0,0,0,.62))}
 .ap-gr-som{position:absolute;inset:12%;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,rgba(0,0,0,.7),transparent 74%);transform:translate3d(calc(var(--px25,0)*-7px),calc(6px + var(--py25,0)*-5px),0);z-index:0}
 .ap-gr-holo,.fr-holo{position:absolute;inset:4%;border-radius:50%;pointer-events:none;z-index:2;mix-blend-mode:color-dodge;opacity:.76;background:linear-gradient(calc(126deg + var(--px25,0)*44deg),transparent 34%,rgba(255,214,132,.36) calc(46% + var(--px25,0)*18%),rgba(146,232,255,.38) calc(50.5% + var(--px25,0)*18%),rgba(255,154,220,.34) calc(55% + var(--px25,0)*18%),transparent 67%);-webkit-mask-image:radial-gradient(circle,#000 54%,transparent 76%);mask-image:radial-gradient(circle,#000 54%,transparent 76%);transition:opacity .2s}
 .ap-gr-holo::after,.fr-holo::after{content:"";position:absolute;inset:-3%;border-radius:50%;transform:rotate(calc(var(--px25,0)*135deg));background:conic-gradient(from 110deg,transparent,rgba(255,226,138,.48) 14%,rgba(120,226,255,.42) 30%,rgba(232,148,255,.38) 46%,transparent 62%,rgba(255,134,162,.36) 78%,rgba(255,226,138,.44) 90%,transparent);-webkit-mask-image:radial-gradient(circle,transparent 59%,#000 69%,transparent 78%);mask-image:radial-gradient(circle,transparent 59%,#000 69%,transparent 78%)}
-.fr-gr{perspective:560px;transform:perspective(560px) rotateY(calc(var(--px25,0)*16.5deg)) rotateX(calc(var(--py25,0)*-14.5deg)) translate3d(calc(var(--px25,0)*6px),calc(var(--py25,0)*4px),0);transition:transform .14s ease-out;transform-style:preserve-3d}
+.fr-gr{perspective:560px;transform:perspective(560px) rotateY(calc(var(--px25,0)*16.5deg)) rotateX(calc(var(--py25,0)*-14.5deg)) translate3d(calc(var(--px25,0)*6px),calc(var(--py25,0)*4px),0);transform-style:preserve-3d}
 .fr-gr-som{position:absolute;left:14%;right:14%;bottom:-4%;height:18%;border-radius:50%;pointer-events:none;z-index:0;background:radial-gradient(closest-side,rgba(0,0,0,.64),rgba(0,0,0,.16) 60%,transparent);transform:translate3d(calc(var(--px25,0)*-10px),calc(var(--py25,0)*-6px),0)}
 :root[data-theme="light"] .fr-gr-som{background:radial-gradient(closest-side,rgba(56,22,28,.32),transparent)}
 .fr-gr svg{z-index:1;filter:drop-shadow(0 12px 18px rgba(0,0,0,.44))}
@@ -3126,10 +3127,10 @@ html[data-mov="no"] .ap-gr-b{transform:translate(-50%,-50%)!important}
 
 /* Progreso por libro: destello holográfico perlado sutil también en el botón plegado */
 .lk-libs>summary{position:relative;overflow:hidden;isolation:isolate;box-shadow:inset 0 1px 0 rgba(255,248,224,.14)}
-.lk-libs>summary::after{content:"";position:absolute;inset:-10% -35%;pointer-events:none;z-index:0;opacity:.42;background:linear-gradient(112deg,transparent 28%,rgba(255,238,184,.24) 44%,rgba(164,218,255,.18) 51%,rgba(255,220,168,.2) 58%,transparent 74%);transform:translate3d(calc(var(--px25,0)*26%),0,0);transition:transform .22s ease-out}
+.lk-libs>summary::after{content:"";position:absolute;inset:-10% -35%;pointer-events:none;z-index:0;opacity:.42;background:linear-gradient(112deg,transparent 28%,rgba(255,238,184,.24) 44%,rgba(164,218,255,.18) 51%,rgba(255,220,168,.2) 58%,transparent 74%);transform:translate3d(calc(var(--px25,0)*26%),0,0)}
 .lk-libs>summary>*{position:relative;z-index:1}
 .lk-lib-a{position:relative;overflow:hidden;box-shadow:inset 0 1px 0 rgba(255,248,224,.1)}
-.lk-lib-a::after{content:"";position:absolute;inset:-10% -35%;pointer-events:none;opacity:.34;background:linear-gradient(112deg,transparent 30%,rgba(255,238,184,.22) 45%,rgba(164,218,255,.16) 52%,rgba(255,220,168,.18) 58%,transparent 72%);transform:translate3d(calc(var(--px25,0)*26%),0,0);transition:transform .22s ease-out}
+.lk-lib-a::after{content:"";position:absolute;inset:-10% -35%;pointer-events:none;opacity:.34;background:linear-gradient(112deg,transparent 30%,rgba(255,238,184,.22) 45%,rgba(164,218,255,.16) 52%,rgba(255,220,168,.18) 58%,transparent 72%);transform:translate3d(calc(var(--px25,0)*26%),0,0)}
 .lk-lib-l li.hecho .lk-lib-a{box-shadow:inset 0 1px 0 rgba(255,248,224,.28),0 8px 20px -14px color-mix(in srgb,var(--oro) 60%,transparent)}
 .lk-lib-l li.hecho .lk-lib-a::after{opacity:.52}
 .lk-lib-bar i{background:linear-gradient(90deg,var(--oro-2),var(--oro-vivo) 65%,#fff4cc)}
