@@ -562,6 +562,12 @@ jobs:
         run: |
           AUTOPRUEBA=1 node .github/pruebas/toque.js http://127.0.0.1:8766/index.html
           node .github/pruebas/toque.js http://127.0.0.1:8766/index.html
+      - name: El movimiento del teléfono no detiene la página y nada se queda clavado (L96)
+        # BiEx (25-dic-2026): «el giroscopio cuando hace que las imágenes de los accesorios se muevan, o el fruto que está en el árbol […]
+        # parecen entrecortando FPS, se ven con movimientos cortados».
+        run: |
+          AUTOPRUEBA=1 node .github/pruebas/movimiento.js http://127.0.0.1:8766/index.html
+          node .github/pruebas/movimiento.js http://127.0.0.1:8766/index.html
 
   portada:
     needs: [detectar]
