@@ -112,7 +112,8 @@ const raices = (t) => new Set((t || "").split(/\s+/).map(norm).filter((k) => k.l
 function espanolAV(libros) {
   const out = new Map();
   for (const lib of libros.keys()) {
-    const J = leer("av", "jnm", lib + ".json").c, vs = [];
+    const { c: J, u: U = {}, n: N = {} } = leer("av", "jnm", lib + ".json"), vs = [];
+    for (const [c, m] of Object.entries(U)) for (const [v, de] of Object.entries(m)) if (!(J[c] || [])[v - 1] || !de.length || !/UNAM/.test(N[c] || "")) sinNota.push(`${lib} ${c}:${v}: numerado de otra manera que la UNAM y sin su número o su nota crítica`);
     for (const f of fs.readdirSync(path.join(DIR, lib)).filter((x) => /^\d+\.json$/.test(x)).sort((a, b) => parseInt(a) - parseInt(b))) {
       const j = leer("paralelos", lib, f);
       for (const [v, V] of Object.entries(j.v)) {
@@ -128,15 +129,13 @@ function espanolAV(libros) {
 function espanolNV() {
   const out = new Map();
   for (const f of fs.readdirSync(path.join(DATOS, "analisis")).filter((x) => /^[1-3]?[A-Z]{2,3}\.json$/.test(x)).sort()) {
-    const j = leer("analisis", f), J = leer("nv", "jnm", f).c, vs = [];
-    for (const [c, V] of Object.entries(j.caps)) for (const [v, ws] of V) vs.push({ c: +c, v, H: [...new Set(ws.map((w) => id("l" + w[1])))], G: raices((J[c] || [])[v - 1]), va: [], ve: null });
+    const j = leer("analisis", f), { c: J, u: U = {} } = leer("nv", "jnm", f), vs = []; // u: qué números de la UNAM forman el verso (junemann.js lo vigila)
+    for (const [c, V] of Object.entries(j.caps)) for (const [v, ws] of V) vs.push({ c: +c, v, H: [...new Set(ws.map((w) => id("l" + w[1])))], G: raices((((U[c] || {})[v]) || [v]).map((n) => (J[c] || [])[n - 1] || "").join(" ")), va: [], ve: null });
     out.set(j.c, vs);
-    // un verso de más al final del capítulo es la otra señal de que algo se partió antes
-    for (const [c, t] of Object.entries(J)) { const n = Math.max(...j.caps[c].map(([v]) => v)); if (t.length > n) sobran.push(`${j.c} ${c}: el español trae ${t.length} versos y el capítulo tiene ${n}`); }
   }
   return out;
 }
-const sobran = [];
+const sinNota = [];
 const libros = cargar(DIR), W = pesos(libros); let mal = 0;
 const total = [...libros.values()].reduce((n, x) => n + x.length, 0);
 if (libros.size !== 39 || total < 23000) { console.log(`✗ solo ${libros.size} libros y ${total} versos: faltan datos en ${DIR}`); process.exit(1); }
@@ -157,7 +156,7 @@ for (const [donde, L, nl, nv, corridos] of ESP) {
   }
   if (!m) console.log(`✓ español de Jünemann en ${donde}: ${n} versos, cada uno con el suyo`);
 }
-for (const x of sobran) { mal++; console.log("✗ " + x); }
+for (const x of sinNota) { mal++; console.log("✗ " + x); }
 if (process.env.AUTOPRUEBA) {
   for (const [lib, c, a, z, s] of [["MIC", 5, 1, 14, -1], ["ISA", 9, 1, 20, -1], ["JOL", 4, 1, 21, -5], ["2CH", 27, 1, 9, 1]]) {
     const vs = libros.get(lib), copia = vs.map((x) => ({ ...x }));

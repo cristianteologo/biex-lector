@@ -415,6 +415,12 @@
   }
 
   // ------------------------------------------------------------------ capítulo
+  // la nota crítica de cada capítulo de Jünemann donde la copia de la UNAM numera de otra manera algún verso que se ve aquí (L91)
+  function notasJunemann(c, d, J) {
+    const s = new Set();
+    if (J && J.u) for (const [v, V] of Object.entries(d.v)) { const m = /^(\d+):(\d+)/.exec(V.n && V.n.e != null ? V.n.e : c + ":" + v); if (m && (J.u[m[1]] || {})[m[2]]) s.add(J.n[m[1]]); }
+    return [...s];
+  }
   function vistaCap(lib, c, d, J) {
     const caps = D.indice.libros[lib].caps;
     const ir = (l, k) => { location.hash = "#/paralelos/" + l + "/" + k; };
@@ -446,6 +452,7 @@
       leyenda(lib),
       tabla,
       estado(lib, true),
+      ...notasJunemann(c, d, J).map((t) => h("p", { class: "jnm-nota kp-nota-jnm", role: "note" }, h("b", { text: "Nota crítica sobre Jünemann." }), " " + t)),
       h("p", { class: "kp-cita-jnm" }, "Las líneas en español son una cita de otra traducción: la Septuaginta en español de Wilhelm [Guillermo] Jünemann Beckschäfer (1928, dominio público) —una de las 16 ediciones bíblicas menos mal traducidas según el ",
         h("a", { href: "#/ranking", text: "ranking" }), " de BiEx—, con la numeración de las Biblias en español, mientras BiEx traduce la Antigua Voluntad."),
       pie());
@@ -689,12 +696,12 @@
   }
   function espanol(ctx, v, V) {
     const J = ctx.J, r = V.n && V.n.e != null ? V.n.e : ctx.c + ":" + v;
-    let txt = null;
+    let txt = null, u = null;
     if (J && r) {
       const m = /^(\d+):(\d+)/.exec(r);
-      if (m) txt = ((J.c || {})[m[1]] || [])[+m[2] - 1] || null;
+      if (m) { txt = ((J.c || {})[m[1]] || [])[+m[2] - 1] || null; u = ((J.u || {})[m[1]] || {})[m[2]] || null; }
     }
-    return h("p", { class: "kp-es", lang: "es" }, h("span", { class: "kp-es-et", text: "Jünemann" + (V.n && V.n.e ? " " + V.n.e : "") }), txt ? txt : h("span", { class: "kp-vacio-in", text: "Este verso no figura en la edición de Jünemann." }));
+    return h("p", { class: "kp-es", lang: "es" }, h("span", { class: "kp-es-et", text: "Jünemann" + (V.n && V.n.e ? " " + V.n.e : "") }), txt && u ? [h("span", { class: "jnm-u", text: u.join(" y ") + " en la UNAM" }), " "] : null, txt ? txt : h("span", { class: "kp-vacio-in", text: "Este verso no figura en la edición de Jünemann." }));
   }
 
   // ------------------------------------------------------------------ las palabras de cada texto
@@ -1763,6 +1770,7 @@
 .kp-capn-q::after, .kp-punto { content: ""; position: absolute; top: 5px; right: 5px; width: 5px; height: 5px; border-radius: 50%; background: var(--oro); }
 .kp-nota { position: relative; text-align: center; font: .8rem/1.4 var(--f-ui); color: var(--tenue); margin: 14px 0; } .kp-nota .kp-punto { position: static; display: inline-block; margin: 0 6px 1px 0; vertical-align: middle; }
 .kp-pie { max-width: 900px; margin: 34px auto 10px; text-align: center; font: .74rem/1.5 var(--f-ui); color: var(--tenue); } .kp-pie p { margin: 4px 0; }
+.kp-nota-jnm { max-width: 900px; margin: 18px auto 0; }
 .kp-cita-jnm { max-width: 900px; margin: 18px auto 0; text-align: center; font: .76rem/1.5 var(--f-ui); color: var(--tenue); }
 .kp-cab-cap { margin-bottom: 14px; } .kp-volver { text-decoration: none; }
 .kp-nav { display: grid; grid-template-columns: 40px minmax(0, 15rem) minmax(0, 11rem) 40px; justify-content: center; align-items: center; gap: 8px; }

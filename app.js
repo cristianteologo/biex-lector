@@ -6948,6 +6948,13 @@
   // copias digitales traen el título donde el griego dice Κρίσπον [Crispo]: se corrige antes de aplicar las formas y la nota lo dice
   // (BiEx, 22-dic-2026). El impreso no se ha podido cotejar
   const JNMC = {};
+  // Numeración (BiEx, 23-dic-2026: «Alinear con nota»): la copia de la UNAM divide unos versos y sigue contando. El texto y su número no se tocan
+  // («esa parte se respeta»): `u` dice qué números de la UNAM forman cada verso griego que no coincide, y `n` es la nota crítica del capítulo
+  const jnmMovido = (d, cap, v) => ((d.u || {})[cap] || {})[v];
+  const jnmPartes = (d, cap, v) => (jnmMovido(d, cap, v) || [v]).map((n) => [n, ((d.c || {})[cap] || [])[n - 1]]).filter((x) => x[1]);
+  // el pasaje de un verso griego; donde la cuenta es otra, cada parte lleva delante su número de la UNAM
+  const jnmPasaje = (d, cap, v) => jnmPartes(d, cap, v).flatMap(([n, t]) =>
+    (jnmMovido(d, cap, v) ? [h("span", { class: "jnm-u", text: cap + ":" + n + " en la UNAM" }), " "] : []).concat(t, " "));
   const cargarJNM = (cod) => JNMC[cod] || (JNMC[cod] = cargar("datos/nv/jnm/" + cod + ".json").catch((e) => { delete JNMC[cod]; throw e; }));
   // el verso que cruza la línea de lectura (40 % del alto de la ventana) o, si ninguno la cruza, el más cercano a ella
   function versoEnPantalla() {
@@ -6983,11 +6990,16 @@
     }
     return cruza || versoEnPantalla() || esc.vMarcado || 1;
   }
-  function verPericopaJnm(b, cap, versos) {
-    const v = versoIluminado() || 1, ini = versos && versos.length ? iniciosPericopa(versos) : new Set();
+  // de qué verso a cuál va la perícopa del verso v
+  function tramoJnm(versos, v) {
+    const ini = versos && versos.length ? iniciosPericopa(versos) : new Set();
     let a = v, z = v;
     for (const x of versos || []) { if (x.v <= v && ini.has(x.v)) a = x.v; }
     for (const x of versos || []) { if (x.v > v && ini.has(x.v)) break; if (x.v >= v) z = x.v; }
+    return [a, z];
+  }
+  function verPericopaJnm(b, cap, versos) {
+    const v = versoIluminado() || 1, [a, z] = tramoJnm(versos, v);
     const cuerpo = h("div", { class: "flot-cel jnm" }, h("p", { class: "nota-ui", text: "Cargando la traducción de Jünemann…" }));
     const lib = (c) => { const x = libroDe(c); return x ? nombreLibro(x) : c; };
     // AL13 (BiEx, 22-nov-2026, 18:53): la nota dice que el título también cambia en las palabras que se forman con él, y las dos citas
@@ -6999,19 +7011,29 @@
       h("small", { text: "Texto digital: corpus paralelo GIL-UNAM (CC0)." }));
     abrirModal(() => cajaModal(cabModal("La perícopa en Jünemann", nombreLibro(b) + " " + cap + ":" + (a === z ? a : a + "–" + z)), cuerpo));
     cargarJNM(b.c).then((d) => {
-      const vs = (d.c || {})[cap] || [], lista = [];
-      for (let i = a; i <= z; i++) if (vs[i - 1]) lista.push(h("p", { class: "jnm-v" + (i === v ? " act" : "") }, h("sup", { text: String(i) }), " ", vs[i - 1]));
-      cuerpo.replaceChildren(lista.length ? h("div", { class: "jnm-tx", lang: "es" }, lista) : h("p", { class: "nota-ui", text: "Esta edición no trae estos versos." }), pie);
+      const lista = []; let movido = false;
+      for (let i = a; i <= z; i++) {
+        const pasaje = jnmPasaje(d, cap, i); if (!pasaje.length) continue;
+        movido = movido || !!jnmMovido(d, cap, i);
+        lista.push(h("p", { class: "jnm-v" + (i === v ? " act" : "") }, h("sup", { text: String(i) }), " ", pasaje));
+      }
+      cuerpo.replaceChildren(...[lista.length ? h("div", { class: "jnm-tx", lang: "es" }, lista) : h("p", { class: "nota-ui", text: "Esta edición no trae estos versos." }),
+        movido ? h("p", { class: "jnm-nota", role: "note" }, h("b", { text: "Nota crítica." }), " " + d.n[cap]) : null, pie].filter(Boolean));
     }).catch(() => cuerpo.replaceChildren(h("p", { class: "nota-ui", text: "No se pudo cargar la traducción de Jünemann; inténtalo de nuevo en un momento." }), pie));
   }
   // el pasaje citado (un verso, un tramo o de un capítulo a otro), con el número de cada verso y de dónde viene el texto
   function textoAV(d, r) {
-    const [, c1, v1, fin] = r, c2 = fin < 0 ? Math.floor(-fin / 1000) : c1, v2 = fin < 0 ? -fin % 1000 : fin > 0 ? fin : v1, piezas = [];
+    // donde la copia de la UNAM numera de otra manera, su número va a la vista y la nota crítica del capítulo, debajo (como en la Nueva Voluntad)
+    const [, c1, v1, fin] = r, c2 = fin < 0 ? Math.floor(-fin / 1000) : c1, v2 = fin < 0 ? -fin % 1000 : fin > 0 ? fin : v1, piezas = [], notas = new Set();
     for (let c = c1; c <= c2; c++) {
       const vs = (d.c || {})[c] || [], a = c === c1 ? v1 : 1, b = c === c2 ? v2 : vs.length;
-      for (let v = a; v <= b && v <= vs.length; v++) if (vs[v - 1]) piezas.push(h("sup", { text: (c !== c1 ? c + ":" : "") + v }), vs[v - 1] + " ");
+      for (let v = a; v <= b && v <= vs.length; v++) if (vs[v - 1]) {
+        const u = jnmMovido(d, c, v); if (u) notas.add(d.n[c]);
+        piezas.push(h("sup", { text: (c !== c1 ? c + ":" : "") + v }), u ? h("span", { class: "jnm-u", text: u.join(" y ") + " en la UNAM" }) : "", u ? " " : "", vs[v - 1] + " ");
+      }
     }
     return [h("p", { class: "rx-av-t" }, ...(piezas.length ? piezas : ["Este verso no está en esta traducción."])),
+      ...[...notas].map((t) => h("p", { class: "jnm-nota", role: "note" }, h("b", { text: "Nota crítica." }), " " + t)),
       h("p", { class: "nota-ui rx-av-f", text: "Cita de otra traducción: Septuaginta en español de Wilhelm [Guillermo] Jünemann Beckschäfer (1928, dominio público), mientras BiEx traduce la Antigua Voluntad. Única modificación de BiEx (27-nov-2026): en שְׁמוֹת [Éxodo] 6:3, «Jehová» pasa a יהוה [YHVH], porque «Jehová» es una forma espuria inventada por hombres: une las consonantes del Nombre con las vocales de otra palabra." })];
   }
   function etRef(r) {
@@ -7260,7 +7282,7 @@
                 ]);
                 if (!det.isConnected) return;
                 const grTxt = toks && toks.length && T ? toks.map((t) => T.F[t[0]] + punt(t[4])).join(" ") : "";
-                const jnmV = jnm && jnm.c && jnm.c[cap] ? jnm.c[cap][ctx.v - 1] : "";
+                const jnmV = jnm ? jnmPasaje(jnm, cap, ctx.v) : [], jnmNota = jnm && jnmMovido(jnm, cap, ctx.v) ? jnm.n[cap] : "";
                 const col = (tit, nodo, cls) => h("div", { class: "fv-cmp-col" }, h("h5", { text: tit }), h("p", cls ? { class: cls, lang: cls === "gr" ? "grc" : "es" } : {}, nodo));
                 const prevCor = corForzado;
                 let nodoTex, nodoLec;
@@ -7276,7 +7298,8 @@
                   grTxt ? col("Griego originario", grTxt, "gr") : null,
                   col("Textual · completa con matices", nodoTex),
                   col(L.o ? "Lectura · limpia y orden natural" : "Lectura · limpia", nodoLec),
-                  col("Jünemann (traducción clásica)", jnmV || "Este verso no figura en la edición de Jünemann.")));
+                  col("Jünemann (traducción clásica)", jnmV.length ? jnmV : "Este verso no figura en la edición de Jünemann.")),
+                  ...(jnmNota ? [h("p", { class: "jnm-nota", role: "note" }, h("b", { text: "Nota crítica sobre Jünemann." }), " " + jnmNota)] : []));
               } catch (e) {
                 cargado = false;
                 cmpBody.replaceChildren(h("p", { class: "nota-ui", text: "No se pudo cargar la comparación en este momento." }));
@@ -7337,7 +7360,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "4de5c9dde2", juego: "ea5ea7ee35", paralelos: "b62aa16548", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "4de5c9dde2", juego: "ea5ea7ee35", paralelos: "57368add76", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
