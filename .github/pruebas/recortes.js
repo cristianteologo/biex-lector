@@ -61,7 +61,7 @@ const VISTAS = [[280, 653, true], [360, 780, true], [390, 844, true], [412, 915,
   .filter((v) => !process.env.ANCHOS || process.env.ANCHOS.split(",").includes(String(v[0])));
 const RUTAS = (process.env.RUTAS || "#/ #/libros #/MRK/1 #/MRK/1/a #/JHN/3/o #/cronologia #/datos #/fechas #/falacias #/planes #/planes/anual " +
   "#/lema #/lema/8 #/raices #/raices/repaso #/mapa #/constelacion #/sinopsis/EPH.2.8 #/marcadores #/app #/niveles #/fuente-q " +
-  "#/analizar #/ranking #/escudrina #/escudrina/mundo #/escudrina/tesoro #/escudrina/arbol #/escudrina/juntos #/escudrina/mas #/escudrina/ajedrez #/escudrina/clasificacion #/escudrina/prestigio").split(" ");
+  "#/analizar #/ranking #/escudrina #/escudrina/mundo #/escudrina/tesoro #/escudrina/arbol #/escudrina/juntos #/escudrina/mas #/escudrina/ajedrez #/escudrina/clasificacion #/escudrina/prestigio #/apocrifos/WIS/15").split(" ");
 const TEMAS = ["dark", "light", "indigo", "sepia"];
 // [tamaño, letra, interlineado, letra de los títulos]
 const TODOS = [
@@ -434,6 +434,8 @@ const asentar = async (p) => {
   await p.waitForFunction(() => !document.querySelector("#vista .cargando") && !document.documentElement.classList.contains("volviendo"), null, { timeout: 8000 }).catch(() => {});
   await p.evaluate(() => document.fonts && document.fonts.ready).catch(() => {});
   if (MOVIMIENTO) await p.waitForFunction(() => !document.getAnimations().some((a) => a.playState === "running" && isFinite(a.effect && a.effect.getComputedTiming().endTime)), null, { timeout: 6000 }).catch(() => {});
+  // los libros de la Septuaginta fuera del canon hebreo (L93) se miden con el aparato de sus primeros versos abierto
+  if (await p.evaluate(() => { const l = location.hash.startsWith("#/apocrifos/") ? [...document.querySelectorAll('.kp-obra-b button[aria-expanded="false"]')].slice(0, 12) : []; l.forEach((e) => e.click()); return l.length; })) await p.waitForTimeout(150);
   await p.waitForTimeout(450);
 };
 // con movimiento: congela a la mitad las animaciones que tienen fin (las de entrada) y dice cuántas; reanudar las suelta
