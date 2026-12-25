@@ -1148,10 +1148,11 @@
         const vb = VERBO[x.op] || [x.op, x.op];
         return quien(x.mss) + " " + vb[x.mss.length === 1 ? 0 : 1] + (x.lect ? " «" + x.lect + "»" : "");
       });
-      return (lema ? "Donde el texto impreso lee «" + lema + "», " : "") + frases.join("; ") + ".";
+      const dicho = (lema ? "Donde el texto impreso lee «" + lema + "», " : "") + frases.join("; ") + ".";
+      return dicho[0].toUpperCase() + dicho.slice(1);
     }).filter(Boolean);
     if (!partes.length) return "Nota del aparato crítico: compara el texto con otros manuscritos griegos (las letras mayúsculas son las siglas de los códices; ver «Cómo leer»).";
-    return "Lectura explicada: " + partes.join(" ") + " Las letras son siglas de los códices: A Alexandrinus, B Vaticanus, F Ambrosianus, ℵ Sinaiticus…";
+    return partes.join(" ") + " Las letras son siglas de los códices: A Alexandrinus, B Vaticanus, F Ambrosianus, ℵ Sinaiticus…";
   }
   function aparato(ctx, v, V) {
     const { lib, c } = ctx;
