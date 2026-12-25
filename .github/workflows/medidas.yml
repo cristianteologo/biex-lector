@@ -16,13 +16,13 @@ jobs:
       fail-fast: false
       matrix:
         orden:
-          - "RUTA='#/' node .github/medir/igual.js"
-          - "RUTA='#/mapa' node .github/medir/igual.js"
-          - "RUTA='#/escudrina/arbol' node .github/medir/igual.js"
-          - "RUTA='#/escudrina/tesoro' node .github/medir/igual.js"
-          - "RUTA='#/escudrina/coloso' node .github/medir/igual.js"
+          - "node .github/medir/estilos.js"
+          - "N=1 RUTA='#/escudrina/tesoro' node .github/medir/igual.js"
+          - "N=2 RUTA='#/escudrina/tesoro' node .github/medir/igual.js"
           - "node .github/pruebas/movimiento.js"
           - "AUTOPRUEBA=1 node .github/pruebas/movimiento.js"
+          - "QUE=arbol node .github/medir/giro.js"
+          - "QUE=tesoro node .github/medir/giro.js"
         antes: ["a5f49021bacca7d2c1c5c014a157d9972b202c4f"]
         ahora: [""]
     steps:
