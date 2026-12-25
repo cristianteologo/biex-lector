@@ -3522,14 +3522,14 @@ html[data-mov="no"] .l49-card{animation:none}
     const vuelta = !!(A.esVuelta && A.esVuelta());
     const ant = cont.firstElementChild, pr = S.previa && S.previa.ant === ant ? S.previa : null, alto = !cambia || !ant ? 0 : pr ? pr.alto : Math.round(ant.getBoundingClientRect().height);
     const g = cambia && !vuelta && !S.deUna ? ALT.m[claveAlt(kSec)] : null, hasta = g ? (MV.pend ? (MV.pend.fin ? Infinity : MV.pend.y) : 0) + ventana()[1] * 1.35 : Infinity; S.deUna = false; S.alMontar = null;
-    const lista = [], cola = []; let y0 = 0;
+    const lista = [], cola = []; let y0 = 0, propias = 0;
     for (const x of hijos) {
-      if (cola.length || (typeof x === "function" && y0 > hasta)) { cola.push({ f: typeof x === "function" ? x : () => x }); continue; }
+      if (propias || (typeof x === "function" && y0 > hasta)) { propias++; cola.push({ f: typeof x === "function" ? x : () => x }); continue; }
       const e = typeof x === "function" ? x() : x; if (!e) continue;
       lista.push(e); const m = g && g[lista.length - 1]; if (m && m[0] === firmaBloque(e)) y0 += m[1] + 18;
       if (e.__cola) { const t = e.__turno; for (const f of e.__cola) cola.push({ en: e, t, f }); e.__cola = null; }
     }
-    const propias = cola.filter((x) => !x.en).length, altoResto = (n) => { let t = 0; for (let i = n; g && i < g.length; i++) t += g[i][1] + 18; return Math.max(0, t - 18); };
+    const altoResto = (n) => { let t = 0; for (let i = n; g && i < g.length; i++) t += g[i][1] + 18; return Math.max(0, t - 18); };
     const resto = propias ? h("div", { class: "jg-resto", "aria-hidden": "true" }) : null; if (resto) resto.style.minHeight = altoResto(lista.length) + "px";
     const sec = h("section", { class: "panel jg" }, ...lista, resto), nueva = h("div", { class: "in" }, sec);
     cont.replaceChildren(nueva);
@@ -3557,7 +3557,8 @@ html[data-mov="no"] .l49-card{animation:none}
     const al = S.alMontar = [];
     const sigue = () => {
       if (!nueva.isConnected || S.alMontar !== al) return;
-      const x = cola.shift(), e = x.en && x.en.__turno !== x.t ? null : x.f();
+      const x = cola.shift(); let e = null;
+      try { if (!x.en || x.en.__turno === x.t) e = x.f(); } catch (er) { setTimeout(() => { throw er; }, 0); } // una tarjeta que falla no deja a las demás sin salir
       if (e) {
         if (x.en) x.en.append(e); else { resto.before(e); lista.push(e); reserva.reservar(e, lista.length - 1); }
         if (entra || x.en) animarCifras(e.parentNode, e);
