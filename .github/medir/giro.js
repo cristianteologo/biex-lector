@@ -1,7 +1,7 @@
 // Giroscopio: qué cuesta cada cuadro y cómo se mueve de verdad cada pieza, con variantes que quitan una causa a la vez
 const B = require("./base"), { espera } = B, CPU = +(process.env.CPU || 4), QUE = process.env.QUE;
 const cssC = ".ap-gr-holo,.fr-holo{will-change:transform}";
-const VAR = { "antes": { v: "antes" }, "ahora": { v: "ahora" }, "ahora, brillo en su capa": { v: "ahora", css: cssC } };
+const VAR = { "antes": { v: "antes" }, "ahora": { v: "ahora" } };
 const baja = (sel) => "(() => { const e = document.querySelector('" + sel + "'); if (e) e.scrollIntoView({ block: 'center', behavior: 'instant' }); return !!e; })()";
 const ESC = {
   arbol: ["#/escudrina/arbol", baja(".ap-gr-b"), ".ap-gr-b"], fruto: ["#/escudrina/arbol", baja(".fr-gr"), ".fr-gr"], tesoro: ["#/escudrina/tesoro", baja(".ao7-pieza[data-tam=\"64\"]"), ".ao7-pieza[data-tam=\"64\"] .ao7-escena"], piedras: ["#/escudrina/tesoro", baja(".jg-piedra.tiene"), ".jg-pd-tilt"],
