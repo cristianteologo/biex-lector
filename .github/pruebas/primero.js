@@ -3,7 +3,7 @@
 // teléfono de 412 px, de la segunda vez en adelante (cuando ya se conoce el alto de cada tarjeta), esta prueba exige que:
 //   1. en el primer cuadro de la sección esté todo lo que cabe en la pantalla y falte lo de más abajo;
 //   2. al terminar estén las mismas tarjetas, en el mismo orden, que cuando se armaba de una vez, y no quede ningún hueco reservado;
-//   3. nada de lo que ya se veía cambie de lugar mientras llega el resto, y el alto de la página no salte;
+//   3. al llegar cada tarjeta que faltaba, lo que ya se veía siga en su sitio y el alto de la página no salte;
 //   4. si se toca otro ícono antes de terminar, lo que faltaba de la anterior no se arme;
 //   5. la luz de la barra vaya al ícono al poner el dedo, y vuelva si el dedo se va sin tocar;
 //   6. la insignia del ícono siga llevando a su tarjeta, aunque esté más abajo.
@@ -52,11 +52,11 @@ const SECC = ["mundo", "tesoro", "arbol", "juntos", "hoy"], LARGAS = ["tesoro", 
     const abajo = Math.max(...uno.l.map((x) => x[2])), ultimo = Math.max(...fin.map((x) => x[2])), falta = fin.length - uno.l.length; faltaba += falta;
     juzga(abajo >= Math.min(alto, ultimo - 2) && (falta > 0 || !LARGAS.includes(s)), `${s}: el primer cuadro trae ${uno.l.length} de ${fin.length} tarjetas, hasta ${abajo} px de ${ultimo} (la pantalla mide ${alto})`);
     juzga(JSON.stringify(fin.map((x) => x[0])) === JSON.stringify(REF[s]), `${s}: al terminar están las mismas ${fin.length} tarjetas, en su orden${JSON.stringify(fin.map((x) => x[0])) === JSON.stringify(REF[s]) ? "" : "; había " + REF[s].join(" · ") + " y hay " + fin.map((x) => x[0]).join(" · ")}`);
-    // lo que ya estaba no se mueve, cuadro a cuadro, y el alto de la página tampoco salta
-    let peor = 0, cual = "", salto = 0; const F = new Map(fin.map((x) => [x[0], x[1]]));
-    for (const q of Q) { for (const x of q.l) if (x[1] < alto && F.has(x[0])) { const d = Math.abs(x[1] - F.get(x[0])); if (d > peor) { peor = d; cual = x[0]; } } salto = Math.max(salto, Math.abs(q.h - Q[Q.length - 1].h)); }
-    juzga(peor <= 2, `${s}: lo que se ve no cambia de lugar mientras llega el resto (${peor} px${peor > 2 ? ", " + cual : ""})`);
-    juzga(salto <= 60, `${s}: el alto de la página se conserva (${salto} px)`);
+    // al llegar cada tarjeta que faltaba, lo que ya se veía sigue en su sitio y la página, de su alto (lo que crece al llegar datos del servidor es otra cosa)
+    let peor = 0, cual = "", salto = 0;
+    for (let i = 1; i < Q.length; i++) { const a = Q[i - 1], z = Q[i]; if (z.l.length === a.l.length) continue; const D = new Map(a.l.map((x) => [x[0], x[1]])); for (const x of z.l) if (x[1] < alto && D.has(x[0])) { const d = Math.abs(x[1] - D.get(x[0])); if (d > peor) { peor = d; cual = x[0]; } } salto = Math.max(salto, Math.abs(z.h - a.h)); }
+    juzga(peor <= 1, `${s}: lo que se ve no cambia de lugar al llegar el resto (${peor} px${peor > 1 ? ", " + cual : ""})`);
+    juzga(salto <= 24, `${s}: el alto de la página se conserva (${salto} px)`);
   }
   // otro ícono antes de terminar: de la anterior no se arma nada más
   await toca("hoy"); await p.waitForTimeout(1500); await quieta();
