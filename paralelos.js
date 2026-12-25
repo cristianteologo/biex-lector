@@ -777,7 +777,7 @@
   }
   function lxx(ctx, v, V) {
     if (!V.lxx.length) {
-      if (V.lxf) return h("span", { class: "kp-bl kp-bl-falta" }, h("small", { class: "kp-bl-r", text: "El impreso de Swete no trae este verso · Brenton (1851) lee:" }), h("span", { lang: "grc", text: V.lxf }));
+      if (V.lxf) return h("span", { class: "kp-bl kp-bl-falta" }, h("small", { class: "kp-bl-r", text: "El texto de Swete no trae este verso · Brenton (1851) lee:" }), h("span", { lang: "grc", text: V.lxf }));
       return h("span", { class: "kp-vacio", text: V.lxn || "sin equivalente en la Septuaginta" });
     }
     const hijos = V.lxx.map((b, bi) => {
