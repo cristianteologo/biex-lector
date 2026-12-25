@@ -16,11 +16,12 @@ jobs:
       fail-fast: false
       matrix:
         orden:
-          - "node .github/medir/iconos.js"
-          - "GIRO=1 PASES=2 node .github/medir/iconos.js"
-          - "ORDEN='ahora' node .github/medir/nombres.js"
-        antes: ["a5f49021bacca7d2c1c5c014a157d9972b202c4f"]
-        ahora: ["4f474c3708ed36f1f098a9bddd7c9707c09c13b2"]
+          - "node .github/pruebas/movimiento.js $U && node .github/pruebas/toque.js $U"
+          - "BIEX_URL=$U node .github/pruebas/escudrina_muelle.js; node .github/pruebas/inmediatez.js $U"
+          - "DETALLE=1 node .github/medir/paginas.js"
+          - "node .github/medir/calor2.js; node .github/medir/cuadro.js"
+        antes: ["3acdf6d18d6c623e1bf95d048bb3b891c38cac34"]
+        ahora: ["698a0a3bef5c8ffa6d712d7f3d312cccdde02372"]
     steps:
       - uses: actions/checkout@v4
       - name: Medir
@@ -34,4 +35,5 @@ jobs:
           trae() { git fetch -q --depth=1 origin "$1"; mkdir -p "$2"; for f in app.js juego.js app.css index.html coloso3d.js ser3d.js datos/archivos.json; do mkdir -p "$2/$(dirname $f)"; git show "$1:$f" > "$2/$f"; done; }
           trae "$ANTES" /tmp/antes
           if [ -n "$AHORA" ]; then trae "$AHORA" .; fi
+          (python3 -m http.server 8790 > /dev/null 2>&1 &) ; sleep 1; export U=http://127.0.0.1:8790/index.html
           eval "$ORDEN_CORRE"
