@@ -4,17 +4,26 @@
 // La prueba no trae ninguna lista de versos: aprende de los propios datos qué palabra griega suele responder a cada lema hebreo (razón de
 // verosimilitud en toda la Antigua Voluntad), puntúa cada verso hebreo con su griego y con el de los demás a 60 versos de distancia, y falla si
 // tres o más versos cercanos encajan mucho mejor con el griego que está a la misma distancia: eso es un tramo corrido.
-// Uso: node .github/pruebas/numeracion_av.js [carpeta de datos/paralelos]     AUTOPRUEBA=1 corre a propósito cuatro tramos y comprueba que los ve
+// Desde L91 (24-dic-2026) mira igual el español de Jünemann (1928), en las dos partes: en la Antigua Voluntad, contra el lema hebreo de cada
+// verso (salían corridos Salmos 118 y otros 33 capítulos); en la Nueva, contra el griego (YÔḥānā́n [Juan] 6 y 11, Lucas 5 y 17…).
+// Uso: node .github/pruebas/numeracion_av.js [carpeta de datos]     AUTOPRUEBA=1 corre a propósito ocho tramos y comprueba que los ve
 const fs = require("fs"), path = require("path");
-const DIR = process.argv[2] || path.join(__dirname, "..", "..", "datos", "paralelos");
+const DATOS = process.argv[2] || path.join(__dirname, "..", "..", "datos"), DIR = path.join(DATOS, "paralelos");
 const VENTANA = 60;
 // Tramos que la medida señala y se leyeron uno por uno: el griego está bien puesto. Si uno deja de salir, se quita de aquí.
 const LEIDOS = {
   "1KI 14": "Codex Vaticanus no trae este relato aquí: su griego está en la adición de 12:24",
-  "EXO 24": "versos finales que la digitalización dejó unidos al anterior",
+  "1CH 1": "Codex Vaticanus no trae 1:11–23: son los mismos nombres que repiten 1:24 y siguientes",
+  "JER 33": "la Septuaginta no trae 33:14–26, que repite palabras de 31:35–37 y de otros pasajes",
+  "JER 51": "la Septuaginta no trae 51:44–49, que repite palabras de los versos cercanos",
   "LEV 14": "fórmulas repetidas de la purificación",
   "1SA 17": "Codex Vaticanus no trae 17:12–31",
   "DAN 3": "la misma lista de nombres e instrumentos en todo el capítulo",
+};
+const LEIDOS_ESP = {
+  "DAN 3": "Jünemann traduce el griego antiguo de Daniel, con las mismas fórmulas en todo el capítulo",
+  "DAN 4": "ídem", "DAN 5": "ídem",
+  "PRO 16": "la Septuaginta da 16:6–8 en 15:27–29 y pone aquí otros proverbios; Jünemann la sigue",
 };
 const norm = (s) => s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/ς/g, "σ").replace(/[^\p{L}\p{N}_]/gu, "");
 const ids = new Map(), id = (x) => { let n = ids.get(x); if (n === undefined) ids.set(x, (n = ids.size)); return n; };
@@ -97,12 +106,57 @@ function tramos(libros, W, solo) {
 }
 const di = (t) => `${t.lib} ${t.a.c}:${t.a.v}–${t.z.c}:${t.z.v}: ${t.n} de ${t.m} versos encajan con el griego que está ${Math.abs(t.s)} ${t.s < 0 ? "antes" : "después"} (${t.A.toFixed(2)} → ${t.B.toFixed(2)})`;
 
+// el español de Jünemann junto a cada verso: en la Antigua Voluntad, por el lema hebreo; en la Nueva, por el griego
+const leer = (...p) => JSON.parse(fs.readFileSync(path.join(DATOS, ...p), "utf8"));
+const raices = (t) => new Set((t || "").split(/\s+/).map(norm).filter((k) => k.length >= 4).map((k) => id("e" + [...k].slice(0, 5).join(""))));
+function espanolAV(libros) {
+  const out = new Map();
+  for (const lib of libros.keys()) {
+    const { c: J, u: U = {}, n: N = {} } = leer("av", "jnm", lib + ".json"), vs = [];
+    for (const [c, m] of Object.entries(U)) for (const [v, de] of Object.entries(m)) if (!(J[c] || [])[v - 1] || !de.length || !/UNAM/.test(N[c] || "")) sinNota.push(`${lib} ${c}:${v}: numerado de otra manera que la UNAM y sin su número o su nota crítica`);
+    for (const f of fs.readdirSync(path.join(DIR, lib)).filter((x) => /^\d+\.json$/.test(x)).sort((a, b) => parseInt(a) - parseInt(b))) {
+      const j = leer("paralelos", lib, f);
+      for (const [v, V] of Object.entries(j.v)) {
+        const e = V.n && V.n.e != null ? V.n.e : j.c + ":" + v, m = /^(\d+):(\d+)/.exec(e), H = new Set();
+        for (const t of V.tm || []) for (const k of String(t[1]).match(/\d+/g) || []) H.add(id("h" + k));
+        vs.push({ c: j.c, v: +v, H: [...H], G: raices(m && (J[m[1]] || [])[m[2] - 1]), va: [], ve: null });
+      }
+    }
+    out.set(lib, vs);
+  }
+  return out;
+}
+function espanolNV() {
+  const out = new Map();
+  for (const f of fs.readdirSync(path.join(DATOS, "analisis")).filter((x) => /^[1-3]?[A-Z]{2,3}\.json$/.test(x)).sort()) {
+    const j = leer("analisis", f), { c: J, u: U = {} } = leer("nv", "jnm", f), vs = []; // u: qué números de la UNAM forman el verso (junemann.js lo vigila)
+    for (const [c, V] of Object.entries(j.caps)) for (const [v, ws] of V) vs.push({ c: +c, v, H: [...new Set(ws.map((w) => id("l" + w[1])))], G: raices((((U[c] || {})[v]) || [v]).map((n) => (J[c] || [])[n - 1] || "").join(" ")), va: [], ve: null });
+    out.set(j.c, vs);
+  }
+  return out;
+}
+const sinNota = [];
 const libros = cargar(DIR), W = pesos(libros); let mal = 0;
 const total = [...libros.values()].reduce((n, x) => n + x.length, 0);
 if (libros.size !== 39 || total < 23000) { console.log(`✗ solo ${libros.size} libros y ${total} versos: faltan datos en ${DIR}`); process.exit(1); }
 const T = tramos(libros, W), vistos = new Set();
 for (const t of T) { const k = t.lib + " " + t.a.c; if (LEIDOS[k]) { vistos.add(k); continue; } mal++; console.log("✗ griego corrido · " + di(t)); }
 for (const k of Object.keys(LEIDOS)) if (!vistos.has(k)) console.log(`· ${k} ya no sale: se puede quitar de LEIDOS`);
+const ESP = [["la Antigua Voluntad", espanolAV(libros), 39, 23000, [["PSA", 118, 20, 28, 1], ["1KI", 22, 43, 53, 1]]], ["la Nueva Voluntad", espanolNV(), 27, 7900, [["JHN", 6, 51, 71, -1], ["LUK", 5, 11, 39, -1]]]];
+for (const [donde, L, nl, nv, corridos] of ESP) {
+  const n = [...L.values()].reduce((k, x) => k + x.length, 0), P = pesos(L); let m = 0;
+  if (L.size !== nl || n < nv) { mal++; console.log(`✗ español de Jünemann en ${donde}: solo ${L.size} libros y ${n} versos`); continue; }
+  for (const t of tramos(L, P)) { if (LEIDOS_ESP[t.lib + " " + t.a.c]) continue; m++; console.log(`✗ español corrido · ${di(t).replace("griego", "español")}`); }
+  mal += m;
+  if (process.env.AUTOPRUEBA) for (const [lib, c, a, z, s] of corridos) {
+    const vs = L.get(lib), copia = vs.map((x) => ({ ...x }));
+    copia.forEach((x, i) => { if (x.c === c && x.v >= a && x.v <= z && vs[i + s]) x.G = vs[i + s].G; });
+    const r = tramos(new Map([[lib, copia]]), P).some((t) => t.a.c === c || t.z.c === c); if (!r) mal++;
+    console.log(`${r ? "✓" : "✗"} autoprueba: español de ${lib} ${c} corrido ${s} ${r ? "se ve" : "NO se ve"}`);
+  }
+  if (!m) console.log(`✓ español de Jünemann en ${donde}: ${n} versos, cada uno con el suyo`);
+}
+for (const x of sinNota) { mal++; console.log("✗ " + x); }
 if (process.env.AUTOPRUEBA) {
   for (const [lib, c, a, z, s] of [["MIC", 5, 1, 14, -1], ["ISA", 9, 1, 20, -1], ["JOL", 4, 1, 21, -5], ["2CH", 27, 1, 9, 1]]) {
     const vs = libros.get(lib), copia = vs.map((x) => ({ ...x }));

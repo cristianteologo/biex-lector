@@ -335,12 +335,12 @@
     if (compacto) {
       return h("div", { class: "kp-banda", role: "note" },
         h("span", { class: "kp-banda-sello", text: "En preparación" }),
-        h("span", { class: "kp-banda-t" }, "En " + donde + ": revisado uno por uno ", h("b", { text: pc(am.tm, 2) }), " del Masorético y ", h("b", { text: pc(am.lxx, 2) }), " de la Septuaginta · cotejo automático hecho"),
+        h("span", { class: "kp-banda-t" }, "En " + donde + ": revisado uno por uno ", h("b", { text: pc(am.tm, 2) }), " del Masorético; la Septuaginta, cotejada palabra por palabra con dos copias de su impreso · cotejo automático hecho"),
         h("button", { type: "button", class: "kp-banda-b", onclick: () => fichaFuentes(null, lib) }, X.svg(X.ICO.info), "Cómo se revisa"));
     }
     const filas = [
       ["tm", "Coincide con otra digitalización del mismo códice (BHSA)", M.tm.cotejo[0].iguales, "Dos equipos copiaron por separado el mismo manuscrito; donde no coinciden, una de las dos copias tiene un error, y esa palabra va a la cola de revisión."],
-      ["lxx", "Coincide con otra digitalización griega (Brenton, 1851)", M.lxx.iguales, "Swete y Brenton imprimen casi el mismo griego; donde sus digitalizaciones difieren, se observa el escaneo del impreso para saber cuál se equivocó."],
+      ["lxx", "Coincide con otra digitalización griega (Brenton, 1851)", M.lxx.iguales, "Swete y Brenton imprimen casi el mismo griego. El de Swete ya está cotejado con dos copias digitales de su impreso: lo que difiere de Brenton es de las ediciones, no del escaneo."],
       ["sp", "Sin otra digitalización del mismo manuscrito: se coteja a mano", null, "Del manuscrito Chester Beatty 751 solo hay una transcripción digital; sus diferencias con el Masorético son reales y no errores de copia moderna."],
       ["q", "Letras que se ven hoy en los rollos de estos versos", M.q.letras_conservadas, null],
     ];
@@ -415,6 +415,12 @@
   }
 
   // ------------------------------------------------------------------ capítulo
+  // la nota crítica de cada capítulo de Jünemann donde la copia de la UNAM numera de otra manera algún verso que se ve aquí (L91)
+  function notasJunemann(c, d, J) {
+    const s = new Set();
+    if (J && J.u) for (const [v, V] of Object.entries(d.v)) { const m = /^(\d+):(\d+)/.exec(V.n && V.n.e != null ? V.n.e : c + ":" + v); if (m && (J.u[m[1]] || {})[m[2]]) s.add(J.n[m[1]]); }
+    return [...s];
+  }
   function vistaCap(lib, c, d, J) {
     const caps = D.indice.libros[lib].caps;
     const ir = (l, k) => { location.hash = "#/paralelos/" + l + "/" + k; };
@@ -446,6 +452,7 @@
       leyenda(lib),
       tabla,
       estado(lib, true),
+      ...notasJunemann(c, d, J).map((t) => h("p", { class: "jnm-nota kp-nota-jnm", role: "note" }, h("b", { text: "Nota crítica sobre Jünemann." }), " " + t)),
       h("p", { class: "kp-cita-jnm" }, "Las líneas en español son una cita de otra traducción: la Septuaginta en español de Wilhelm [Guillermo] Jünemann Beckschäfer (1928, dominio público) —una de las 16 ediciones bíblicas menos mal traducidas según el ",
         h("a", { href: "#/ranking", text: "ranking" }), " de BiEx—, con la numeración de las Biblias en español, mientras BiEx traduce la Antigua Voluntad."),
       pie());
@@ -689,12 +696,12 @@
   }
   function espanol(ctx, v, V) {
     const J = ctx.J, r = V.n && V.n.e != null ? V.n.e : ctx.c + ":" + v;
-    let txt = null;
+    let txt = null, u = null;
     if (J && r) {
       const m = /^(\d+):(\d+)/.exec(r);
-      if (m) txt = ((J.c || {})[m[1]] || [])[+m[2] - 1] || null;
+      if (m) { txt = ((J.c || {})[m[1]] || [])[+m[2] - 1] || null; u = ((J.u || {})[m[1]] || {})[m[2]] || null; }
     }
-    return h("p", { class: "kp-es", lang: "es" }, h("span", { class: "kp-es-et", text: "Jünemann" + (V.n && V.n.e ? " " + V.n.e : "") }), txt ? txt : h("span", { class: "kp-vacio-in", text: "Este verso no figura en la edición de Jünemann." }));
+    return h("p", { class: "kp-es", lang: "es" }, h("span", { class: "kp-es-et", text: "Jünemann" + (V.n && V.n.e ? " " + V.n.e : "") }), txt && u ? [h("span", { class: "jnm-u", text: u.join(" y ") + " en la UNAM" }), " "] : null, txt ? txt : h("span", { class: "kp-vacio-in", text: "Este verso no figura en la edición de Jünemann." }));
   }
 
   // ------------------------------------------------------------------ las palabras de cada texto
@@ -777,7 +784,7 @@
   }
   function lxx(ctx, v, V) {
     if (!V.lxx.length) {
-      if (V.lxf) return h("span", { class: "kp-bl kp-bl-falta" }, h("small", { class: "kp-bl-r", text: "Falta en la digitalización de Swete · Brenton (1851) lee:" }), h("span", { lang: "grc", text: V.lxf }));
+      if (V.lxf) return h("span", { class: "kp-bl kp-bl-falta" }, h("small", { class: "kp-bl-r", text: "El texto de Swete no trae este verso · Brenton (1851) lee:" }), h("span", { lang: "grc", text: V.lxf }));
       return h("span", { class: "kp-vacio", text: V.lxn || "sin equivalente en la Septuaginta" });
     }
     const hijos = V.lxx.map((b, bi) => {
@@ -1029,7 +1036,7 @@
 
   // ------------------------------------------------------------------ aparato del verso: erudito y explicado
   const CAT = { wlc: "Nota de la WLC", qk: "Lo escrito y lo leído", acc: "Acentos", var: "Otros manuscritos y ediciones", cot: "Cotejo por revisar", rev: "Revisado", sw: "Aparato de Swete",
-    mg: "Impreso", nab: "Nablus 6", lag: "Laguna por cotejar" };
+    mg: "Impreso", nab: "Nablus 6", lag: "Laguna por cotejar", cp: "Corregido con la segunda copia", br: "Brenton (1851)" };
   // lo que dice cada nota, en palabras sencillas
   const LLANO = {
     "1": "La edición de Stuttgart (BHS) siguió aquí el códice aunque la forma es discutible; se conserva.",
@@ -1051,6 +1058,10 @@
     if (cat === "var") return ["Otros manuscritos masoréticos (el códice de Alepo, del siglo X d.H.D.) o ediciones impresas (la BHS, la segunda Biblia rabínica de 1524–1525 d.H.D.) leen así. Si dice «cambia el sentido», la diferencia altera lo que se entiende."];
     if (cat === "cot") return [/Brenton/.test(s) ? "Dos digitalizaciones del griego no coinciden en esta palabra. Puede ser un error de una de ellas (al escanear o al teclear) o una diferencia real entre las ediciones; se decide observando el escaneo del impreso de Swete." :
       /códice/.test(s) ? "Dos digitalizaciones del mismo códice hebreo no coinciden. Una de las dos se equivocó al copiarlo; se decide observando la foto del códice." : "Diferencia hallada por el cotejo automático, por revisar."];
+    // L92: la Septuaginta sale de dos copias digitales del mismo impreso, cotejadas palabra por palabra
+    if (cat === "cp") return [/última tirada/.test(s) ? "Swete corrigió su edición al reimprimirla: aquí la primera tirada y la última no dicen lo mismo. Se muestra la última." :
+      "Hay dos copias digitales del impreso de Swete, hechas por separado. Aquí la primera, leída por una máquina, se equivocó o perdió la palabra; la segunda la trae, y así se muestra."];
+    if (cat === "br") return ["Las dos copias digitales de Swete dicen lo mismo en este lugar, así que la diferencia con Brenton es de las ediciones, no un error de copia: Brenton (1851) sigue la edición sixtina de 1587 d.H.D., y Swete, el Codex [Códice] Vaticanus."];
     if (cat === "rev") return ["Esta diferencia ya se revisó una por una: la nota dice qué se decidió y con qué evidencia."];
     if (cat === "lag") return ["La digitalización de Swete parece haber perdido estas palabras (por ejemplo, al pasar de una línea o de una página a otra del impreso): Brenton, que imprime casi el mismo texto, sí las trae. Se muestran entre ⟦ ⟧ y se confirman en el escaneo."];
     if (cat === "mg") return ["Número que el impreso pone en el margen (capítulo o sección) y que la digitalización dejó pegado al texto; no es parte del griego."];
@@ -1684,7 +1695,7 @@
     const fila = (et, ...v) => v.some((x) => x != null && x !== "") ? h("div", { class: "kp-ff-f" }, h("dt", { text: et }), h("dd", {}, ...v)) : null;
     const med = {
       tm: () => M.tm.cotejo.map((x) => h("p", {}, x.con + ": coincide en " + pc(x.iguales) + " de las palabras · difieren " + nf(x.consonantes) + " en consonantes, " + nf(x.vocales) + " en vocales y " + nf(x.acentos) + " en acentos (todas en la cola de revisión)")),
-      lxx: () => [h("p", { text: "Brenton (1851): coincide en " + pc(M.lxx.iguales) + " de " + nf(M.lxx.cotejadas) + " palabras cotejadas; " + nf(M.lxx.por_cotejar) + " señaladas por cotejar con el escaneo; " + nf(M.lxx.sin_cotejo) + " sin cotejo automático (numeración distinta o libro sin Brenton); " + nf(M.lxx.lagunas) + " posibles lagunas de la digitalización; " + nf(M.lxx.aparato) + " entradas del aparato de Swete; análisis por la forma: " + pc(M.lxx.analizadas) + " de las palabras (" + pc(M.lxx.seguras) + " con un solo análisis)." })],
+      lxx: () => [h("p", { text: "Dos copias digitales del impreso, cotejadas palabra por palabra: " + nf(M.lxx.corregidas || 0) + " palabras corregidas o restituidas" + (M.lxx.por_cotejar ? "; " + nf(M.lxx.por_cotejar) + " por cotejar todavía con el escaneo" : "") + "." }), h("p", { text: "Brenton (1851): coincide en " + pc(M.lxx.iguales) + " de " + nf(M.lxx.cotejadas) + " palabras cotejadas; " + nf(M.lxx.sin_cotejo) + " sin cotejar con él (numeración distinta o libro sin Brenton); " + nf(M.lxx.aparato) + " entradas del aparato de Swete; análisis por la forma: " + pc(M.lxx.analizadas) + " de las palabras (" + pc(M.lxx.seguras) + " con un solo análisis)." })],
       sp: () => M.sp.palabras ? [h("p", { text: nf(M.sp.palabras) + " palabras · frente al Texto Masorético: " + nf(M.sp.iguales) + " iguales, " + nf(M.sp.ortografia) + " de ortografía, " + nf(M.sp.lectura) + " lecturas distintas, " + nf(M.sp.de_mas) + " de más y " + nf(M.sp.de_menos) + " de menos · " + nf(M.sp.nablus6) + " lecturas de Nablus 6 anotadas." })] : [h("p", { text: "Solo los cinco primeros libros." })],
       q: () => [h("p", { text: nf(M.q.palabras) + " palabras en " + nf(M.q.versos) + " versos · se ven " + pc(M.q.letras_conservadas) + " de las letras; las diferencias se calculan solo con letras conservadas: " + nf(M.q.iguales) + " iguales, " + nf(M.q.ortografia) + " de ortografía, " + nf(M.q.lectura) + " lecturas distintas, " + nf(M.q.de_mas) + " de más, " + nf(M.q.no_comparables) + " sin letras suficientes." })],
     };
@@ -1759,6 +1770,7 @@
 .kp-capn-q::after, .kp-punto { content: ""; position: absolute; top: 5px; right: 5px; width: 5px; height: 5px; border-radius: 50%; background: var(--oro); }
 .kp-nota { position: relative; text-align: center; font: .8rem/1.4 var(--f-ui); color: var(--tenue); margin: 14px 0; } .kp-nota .kp-punto { position: static; display: inline-block; margin: 0 6px 1px 0; vertical-align: middle; }
 .kp-pie { max-width: 900px; margin: 34px auto 10px; text-align: center; font: .74rem/1.5 var(--f-ui); color: var(--tenue); } .kp-pie p { margin: 4px 0; }
+.kp-nota-jnm { max-width: 900px; margin: 18px auto 0; }
 .kp-cita-jnm { max-width: 900px; margin: 18px auto 0; text-align: center; font: .76rem/1.5 var(--f-ui); color: var(--tenue); }
 .kp-cab-cap { margin-bottom: 14px; } .kp-volver { text-decoration: none; }
 .kp-nav { display: grid; grid-template-columns: 40px minmax(0, 15rem) minmax(0, 11rem) 40px; justify-content: center; align-items: center; gap: 8px; }
