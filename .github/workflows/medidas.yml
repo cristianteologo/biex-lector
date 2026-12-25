@@ -16,8 +16,7 @@ jobs:
       fail-fast: false
       matrix:
         orden:
-          - "node .github/medir/nombres.js"
-          - "CPU=1 node .github/medir/nombres.js"
+          - "node .github/medir/censo.js"
         antes: ["a5f49021bacca7d2c1c5c014a157d9972b202c4f"]
         ahora: [""]
     steps:
