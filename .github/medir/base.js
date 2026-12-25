@@ -24,7 +24,7 @@ function api(url) {
   return d;
 }
 const T = { js: "text/javascript", css: "text/css", html: "text/html; charset=utf-8", json: "application/json", svg: "image/svg+xml", woff2: "font/woff2", webp: "image/webp", png: "image/png", jpg: "image/jpeg", webmanifest: "application/manifest+json", mp3: "audio/mpeg" };
-const Z = new Map(), E = { v: "ahora", lat: 120, red: 0, log: [] };
+const Z = new Map(), E = { v: "ahora", lat: +(process.env.LAT || 120), red: 0, log: [] };
 function servidor(puerto) {
   return new Promise((ok) => http.createServer((q, r) => {
     const u = new URL(q.url, "http://x"); let p = decodeURIComponent(u.pathname);

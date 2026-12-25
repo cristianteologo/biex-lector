@@ -16,12 +16,10 @@ jobs:
       fail-fast: false
       matrix:
         orden:
-          - "node .github/pruebas/escudrina_muelle.js $U && node .github/pruebas/inmediatez.js $U"
-          - "node .github/medir/iconos.js"
-          - "GIRO=1 PASES=2 node .github/medir/iconos.js"
-          - "FINO=1 ORDEN='ahora' node .github/medir/nombres.js"
+          - "AUTOPRUEBA=1 node .github/pruebas/primero.js $U; node .github/pruebas/primero.js $U"
+          - "node .github/medir/giro.js"
         antes: ["3acdf6d18d6c623e1bf95d048bb3b891c38cac34"]
-        ahora: ["698a0a3bef5c8ffa6d712d7f3d312cccdde02372"]
+        ahora: ["c89f1a0141a00f8c961395852f32e193b8012546"]
     steps:
       - uses: actions/checkout@v4
       - name: Medir
@@ -32,7 +30,7 @@ jobs:
         run: |
           npm i --no-save --no-audit --no-fund playwright@1 > /dev/null 2>&1
           npx playwright install --with-deps chromium > /dev/null 2>&1
-          trae() { git fetch -q --depth=1 origin "$1"; mkdir -p "$2"; for f in app.js juego.js app.css index.html coloso3d.js ser3d.js datos/archivos.json; do mkdir -p "$2/$(dirname $f)"; git show "$1:$f" > "$2/$f"; done; }
+          trae() { git fetch -q --depth=1 origin "$1"; mkdir -p "$2"; for f in app.js juego.js app.css index.html coloso3d.js ser3d.js datos/archivos.json .github/pruebas/primero.js .github/pruebas/movimiento.js; do mkdir -p "$2/$(dirname $f)"; git show "$1:$f" > "$2/$f" 2>/dev/null || true; done; }
           trae "$ANTES" /tmp/antes
           if [ -n "$AHORA" ]; then trae "$AHORA" .; fi
           (python3 -m http.server 8790 > /dev/null 2>&1 &) ; sleep 1; export U=http://127.0.0.1:8790/index.html
