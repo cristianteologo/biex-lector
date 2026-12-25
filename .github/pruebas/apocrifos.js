@@ -1,6 +1,9 @@
 // Los libros de la Septuaginta fuera del canon hebreo (datos/apocrifos): capítulos seguidos, versos en orden, el griego sin restos del escaneo
 // (números, letras latinas, § y ¶) y el catálogo de acuerdo con cada texto. Vigila lo que pasaba hasta el 25-dic-2026: Sabiduría saltaba del
 // capítulo 14 al 16 y perdía 3:5–17, a Bel le faltaba el final y 1 Esdras tenía un verso «145».
+// Y que no se pierda nada (BiEx, 25-dic-2026): el texto que se leía antes tiene que salir entero, palabra por palabra, del de ahora y su aparato.
+//   T.ap[capítulo][verso] = entradas en el orden de las palabras (i, el lugar en el verso): ["h", i, n, "lectura"] en lugar de n palabras;
+//   ["o", i, "palabra"] la misma con otro acento o puntuación; ["n", i, "c:v"] ahí empieza ese verso suyo (["n", 0, ""], aquí no empieza ninguno).
 // Uso: node .github/pruebas/apocrifos.js [carpeta datos/apocrifos]     AUTOPRUEBA=1 estropea un texto a propósito y comprueba que lo ve
 "use strict";
 const fs = require("fs"), path = require("path");
@@ -28,11 +31,57 @@ function revisar(c, T, o) {
   return F;
 }
 
+// lo que se leía hasta el 25-dic-2026: versos, palabras y huella del texto (sin contar la forma del apóstrofo ni cómo se codifica un acento)
+const ANTES = {
+  "1ES": [430, 8809, "1ec5c9d0174ae965"],
+  "1MA": [921, 18298, "f6976bd091a79533"],
+  "2MA": [553, 11853, "53dace420bfc2765"],
+  "3MA": [227, 5062, "5450d861f544e819"],
+  "4MA": [481, 7910, "98181664f6870dc5"],
+  "BAR": [141, 2592, "547da7d8a16b4fdb"],
+  "BEL": [36, 763, "c194bd9e7e592d3a"],
+  "JDT": [339, 9082, "aa02462813d42b72"],
+  "LJE": [72, 1262, "a52323b849659ac3"],
+  "ODE": [207, 3502, "49d2b770947f77cf"],
+  "PSS": [332, 4829, "0b6aee6c32e5abf5"],
+  "SUS": [64, 1141, "768654beaf77c6c8"],
+  "TOB": [243, 5449, "6822c196d2e55d37"],
+  "WIS": [424, 6733, "949d18f7d6bb9753"],
+};
+const forma = (w) => w.replace(/^[᾿ʼ’](?=[ΑΕΗΙΟΥΩ])/, "\u0313").replace(/^\u0313(.)/, "$1\u0313").replace(/[’᾽'᾿]/g, "ʼ").normalize("NFC");
+const huella = (V) => { // {"c:v": [palabras]}
+  const K = Object.keys(V).sort((a, b) => { const [x, y] = a.split(":").map(Number), [z, w] = b.split(":").map(Number); return x - z || y - w; });
+  const t = K.map((k) => k + " " + V[k].map(forma).join(" ")).join("\n");
+  return [K.length, K.reduce((n, k) => n + V[k].length, 0), require("crypto").createHash("sha256").update(t).digest("hex").slice(0, 16)];
+};
+function rehacer(T) {
+  const V = {}; let act = null;
+  const abre = (cv) => { act = cv; V[cv] = V[cv] || []; };
+  const pon = (t) => { for (const w of t.split(" ")) { const m = /^⟨(\d+:\d+)⟩$/.exec(w); if (m) abre(m[1]); else if (w) V[act].push(w); } };
+  for (const c of Object.keys(T.caps).map(Number).sort((a, b) => a - b)) for (const [v, t] of c ? T.caps[c] : []) {
+    const W = t.split(" "), es = ((T.ap || {})[c] || {})[v] || [];
+    if (!es.some((e) => e[0] === "n" && !e[2])) abre(c + ":" + v);
+    let i = 0;
+    for (const e of es) {
+      if (e[0] === "n" && !e[2]) continue;
+      pon(W.slice(i, e[1]).join(" ")); i = Math.max(i, e[1]);
+      if (e[0] === "n") abre(e[2]); else if (e[0] === "o") { pon(e[2]); i += e[3] || 1; } else { pon(e[3]); i += e[2]; }
+    }
+    pon(W.slice(i).join(" "));
+  }
+  return V;
+}
+function perdido(c, T) {
+  if (!ANTES[c]) return [c + ": falta la huella de lo que se leía antes"];
+  const h = huella(rehacer(T));
+  return String(h) === String(ANTES[c]) ? [] : [c + ": del texto y su aparato no sale el que se leía antes (" + h.join(", ") + "; tenía que dar " + ANTES[c].join(", ") + ")"];
+}
+
 const cat = {};
 for (const g of leer("catalogo.json").cats) for (const o of g.obras) cat[o.c] = o;
 const T = {};
 for (const f of fs.readdirSync(path.join(DIR, "textos"))) { const t = leer("textos/" + f); if (/Cotejado palabra por palabra/.test(t.fuente)) T[t.c] = t; }
-const fallos = Object.keys(T).flatMap((c) => revisar(c, T[c], cat[c]));
+const fallos = Object.keys(T).flatMap((c) => [...revisar(c, T[c], cat[c]), ...perdido(c, T[c])]);
 if (Object.keys(T).length < 14) fallos.push("solo " + Object.keys(T).length + " textos cotejados; son 14");
 
 if (process.env.AUTOPRUEBA) {
@@ -44,7 +93,10 @@ if (process.env.AUTOPRUEBA) {
   ve("versos perdidos", (x) => { x.caps[3] = x.caps[3].filter(([v]) => v < 5 || v > 17); }, /el catálogo dice/);
   ve("un verso fuera de orden", (x) => { x.caps[5].reverse(); }, /va después/);
   ve("un número de verso imposible", (x) => { x.caps[5][x.caps[5].length - 1][0] = 145; }, /salta al 145/);
+  const pierde = (que, f) => { const x = copia(); f(x); const r = perdido("WIS", x); console.log((r.length ? "  ✓ autoprueba: ve " : "✗ AUTOPRUEBA: no ve ") + que); if (!r.length) fallos.push("autoprueba: " + que); };
+  pierde("una nota borrada del aparato", (x) => { const v = Object.keys(x.ap[1])[0]; delete x.ap[1][v]; });
+  pierde("una palabra cambiada en el texto sin tocar el aparato", (x) => { x.caps[2][0][1] = x.caps[2][0][1].replace(/^\S+/, "καὶ"); });
   ve("restos del escaneo", (x) => { x.caps[1][0][1] += " §4 ¶"; }, /trae «/);
 }
 if (fallos.length) { console.log("✗ " + fallos.length + " fallos en datos/apocrifos:\n  " + fallos.slice(0, 40).join("\n  ")); process.exit(1); }
-console.log("✓ " + Object.keys(T).length + " libros de la Septuaginta fuera del canon hebreo: capítulos seguidos, versos en orden y griego sin restos del escaneo");
+console.log("✓ " + Object.keys(T).length + " libros de la Septuaginta fuera del canon hebreo: capítulos seguidos, versos en orden, griego sin restos del escaneo y, con su aparato, ni una palabra perdida de las " + Object.keys(T).reduce((n, c) => n + ANTES[c][1], 0) + " que se leían antes");

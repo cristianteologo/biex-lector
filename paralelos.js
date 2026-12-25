@@ -321,9 +321,49 @@
         o.tl || o.or ? h("p", { class: "kp-obra-es", text: o.es }) : null,
         h("div", { class: "kp-nav kp-nav-obra" }, flecha(X.ICO.izq, "Capítulo anterior", lista[i - 1]), sCap, flecha(X.ICO.der, "Capítulo siguiente", lista[i + 1]))),
       h("div", { class: "kp-banda", role: "note" }, h("span", { class: "kp-banda-sello", text: "En construcción" }), h("span", { class: "kp-banda-t", text: "Texto base " + (o.lengua.split(" (")[0]) + ", sin traducir · " + o.fecha + " · capítulos y versos de la edición; las perícopas se sumarán" })),
-      h("ol", { class: "kp-obra-v", lang: "grc" }, (T.caps[String(cap)] || []).map(([v, t]) => h("li", { value: String(v), id: "kp-v" + v }, h("span", { class: "kp-numv", "aria-hidden": "true", text: v ? String(v) : "" }), h("span", { class: "kp-obra-t", text: t })))), // el verso 0 es el saludo de la carta, antes del verso 1 (sin número)
+      h("ol", { class: "kp-obra-v", lang: "grc" }, (T.caps[String(cap)] || []).map(([v, t]) => h("li", { value: String(v), id: "kp-v" + v }, h("span", { class: "kp-numv", "aria-hidden": "true", text: v ? String(v) : "" }), h("span", { class: "kp-obra-t", text: t }), ...aparatoObra(T, cap, v, t)))), // el verso 0 es el saludo de la carta, antes del verso 1 (sin número)
+      T.nc && T.nc[cap] ? h("p", { class: "jnm-nota kp-nota-jnm", role: "note" }, h("b", { text: "Nota crítica." }), " " + T.nc[cap]) : null,
       h("footer", { class: "kp-pie" }, h("p", { text: T.fuente }))));
     if (X.restaurando && X.restaurando()) X.intentarRestaurar(); else X.alTope();
+  }
+  // El aparato de cada verso (BiEx, 25-dic-2026: «que no se pierda nada, todas esas diferencias siempre tienen que quedar registradas en el
+  // aparato crítico»): con el texto y estas notas se rehace, palabra por palabra, el que se leía antes. Qué es cada entrada, en la prueba apocrifos.js.
+  const OTRO = {
+    copia: { cat: "Corregido con la segunda copia", cl: "cp", el: "la primera copia digital", dice: "dice", llano: "Hay dos copias digitales del impreso de Swete, hechas por separado. La primera, leída por una máquina, se equivocaba o perdía palabras; la segunda las trae, y así se muestra. Aquí queda lo que decía la primera." },
+  };
+  function aparatoObra(T, cap, v, t) {
+    const es = ((T.ap || {})[cap] || {})[v], O = OTRO[T.apt];
+    if (!es || !O) return [];
+    const W = t.split(" "), M = O.el[0].toUpperCase() + O.el.slice(1), gr = (x) => h("span", { lang: "grc", text: "«" + x + "»" });
+    // ⟨2:8⟩ dentro de una lectura: ahí empieza ese verso en el otro texto
+    const lee = (x) => h("span", { lang: "grc" }, "«", x.split(/(⟨\d+:\d+⟩) ?/).map((p) => (p[0] === "⟨" ? h("b", { class: "kp-ap-n", text: p.slice(1, -1) + " " }) : p)), "»");
+    const notas = [], meras = [], cuenta = [];
+    let suelto = false;
+    for (const [k, i, n, x, errata, sitio] of es) {
+      if (k === "o") { const m = x || 1; meras.push([W.slice(i, i + m).join(" "), n]); continue; }
+      if (k === "n") {
+        if (!n) suelto = true;
+        else if (!i) { suelto = false; cuenta.push(["En " + O.el + ", este verso es el " + n + "."]); }
+        else cuenta.push(["En " + O.el + ", desde ", gr(W[i]), " es el verso " + n + "."]);
+        continue;
+      }
+      const lema = W.slice(i, i + n).join(" "), tras = i ? ["Tras ", gr(W[i - 1]), ", "] : ["Al principio, "];
+      if (!i && /^⟨/.test(x)) suelto = false;
+      notas.push(n && x ? [gr(lema), ": " + O.el + " " + O.dice + " ", lee(x), errata ? ". Parece una errata de su copia digital." : "."]
+        : n && sitio ? [gr(lema), ": " + O.el + " lo trae en otro lugar, en su verso " + sitio + "."]
+          : n ? (n === W.length ? ["Este verso no está en " + O.el + "."] : [gr(lema), ": no está en " + O.el + "."])
+            : [...tras, O.el + (sitio ? " trae " : " añade "), lee(x), sitio ? ", que aquí es " + sitio + "." : "."]);
+    }
+    if (suelto && !(notas.length === 1 && es.some((e) => e[0] === "h" && e[2] === W.length))) cuenta.unshift(["En " + O.el + ", este verso va dentro del anterior."]);
+    if (meras.length) notas.push(["Solo cambian el acento, la mayúscula, la puntuación o el espacio. " + M + " " + O.dice + " ", meras.flatMap(([a, b], j) => [j ? ", " : "", gr(b), " por ", gr(a)]), "."]);
+    const L = [...notas, ...cuenta];
+    const caja = h("div", { class: "kp-ap kp-obra-ap", lang: "es", hidden: true });
+    let listo = false;
+    const btn = h("button", { type: "button", class: "kp-vb", "aria-expanded": "false", title: "Aparato crítico: en qué se aparta " + O.el, onclick: () => {
+      if (!listo) { listo = true; caja.append(h("ul", { class: "kp-ap-l" }, L.map((x) => h("li", { class: "kp-ap-e" }, h("div", { class: "kp-ap-tec" }, h("span", { class: "kp-ap-cat kp-ap-cat-" + O.cl, text: O.cat }), x)))), h("div", { class: "kp-ap-llano" }, h("span", { class: "kp-ap-ll-t", text: "En palabras sencillas: " }), O.llano)); }
+      caja.hidden = !caja.hidden; btn.setAttribute("aria-expanded", String(!caja.hidden));
+    } }, h("span", { text: "Aparato" }), h("b", { text: String(L.length) }));
+    return [h("div", { class: "kp-obra-b", lang: "es" }, btn), caja];
   }
 
   // ------------------------------------------------------------------ estado de la revisión (lo que el público debe saber)
@@ -1978,6 +2018,8 @@ html[data-mov="no"] .kp-foco::before { animation: none; opacity: 0; }
 .kp-nav-obra { grid-template-columns: 44px minmax(0, 1fr) 44px; max-width: 420px; margin-inline: auto; }
 .kp-obra-v { max-width: 860px; margin: 18px auto 0; padding: 0; list-style: none; display: grid; gap: 10px; }
 .kp-obra-v li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 10px; align-items: baseline; padding-bottom: 10px; border-bottom: 1px solid var(--linea-2); }
+.kp-obra-b, .kp-obra-ap { grid-column: 2; } .kp-obra-b { display: flex; margin-top: -2px; } .kp-ap.kp-obra-ap { padding: 2px 0 6px; } .kp-ap.kp-obra-ap[hidden] { display: none; }
+.kp-ap-n { font: 600 .74rem/1 var(--f-ui); color: var(--oro); }
 .kp-obra-t { font-family: var(--f-griego); font-size: var(--kp-t-gr); line-height: calc(1.7 * var(--lh)); color: var(--tinta); overflow-wrap: anywhere; }
 @media (max-width: 1023px) { .kp-c::before { color: var(--kp-x, var(--tenue)); } .kp-fv > .kp-c-tm, .kp-fv > .kp-c-sp, .kp-fv > .kp-c-q, .kp-fv > .kp-c-lxx { border-width: 0 0 0 3px; border-style: solid; border-color: color-mix(in srgb, var(--kp-x) 60%, transparent); padding: 0 0 0 10px; } }
 /* (Neon, 2-dic-2026) anclaje limpio de perícopas, créditos replegados, enlace al ranking y ficha de análisis mnemotécnica */
