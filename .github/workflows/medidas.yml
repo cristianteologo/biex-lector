@@ -16,8 +16,6 @@ jobs:
       fail-fast: false
       matrix:
         orden:
-          - "CPU=1 node .github/medir/menus.js"
-          - "CPU=4 node .github/medir/menus.js"
           - "QUE=arbol node .github/medir/giro.js"
           - "QUE=fruto node .github/medir/giro.js"
           - "QUE=tesoro node .github/medir/giro.js"
@@ -25,20 +23,30 @@ jobs:
           - "QUE=coloso node .github/medir/giro.js"
           - "QUE=portada node .github/medir/giro.js"
           - "QUE=mapa node .github/medir/giro.js"
-          - "QUE=ficha node .github/medir/giro.js"
-          - "node .github/medir/toques_giro.js"
-          - "node .github/medir/nueva.js"
-          - "node .github/medir/soltar.js"
-          - "node .github/medir/red.js"
+          - "DE=arbol node .github/medir/toques_giro.js"
+          - "DE=tesoro node .github/medir/toques_giro.js"
+          - "DE=coloso node .github/medir/toques_giro.js"
+          - "SER=1 DE=ser node .github/medir/toques_giro.js"
+          - "CPU=1 node .github/medir/arbol.js"
+          - "CPU=4 node .github/medir/arbol.js"
+          - "CPU=1 SER=1 node .github/medir/arbol.js"
+          - "CAPA=1 node .github/medir/igual.js"
+          - "node .github/pruebas/movimiento.js"
+          - "AUTOPRUEBA=1 node .github/pruebas/movimiento.js"
+        antes: ["a5f49021bacca7d2c1c5c014a157d9972b202c4f"]
+        ahora: [""]
     steps:
       - uses: actions/checkout@v4
       - name: Medir
         env:
-          ANTES: 582d94f7c6c4dde444955c0bcdfdafe8d382e3fe
+          ANTES: ${{ matrix.antes }}
+          AHORA: ${{ matrix.ahora }}
           ORDEN_CORRE: ${{ matrix.orden }}
         run: |
-          git fetch -q --depth=1 origin "$ANTES"
           npm i --no-save --no-audit --no-fund playwright@1 > /dev/null 2>&1
           npx playwright install --with-deps chromium > /dev/null 2>&1
-          mkdir -p /tmp/antes && for f in app.js juego.js app.css index.html coloso3d.js ser3d.js; do git show "$ANTES:$f" > "/tmp/antes/$f"; done
-          eval "$ORDEN_CORRE"
+          trae() { git fetch -q --depth=1 origin "$1"; mkdir -p "$2"; for f in app.js juego.js app.css index.html coloso3d.js ser3d.js; do git show "$1:$f" > "$2/$f"; done; }
+          trae "$ANTES" /tmp/antes
+          if [ -n "$AHORA" ]; then trae "$AHORA" .; fi
+          (python3 -m http.server 8790 > /dev/null 2>&1 &) ; sleep 1
+          case "$ORDEN_CORRE" in *pruebas/movimiento*) eval "$ORDEN_CORRE http://127.0.0.1:8790/index.html";; *) eval "$ORDEN_CORRE";; esac

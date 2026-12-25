@@ -1,19 +1,14 @@
 // Giroscopio: qué cuesta cada cuadro y cómo se mueve de verdad cada pieza, con variantes que quitan una causa a la vez
 const B = require("./base"), { espera } = B, CPU = +(process.env.CPU || 4), QUE = process.env.QUE;
-const S25 = [".ser-in", ".jg-pd-tilt", ".jg-pd-holo", ".jg-lauro-holo", ".jg-lauro-tilt", ".jg-pp-halo", ".jg-pp-tilt", ".jg-pp-holo", ".jg-pp-sombra", ".jg-col-25d", ".co-medidor", ".ap-gr-b", ".ap-gr-som", ".ap-gr-holo", ".fr-holo", ".fr-gr", ".fr-gr-som", ".lk-libs>summary", ".lk-lib-a", ".jg-col-fx", ".jg-col-holo", ".jg-col-aura", ".hero", ".hero .acciones", ".mp-marco"];
-const cssT = ".ap-gr-b,.fr-gr,.mp-marco,.lk-libs>summary::after,.lk-lib-a::after{transition:none!important}";
-const cssG = ".ap-gr-holo,.fr-holo{background:linear-gradient(126deg,transparent 34%,rgba(255,214,132,.36) 46%,rgba(146,232,255,.38) 50.5%,rgba(255,154,220,.34) 55%,transparent 67%)!important}.jg-pd-holo,.jg-lauro-holo{background:linear-gradient(124deg,transparent 34%,rgba(255,244,200,.42) 47%,rgba(146,232,255,.42) 52%,rgba(244,174,255,.32) 57%,transparent 70%)!important}";
-const cssH = ".ap-gr-holo::after,.fr-holo::after,.jg-pd-holo::after,.jg-lauro-holo::after{transform:none!important}";
-const cssP = '@property --px25{syntax:"<number>";inherits:false;initial-value:0}@property --py25{syntax:"<number>";inherits:false;initial-value:0}' + S25.map((x) => x + "::after," + x + "::before").join(",") + "{--px25:inherit;--py25:inherit}";
-const locales = [/\/app\.js(\?|$)/, (t) => { const a = 'const st = document.documentElement.style;\n      st.setProperty("--px25", x.toFixed(3));\n      st.setProperty("--py25", y.toFixed(3));'; if (!t.includes(a)) console.log("✗ no se halló escribirCss"); return t.replace(a, 'const X = x.toFixed(3), Y = y.toFixed(3); for (const e of document.querySelectorAll(' + JSON.stringify(S25.join(",")) + ')) { e.style.setProperty("--px25", X); e.style.setProperty("--py25", Y); }'); }];
-const VAR = { "hoy": {}, "sin transición": { css: cssT }, "brillo quieto": { css: cssG + cssH }, "variables en su sitio": { css: cssP, cambia: [locales] }, "transición y variables": { css: cssP + cssT, cambia: [locales] }, "las tres": { css: cssP + cssT + cssG + cssH, cambia: [locales] } };
+const cssC = ".ap-gr-holo,.fr-holo{will-change:transform}";
+const VAR = { "antes": { v: "antes" }, "ahora": { v: "ahora" }, "ahora, brillo en su capa": { v: "ahora", css: cssC } };
 const baja = (sel) => "(() => { const e = document.querySelector('" + sel + "'); if (e) e.scrollIntoView({ block: 'center', behavior: 'instant' }); return !!e; })()";
 const ESC = {
   arbol: ["#/escudrina/arbol", baja(".ap-gr-b"), ".ap-gr-b"], fruto: ["#/escudrina/arbol", baja(".fr-gr"), ".fr-gr"], tesoro: ["#/escudrina/tesoro", baja(".ao7-pieza[data-tam=\"64\"]"), ".ao7-pieza[data-tam=\"64\"] .ao7-escena"], piedras: ["#/escudrina/tesoro", baja(".jg-piedra.tiene"), ".jg-pd-tilt"],
   coloso: ["#/escudrina/coloso", "scrollTo(0,0)", ".jg-col-25d"], portada: ["#/", "scrollTo(0,0)", ".hero .acciones"], mapa: ["#/mapa", baja(".mp-marco"), ".mp-marco"], ficha: ["#/escudrina/tesoro", baja(".ao7-pieza[data-tam=\"64\"]"), "dialog .ao7-abierta .ao7-escena"],
 };
-(async () => { await B.servidor(8766); const [h, prep, sel] = ESC[QUE], filas = [], vars = QUE === "tesoro" || QUE === "coloso" || QUE === "portada" || QUE === "mapa" || QUE === "ficha" ? ["hoy", "variables en su sitio", "transición y variables"] : Object.keys(VAR);
-  for (const v of vars) { const o = VAR[v], s = await B.abrir({ css: o.css, cambia: o.cambia, args: [] }), { p, c } = s;
+(async () => { await B.servidor(8766); const [h, prep, sel] = ESC[QUE], filas = [], vars = QUE === "arbol" || QUE === "fruto" ? Object.keys(VAR) : ["antes", "ahora"];
+  for (const v of vars) { const o = VAR[v]; B.E.v = o.v; const s = await B.abrir({ css: o.css }), { p, c } = s;
     await p.goto("http://127.0.0.1:8766/index.html#/escudrina"); await p.waitForSelector(".jg-muelle a[data-s='mundo']", { timeout: 60000 }); await espera(2500); await s.ir(h, 5000); const hay = await p.evaluate(prep); await espera(1500);
     if (QUE === "ficha") { await p.evaluate(() => { const e = document.querySelector('.ao7-pieza[data-tam="64"]'); const b = e.closest("button,a") || e.parentElement; b.click(); }); await espera(2500); }
     const n = await p.evaluate((sel) => [document.querySelectorAll("*").length, document.querySelectorAll(sel).length], sel); await s.cpu(CPU);
