@@ -16,21 +16,11 @@ jobs:
       fail-fast: false
       matrix:
         orden:
-          - "QUE=arbol node .github/medir/giro.js"
-          - "QUE=fruto node .github/medir/giro.js"
-          - "QUE=tesoro node .github/medir/giro.js"
-          - "QUE=piedras node .github/medir/giro.js"
-          - "QUE=coloso node .github/medir/giro.js"
-          - "QUE=portada node .github/medir/giro.js"
-          - "QUE=mapa node .github/medir/giro.js"
-          - "DE=arbol node .github/medir/toques_giro.js"
-          - "DE=tesoro node .github/medir/toques_giro.js"
-          - "DE=coloso node .github/medir/toques_giro.js"
-          - "SER=1 DE=ser node .github/medir/toques_giro.js"
-          - "CPU=1 node .github/medir/arbol.js"
-          - "CPU=4 node .github/medir/arbol.js"
-          - "CPU=1 SER=1 node .github/medir/arbol.js"
-          - "CAPA=1 node .github/medir/igual.js"
+          - "RUTA='#/' node .github/medir/igual.js"
+          - "RUTA='#/mapa' node .github/medir/igual.js"
+          - "RUTA='#/escudrina/arbol' node .github/medir/igual.js"
+          - "RUTA='#/escudrina/tesoro' node .github/medir/igual.js"
+          - "RUTA='#/escudrina/coloso' node .github/medir/igual.js"
           - "node .github/pruebas/movimiento.js"
           - "AUTOPRUEBA=1 node .github/pruebas/movimiento.js"
         antes: ["a5f49021bacca7d2c1c5c014a157d9972b202c4f"]

@@ -59,7 +59,7 @@ const INI = ([yo, o]) => {
   addEventListener("pointerup", (e) => { if (!L.t) L.t = e.timeStamp; }, true);
 };
 async function abrir(o = {}) {
-  const b = o.ctx ? null : await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"].concat(o.args || []) });
+  const b = o.ctx ? null : await chromium.launch(o.sinGl ? {} : { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"].concat(o.args || []) });
   const op = { bypassCSP: true, viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, deviceScaleFactor: o.dpr || 2, serviceWorkers: o.sw ? "allow" : "block", locale: "es-CO", timezoneId: "America/Bogota" };
   const ctx = o.ctx || await b.newContext(op); if (!o.ctx) await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   if (o.cambia) for (const [re, f] of o.cambia) await ctx.route(re, async (r) => { const q = await r.fetch(); await r.fulfill({ response: q, body: f(await q.text()) }); });
