@@ -4,10 +4,12 @@
 //      suene en koiné una vez y quede apuntada para repasarla;
 //   3) el sensor de movimiento llegue a la arena y se suelte al salir;
 //   4) al salir, un libro se abra y se vea (BiEx, 23-dic-2026: «la pantalla se puso negra»), y en la tarjeta final cada palabra se oiga otra vez;
-//   5) donde no puede ir (sin WebGL2, con otro Coloso, sin cargas, con «Sin animaciones» o si su archivo no llega) quede el combate de siempre.
+//   5) la Arena (Mateo 7:24) entre por su calendario: su tarjeta avise de la brecha que resbala, la brecha resbale y se quede quieta sobre la peña,
+//      el golpe dado allí llegue al servidor y la tarjeta final muestre su verso, el de los datos;
+//   6) donde no puede ir (sin WebGL2, con otro Coloso, sin cargas, con «Sin animaciones» o si su archivo no llega) quede el combate de siempre.
 // El juego va simulado: nada llega al servidor. Los límites con que él juzga cada ataque no se prueban aquí.
 // Uso: python3 -m http.server 8766 (en la raíz del repositorio) y node .github/pruebas/arena.js [url]
-// Opcional: SOLO=pelea|casos  CAPTURAS=carpeta  AUTOPRUEBA=1 (no deja llegar el archivo de la arena y comprueba que la prueba lo ve)
+// Opcional: SOLO=pelea|pena|casos  CAPTURAS=carpeta  AUTOPRUEBA=1 (no deja llegar el archivo de la arena y comprueba que la prueba lo ve)
 require("./aislar"); // ninguna prueba llama al servidor real del juego ni al sitio publicado (aislar.js)
 const { chromium } = require("playwright");
 const fs = require("fs"), path = require("path");
@@ -23,12 +25,13 @@ const YO = {
   dob: 0, asegurado: true, emb: { l: "α", c: 2 }, vc: 420, vt: 420, hoy: { f: "2026-12-01", v: 14, m: 18, c: 1, xp: 180 }, mis: [], piedras: [], lauros: 1, avisos: [], invi: { unidos: 2, conf: 1 },
 };
 const HABILIDADES = { golpe: { cargas: 1, dano: 100 }, palabra: { cargas: 2, dano: 260 }, fuerza: { cargas: 4, dano: 620 } };
-const JEFES = { ruido: "El Coloso del Ruido", cansancio: "El Coloso del Cansancio" };
+const JEFES = { ruido: "El Coloso del Ruido", arena: "El Coloso de la Arena", cansancio: "El Coloso del Cansancio" }, CITAS = { arena: "MAT 7:24" };
+const PENA = JSON.parse(fs.readFileSync(path.join(__dirname, "../../datos/libros/MAT.json"), "utf8")).caps[7].find((v) => v.v === 24);
 
 async function abrir(b, { jefe = "ruido", cargas = 6, quieto = false, sinGL = false, sinArchivo = false } = {}) {
   const E = { vida: 182000, cargas, golpes: [] };
   const coloso = () => ({
-    estado: "activo", jefe: { id: jefe, nombre: JEFES[jefe], cita: "Santiago 1:19" }, vida: E.vida, vidaMax: 250000, cargas: E.cargas, cargasMax: 6, cargaEn: E.cargas < 6 ? Date.now() + 108e5 : 0, habilidades: HABILIDADES,
+    estado: "activo", jefe: { id: jefe, nombre: JEFES[jefe], cita: CITAS[jefe] || "Santiago 1:19" }, vida: E.vida, vidaMax: 250000, cargas: E.cargas, cargasMax: 6, cargaEn: E.cargas < 6 ? Date.now() + 108e5 : 0, habilidades: HABILIDADES,
     participantes: 31, miAporte: 4210, fin: Date.now() + 2592e5, semana: "4", top: [], premio: {},
   });
   const ctx = await b.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 1, bypassCSP: true, isMobile: true, hasTouch: true, reducedMotion: quieto ? "reduce" : "no-preference" });
@@ -90,10 +93,12 @@ const mira = (p) => p.evaluate(() => {
         await p.waitForTimeout(1500); const v = await p.evaluate(() => ({ dicho: window.BiExKoine && window.BiExKoine.ultimo(), sabe: Object.keys(JSON.parse(localStorage.getItem("biex:jg:griego") || "{}")).length }));
         juzga(!!v.dicho && v.dicho.forma === PALABRA && v.dicho.repetir === 1 && v.sabe === 1, "la dice en koiné, una vez, y la apunta para repasarla");
         await brecha(); await p.click($(".bc-mo [data-h=golpe]")); await p.waitForTimeout(1200);
+        await p.evaluate(() => { window.__suena = 0; const f = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...a) { window.__suena++; return f.apply(this, a); }; });
         for (const an of [0.4, 2.2, -1.2, 1.2, 3.0]) { const x = Math.cos(an) * 85, y = Math.sin(an) * 85; await p.mouse.move(206 - x, 330 - y); await p.mouse.down(); await p.mouse.move(206 + x, 330 + y, { steps: 4 }); await p.mouse.up(); await p.waitForTimeout(60); }
+        const suenan = await p.evaluate(() => window.__suena); juzga(suenan >= 4, `cada tajo suena y golpea (${suenan} sonidos en cinco tajos)`); // del 23 al 25-dic-2026 los tajos no sonaban ni empujaban al Coloso
         const c2 = await llega(2); juzga(sano(c2, "golpe"), `los tajos llegan al servidor: ${JSON.stringify(c2 || null)}`); await foto(p, "arena_golpe");
         const final = await p.waitForSelector($(".bc-fin.ve .bc-oye"), { timeout: 90000 }).then(() => true, () => false); let veces = 0;
-        if (final) { await p.waitForTimeout(900); await p.evaluate(() => { window.__suena = 0; const f = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...a) { window.__suena++; return f.apply(this, a); }; }); for (let i = 0; i < 2; i++) { await p.click($(".bc-fin .bc-oye")); await p.waitForTimeout(1700); } veces = await p.evaluate(() => window.__suena); }
+        if (final) { await p.waitForTimeout(900); await p.evaluate(() => { window.__suena = 0; }); for (let i = 0; i < 2; i++) { await p.click($(".bc-fin .bc-oye")); await p.waitForTimeout(1700); } veces = await p.evaluate(() => window.__suena); }
         juzga(final && veces >= 2 && (await mira(p)).arena, `en la tarjeta final, tocar la palabra la dice otra vez y no sale de la arena (${veces} de 2)`);
         await p.goBack(); await p.waitForTimeout(1800); const f = await mira(p), quieto = await p.evaluate(() => window.BiExSer3D.motor.Marcha.Giro.lee(0.05)[0]);
         juzga(!f.arena && !f.quietos && !f.clases && f.ruta === "#/escudrina/coloso" && quieto === 0, "Atrás la cierra, suelta el sensor y deja la página como estaba");
@@ -102,6 +107,22 @@ const mira = (p) => p.evaluate(() => {
         const centro = await p.evaluate(() => { const e = document.elementFromPoint(innerWidth / 2, innerHeight / 2); return !!e && !!e.closest("main") && getComputedStyle(e).position !== "fixed"; });
         juzga(!t.length && centro, "después se abre un libro y se ve" + (t.length ? ": lo tapa " + t.join(", ") : ""));
       }
+      if (s.errores.length) juzga(false, "errores: " + s.errores.slice(0, 2).join("; ")); await s.cerrar();
+    }
+    if (!AUTOPRUEBA && (!SOLO || SOLO === "pena")) {
+      const s = await abrir(b, { jefe: "arena", cargas: 1 }), p = s.p, $ = (q) => "#jg-arena3d " + q; juzga((await mira(p)).entrar === "sí", "el Coloso de la Arena ofrece su arena"); await p.click(".jg-col-3d .btn");
+      if (await p.waitForSelector($(".bc-ini.ve"), { timeout: 120000 }).then(() => true, () => false)) {
+        const c = await p.evaluate((q) => { const v = (x) => { const e = document.querySelector("#jg-arena3d " + x); return !!e && !!e.offsetParent; }, d = document.querySelector("#jg-arena3d .bc-ini > div"); return { n: document.querySelector("#jg-arena3d .bc-iT").textContent, pena: v(".bc-iP"), sellos: v(".bc-iS"), ancho: d.scrollWidth <= d.clientWidth + 1 }; }); await foto(p, "pena_inicio");
+        juzga(c.n === JEFES.arena && c.pena && !c.sellos && c.ancho, `su tarjeta explica la brecha que resbala (${JSON.stringify(c)})`);
+        await p.evaluate(() => { window.__dT = []; const e = document.querySelector("#jg-arena3d .bc-dT"); new MutationObserver(() => { const t = e.textContent; if (window.__dT[window.__dT.length - 1] !== t) window.__dT.push(t); }).observe(e, { childList: true, characterData: true, subtree: true }); });
+        await p.click($(".bc-iB")); const dicho = (t) => p.waitForFunction((t2) => window.__dT.includes(t2), t, { timeout: 150000, polling: 60 }).then(() => true, () => false), ahora = (t) => p.waitForFunction((t2) => document.querySelector("#jg-arena3d .bc-dT").textContent === t2, t, { timeout: 60000, polling: 30 }).then(() => true, () => false);
+        await p.waitForSelector($(".bc-mo.ve"), { timeout: 150000 }).catch(() => 0); await p.click($(".bc-mo [data-h=golpe]")); const resbala = await dicho("La brecha resbala"); await foto(p, "pena_resbala"); const quieta = await ahora("Quieta sobre la peña"); await foto(p, "pena_quieta");
+        juzga(resbala && quieta, "la brecha resbala y luego se queda quieta sobre la peña");
+        for (const an of [0.4, 2.2, -1.2, 1.2, 3.0]) { const x = Math.cos(an) * 85, y = Math.sin(an) * 85; await p.mouse.move(206 - x, 330 - y); await p.mouse.down(); await p.mouse.move(206 + x, 330 + y, { steps: 4 }); await p.mouse.up(); await p.waitForTimeout(60); }
+        for (let i = 0; i < 400 && !s.E.golpes.length; i++) await p.waitForTimeout(100); const g = s.E.golpes[0]; juzga(!!g && g.hab === "golpe" && g.calidad > 0 && g.calidad <= 1 && !!g.resumen && g.resumen.g.length > 0, `el golpe dado allí llega al servidor: ${JSON.stringify(g || null)}`);
+        const fin = await p.waitForSelector($(".bc-fin.ve"), { timeout: 90000 }).then(() => true, () => false); await p.waitForTimeout(1500); await foto(p, "pena_final"); const v = await p.evaluate(() => ({ c: document.querySelector("#jg-arena3d .bc-fC").textContent, v: document.querySelector("#jg-arena3d .bc-fV").textContent.replace(/\s+/g, " ").trim() }));
+        juzga(fin && /7:24/.test(v.c) && v.v.includes((PENA.o || PENA.t).slice(0, 24)), `al final muestra su verso, el de los datos: ${v.c} · «${v.v.slice(0, 60)}…»`);
+      } else juzga(false, "la Arena no abrió");
       if (s.errores.length) juzga(false, "errores: " + s.errores.slice(0, 2).join("; ")); await s.cerrar();
     }
     if (!AUTOPRUEBA && (!SOLO || SOLO === "casos")) for (const [nombre, o, espera] of [
