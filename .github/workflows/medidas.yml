@@ -16,9 +16,9 @@ jobs:
       fail-fast: false
       matrix:
         orden:
-          - "for q in arbol fruto tesoro piedras; do QUE=$q node .github/medir/giro.js; done"
+          - "AUTOPRUEBA=1 node .github/pruebas/primero.js $U && node .github/pruebas/primero.js $U && node .github/pruebas/primero.js $U"
         antes: ["3acdf6d18d6c623e1bf95d048bb3b891c38cac34"]
-        ahora: ["c89f1a0141a00f8c961395852f32e193b8012546"]
+        ahora: ["2c689311c7211ca5509e4a2bc4160e9867a63935"]
     steps:
       - uses: actions/checkout@v4
       - name: Medir
