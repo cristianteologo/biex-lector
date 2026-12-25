@@ -15423,6 +15423,15 @@
         if (e._ve25) inclinar25(e);
       }
     };
+    // lo que se pinta con el teléfono quieto (una sección que llega, una tarjeta que se refresca, una ventana que se abre) nace con la última
+    // inclinación, antes de verse; solo se vigila en las secciones que la usan
+    const mo25 = window.MutationObserver ? new MutationObserver(() => escribirCss(ax, ay)) : null;
+    let mira25 = false;
+    const reescribir = () => {
+      const si = escenaCss();
+      if (mo25 && si !== mira25) { mira25 = si; if (si) mo25.observe(document.documentElement, { childList: true, subtree: true }); else mo25.disconnect(); }
+      escribirCss(si ? ax : 0, si ? ay : 0);
+    };
     const paso = (ahora) => {
       raf25 = 0;
       if (bloqueado()) { ultF = 0; return; }
@@ -15509,22 +15518,18 @@
       my = Math.max(-0.85, Math.min(0.85, ((e.clientY / Math.max(1, window.innerHeight)) - 0.5) * 1.6));
       despertar25();
     }, { passive: true });
-    window.addEventListener("hashchange", () => {
-      if (!escenaCss()) escribirCss(0, 0);
-      else escribirCss(ax, ay);
-    });
-    // con una ventana abierta la inclinación se detiene: lo que trae la ventana nace con la última, como el resto de la página
-    document.addEventListener("biex:modal-abierto", () => { if (escenaCss()) escribirCss(ax, ay); });
+    window.addEventListener("hashchange", reescribir);
     const api = {
       leer: () => ({ x: ax, y: ay, z: az, giro: tieneGiro }),
       fijar: (nx, ny) => { mx = Math.max(-1, Math.min(1, +nx || 0)); my = Math.max(-1, Math.min(1, +ny || 0)); ax = mx; ay = my; if (escenaCss()) escribirCss(ax, ay); subs.forEach((fn) => { try { fn(ax, ay); } catch (e) {} }); },
       recalibrar: () => { GIRO.reiniciar(); mx = 0; my = 0; mz = 0; },
-      refrescar: () => { if (!escenaCss()) escribirCss(0, 0); else escribirCss(ax, ay); revisarSensor(); },
+      refrescar: () => { reescribir(); revisarSensor(); },
       pedirPermiso,
       suscribir: (fn) => { subs.add(fn); revisarSensor(); return () => { subs.delete(fn); revisarSensor(); }; },
       // para lo que vive en una ventana (allí la inmersión general se pausa): recibe cada lectura mientras la pide; devuelve cómo dejarla
       oir: (fn) => { oidos.add(fn); revisarSensor(); return () => { oidos.delete(fn); revisarSensor(); }; },
     };
+    reescribir();
     revisarSensor();
     window.BiEx25D = api;
     return api;

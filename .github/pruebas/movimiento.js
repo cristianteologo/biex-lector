@@ -5,7 +5,8 @@
 //   1. la inclinación no se escriba en la raíz y cada cálculo de estilo toque pocos elementos, no la página entera;
 //   2. todo lo que usa la inclinación en sus estilos (se lee de las hojas de estilo, no de una lista) la reciba, también dentro de una ventana;
 //   3. nada de eso lleve una transición propia: el movimiento ya viene suavizado y cada pieza está en su sitio en el mismo cuadro;
-//   4. lo que estaba fuera de la vista la reciba al llegar a ella.
+//   4. lo que estaba fuera de la vista la reciba al llegar a ella;
+//   5. lo que se pinta con el teléfono quieto llegue ya con la inclinación del momento, y no derecho para saltar al primer movimiento.
 // Uso: python3 -m http.server 8766 (en la raíz del repositorio) y node .github/pruebas/movimiento.js [url]
 // Opcional: RUTAS='#/mapa' repasa una parte. AUTOPRUEBA=1 vuelve a poner los dos defectos y comprueba que la prueba los ve.
 require("./aislar"); // ninguna prueba llama al servidor real del juego ni al sitio publicado (aislar.js)
@@ -58,9 +59,12 @@ const VISTAS = [["Portada", "#/", ".hero", 160], ["Atlas", "#/mapa", ".mp-marco"
   await p.goto(URL + "#/escudrina"); await p.waitForSelector(".jg-muelle a[data-s='mundo']", { timeout: 60000 }); await p.waitForFunction(() => window.BiEx25D); await p.waitForTimeout(1200);
   if (AUTO) await p.addStyleTag({ content: "@property --px25{syntax:'<number>';inherits:true;initial-value:0}@property --py25{syntax:'<number>';inherits:true;initial-value:0}.ap-gr-b,.fr-gr,.mp-marco,.jg-pd-tilt,.jg-col-25d,.hero .acciones{transition:transform .14s ease-out!important}" });
   for (const [nombre, h, sel, tope] of VISTAS) {
-    await p.evaluate((h) => { location.hash = h; }, h); const esta = await p.waitForSelector(sel, { state: "attached", timeout: 30000 }).then(() => true, () => false);
+    // con el teléfono quieto en otra inclinación, lo que llega ya la trae (5)
+    await p.evaluate((h) => { window.BiEx25D.fijar(-0.3, 0.6); location.hash = h; }, h); const esta = await p.waitForSelector(sel, { state: "attached", timeout: 30000 }).then(() => true, () => false);
     if (!esta) { juzga(false, nombre + ": no está " + sel); continue; }
     await p.waitForTimeout(1500); await p.evaluate((s) => document.querySelector(s).scrollIntoView({ block: "center", behavior: "instant" }), sel); await p.waitForTimeout(700);
+    const nace = await p.evaluate(() => { const v = window.BiEx25D.leer(); return Object.assign(window.__repasa(""), { quieto: Math.abs(v.x + 0.3) < 0.001 }); });
+    juzga(nace.quieto && nace.n > 0 && !nace.sin.length, `${nombre}: ${nace.n} piezas llegan con la inclinación del momento${nace.sin.length ? "; sin ella: " + nace.sin.slice(0, 6).join(" · ") : ""}`);
     // 1: con el teléfono en movimiento, cuántos elementos se calculan otra vez en cada paso
     await p.evaluate(() => window.__mueve(true)); await p.waitForTimeout(500); const ev = [], oye = (e) => ev.push(...e.value); c.on("Tracing.dataCollected", oye);
     await c.send("Tracing.start", { transferMode: "ReportEvents", traceConfig: { includedCategories: ["devtools.timeline"] } }); await p.waitForTimeout(1500);
@@ -75,14 +79,15 @@ const VISTAS = [["Portada", "#/", ".hero", 160], ["Atlas", "#/mapa", ".mp-marco"
     juzga(!r.tran.length, `${nombre}: ${r.tran.length ? "llevan una transición encima: " + r.tran.slice(0, 6).join(" · ") : "ninguna lleva una transición encima"}`);
   }
   if (!process.env.RUTAS) {
-    // 4: lo que está lejos la recibe al llegar a la vista
-    await p.evaluate(() => { location.hash = "#/escudrina/arbol"; }); await p.waitForSelector(".fr-gr"); await p.waitForTimeout(1200);
+    // 4: lo que está lejos la recibe al llegar a la vista (pantalla más baja, para que quede lejos de verdad)
+    await p.setViewportSize({ width: 412, height: 480 }); await p.evaluate(() => { location.hash = "#/escudrina/arbol"; }); await p.waitForSelector(".fr-gr"); await p.waitForTimeout(1200);
     const lejos = await p.evaluate(async () => {
       const d = (ms) => new Promise((r) => setTimeout(r, ms)), e = document.querySelector(".fr-gr"), falta = () => { const r = e.getBoundingClientRect(); return Math.round(Math.max(r.top - innerHeight, -r.bottom)); };
       scrollTo(0, 0); await d(300); if (falta() < 300) { scrollTo(0, document.documentElement.scrollHeight); await d(300); } // arriba del todo o abajo del todo, donde quede más lejos
       const f = falta(); window.BiEx25D.fijar(-0.6, 0.3); await d(200); e.scrollIntoView({ block: "center", behavior: "instant" }); await d(400); return [f, window.__repasa("#jg-fruto, .fr-c")];
     });
     juzga(lejos[0] > 160 && lejos[1].n > 0 && !lejos[1].sin.length, `el fruto grande, a ${lejos[0]} px de la vista y luego en ella: ${lejos[1].n} piezas${lejos[1].sin.length ? ", sin recibirla: " + lejos[1].sin.join(" · ") : ""}`);
+    await p.setViewportSize({ width: 412, height: 915 });
     // 2, en una ventana: nace con la última inclinación de la página
     await p.evaluate(() => { location.hash = "#/escudrina/tesoro"; }); await p.waitForSelector(".jg-piedra.tiene"); await p.waitForTimeout(1200);
     await p.evaluate(() => { window.BiEx25D.fijar(0.4, 0.2); const e = document.querySelector(".jg-piedra.tiene"); e.scrollIntoView({ block: "center", behavior: "instant" }); e.click(); }); await p.waitForSelector("dialog[open] .jg-pd-tilt", { timeout: 8000 }).catch(() => {}); await p.waitForTimeout(500);
