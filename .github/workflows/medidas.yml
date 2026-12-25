@@ -16,8 +16,8 @@ jobs:
       fail-fast: false
       matrix:
         orden:
-          - "AUTOPRUEBA=1 node .github/pruebas/primero.js $U; node .github/pruebas/primero.js $U"
-          - "node .github/medir/giro.js"
+          - "DETALLE=1 node .github/medir/paginas.js"
+          - "LAT=2500 PASES=2 node .github/medir/iconos.js"
         antes: ["3acdf6d18d6c623e1bf95d048bb3b891c38cac34"]
         ahora: ["c89f1a0141a00f8c961395852f32e193b8012546"]
     steps:
