@@ -1818,6 +1818,8 @@
 .kp-cab-cap { margin-bottom: 14px; } .kp-volver { text-decoration: none; }
 .kp-nav { display: grid; grid-template-columns: 40px minmax(0, 15rem) minmax(0, 11rem) 40px; justify-content: center; align-items: center; gap: 8px; }
 .kp-sel { font: 500 .92rem/1.2 var(--f-ui); color: var(--tinta); background: var(--hoja); border: 1px solid var(--linea); border-radius: 10px; padding: 8px 10px; max-width: 100%; min-width: 0; }
+/* la letra «Para dislexia» es más alta que el renglón y la caja del nombre la cortaba arriba y abajo: margen por dentro, sin mover nada (como en el filtro) */
+.kp-sel .mm-tx { padding-block: .35em; margin-block: -.35em; }
 .kp-flecha { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--linea); color: var(--tinta); }
 .kp-flecha svg { width: 20px; height: 20px; } .kp-flecha-no { opacity: .3; }
 .kp-banda { display: flex; align-items: center; justify-content: center; gap: 10px 14px; flex-wrap: wrap; max-width: 1180px; margin: 0 auto 14px; padding: 10px 14px; border-radius: var(--radio); background: color-mix(in srgb, var(--oro) 8%, var(--hoja)); border: 1px solid color-mix(in srgb, var(--oro) 30%, transparent); }
