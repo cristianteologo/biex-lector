@@ -16,7 +16,7 @@ jobs:
       fail-fast: false
       matrix:
         orden:
-          - "node .github/pruebas/primero.js $U && DE='arbol .jg-arbol-vivo' node .github/medir/foto.js"
+          - "npm i --no-save --no-audit --no-fund acorn@8 acorn-walk@8 css-tree@3 > /dev/null 2>&1; node .github/pruebas/css.js"
         antes: ["3acdf6d18d6c623e1bf95d048bb3b891c38cac34"]
         ahora: ["4b1cfb395dd7987592f6c38859591b092c2d2133"]
     steps:
