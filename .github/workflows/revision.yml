@@ -565,6 +565,11 @@ jobs:
         run: |
           AUTOPRUEBA=1 node .github/pruebas/movimiento.js http://127.0.0.1:8766/index.html
           node .github/pruebas/movimiento.js http://127.0.0.1:8766/index.html
+      - name: Al tocar un ícono de Escudriña sale primero lo que se ve (L97)
+        # BiEx (25-dic-2026): «empeoró la respuesta al cambiar entre íconos, así que sigue habiendo algo que arruina la inmediatez».
+        run: |
+          AUTOPRUEBA=1 node .github/pruebas/primero.js http://127.0.0.1:8766/index.html
+          node .github/pruebas/primero.js http://127.0.0.1:8766/index.html
 
   portada:
     needs: [detectar]
