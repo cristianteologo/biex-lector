@@ -257,6 +257,9 @@ jobs:
       - name: Antigua Voluntad (el griego junto a cada verso hebreo es el de ese verso)
         # L88 (24-dic-2026): en 45 capítulos salía el griego de otro verso, por la numeración propia de Swete, y nada lo avisaba.
         run: AUTOPRUEBA=1 node .github/pruebas/numeracion_av.js
+      - name: Siglas de los manuscritos en las notas de Swete (ℵ, nunca su código, y la explicación la reconoce)
+        # 26-dic-2026: «U+05D0» salía 18 113 veces donde el impreso pone ℵ, el Sinaítico, y nada lo avisaba.
+        run: AUTOPRUEBA=1 node .github/pruebas/siglas.js
       - name: Jünemann alineado con el griego (nada se pierde, cada pasaje en su verso y con su número de la UNAM a la vista)
         # L19 (BiEx, 23-dic-2026): «Alinear con nota».
         run: node .github/pruebas/junemann.js
