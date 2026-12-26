@@ -1,0 +1,10 @@
+// Fotos de la entrada al llegar: antes de asomar, al asomar, a mitad y al final (Árbol, Tesoro y Mundo). Salen en el registro como «FOTO nombre base64»
+const B = require("./cuenta"), { espera } = B, V = process.env.V || "ahora", TEMA = process.env.TEMA || "";
+(async () => { await B.servidor(8766); B.E.v = V; if (TEMA) B.E.ls = Object.assign({}, B.E.ls, { "biex:ap": JSON.stringify({ v: 9, rst: 1, letra: "clara", tam: 5, tema: TEMA }) }); const s = await B.abrir({ dpr: 1 }), { p } = s; await p.goto("http://localhost:8766/index.html#/escudrina/mas"); await p.waitForSelector(".jg-muelle a[data-s='mundo']", { timeout: 60000 }); await espera(4000);
+  const foto = async (n) => { const b = await p.screenshot({ type: "jpeg", quality: 45, clip: { x: 0, y: 60, width: 412, height: 760 } }); console.log("FOTO " + n + " " + b.toString("base64")); };
+  for (const [x, q] of (process.env.DE || "arbol .jg-arbol-vivo|arbol .jg-gen|tesoro .jg-cifras.cuatro").split("|").map((l) => [l.split(" ")[0], l.slice(l.indexOf(" ") + 1)])) {
+    await s.toca(await s.centro('.jg-muelle a[data-s="' + x + '"]')); await espera(3500); const hay = await p.evaluate((q) => { const e = document.querySelector("#vista " + q); if (!e) return 0; const r = e.getBoundingClientRect(); const t = r.top + scrollY; scrollTo({ top: Math.max(0, t - innerHeight - 40), behavior: "instant" }); return t; }, q); if (!hay) { console.log("  no está " + q); continue; }
+    await espera(600); await p.evaluate(([q]) => { const e = document.querySelector("#vista " + q); scrollBy({ top: Math.min(e.getBoundingClientRect().height + 300, innerHeight * 0.7), behavior: "instant" }); }, [q]);
+    const t0 = Date.now(); for (const ms of [60, 500, 1100, 3600]) { await espera(Math.max(0, ms - (Date.now() - t0))); await foto(x + q.replace(/[^a-z]/g, "") + "-" + ms); }
+    await s.toca(await s.centro('.jg-muelle a[data-s="mas"]')); await espera(1500); }
+  process.exit(0); })().catch((e) => { console.log("CAYÓ", e.stack.slice(0, 700)); process.exit(1); });
