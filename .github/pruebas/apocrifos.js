@@ -82,7 +82,15 @@ const cat = {};
 for (const g of leer("catalogo.json").cats) for (const o of g.obras) cat[o.c] = o;
 const T = {};
 for (const f of fs.readdirSync(path.join(DIR, "textos"))) { const t = leer("textos/" + f); if (/Cotejado palabra por palabra/.test(t.fuente)) T[t.c] = t; }
-const fallos = Object.keys(T).flatMap((c) => [...revisar(c, T[c], cat[c]), ...perdido(c, T[c])]);
+// lo que trae la página de Swete donde las dos copias digitales no se ponían de acuerdo (visto en el libro el 26-dic-2026): que no se deshaga
+const IMPRESO = { "1ES": { "2:14": "Σαμανασσάρου", "5:8": "τὴν", "5:15": "ἑξήκοντα", "5:37": "ἑξακόσιοι", "5:54": "Ἰερουσαλὴμ", "8:7": "Ἀψάρας", "9:22": "Ναθανάηλος", "8:23": "σύ," },
+  JDT: { "5:16": "Χαναναῖον", "2:21": "Βαικτειλαὶθ" }, "4MA": { "17:9": "ἐνκεκήδευνται" }, WIS: { "18:7": "ἀπωλία·" }, SUS: { "1:55": "Δανιήλ" }, "1MA": { "8:4": "μακροθυμίᾳ—καὶ" },
+  BEL: { "1:35": "Κύριε," }, ODE: { "10:58": "ἄγγελοι", "10:59": "οὐρανοί," }, SIR: { "8:15": "συναπολῇ.", "38:34": "Ὑψίστου,", "20:27": "παραβολῶν." } };
+const segunImpreso = (c, x) => (/Hart|tomo/.test(x.fuente) ? Object.entries(IMPRESO[c] || {}) : []).flatMap(([r, w]) => {
+  const [k, v] = r.split(":"), t = ((x.caps[k] || []).find((y) => y[0] === +v) || [0, ""])[1];
+  return t.normalize("NFC").replace(/\u0387/g, "·").split(" ").includes(w.normalize("NFC")) ? [] : [c + " " + r + ": el impreso trae «" + w + "» y el texto dice «" + t.slice(0, 80) + "»"];
+});
+const fallos = Object.keys(T).flatMap((c) => [...revisar(c, T[c], cat[c]), ...perdido(c, T[c]), ...segunImpreso(c, T[c])]);
 if (Object.keys(T).length < 15) fallos.push("solo " + Object.keys(T).length + " textos cotejados; son 15");
 
 if (process.env.AUTOPRUEBA) {
