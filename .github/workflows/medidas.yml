@@ -16,9 +16,12 @@ jobs:
       fail-fast: false
       matrix:
         orden:
-          - "node .github/medir/alto_arbol.js"
+          - "node .github/medir/iconos.js"
+          - "GIRO=1 node .github/medir/iconos.js"
+          - "node .github/medir/igual_sec.js"
+          - "AUTOPRUEBA=1 node .github/pruebas/primero.js $U && node .github/pruebas/primero.js $U && AUTOPRUEBA=1 node .github/pruebas/movimiento.js $U && node .github/pruebas/movimiento.js $U"
         antes: ["3acdf6d18d6c623e1bf95d048bb3b891c38cac34"]
-        ahora: ["7c7b98b53adf58a671dccaa0e717dad58412ea5d"]
+        ahora: ["aef968e3f32a261b8d809725d81b7f78373188d3"]
     steps:
       - uses: actions/checkout@v4
       - name: Medir
