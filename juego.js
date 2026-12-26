@@ -1614,6 +1614,12 @@ html[data-theme="light"] .cf-raiz .cf-info{background:rgba(255,255,255,.7);borde
 .jg-entrar{display:grid;gap:10px}
 .jg-brillo{position:relative;display:inline-block;overflow:hidden;vertical-align:bottom}
 .jg-brillo.ya::after{animation:none!important}
+.jg-espera-t{opacity:.78}.jg-espera-b,.jg-espera-r .anillo,.jg-espera-r .rama,.jg-espera-r .jg-nodo{opacity:0}
+.jg-cuenta{-webkit-text-fill-color:transparent}
+.jg-cuenta::before{content:attr(data-cuenta);content:attr(data-cuenta) / "";position:absolute;inset:0;white-space:nowrap;-webkit-text-fill-color:currentcolor}
+@media print{.jg-espera-t,.jg-espera-b,.jg-espera-r .anillo,.jg-espera-r .rama,.jg-espera-r .jg-nodo{opacity:1!important}.jg-cuenta{-webkit-text-fill-color:currentcolor!important}.jg-cuenta::before{content:none!important}}
+@media (prefers-reduced-motion:reduce){.jg-espera-t,.jg-espera-b,.jg-espera-r .anillo,.jg-espera-r .rama,.jg-espera-r .jg-nodo{opacity:1!important}.jg-cuenta{-webkit-text-fill-color:currentcolor!important}.jg-cuenta::before{content:none!important}}
+html[data-mov="no"] :is(.jg-espera-t,.jg-espera-b,.jg-espera-r .anillo,.jg-espera-r .rama,.jg-espera-r .jg-nodo){opacity:1!important}html[data-mov="no"] .jg-cuenta{-webkit-text-fill-color:currentcolor!important}html[data-mov="no"] .jg-cuenta::before{content:none!important}
 .jg-brillo::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 35%,rgba(255,244,214,.6) 50%,transparent 65%);transform:translateX(-120%);animation:jg-barrido .95s ease-out 1 forwards;pointer-events:none}
 @keyframes jg-barrido{to{transform:translateX(120%)}}
 .jg-tit{font:500 1.35rem/1.15 var(--f-display);color:var(--tinta);margin:0;word-break:break-word}
@@ -3533,6 +3539,7 @@ html[data-mov="no"] .l49-card{animation:none}
     const altoResto = (n) => { let t = 0; for (let i = n; g && i < g.length; i++) t += g[i][1] + 18; return Math.max(0, t - 18); };
     const resto = propias ? h("div", { class: "jg-resto", "aria-hidden": "true" }) : null; if (resto) resto.style.minHeight = altoResto(lista.length) + "px";
     const sec = h("section", { class: "panel jg" }, ...lista, resto), nueva = h("div", { class: "in" }, sec);
+    anotarSinVer(ant); nueva.__k = kSec; nueva.__faltan = propias ? lista.length : undefined;
     cont.replaceChildren(nueva);
     soltarDesprendidas();
     const reserva = reservarAlturas(sec, kSec, cola.length > 0);
@@ -3554,6 +3561,10 @@ html[data-mov="no"] .l49-card{animation:none}
     // hasta 1,2 s en aparecer y se veía la pantalla vacía y luego todo subiendo
     let entra = false;
     if (S.vistaAnim !== k) { S.vistaAnim = k; const primera = !VISTAS_VISTAS.has(k); VISTAS_VISTAS.add(k); entra = !vuelta && primera && !MV.pend; if (entra) requestAnimationFrame(() => animarCifras(cont)); }
+    // lo que en esta visita aún no ha llegado a la pantalla (se salió antes, o la sección se volvió a dibujar con datos nuevos) sigue debiendo su entrada
+    const deuda = entra || vuelta ? null : SIN_VER.get(kSec); SIN_VER.delete(kSec);
+    const debe = (i) => entra || (deuda && i >= deuda.desde) ? () => true : deuda ? (e) => deuda.f.has(firmaCarta(e)) : null;
+    if (deuda) lista.forEach((e, i) => animarCifras(e, true, debe(i)));
     if (!cola.length) return;
     const al = S.alMontar = [];
     const sigue = () => {
@@ -3562,8 +3573,9 @@ html[data-mov="no"] .l49-card{animation:none}
       try { if (!x.en || x.en.__turno === x.t) e = x.f(); } catch (er) { setTimeout(() => { throw er; }, 0); } // una tarjeta que falla no deja a las demás sin salir
       if (e) {
         if (x.en) x.en.append(e); else { resto.before(e); lista.push(e); reserva.reservar(e, lista.length - 1); }
-        if (entra || x.en) animarCifras(e.parentNode, e);
+        const f = x.en ? () => true : debe(lista.length - 1); if (f) animarCifras(e, true, f);
       }
+      if (x.en) x.en.__faltan = cola.some((y) => y.en === x.en); else nueva.__faltan = cola.some((y) => !y.en) ? lista.length : undefined;
       if (resto && !x.en) { if (cola.some((y) => !y.en)) resto.style.minHeight = altoResto(lista.length) + "px"; else resto.remove(); }
       if (cola.length) return trasPintar(sigue);
       S.alMontar = null; reserva.completa(); for (const f of al) f();
@@ -3571,6 +3583,15 @@ html[data-mov="no"] .l49-card{animation:none}
     trasPintar(sigue);
   }
   const VISTAS_VISTAS = new Set();
+  // las tarjetas de cada sección que se dejaron sin haber llegado a la pantalla: «f», las que esperaban su entrada; «desde», las que ni se armaron
+  const SIN_VER = new Map();
+  const firmaCarta = (e) => { const t = e.closest(".jg-tarjeta, .jg-campana, .jg-heroe, .ap-heroe"); return t ? firmaBloque(t) + "|" + ((t.querySelector("h2") || {}).textContent || "") : ""; };
+  const sinVerDe = (raiz) => new Set(Array.from(raiz.querySelectorAll(".jg-espera"), firmaCarta));
+  function anotarSinVer(ant) {
+    if (!ant || !ant.__k) return;
+    const f = sinVerDe(ant); if (f.size || ant.__faltan !== undefined) SIN_VER.set(ant.__k, { f, desde: ant.__faltan === undefined ? Infinity : ant.__faltan }); else SIN_VER.delete(ant.__k);
+    for (const e of ant.querySelectorAll(".jg-espera")) olvidarLlegada(e);
+  }
   // L77 (BiEx, 22-dic-2026, auditoría): lo que una tarjeta deja apuntado fuera de ella (animaciones sin fin, avisos del documento) la
   // retenía en memoria después de salir de la sección. Cada tarjeta deja aquí cómo soltarse y, al dibujar la sección siguiente, se suelta la
   // que ya no está en la página. La función devuelve true cuando terminó; nada que siga a la vista se toca.
@@ -4695,7 +4716,7 @@ html[data-mov="no"] .l49-card{animation:none}
   const alSalirRuta = () => {
     if (!/^#\/escudrina\/coloso(\/|$)/.test(location.hash)) document.documentElement.classList.remove("jg-col-inm");
     if (!enRutaArena()) cerrarArena3D();
-    if (!/^#\/escudrina(\/|$)/.test(location.hash)) { muelle(null); MV.k = null; S.marcoK = null; terminarVista(); }
+    if (!/^#\/escudrina(\/|$)/.test(location.hash)) { if (S.cont && S.marcoK) anotarSinVer(S.cont.firstElementChild); muelle(null); MV.k = null; S.marcoK = null; terminarVista(); }
   };
   window.addEventListener("hashchange", alSalirRuta);
   window.addEventListener("biex:ruta", alSalirRuta);
@@ -10455,13 +10476,14 @@ html[data-mov="no"] .l49-card{animation:none}
     heroe.addEventListener("pointerdown", () => { if (window.BiEx25D && window.BiEx25D.pedirPermiso) window.BiEx25D.pedirPermiso(); }, { passive: true });
     if (window.BiEx25D && window.BiEx25D.refrescar) window.BiEx25D.refrescar();
     const resto = [() => tarjetaCosecha(yy, rehacer), () => tarjetaFruto(yy, P), () => tarjetaAvance(yy, P), () => tarjetaAtributos(yy, P, rehacer), () => h("div", { class: "jg-dos ap-dos" }, tarjetaArmadura(yy, P, rehacer), tarjetaTienda(yy, P, rehacer))];
-    if (tramos) { zona.__cola = resto; FIG_PREV = null; zona.style.minHeight = ""; zona.replaceChildren(heroe); animarCifras(zona); return; } // L97: al entrar, el árbol primero
+    if (tramos) { zona.__cola = resto; zona.__faltan = true; FIG_PREV = null; zona.style.minHeight = ""; zona.replaceChildren(heroe); animarCifras(zona); return; } // L97: al entrar, el árbol primero
     const tarjetas = [heroe, ...resto.map((f) => f()).filter(Boolean)];
     FIG_PREV = null;
     zona.style.minHeight = "";
     if (suave) {
-      // sin entrada de nuevo: se dan por vistas antes de ponerlas
-      for (const t of tarjetas) { animados.add(t); for (const x of t.querySelectorAll(".jg-tarjeta, .jg-campana, .jg-heroe, .jg-barra>i, .jg-gen .b i, .jg-meta>i")) animados.add(x); }
+      // sin entrada de nuevo: se dan por vistas antes de ponerlas; solo la conservan las que aún no han llegado a la pantalla (L97)
+      const sin = sinVerDe(zona), estaban = zona.__faltan ? new Set(Array.from(zona.querySelectorAll(".jg-tarjeta, .ap-heroe"), firmaCarta)) : null; zona.__faltan = false;
+      for (const t of tarjetas) animarCifras(t, true, (e) => { const f = firmaCarta(e); return sin.has(f) || !!(estaban && !estaban.has(f)); });
       zona.replaceChildren(...tarjetas);
       const bs = [...zona.querySelectorAll(".ap-cifras b")];
       bs.forEach((b, i) => { const a = cifrasV[i], n = b.textContent, na = parseInt(String(a || "").replace(/\D/g, ""), 10), nn = parseInt(n.replace(/\D/g, ""), 10); if (a && a !== n && /^[\d.\s]+$/.test(a) && /^[\d.\s]+$/.test(n) && !isNaN(na) && !isNaN(nn)) contarDesde(b, na, nn, 800); });
@@ -10571,9 +10593,8 @@ html[data-mov="no"] .l49-card{animation:none}
       verMas = h("button", { class: "btn chico jg-arbol-mas", type: "button", "aria-expanded": "false", onclick: () => { const ab = lista.classList.toggle("plegada"); verMas.setAttribute("aria-expanded", String(!ab)); verMas.querySelector("span").textContent = ab ? "Ver a todas (" + fmt(r.nodos.length) + ")" : "Ver menos"; } }, h("span", { text: "Ver a todas (" + fmt(r.nodos.length) + ")" }));
     }
     const tarjGen = tarjeta("Por generación", null, cuentaAct, lista, verMas, r.nodos.length < R0.d ? h("p", { class: "jg-mini", text: "Se muestran " + fmt(r.nodos.length) + " de " + fmt(R0.d) + " personas (hasta la " + ordGen(r.prof) + " generación). Toca una persona y abre su rama para ver más." }) : null);
-    const lejos = !(A.esVuelta && A.esVuelta()) && zona.getBoundingClientRect().top > ventana()[1] * 1.3;
     // «Las ramas» va primero y «Tu siembra» después (BiEx, 13-nov-2026)
-    zona.replaceChildren(tarjeta("Las ramas", null, arbolVivo(dib, r, lejos), h("p", { class: "jg-mini", text: "● confirmó su lugar · ○ todavía no · +N: personas que se ven al abrir su rama · pellizca o usa + y − para acercarte" }), ficha),
+    zona.replaceChildren(tarjeta("Las ramas", null, arbolVivo(dib, r), h("p", { class: "jg-mini", text: "● confirmó su lugar · ○ todavía no · +N: personas que se ven al abrir su rama · pellizca o usa + y − para acercarte" }), ficha),
       resumen, tarjGen);
     animarCifras(zona);
     // P21: qué hace ahora cada persona de tu árbol, en vivo mientras la sección está a la vista (sin filas leídas ni escritas)
@@ -10595,7 +10616,7 @@ html[data-mov="no"] .l49-card{animation:none}
   // Árbol vivo (BiEx, 9-nov-2026: «más espectacular e interactivo»): crece generación tras generación desde el centro, un
   // pulso de siembra sale de tu emblema, una órbita de luz gira despacio, y se puede acercar (pellizco, rueda o + y −) y
   // mover. Todo por el compositor (transformaciones y opacidad); con «Sin animaciones» queda quieto.
-  function arbolVivo(svg, r, lejos) {
+  function arbolVivo(svg, r) {
     const quieto = sinAnim() || !svg.animate;
     const caja = h("div", { class: "jg-arbol-caja jg-arbol-vivo", "data-sin-pellizco": "1" });
     const capa = h("div", { class: "jg-arbol-mov" }, svg);
@@ -10646,14 +10667,18 @@ html[data-mov="no"] .l49-card{animation:none}
       h("button", { type: "button", "aria-label": "Ver todo el árbol", onclick: verTodo }, "⟲"));
     caja.append(luz, orbita, capa, pulso, ctl); aplicar();
     if (!quieto) {
-      const P = lejos ? 0 : Math.max(1, ...r.nodos.map((n) => n.k)); // L97: fuera de la pantalla nace ya crecido (su entrada terminaba sin que nadie la viera)
-      for (let k = 1; k <= P; k++) {
-        const t = 260 + (k - 1) * 420;
-        for (const el of svg.querySelectorAll(".anillo.g" + k)) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, delay: t, fill: "backwards" });
-        for (const el of svg.querySelectorAll(".rama.g" + k)) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 650, delay: t + 80, fill: "backwards", easing: "ease-out" });
-        svg.querySelectorAll(".jg-nodo.g" + k).forEach((el, i) => el.animate([{ opacity: 0, transform: "scale(.2)" }, { opacity: 1, transform: "scale(1.15)", offset: 0.7 }, { opacity: 1, transform: "none" }], { duration: 620, delay: t + 200 + Math.min(i, 30) * 14, fill: "backwards", easing: "cubic-bezier(.2,.8,.2,1)" }));
-      }
-      if (!lejos) pulso.animate([{ opacity: 0.9, transform: "scale(.05)" }, { opacity: 0, transform: "scale(1)" }], { duration: 1800, delay: 200, iterations: 2, easing: "cubic-bezier(.2,.6,.3,1)", fill: "backwards" });
+      // L97 (BiEx, 25-dic-2026: «que se activen las animaciones a medida que se van mostrando en pantalla por demanda»): crece al llegar a él
+      const crecer = () => {
+        const P = Math.max(1, ...r.nodos.map((n) => n.k));
+        for (let k = 1; k <= P; k++) {
+          const t = 260 + (k - 1) * 420;
+          for (const el of svg.querySelectorAll(".anillo.g" + k)) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, delay: t, fill: "backwards" });
+          for (const el of svg.querySelectorAll(".rama.g" + k)) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 650, delay: t + 80, fill: "backwards", easing: "ease-out" });
+          svg.querySelectorAll(".jg-nodo.g" + k).forEach((el, i) => el.animate([{ opacity: 0, transform: "scale(.2)" }, { opacity: 1, transform: "scale(1.15)", offset: 0.7 }, { opacity: 1, transform: "none" }], { duration: 620, delay: t + 200 + Math.min(i, 30) * 14, fill: "backwards", easing: "cubic-bezier(.2,.8,.2,1)" }));
+        }
+        pulso.animate([{ opacity: 0.9, transform: "scale(.05)" }, { opacity: 0, transform: "scale(1)" }], { duration: 1800, delay: 200, iterations: 2, easing: "cubic-bezier(.2,.6,.3,1)", fill: "backwards" });
+      };
+      if (window.IntersectionObserver && !(A.esVuelta && A.esVuelta())) alLlegar(caja, "jg-espera-r", crecer, 0.15);
       const animOrb = orbita.animate([{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }], { duration: 60000, iterations: Infinity, easing: "linear" });
       const animLuz = luz.animate([{ opacity: 0.55 }, { opacity: 1 }, { opacity: 0.55 }], { duration: 4200, iterations: Infinity, easing: "ease-in-out" });
       // Ahorro de batería: pausar órbita y luz cuando el árbol sale de pantalla o la pestaña se oculta
@@ -14448,36 +14473,60 @@ html[data-mov="no"] .l49-card{animation:none}
   // ================================================================== fase 2 · animaciones (vectoriales, por el compositor)
   // Cada vista se anima la primera vez que se pinta en la visita: tarjetas que entran escalonadas, barras que crecen,
   // cifras que cuentan hasta su valor y un barrido de luz al terminar. Nada de esto ocurre con «Sin animaciones».
-  const animados = new WeakSet();
-  function animarCifras(raiz, solo) {
+  // L97 (BiEx, 25-dic-2026: «¿Y no es posible que se activen las animaciones a medida que se van mostrando en pantalla por demanda? Eso sería
+  // perfecto»): cada pieza hace su entrada al llegar a la pantalla, una sola vez por visita. Mientras espera no gasta nada: es solo una clase, sin
+  // bucles ni animaciones en marcha. Un único observador para todas; su margen de arriba, sin límite, avisa también de las que se pasaron de largo,
+  // que quedan en su valor final.
+  const animados = new WeakSet(), AL_LLEGAR = new WeakMap();
+  const LLEGADA = (() => {
+    if (!window.IntersectionObserver) return null;
+    const f = (l) => {
+      let i = 0;
+      for (const x of l) {
+        const el = x.target, q = AL_LLEGAR.get(el); if (!q || !x.isIntersecting) continue;
+        const paso = x.boundingClientRect.bottom <= 0; if (!paso && q.parte && x.intersectionRatio < q.parte - 0.01 && x.intersectionRect.height < innerHeight * 0.5) continue;
+        olvidarLlegada(el); el.classList.remove("jg-espera", q.clase); q.f(!paso && !sinAnim(), i); if (!paso) i++;
+      }
+    };
+    const o = { rootMargin: "1000000px 0px 0px 0px", threshold: [0, 0.15] };
+    try { return new IntersectionObserver(f, Object.assign({ root: document }, o)); } catch (e) { return new IntersectionObserver(f, o); }
+  })();
+  function olvidarLlegada(el) { AL_LLEGAR.delete(el); if (LLEGADA) LLEGADA.unobserve(el); }
+  // «clase» es el primer cuadro de la entrada; «f» recibe si se ve (si no, se pasó de largo) y su turno entre las que llegan a la vez
+  function alLlegar(el, clase, f, parte) { animados.add(el); el.classList.add("jg-espera", clase); AL_LLEGAR.set(el, { clase, parte, f: (ve, i) => { if (f.length || ve) f(ve, i); } }); LLEGADA.observe(el); }
+  // «propia»: la raíz también cuenta. «debe»: cuáles tienen pendiente su entrada; las demás se dan por vistas
+  function animarCifras(raiz, propia, debe) {
     // (con Atrás la vista vuelve como estaba: las cifras no cuentan otra vez desde cero)
-    if (!raiz || sinAnim() || !Element.prototype.animate || (A && A.esVuelta && A.esVuelta())) return;
-    // L97: lo que queda lejos de la pantalla nace en su valor final. Antes hacía su entrada donde nadie la veía y tenía ocupada la página
-    // hasta dos segundos después de abrir el Árbol; al llegar allí ya había terminado
-    const lejos = new Map(), V = ventana()[1], esLejos = (e) => { const t = e.closest(".jg-tarjeta, .jg-campana, .jg-heroe, .ap-heroe") || e; if (!lejos.has(t)) { const q = t.getBoundingClientRect(); lejos.set(t, q.top > V * 1.3 || q.bottom < -V * 0.3); } return lejos.get(t); };
-    const todos = (q) => { const l = [...(solo || raiz).querySelectorAll(q)]; if (solo && solo.matches(q)) l.unshift(solo); return l.filter((e) => { if (animados.has(e)) return false; if (!esLejos(e)) return true; animados.add(e); if (Number(e.getAttribute("data-cifra")) > 0) e.classList.add("jg-brillo", "ya"); return false; }); };
-    let i = 0;
-    const tar = todos(".jg-tarjeta, .jg-campana, .jg-heroe"), bar = todos(".jg-barra:not(.jg-epica)>i, .jg-gen .b i, .jg-meta>i"), cif = todos("[data-cifra]"), gem = todos(".jg-gema-viva");
-    for (const t of tar) {
-      if (animados.has(t)) continue; animados.add(t);
-      t.animate([{ opacity: 0.78 }, { opacity: 1 }], { duration: 220, delay: Math.min(6, i++) * 24, easing: "ease-out", fill: "backwards" });
-    }
-    for (const b of bar) {
-      if (animados.has(b)) continue; animados.add(b);
-      b.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 1150, delay: 200, easing: "cubic-bezier(.16,.84,.3,1)", fill: "backwards" });
-    }
-    for (const el of cif) {
-      if (animados.has(el)) continue; animados.add(el);
+    if (!raiz || sinAnim() || !LLEGADA || !Element.prototype.animate || (A && A.esVuelta && A.esVuelta())) return;
+    const todos = (q) => { const l = Array.from(raiz.querySelectorAll(q)); if (propia && raiz.matches(q)) l.unshift(raiz); return l.filter((e) => { if (animados.has(e)) return false; animados.add(e); return !debe || debe(e); }); };
+    for (const t of todos(".jg-tarjeta, .jg-campana, .jg-heroe")) alLlegar(t, "jg-espera-t", (ve, i) => {
+      if (ve) t.animate([{ opacity: 0.78 }, { opacity: 1 }], { duration: 220, delay: Math.min(6, i) * 24, easing: "ease-out", fill: "backwards" });
+    });
+    for (const b of todos(".jg-barra:not(.jg-epica)>i, .jg-gen .b i, .jg-meta>i")) alLlegar(b, "jg-espera-b", (ve) => {
+      if (ve) b.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 1150, delay: 200, easing: "cubic-bezier(.16,.84,.3,1)", fill: "backwards" });
+    });
+    for (const el of todos("[data-cifra]")) {
       const fin = Number(el.getAttribute("data-cifra")); if (!(fin > 0)) continue;
-      const t0 = performance.now() + 160, dur = Math.min(1700, 650 + 260 * Math.log10(fin + 1)); let ultT = 0;
-      el.textContent = fmt(0);
-      const paso = (t) => { const p = Math.max(0, Math.min(1, (t - t0) / dur)), e = 1 - Math.pow(1 - p, 3); if (!modoLigero() || !ultT || t - ultT >= 33 || p >= 1) { ultT = t; el.textContent = fmt(Math.round(fin * e)); } if (p < 1) requestAnimationFrame(paso); else el.classList.add("jg-brillo"); };
-      requestAnimationFrame(paso);
+      // el número de verdad está siempre en el texto (lector de pantalla, copiar, buscar); lo que cuenta se pinta encima, en su sitio, sin mover nada
+      el.classList.add("jg-brillo", "ya"); el.setAttribute("data-cuenta", fmt(0));
+      const listo = () => { el.classList.remove("jg-cuenta"); el.removeAttribute("data-cuenta"); };
+      alLlegar(el, "jg-cuenta", (ve) => {
+        if (!ve) return listo();
+        el.classList.add("jg-cuenta");
+        const t0 = performance.now() + 160, dur = Math.min(1700, 650 + 260 * Math.log10(fin + 1)); let ultT = 0;
+        const paso = (t) => {
+          if (!el.isConnected || sinAnim()) return listo();
+          const p = Math.max(0, Math.min(1, (t - t0) / dur)), e = 1 - Math.pow(1 - p, 3);
+          if (p >= 1) { listo(); el.classList.remove("ya"); return; }
+          if (!modoLigero() || !ultT || t - ultT >= 33) { ultT = t; el.setAttribute("data-cuenta", fmt(Math.round(fin * e))); }
+          requestAnimationFrame(paso);
+        };
+        requestAnimationFrame(paso);
+      });
     }
-    for (const g of gem) {
-      if (animados.has(g)) continue; animados.add(g);
-      g.animate([{ opacity: 0, transform: "scale(.4) rotate(-18deg)" }, { opacity: 1, transform: "scale(1.08) rotate(3deg)", offset: 0.7 }, { opacity: 1, transform: "none" }], { duration: 900, delay: 120, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" });
-    }
+    for (const g of todos(".jg-gema-viva")) alLlegar(g, "jg-espera-b", (ve) => {
+      if (ve) g.animate([{ opacity: 0, transform: "scale(.4) rotate(-18deg)" }, { opacity: 1, transform: "scale(1.08) rotate(3deg)", offset: 0.7 }, { opacity: 1, transform: "none" }], { duration: 900, delay: 120, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" });
+    });
   }
   const cifra = (n, extra) => h("b", Object.assign({ "data-cifra": String(Math.max(0, Math.round(Number(n) || 0))), text: fmt(n) }, extra || {}));
 
