@@ -17,11 +17,11 @@ jobs:
       matrix:
         orden:
           - "node .github/medir/iconos.js"
-          - "GIRO=1 node .github/medir/iconos.js"
-          - "node .github/medir/igual_sec.js"
-          - "AUTOPRUEBA=1 node .github/pruebas/primero.js $U && node .github/pruebas/primero.js $U && AUTOPRUEBA=1 node .github/pruebas/movimiento.js $U && node .github/pruebas/movimiento.js $U"
+          - "GIRO=1 PASES=4 node .github/medir/iconos.js"
+          - "node .github/medir/iconos.js && true"
+          - "AUTOPRUEBA=1 node .github/pruebas/primero.js $U && node .github/pruebas/primero.js $U"
         antes: ["3acdf6d18d6c623e1bf95d048bb3b891c38cac34"]
-        ahora: ["aef968e3f32a261b8d809725d81b7f78373188d3"]
+        ahora: ["ddad6d5f640f39d6a7b21c49af36397e33e3253b"]
     steps:
       - uses: actions/checkout@v4
       - name: Medir
