@@ -11,7 +11,7 @@ const Y = M.YO_BASE; Object.assign(Y, { xp: 1840500, xpNivel: 41200, xpSig: 7200
   lk: { k: 1, faltan: H[1], total, h: H }, frag: { n: 224, c: 34, meta: 70, pf: 9, pd: 4, pz: 30, za: 0 }, lugar: { pais: "CO", ciudad: "Bogotá", region: "Bogotá", cont: "SA" },
   avisos: Array.from({ length: 24 }, (_, i) => ({ t: Date.now() - (i + 1) * 5400e3, k: ["verso", "nivel", "mision", "adelantaste"][i % 4], a: "Ana", n: i + 1, xp: 120, dr: 2 })), comp: null, invi: { unidos: 9, leyeron: 6, conf: 5 } });
 delete Y.liga;
-const gente = Array.from({ length: 41 }, (_, i) => { const k = i < 9 ? 1 : i < 23 ? 2 : 3, p = k === 1 ? "abc123" : k === 2 ? "n" + (i - 9) % 9 : "n" + (9 + (i - 23) % 14); return { c: "n" + i, p, k, a: "Persona " + (i + 1), ok: i % 3 ? 1 : 0, d: k < 3 ? 3 : 0, h: k < 3 ? 2 : 0, nv: 3 + i % 20, f: f(i), pa: "CO" }; });
+const gente = Array.from({ length: 41 }, (_, i) => { const k = i < 9 ? 1 : i < 23 ? 2 : 3, p = k === 1 ? "" : k === 2 ? "n" + (i - 9) % 9 : "n" + (9 + (i - 23) % 14); return { c: "n" + i, p, k, a: "Persona " + (i + 1), ok: i % 3 ? 1 : 0, d: k < 3 ? 3 : 0, h: k < 3 ? 2 : 0, nv: 3 + i % 20, f: f(i), pa: "CO" }; });
 const hist = Array.from({ length: 60 }, (_, i) => ({ f: f(60 - i), xp: 3000 + (i * 911) % 5000, v: 30 + (i * 37) % 90, m: 20 + (i * 13) % 50, a: i % 6, c: i % 4, n: i % 9, mi: [["versos", 40, 40, 1], ["capitulo", 1, 1, 1]] }));
 const fila = (i, x) => Object.assign({ p: i + 1, a: i === 11 ? Y.apodo : "Lector " + (i + 1), nv: 70 - i, xp: 90000 - i * 1400, e: "α" + (i % 7 + 1), pa: ["CO", "MX", "AR", "ES", "PE"][i % 5], yo: i === 11 }, x);
 E.ls = { "biex:jg:cf": JSON.stringify(cf), "biex:jg:insig": JSON.stringify({}) };
