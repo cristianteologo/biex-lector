@@ -1612,7 +1612,15 @@ html[data-theme="light"] .cf-raiz .cf-info{background:rgba(255,255,255,.7);borde
 .jg-cel h3 [lang=grc]{color:var(--oro-vivo)}
 .jg-cel p{margin:0;max-width:30em;font:400 .95rem/1.55 var(--f-ui);color:var(--tinta-2)}
 .jg-entrar{display:grid;gap:10px}
-.jg-brillo{position:relative;display:inline-block;overflow:hidden;vertical-align:bottom}
+/* L97: recorta el barrido, no el número: con overflow la letra de dislexia salía cortada por arriba y la tarjeta cambiaba de alto al terminar la cuenta */
+.jg-brillo{position:relative;display:inline-block;clip-path:inset(-.5em -.06em)}
+.jg-brillo.ya{clip-path:none}.jg-brillo.ya::after{content:none}
+.jg-llega-t{opacity:.78}.jg-llega-b,.jg-llega-r [class^="anillo"],.jg-llega-r .rama,.jg-llega-r .jg-nodo{opacity:0}
+.jg-conteo{-webkit-text-fill-color:transparent}
+.jg-conteo::before{content:attr(data-conteo);content:attr(data-conteo) / "";position:absolute;inset:0;white-space:nowrap;-webkit-text-fill-color:currentcolor}
+@media print{.jg-llega-t,.jg-llega-b,.jg-llega-r [class^="anillo"],.jg-llega-r .rama,.jg-llega-r .jg-nodo{opacity:1!important}.jg-conteo{-webkit-text-fill-color:currentcolor!important}.jg-conteo::before{content:none!important}}
+@media (prefers-reduced-motion:reduce){.jg-llega-t,.jg-llega-b,.jg-llega-r [class^="anillo"],.jg-llega-r .rama,.jg-llega-r .jg-nodo{opacity:1!important}.jg-conteo{-webkit-text-fill-color:currentcolor!important}.jg-conteo::before{content:none!important}}
+html[data-mov="no"] :is(.jg-llega-t,.jg-llega-b,.jg-llega-r [class^="anillo"],.jg-llega-r .rama,.jg-llega-r .jg-nodo){opacity:1!important}html[data-mov="no"] .jg-conteo{-webkit-text-fill-color:currentcolor!important}html[data-mov="no"] .jg-conteo::before{content:none!important}
 .jg-brillo::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 35%,rgba(255,244,214,.6) 50%,transparent 65%);transform:translateX(-120%);animation:jg-barrido .95s ease-out 1 forwards;pointer-events:none}
 @keyframes jg-barrido{to{transform:translateX(120%)}}
 .jg-tit{font:500 1.35rem/1.15 var(--f-display);color:var(--tinta);margin:0;word-break:break-word}
@@ -3507,19 +3515,38 @@ html[data-mov="no"] .l49-card{animation:none}
     mo.observe(zona, { childList: true });
   }
   const tarjeta = (titulo, icoSvg, ...hijos) => h("section", { class: "jg-tarjeta" }, titulo ? h("h2", {}, icoSvg || null, h("span", { text: titulo })) : null, ...hijos);
+  // L97 (BiEx, 25-dic-2026: «empeoró la respuesta al cambiar entre íconos… hay que encontrar qué es»): al abrir una sección se armaba y se
+  // dibujaba entera, también lo que queda fuera de la pantalla, y hasta terminar no se veía nada ni llegaba otro toque. Ahora sale primero lo
+  // que se ve; las tarjetas de más abajo (las que llegan como función) se arman después, de una en una y dejando pasar los toques. El lugar de
+  // lo que falta ya está guardado (ALT), así que nada se mueve; si se toca otro ícono antes de terminar, lo que faltaba no se arma.
+  const trasPintar = (f) => requestAnimationFrame(() => setTimeout(f, 0));
+  let VENT = null; // leer el tamaño de la ventana con la página a medio cambiar obliga a calcularla entera: se guarda y se renueva si cambia
+  window.addEventListener("resize", () => { VENT = null; }, { passive: true });
+  const ventana = () => VENT || (VENT = [window.innerWidth || 0, window.innerHeight || 800]);
   function marco(cont, ...hijos) {
     // P14 (BiEx, 11-nov-2026): al pasar de una sección a otra la página no brinca: la nueva conserva por un momento la altura
     // de la anterior (el pie no sube mientras llegan sus datos) y entra con un fundido breve, solo opacidad
     const kSec = claveVista(), cambia = S.marcoK !== kSec; S.marcoK = kSec;
     const vuelta = !!(A.esVuelta && A.esVuelta());
-    const ant = cont.firstElementChild, alto = cambia && ant ? Math.round(ant.getBoundingClientRect().height) : 0;
-    const nueva = h("div", { class: "in" }, h("section", { class: "panel jg" }, ...hijos));
+    const ant = cont.firstElementChild, pr = S.previa && S.previa.ant === ant ? S.previa : null, alto = !cambia || !ant ? 0 : pr ? pr.alto : Math.round(ant.getBoundingClientRect().height);
+    const g = cambia && !vuelta && !S.deUna ? ALT.m[claveAlt(kSec)] : null, hasta = g ? (MV.pend ? (MV.pend.fin ? Infinity : MV.pend.y) : 0) + ventana()[1] * 1.35 : Infinity; S.deUna = false; S.alMontar = null;
+    const lista = [], cola = []; let y0 = 0, propias = 0;
+    for (const x of hijos) {
+      if (propias || (typeof x === "function" && y0 > hasta)) { propias++; cola.push({ f: typeof x === "function" ? x : () => x }); continue; }
+      const e = typeof x === "function" ? x() : x; if (!e) continue;
+      lista.push(e); const m = g && g[lista.length - 1]; if (m && m[0] === firmaBloque(e)) y0 += m[1] + 18;
+      if (e.__cola) { const t = e.__turno; for (const f of e.__cola) cola.push({ en: e, t, f }); e.__cola = null; }
+    }
+    const altoResto = (n) => { let t = 0; for (let i = n; g && i < g.length; i++) t += g[i][1] + 18; return Math.max(0, t - 18); };
+    const resto = propias ? h("div", { class: "jg-resto", "aria-hidden": "true" }) : null; if (resto) resto.style.minHeight = altoResto(lista.length) + "px";
+    const sec = h("section", { class: "panel jg" }, ...lista, resto), nueva = h("div", { class: "in" }, sec);
+    anotarSinVer(ant); nueva.__k = kSec; nueva.__faltan = propias ? lista.length : undefined;
     cont.replaceChildren(nueva);
     soltarDesprendidas();
-    reservarAlturas(nueva.firstElementChild, kSec);
-    if (alto > 240 && !MV.pend && !vuelta && window.scrollY > 4) {
+    const reserva = reservarAlturas(sec, kSec, cola.length > 0);
+    if (alto > 240 && !MV.pend && !vuelta && (pr ? pr.y : window.scrollY) > 4) {
       nueva.style.minHeight = alto + "px";
-      let ro = null; const sec = nueva.firstElementChild, soltar = () => { if (ro) ro.disconnect(); nueva.style.minHeight = ""; };
+      let ro = null; const soltar = () => { if (ro) ro.disconnect(); nueva.style.minHeight = ""; };
       ro = window.ResizeObserver ? new ResizeObserver(() => { if (sec.getBoundingClientRect().height >= alto - 24) soltar(); }) : null;
       if (ro) ro.observe(sec); setTimeout(soltar, 1600);
     }
@@ -3533,9 +3560,39 @@ html[data-mov="no"] .l49-card{animation:none}
     // AP2 (28-nov-2026): las tarjetas entran (desde transparentes, una tras otra) solo la primera vez que se abre cada vista en la
     // sesión y nunca al volver a una posición recordada; al cambiar de sección con la página al final, las de abajo tardaban
     // hasta 1,2 s en aparecer y se veía la pantalla vacía y luego todo subiendo
-    if (S.vistaAnim !== k) { S.vistaAnim = k; const primera = !VISTAS_VISTAS.has(k); VISTAS_VISTAS.add(k); if (!vuelta && primera && !MV.pend) requestAnimationFrame(() => animarCifras(cont)); }
+    let entra = false;
+    if (S.vistaAnim !== k) { S.vistaAnim = k; const primera = !VISTAS_VISTAS.has(k); VISTAS_VISTAS.add(k); entra = !vuelta && primera && !MV.pend; if (entra) requestAnimationFrame(() => animarCifras(cont)); }
+    // lo que en esta visita aún no ha llegado a la pantalla (se salió antes, o la sección se volvió a dibujar con datos nuevos) sigue debiendo su entrada
+    const deuda = entra || vuelta ? null : SIN_VER.get(kSec); SIN_VER.delete(kSec);
+    const debe = (i) => entra || (deuda && i >= deuda.desde) ? () => true : deuda ? (e) => deuda.f.has(firmaCarta(e)) : null;
+    if (deuda) lista.forEach((e, i) => animarCifras(e, true, debe(i)));
+    if (!cola.length) return;
+    const al = S.alMontar = [];
+    const sigue = () => {
+      if (!nueva.isConnected || S.alMontar !== al) return;
+      const x = cola.shift(); let e = null;
+      try { if (!x.en || x.en.__turno === x.t) e = x.f(); } catch (er) { setTimeout(() => { throw er; }, 0); } // una tarjeta que falla no deja a las demás sin salir
+      if (e) {
+        if (x.en) x.en.append(e); else { resto.before(e); lista.push(e); reserva.reservar(e, lista.length - 1); }
+        const f = x.en ? () => true : debe(lista.length - 1); if (f) animarCifras(e, true, f);
+      }
+      if (x.en) x.en.__faltan = cola.some((y) => y.en === x.en); else nueva.__faltan = cola.some((y) => !y.en) ? lista.length : undefined;
+      if (resto && !x.en) { if (cola.some((y) => !y.en)) resto.style.minHeight = altoResto(lista.length) + "px"; else resto.remove(); }
+      if (cola.length) return trasPintar(sigue);
+      S.alMontar = null; reserva.completa(); for (const f of al) f();
+    };
+    trasPintar(sigue);
   }
   const VISTAS_VISTAS = new Set();
+  // las tarjetas de cada sección que se dejaron sin haber llegado a la pantalla: «f», las que esperaban su entrada; «desde», las que ni se armaron
+  const SIN_VER = new Map();
+  const firmaCarta = (e) => { const t = e.closest(".jg-tarjeta, .jg-campana, .jg-heroe, .ap-heroe"); return t ? firmaBloque(t) + "|" + ((t.querySelector("h2") || {}).textContent || "") : ""; };
+  const sinVerDe = (raiz) => new Set(Array.from(raiz.querySelectorAll(".jg-llega"), firmaCarta));
+  function anotarSinVer(ant) {
+    if (!ant || !ant.__k) return;
+    const f = sinVerDe(ant); if (f.size || ant.__faltan !== undefined) SIN_VER.set(ant.__k, { f, desde: ant.__faltan === undefined ? Infinity : ant.__faltan }); else SIN_VER.delete(ant.__k);
+    for (const e of ant.querySelectorAll(".jg-llega")) olvidarLlegada(e);
+  }
   // L77 (BiEx, 22-dic-2026, auditoría): lo que una tarjeta deja apuntado fuera de ella (animaciones sin fin, avisos del documento) la
   // retenía en memoria después de salir de la sección. Cada tarjeta deja aquí cómo soltarse y, al dibujar la sección siguiente, se suelta la
   // que ya no está en la página. La función devuelve true cuando terminó; nada que siga a la vista se toca.
@@ -3550,7 +3607,7 @@ html[data-mov="no"] .l49-card{animation:none}
   // suelta de una vez cuando ya no queda ninguna lectura en camino: la página tiene su alto final desde el primer cuadro, la
   // posición se restituye antes de pintarse y, si los datos no cambiaron, nada se mueve.
   const ALT = { mm: null, ts: 0, get m() { if (!this.mm) this.mm = (A && A.store && A.store.get("jg:alt", null)) || {}; return this.mm; } };
-  const claveAlt = (k) => k + "@" + Math.round(window.innerWidth / 40);
+  const claveAlt = (k) => k + "@" + Math.round(ventana()[0] / 40);
   const firmaBloque = (el) => el.tagName + "." + (String(el.className || "").split(" ")[0] || "");
   function anotarAlturas(sec) {
     if (!sec || !sec.isConnected || sec.__jgReserva || !sec.__jgK) return;
@@ -3558,24 +3615,26 @@ html[data-mov="no"] .l49-card{animation:none}
     ALT.m[claveAlt(sec.__jgK)] = l.map((el) => [firmaBloque(el), Math.round(el.getBoundingClientRect().height)]);
     clearTimeout(ALT.ts); ALT.ts = setTimeout(() => { const ks = Object.keys(ALT.m); while (ks.length > 48) delete ALT.m[ks.shift()]; A.store.set("jg:alt", ALT.m); }, 600);
   }
-  function reservarAlturas(sec, k) {
+  function reservarAlturas(sec, k, faltan) {
     sec.__jgK = k;
-    const g = ALT.m[claveAlt(k)], l = Array.from(sec.children), puestos = [];
+    const g = ALT.m[claveAlt(k)], puestos = [];
     // B2 (BiEx, 29-nov-2026: «2.ª Hoy → Mundo», 21 px): las tarjetas son rejillas: con un alto mínimo mayor que su contenido, cada
     // fila (título, texto, lista…) se estiraba unos píxeles y, al soltar la reserva, todo se encogía de golpe. Mientras dura la
     // reserva (.jg-reserva) el sobrante queda abajo y las filas no se mueven.
-    if (g) l.forEach((el, i) => { const x = g[i]; if (x && x[0] === firmaBloque(el) && x[1] > 0) { el.style.minHeight = x[1] + "px"; el.classList.add("jg-reserva"); puestos.push(el); } });
+    const reservar = (el, i) => { const x = g && g[i]; if (x && x[0] === firmaBloque(el) && x[1] > 0) { el.style.minHeight = x[1] + "px"; el.classList.add("jg-reserva"); puestos.push(el); } };
+    Array.from(sec.children).forEach(reservar);
     let listo = false, reloj = 0;
     const soltar = () => {
-      if (listo) return; listo = true; RED.al.delete(revisar); clearTimeout(reloj);
+      if (listo) return; if (faltan && sec.isConnected) { reloj = setTimeout(soltar, 1000); return; } listo = true; RED.al.delete(revisar); clearTimeout(reloj);
       for (const el of puestos) { el.style.minHeight = ""; el.classList.remove("jg-reserva"); }
       sec.__jgReserva = false;
       requestAnimationFrame(() => anotarAlturas(sec));
     };
     // se suelta cuando no queda ninguna lectura en camino (dos cuadros después: las tarjetas pintan al recibir), o a los 3 s
-    const revisar = () => { if (RED.n || listo) return; requestAnimationFrame(() => requestAnimationFrame(() => { if (!RED.n) soltar(); })); };
+    const revisar = () => { if (RED.n || listo || faltan) return; requestAnimationFrame(() => requestAnimationFrame(() => { if (!RED.n) soltar(); })); };
     sec.__jgReserva = true;
     RED.al.add(revisar); reloj = setTimeout(soltar, 3000); setTimeout(revisar, 0);
+    return { reservar, completa() { faltan = false; revisar(); } };
   }
   // ------------------------------------------------------------------ memoria de la vista por sección
   // BiEx (10-nov-2026): en Escudriña rige también el principio del lector: cada sección vuelve exactamente a donde se dejó,
@@ -3633,6 +3692,7 @@ html[data-mov="no"] .l49-card{animation:none}
     estilos();
     if (R.lib || MED.el) salir(); // BiEx (10-nov-2026): el escudo de nivel no se queda detrás del menú de Escudriña
     S.cont = cont; S.sub = sub || [];
+    { const ant = cont.firstElementChild; S.previa = { ant, y: window.scrollY, alto: ant ? Math.round(ant.getBoundingClientRect().height) : 0 }; } // antes de tocar nada: medir ahora no cuesta
     prepararVista();
     const que = S.sub[0] || "";
     if (que === "i" && S.sub[1]) visita(S.sub[1], "escudrina");
@@ -4545,8 +4605,13 @@ html[data-mov="no"] .l49-card{animation:none}
   const HUB = { "": 1, tesoro: 1, mundo: 1, juntos: 1, mas: 1 };
   const TIT = { hoy: ["Hoy", "Tu lectura y tus misiones"], tesoro: ["Tesoro", "Lo que has hallado leyendo"], mundo: ["Mundo", "Liga, misión mundial y clasificaciones"],
     juntos: ["Juntos", "Tu compañía y las salas de lectura"], mas: ["Más", "Tu cuenta, tu avance y tus ideas"], arbol: ["Tu Árbol", "Un centro de poder: raíces, corazón, copa y su fruto"], guia: ["Cómo se juega", "Paso a paso y a tu ritmo"] };
-  let MU = null;
+  let MU = null, MU_SEC = null;
   let FOCO_INSIG = null;
+  const luzEn = (sec) => MU.style.setProperty("--i", String(Math.max(0, SECC.findIndex((s) => s[0] === sec))));
+  function encender(sec) {
+    luzEn(sec);
+    for (const a of MU.querySelectorAll("a")) { const on = a.getAttribute("data-s") === sec; a.classList.toggle("act", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }
+  }
   function muelle(sec) {
     const raiz = document.documentElement;
     if (sec == null) { if (MU) { MU.remove(); MU = null; } raiz.classList.remove("jg-con-muelle"); return; }
@@ -4562,13 +4627,18 @@ html[data-mov="no"] .l49-card{animation:none}
           },
           onpointerdown: k === "arbol" ? () => { if (S.token) cargarPoder("previo").catch(() => {}); } : null,
         }, ico(ic), h("span", { text: t }))));
+      // L97: la luz va al ícono en cuanto se pone el dedo, sin esperar a que la sección esté armada; la lleva el compositor, así que se mueve aunque
+      // la página esté ocupada. El color del ícono sigue llegando con la sección: su fundido lo pinta la página, y a la vez que se arma la retrasa.
+      // Si el dedo se va sin tocar, la luz vuelve a donde estaba
+      MU.addEventListener("pointerdown", (e) => { const a = e.target.closest && e.target.closest("a"); if (a && e.isPrimary !== false && !e.button) luzEn(a.getAttribute("data-s")); }, { passive: true });
+      const suelta = () => setTimeout(() => { if (MU && MU_SEC) luzEn(MU_SEC); }, 700);
+      for (const ev of ["pointerup", "pointercancel"]) MU.addEventListener(ev, suelta, { passive: true });
       MU.addEventListener("animationend", () => { if (A.ubicarFaro) A.ubicarFaro(); }, { once: true });
       document.body.append(MU);
     }
     raiz.classList.add("jg-con-muelle");
     if (A.prontoFaro) A.prontoFaro(); // en el cuadro siguiente, una sola vez aunque lo pidan varios
-    MU.style.setProperty("--i", String(Math.max(0, SECC.findIndex((s) => s[0] === sec))));
-    for (const a of MU.querySelectorAll("a")) { const on = a.getAttribute("data-s") === sec; a.classList.toggle("act", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }
+    MU_SEC = sec; encender(sec);
     // Insignias (BiEx, 12-nov-2026 + PR #20): al entrar en la sección, su tarjeta destino se ilumina y muestra un aviso discreto del origen del número
     const y = S.yo, dia = (y && y.hoy && y.hoy.f) || "", faltan = y && Array.isArray(y.mis) ? y.mis.filter((m) => !m.hecha).length : 0;
     const visto = A.store.get("jg:insig", null) || {};
@@ -4641,13 +4711,13 @@ html[data-mov="no"] .l49-card{animation:none}
       return true;
     };
     // primero en el cuadro siguiente (la tarjeta suele estar ya: el Coloso nace con lo último que se supo); si aún no está, a los 360 ms
-    if (ir) requestAnimationFrame(() => hacer(false));
-    setTimeout(() => hacer(true), 360);
+    if (ir) { S.deUna = true; requestAnimationFrame(() => hacer(false)); } // hay que llegar a ella: la sección se arma de una vez
+    setTimeout(() => { if (!hacer(true) && S.alMontar) S.alMontar.push(() => hacer(true)); }, 360);
   }
   const alSalirRuta = () => {
     if (!/^#\/escudrina\/coloso(\/|$)/.test(location.hash)) document.documentElement.classList.remove("jg-col-inm");
     if (!enRutaArena()) cerrarArena3D();
-    if (!/^#\/escudrina(\/|$)/.test(location.hash)) { muelle(null); MV.k = null; S.marcoK = null; terminarVista(); }
+    if (!/^#\/escudrina(\/|$)/.test(location.hash)) { if (S.cont && S.marcoK) anotarSinVer(S.cont.firstElementChild); muelle(null); MV.k = null; S.marcoK = null; terminarVista(); }
   };
   window.addEventListener("hashchange", alSalirRuta);
   window.addEventListener("biex:ruta", alSalirRuta);
@@ -4764,16 +4834,16 @@ html[data-mov="no"] .l49-card{animation:none}
     const pend = null; // P20 (12-nov-2026): ya no se piden confirmaciones manuales
     const salaInv = (() => { const ps = A.store.get("jg:salaInv", null); return ps && ps.c && !SL.cod ? h("div", { class: "jg-aviso" }, "Te invitaron a la sala de lectura ", h("b", { text: ps.c }), ". ", h("a", { href: "#/escudrina/sala/" + ps.c, text: "Entrar" })) : null; })();
     let partes;
-    if (sec === "tesoro") partes = [tarjetaPapiros(y), tarjetaVitrina7(y), tarjetaHallazgos(y), tarjetaLecturas(y), tarjetaPotencias(y)].filter(Boolean);
-    else if (sec === "mundo") partes = [tarjetaColoso(false), h("div", { class: "jg-dos" }, tarjetaLiga(y), tarjetaMision(y)), tarjetaClasificacion(y), tarjetaAjedrez(false)];
-    else if (sec === "juntos") partes = [navJuntos("juntos"), A.guiaSeccion ? A.guiaSeccion("juntos") : null, salaInv, tarjetaSalasAbiertas(), h("div", { class: "jg-dos" }, tarjetaSala(y), tarjetaCompania(y)), tarjetaQuienLee(), tarjetaCampana(y)];
+    if (sec === "tesoro") partes = [() => tarjetaPapiros(y), () => tarjetaVitrina7(y), () => tarjetaHallazgos(y), () => tarjetaLecturas(y), () => tarjetaPotencias(y)];
+    else if (sec === "mundo") partes = [() => tarjetaColoso(false), () => h("div", { class: "jg-dos" }, tarjetaLiga(y), tarjetaMision(y)), () => tarjetaClasificacion(y), () => tarjetaAjedrez(false)];
+    else if (sec === "juntos") partes = [navJuntos("juntos"), A.guiaSeccion ? A.guiaSeccion("juntos") : null, salaInv, () => tarjetaSalasAbiertas(), () => h("div", { class: "jg-dos" }, tarjetaSala(y), tarjetaCompania(y)), () => tarjetaQuienLee(), () => tarjetaCampana(y)];
     else if (sec === "mas") partes = [y.asegurado ? null : tarjetaAsegurar(false),
       tarjeta("Tu cuenta", ico("persona"), h("p", { text: "Tu emblema, tu apodo, tus formas de entrar y tus preferencias." }),
         h("div", { class: "jg-acciones" }, h("a", { class: "btn chico", href: "#/escudrina/cuenta" }, ico("persona"), h("span", { text: "Cuenta, emblema y preferencias" })))),
-      tarjetaOpinion(true), notaConstruccion()];
+      () => tarjetaOpinion(true), () => notaConstruccion()];
     else partes = [tarjetaPerfil(y), y.apodoProvisional ? tarjetaApodo(true) : null, botonSeguir(), A.guiaSeccion ? A.guiaSeccion("escudrina") : null, pend,
       A.store.get("jg:guia", 0) ? null : h("div", { class: "jg-aviso" }, h("b", { text: "¿Primera vez aquí? " }), "Conoce cómo se juega en un minuto, paso a paso. ", h("a", { href: "#/escudrina/guia", text: "Ver cómo se juega" })),
-      h("div", { class: "jg-dos" }, h("div", { class: "jg" }, tarjetaMisiones(y), tarjetaRecuperar(y)), h("div", { class: "jg" }, tarjetaHoy(y), tarjetaNovedades(y))),
+      () => h("div", { class: "jg-dos" }, h("div", { class: "jg" }, tarjetaMisiones(y), tarjetaRecuperar(y)), h("div", { class: "jg" }, tarjetaHoy(y), tarjetaNovedades(y))),
       salaInv,
       y.practica ? h("div", { class: "jg-aviso" }, h("b", { text: "Práctica antes del lanzamiento. " }),
         "Todo funciona de verdad. El " + fechaDia(y.lanzamiento) + " empieza el juego oficial y nada se pierde del todo: conservarás, de forma aleatoria, " + textoConserva() + " de tu experiencia, tus dracmas y tus hallazgos de práctica (los porcentajes altos son los más difíciles de alcanzar). Se conservan enteros tu cuenta, tu apodo, tu número de Primicia, tu escalera, tu árbol de la siembra, tu perseverancia y tus horas de experiencia doble; y por inscribirte antes recibirás 3 horas más.") : null];
@@ -10369,7 +10439,8 @@ html[data-mov="no"] .l49-card{animation:none}
       h("p", { class: "jg-mini", text: "Las imágenes personalizadas se ven para todos. Si una no es apropiada, repórtala: con varios reportes se oculta hasta que el equipo la revise." }),
       h("div", { class: "jg-acciones" }, h("button", { class: "btn", type: "button", onclick: async (e) => { e.currentTarget.disabled = true; const r = await pedir("/foto/reportar", { metodo: "POST", cuerpo: { f } }); A.avisar(r.error ? mensaje(r) : "Gracias: el equipo la revisará"); A.cerrarModal(); } }, h("span", { text: "Reportar esta imagen" }))))));
   }
-  function montarPoder(zona, y, P, suave) {
+  function montarPoder(zona, y, P, suave, tramos) {
+    zona.__turno = (zona.__turno | 0) + 1; zona.__cola = null; // lo que faltaba de un armado anterior ya no vale
     const habia = !!zona.querySelector(".cargando");
     if (P.error) { zona.style.minHeight = ""; return zona.replaceChildren(tarjeta(null, null, h("p", { text: mensaje(P) }))); }
     // tras una compra o un cambio: datos frescos, puestos al día sin que el Árbol vuelva a entrar entero (BiEx, 15-nov-2026, 19:25:
@@ -10405,12 +10476,15 @@ html[data-mov="no"] .l49-card{animation:none}
     const heroe = h("section", { class: "ap-heroe" }, lienzo, datos);
     heroe.addEventListener("pointerdown", () => { if (window.BiEx25D && window.BiEx25D.pedirPermiso) window.BiEx25D.pedirPermiso(); }, { passive: true });
     if (window.BiEx25D && window.BiEx25D.refrescar) window.BiEx25D.refrescar();
-    const tarjetas = [heroe, ...[tarjetaCosecha(yy, rehacer), tarjetaFruto(yy, P), tarjetaAvance(yy, P)].filter(Boolean), tarjetaAtributos(yy, P, rehacer), h("div", { class: "jg-dos ap-dos" }, tarjetaArmadura(yy, P, rehacer), tarjetaTienda(yy, P, rehacer))];
+    const resto = [() => tarjetaCosecha(yy, rehacer), () => tarjetaFruto(yy, P), () => tarjetaAvance(yy, P), () => tarjetaAtributos(yy, P, rehacer), () => h("div", { class: "jg-dos ap-dos" }, tarjetaArmadura(yy, P, rehacer), tarjetaTienda(yy, P, rehacer))];
+    if (tramos) { zona.__cola = resto; zona.__faltan = true; FIG_PREV = null; zona.style.minHeight = ""; zona.replaceChildren(heroe); animarCifras(zona); return; } // L97: al entrar, el árbol primero
+    const tarjetas = [heroe, ...resto.map((f) => f()).filter(Boolean)];
     FIG_PREV = null;
     zona.style.minHeight = "";
     if (suave) {
-      // sin entrada de nuevo: se dan por vistas antes de ponerlas
-      for (const t of tarjetas) { animados.add(t); for (const x of t.querySelectorAll(".jg-tarjeta, .jg-campana, .jg-heroe, .jg-barra>i, .jg-gen .b i, .jg-meta>i")) animados.add(x); }
+      // sin entrada de nuevo: se dan por vistas antes de ponerlas; solo la conservan las que aún no han llegado a la pantalla (L97)
+      const sin = sinVerDe(zona), estaban = zona.__faltan ? new Set(Array.from(zona.querySelectorAll(".jg-tarjeta, .ap-heroe"), firmaCarta)) : null; zona.__faltan = false;
+      for (const t of tarjetas) animarCifras(t, true, (e) => { const f = firmaCarta(e); return sin.has(f) || !!(estaban && !estaban.has(f)); });
       zona.replaceChildren(...tarjetas);
       const bs = [...zona.querySelectorAll(".ap-cifras b")];
       bs.forEach((b, i) => { const a = cifrasV[i], n = b.textContent, na = parseInt(String(a || "").replace(/\D/g, ""), 10), nn = parseInt(n.replace(/\D/g, ""), 10); if (a && a !== n && /^[\d.\s]+$/.test(a) && /^[\d.\s]+$/.test(n) && !isNaN(na) && !isNaN(nn)) contarDesde(b, na, nn, 800); });
@@ -10461,7 +10535,7 @@ html[data-mov="no"] .l49-card{animation:none}
       poder = h("div", { class: "jg ap" });
       pInit = S.yo && ((PODER && PODER.av && PODER.def) ? PODER : leerPoderSnap(S.yo.inv));
       pFresco = !!(PODER && pInit === PODER && Date.now() - PODER.t < 20e3);
-      if (pInit) montarPoder(poder, S.yo, pInit, false);
+      if (pInit) montarPoder(poder, S.yo, pInit, false, !S.deUna && !(A.esVuelta && A.esVuelta()) && S.marcoK !== claveVista() && !MV.pend && !!ALT.m[claveAlt(claveVista())]);
       else { poder.style.minHeight = "680px"; poder.append(h("p", { class: "cargando", text: "Despertando tu árbol…" })); }
     }
     if (raiz) marco(cont, cabSub("Árbol de la siembra", "Cada persona que llegó con tu enlace y las que llegaron por ellas, generación tras generación: hasta dónde llegó lo que sembraste al compartir el Mensaje.", "#/escudrina/juntos"), A.guiaSeccion ? A.guiaSeccion("arbol") : null, zona);
@@ -10594,14 +10668,18 @@ html[data-mov="no"] .l49-card{animation:none}
       h("button", { type: "button", "aria-label": "Ver todo el árbol", onclick: verTodo }, "⟲"));
     caja.append(luz, orbita, capa, pulso, ctl); aplicar();
     if (!quieto) {
-      const P = Math.max(1, ...r.nodos.map((n) => n.k));
-      for (let k = 1; k <= P; k++) {
-        const t = 260 + (k - 1) * 420;
-        for (const el of svg.querySelectorAll(".anillo.g" + k)) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, delay: t, fill: "backwards" });
-        for (const el of svg.querySelectorAll(".rama.g" + k)) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 650, delay: t + 80, fill: "backwards", easing: "ease-out" });
-        svg.querySelectorAll(".jg-nodo.g" + k).forEach((el, i) => el.animate([{ opacity: 0, transform: "scale(.2)" }, { opacity: 1, transform: "scale(1.15)", offset: 0.7 }, { opacity: 1, transform: "none" }], { duration: 620, delay: t + 200 + Math.min(i, 30) * 14, fill: "backwards", easing: "cubic-bezier(.2,.8,.2,1)" }));
-      }
-      pulso.animate([{ opacity: 0.9, transform: "scale(.05)" }, { opacity: 0, transform: "scale(1)" }], { duration: 1800, delay: 200, iterations: 2, easing: "cubic-bezier(.2,.6,.3,1)", fill: "backwards" });
+      // L97 (BiEx, 25-dic-2026: «que se activen las animaciones a medida que se van mostrando en pantalla por demanda»): crece al llegar a él
+      const crecer = () => {
+        const P = Math.max(1, ...r.nodos.map((n) => n.k));
+        for (let k = 1; k <= P; k++) {
+          const t = 260 + (k - 1) * 420;
+          for (const el of svg.querySelectorAll(".anillo.g" + k)) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, delay: t, fill: "backwards" });
+          for (const el of svg.querySelectorAll(".rama.g" + k)) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 650, delay: t + 80, fill: "backwards", easing: "ease-out" });
+          svg.querySelectorAll(".jg-nodo.g" + k).forEach((el, i) => el.animate([{ opacity: 0, transform: "scale(.2)" }, { opacity: 1, transform: "scale(1.15)", offset: 0.7 }, { opacity: 1, transform: "none" }], { duration: 620, delay: t + 200 + Math.min(i, 30) * 14, fill: "backwards", easing: "cubic-bezier(.2,.8,.2,1)" }));
+        }
+        pulso.animate([{ opacity: 0.9, transform: "scale(.05)" }, { opacity: 0, transform: "scale(1)" }], { duration: 1800, delay: 200, iterations: 2, easing: "cubic-bezier(.2,.6,.3,1)", fill: "backwards" });
+      };
+      if (window.IntersectionObserver && !(A.esVuelta && A.esVuelta())) alLlegar(caja, "jg-llega-r", crecer, 0.15);
       const animOrb = orbita.animate([{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }], { duration: 60000, iterations: Infinity, easing: "linear" });
       const animLuz = luz.animate([{ opacity: 0.55 }, { opacity: 1 }, { opacity: 0.55 }], { duration: 4200, iterations: Infinity, easing: "ease-in-out" });
       // Ahorro de batería: pausar órbita y luz cuando el árbol sale de pantalla o la pestaña se oculta
@@ -14396,33 +14474,63 @@ html[data-mov="no"] .l49-card{animation:none}
   // ================================================================== fase 2 · animaciones (vectoriales, por el compositor)
   // Cada vista se anima la primera vez que se pinta en la visita: tarjetas que entran escalonadas, barras que crecen,
   // cifras que cuentan hasta su valor y un barrido de luz al terminar. Nada de esto ocurre con «Sin animaciones».
-  const animados = new WeakSet();
-  function animarCifras(raiz) {
+  // L97 (BiEx, 25-dic-2026: «¿Y no es posible que se activen las animaciones a medida que se van mostrando en pantalla por demanda? Eso sería
+  // perfecto»): cada pieza hace su entrada al llegar a la pantalla, una sola vez por visita. Mientras espera no gasta nada: es solo una clase, sin
+  // bucles ni animaciones en marcha. Un único observador para todas; su margen de arriba, sin límite, avisa también de las que se pasaron de largo,
+  // que quedan en su valor final.
+  const animados = new WeakSet(), AL_LLEGAR = new WeakMap();
+  const LLEGADA = (() => {
+    if (!window.IntersectionObserver) return null;
+    const f = (l) => {
+      let i = 0;
+      for (const x of l) {
+        const el = x.target, q = AL_LLEGAR.get(el); if (!q || !x.isIntersecting) continue;
+        const paso = x.boundingClientRect.bottom <= 0; if (!paso && q.parte && x.intersectionRatio < q.parte - 0.01 && x.intersectionRect.height < innerHeight * 0.5) continue;
+        olvidarLlegada(el); el.classList.remove("jg-llega", q.clase); q.f(!paso && !sinAnim(), i); if (!paso) i++;
+      }
+    };
+    const o = { rootMargin: "1000000px 0px 0px 0px", threshold: [0, 0.15] };
+    try { return new IntersectionObserver(f, Object.assign({ root: document }, o)); } catch (e) { return new IntersectionObserver(f, o); }
+  })();
+  function olvidarLlegada(el) { AL_LLEGAR.delete(el); if (LLEGADA) LLEGADA.unobserve(el); }
+  // «clase» es el primer cuadro de la entrada; «f» recibe si se ve (si no, se pasó de largo) y su turno entre las que llegan a la vez
+  function alLlegar(el, clase, f, parte) { animados.add(el); el.classList.add("jg-llega", clase); AL_LLEGAR.set(el, { clase, parte, f: (ve, i) => { if (f.length || ve) f(ve, i); } }); LLEGADA.observe(el); }
+  // «propia»: la raíz también cuenta. «debe»: cuáles tienen pendiente su entrada; las demás se dan por vistas
+  function animarCifras(raiz, propia, debe) {
     // (con Atrás la vista vuelve como estaba: las cifras no cuentan otra vez desde cero)
-    if (!raiz || sinAnim() || !Element.prototype.animate || (A && A.esVuelta && A.esVuelta())) return;
-    let i = 0;
-    for (const t of raiz.querySelectorAll(".jg-tarjeta, .jg-campana, .jg-heroe")) {
-      if (animados.has(t)) continue; animados.add(t);
-      t.animate([{ opacity: 0.78 }, { opacity: 1 }], { duration: 220, delay: Math.min(6, i++) * 24, easing: "ease-out", fill: "backwards" });
-    }
-    for (const b of raiz.querySelectorAll(".jg-barra:not(.jg-epica)>i, .jg-gen .b i, .jg-meta>i")) {
-      if (animados.has(b)) continue; animados.add(b);
-      b.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 1150, delay: 200, easing: "cubic-bezier(.16,.84,.3,1)", fill: "backwards" });
-    }
-    for (const el of raiz.querySelectorAll("[data-cifra]")) {
-      if (animados.has(el)) continue; animados.add(el);
+    if (!raiz || sinAnim() || !LLEGADA || !Element.prototype.animate || (A && A.esVuelta && A.esVuelta())) return;
+    const todos = (q) => { const l = Array.from(raiz.querySelectorAll(q)); if (propia && raiz.matches(q)) l.unshift(raiz); return l.filter((e) => { if (animados.has(e)) return false; animados.add(e); return !debe || debe(e); }); };
+    for (const t of todos(".jg-tarjeta, .jg-campana, .jg-heroe")) alLlegar(t, "jg-llega-t", (ve, i) => {
+      if (ve) t.animate([{ opacity: 0.78 }, { opacity: 1 }], { duration: 220, delay: Math.min(6, i) * 24, easing: "ease-out", fill: "backwards" });
+    });
+    for (const b of todos(".jg-barra:not(.jg-epica)>i, .jg-gen .b i, .jg-meta>i")) alLlegar(b, "jg-llega-b", (ve) => {
+      if (ve) b.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 1150, delay: 200, easing: "cubic-bezier(.16,.84,.3,1)", fill: "backwards" });
+    });
+    for (const el of todos("[data-cifra]")) {
       const fin = Number(el.getAttribute("data-cifra")); if (!(fin > 0)) continue;
-      const t0 = performance.now() + 160, dur = Math.min(1700, 650 + 260 * Math.log10(fin + 1)); let ultT = 0;
-      el.textContent = fmt(0);
-      const paso = (t) => { const p = Math.max(0, Math.min(1, (t - t0) / dur)), e = 1 - Math.pow(1 - p, 3); if (!modoLigero() || !ultT || t - ultT >= 33 || p >= 1) { ultT = t; el.textContent = fmt(Math.round(fin * e)); } if (p < 1) requestAnimationFrame(paso); else el.classList.add("jg-brillo"); };
-      requestAnimationFrame(paso);
+      // el número de verdad está siempre en el texto (lector de pantalla, copiar, buscar); lo que cuenta se pinta encima, en su sitio, sin mover nada
+      el.setAttribute("data-conteo", fmt(0));
+      const listo = () => { el.classList.remove("jg-conteo"); el.removeAttribute("data-conteo"); };
+      alLlegar(el, "jg-conteo", (ve) => {
+        if (!ve) return listo();
+        el.classList.add("jg-conteo");
+        const t0 = performance.now() + 160, dur = Math.min(1700, 650 + 260 * Math.log10(fin + 1)); let ultT = 0;
+        const paso = (t) => {
+          if (!el.isConnected || sinAnim()) return listo();
+          const p = Math.max(0, Math.min(1, (t - t0) / dur)), e = 1 - Math.pow(1 - p, 3);
+          if (p >= 1) { listo(); el.classList.remove("ya"); return; }
+          if (!modoLigero() || !ultT || t - ultT >= 33) { ultT = t; el.setAttribute("data-conteo", fmt(Math.floor(fin * e))); }
+          requestAnimationFrame(paso);
+        };
+        requestAnimationFrame(paso);
+      });
     }
-    for (const g of raiz.querySelectorAll(".jg-gema-viva")) {
-      if (animados.has(g)) continue; animados.add(g);
-      g.animate([{ opacity: 0, transform: "scale(.4) rotate(-18deg)" }, { opacity: 1, transform: "scale(1.08) rotate(3deg)", offset: 0.7 }, { opacity: 1, transform: "none" }], { duration: 900, delay: 120, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" });
-    }
+    for (const g of todos(".jg-gema-viva")) alLlegar(g, "jg-llega-b", (ve) => {
+      if (ve) g.animate([{ opacity: 0, transform: "scale(.4) rotate(-18deg)" }, { opacity: 1, transform: "scale(1.08) rotate(3deg)", offset: 0.7 }, { opacity: 1, transform: "none" }], { duration: 900, delay: 120, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" });
+    });
   }
-  const cifra = (n, extra) => h("b", Object.assign({ "data-cifra": String(Math.max(0, Math.round(Number(n) || 0))), text: fmt(n) }, extra || {}));
+  // «jg-brillo» desde que nace: su caja mide lo mismo espere, cuente o ya haya contado
+  const cifra = (n, extra) => h("b", Object.assign({ class: "jg-brillo ya", "data-cifra": String(Math.max(0, Math.round(Number(n) || 0))), text: fmt(n) }, extra || {}));
 
   // ================================================================== bienvenida cinematográfica
   // Al crear la cuenta (con apodo, Google o Facebook) y cuando se pida en Cuenta. Letras hebreas y griegas que llegan
