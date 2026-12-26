@@ -16,10 +16,7 @@ jobs:
       fail-fast: false
       matrix:
         orden:
-          - "AUTOPRUEBA=1 node .github/pruebas/primero.js $U && node .github/pruebas/primero.js $U"
-          - "node .github/medir/igual_pag.js"
-          - "node .github/medir/paginas.js"
-          - "RUTAS='#/escudrina/tesoro|#/escudrina/arbol|#/escudrina/juntos|#/escudrina/mundo|#/escudrina|#/|#/MRK/1' node .github/medir/perfil_pag.js"
+          - "node .github/medir/alto_arbol.js"
         antes: ["3acdf6d18d6c623e1bf95d048bb3b891c38cac34"]
         ahora: ["7c7b98b53adf58a671dccaa0e717dad58412ea5d"]
     steps:
