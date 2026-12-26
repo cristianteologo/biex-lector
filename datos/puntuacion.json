@@ -357,6 +357,142 @@
           "ediciones": "Ninguna de las ediciones revisadas aquí (NA28, UBS5, SBLGNT, THGNT, Westcott-Hort 1881, Nestle 1904, Tischendorf 8.ª ed.). En Ἀpοκάlυpsις [Revelación] 17:8 la misma frase va con lo grabado en el documento de la vida"
         }
       ]
+    },
+    "JHN:7:21": {
+      "ref": "YÔḥānā́n [Juan] 7:21–22",
+      "foco": "πάντες θαυμάζετε · διὰ τοῦτο · Μωϋσῆς δέδωκεν",
+      "resumen": "Colocar el punto antes o después de «mediante esto [ese]ⁿ» determina si esa frase abre el verso 22 («Mediante esto Mṓsheh ha estado dando…») o cierra el verso 21 («todos se maravillan por esto»).",
+      "opciones": [
+        {
+          "titulo": "Puntuación A · Punto después de «maravillan [admiran]» («Mediante esto» abre el verso 22; coincide con esta Lectura)",
+          "lectura": "YēshŪ́aʿ ha sido respondido [ha sido juzgado lejos] y [e] [incluso] [también] profirió para ellosⁿᵐ: «A unoⁿ a trabajo [obra]ⁿ he hecho [constituido], y [e] [incluso] [también] todos maravillan [admiran]. Mediante esto [ese]ⁿ Mṓsheh ha estado dando para ustedes a la circuncisión [cortadura alrededor]…",
+          "ediciones": "Society of Biblical Literature Greek New Testament [Nuevo Testamento Griego de la Sociedad de Literatura Bíblica] (SBLGNT), Nestle (1904), Westcott-Hort (1881), Tischendorf (8.ª ed.), Robinson-Pierpont (2005), Scrivener (1894)"
+        },
+        {
+          "titulo": "Puntuación B · Punto después de «mediante esto [ese]ⁿ» (lo une al verso 21: «todos maravillan mediante esto»)",
+          "lectura": "YēshŪ́aʿ ha sido respondido [ha sido juzgado lejos] y [e] [incluso] [también] profirió para ellosⁿᵐ: «A unoⁿ a trabajo [obra]ⁿ he hecho [constituido], y [e] [incluso] [también] todos maravillan [admiran] mediante esto [ese]ⁿ. Mṓsheh ha estado dando para ustedes a la circuncisión [cortadura alrededor]…",
+          "ediciones": "Edición del Patriarcado de Constantinopla (1904)"
+        }
+      ]
+    },
+    "1CO:6:4": {
+      "ref": "1 Κοrίndsιοι [1 Corintios] 6:4",
+      "foco": "τούτους καθίζετε ·",
+      "resumen": "Como la forma verbal «καθίζετε» coincide en indicativo e imperativo, cerrar el verso con interrogación o con punto define si Pαῦlος reprende con ironía («¿a estos sientan?») o formula una instrucción directa.",
+      "opciones": [
+        {
+          "titulo": "Puntuación A · Interrogación final («;» en griego: reproche irónico)",
+          "lectura": "¿A subsistencialesⁿ (a) cierto pues a audienciasⁿ si* alguna vez tengan, a los (quienes)* habiendo estado siendo menospreciados [desechados] [tenidos como nada] [habiéndose estado menospreciando [desechando] [teniendo como nada]] en la asamblea [convocación fuera], a estos sientan contra?",
+          "ediciones": "Nestle (1904), Westcott-Hort (1881), Tischendorf (8.ª ed.)"
+        },
+        {
+          "titulo": "Puntuación B · Punto final (afirmación o imperativo; coincide con esta Lectura)",
+          "lectura": "A subsistencialesⁿ (a) cierto pues a audienciasⁿ si* alguna vez tengan, a los (quienes)* habiendo estado siendo menospreciados [desechados] [tenidos como nada] [habiéndose estado menospreciando [desechando] [teniendo como nada]] en la asamblea [convocación fuera], a estos sientan contra.",
+          "ediciones": "Robinson-Pierpont (2005), Scrivener (1894), edición del Patriarcado de Constantinopla (1904)"
+        }
+      ]
+    },
+    "PHP:1:22": {
+      "ref": "Fιlιppḗsιοι [Filipenses] 1:22",
+      "foco": "εἰ δὲ τὸ ζῆν ἐν σαρκί · τοῦτό μοι καρπὸς ἔργου · καὶ τί αἱρήσομαι οὐ γνωρίζω ·",
+      "resumen": "La pausa tras «fruto de trabajo [obra]ⁿ» (coma, punto alto o raya) y al cierre del verso (punto o punto alto) articula si la frase condicional termina en «fruto de obra» antes de pasar a la duda de la elección o fluye en un solo periodo hasta el verso 23.",
+      "opciones": [
+        {
+          "titulo": "Puntuación A · Coma o raya tras «trabajo [obra]ⁿ» y punto alto (·) al final (enlaza con el verso 23)",
+          "lectura": "Pero si (acaso)* loⁿ vivir en carne, esto [ese]ⁿ para míᵐᶠ fruto de trabajo [obra]ⁿ — y [e] [incluso] [también] ¿a qué [cuál]ⁿ? se me aprehenderá no [ni] doy a comprender;",
+          "ediciones": "SBLGNT (raya — tras ἔργου y punto alto · tras γνωρίζω), Westcott-Hort (1881) (coma tras ἔργου y punto alto · tras γνωρίζω)"
+        },
+        {
+          "titulo": "Puntuación B · Pausa fuerte (punto alto ·) tras «trabajo [obra]ⁿ» y punto al final del verso (coincide con esta Lectura)",
+          "lectura": "Pero si (acaso)* loⁿ vivir en carne, esto [ese]ⁿ para míᵐᶠ fruto de trabajo [obra]ⁿ; y [e] [incluso] [también] ¿a qué [cuál]ⁿ? se me aprehenderá no [ni] doy a comprender.",
+          "ediciones": "Robinson-Pierpont (2005) y Scrivener (1894) (punto alto · tras ἔργου y punto tras γνωρίζω); Nestle (1904) imprime coma tras ἔργου y punto tras γνωρίζω"
+        }
+      ]
+    },
+    "JAS:4:5": {
+      "ref": "Yaʿăqṓḇ [Jacobo] 4:5",
+      "foco": "ἡ γραφὴ λέγει · Πρὸς φθόνον ἐπιποθεῖ τὸ πνεῦμα",
+      "resumen": "Ubicar la interrogación al final del verso o justo tras «discursea [razona]» define si la cláusula «Ante despecho anhela alⁿ espíritu…» forma parte de la pregunta o constituye una cita/sentencia afirmativa aparte.",
+      "opciones": [
+        {
+          "titulo": "Puntuación A · Una sola pregunta cerrada al final del verso (pausa menor tras «discursea [razona]»)",
+          "lectura": "¿O* suponen [imaginan] que [pues] ⟪κενῶς⟫ la escritura discursea [razona]: «Ante despecho anhela alⁿ espíritu [soplo] [corriente]ⁿ a (lo) cual [que]ⁿ ⟪κατῴκισεν⟫ en nosotros [nosotras]»?",
+          "ediciones": "SBLGNT (punto alto · tras λέγει e interrogación al final), Nestle (1904), Westcott-Hort (1881), Scrivener (1894)"
+        },
+        {
+          "titulo": "Puntuación B · Interrogación tras «discursea [razona]» y afirmación aparte (coincide con esta Lectura)",
+          "lectura": "¿O* suponen [imaginan] que [pues] ⟪κενῶς⟫ la escritura discursea [razona]? Ante despecho anhela alⁿ espíritu [soplo] [corriente]ⁿ a (lo) cual [que]ⁿ ⟪κατῴκισεν⟫ en nosotros [nosotras].",
+          "ediciones": "Robinson-Pierpont (2005) (interrogación tras λέγει y punto tras ἡμῖν)"
+        }
+      ]
+    },
+    "HEB:12:22": {
+      "ref": "ʿIḇrî́m [Hebreos] 12:22–23",
+      "foco": "καὶ μυριάσιν ἀγγέλων · πανηγύρει",
+      "resumen": "La ubicación de la pausa antes o después de «⟪πανηγύρει⟫» (asamblea festiva) decide si «asamblea festiva» califica a «miríadas de mensajerosᵐᶠ» (v. 22) o encabeza «convocación fuera de primogénitos» (v. 23).",
+      "opciones": [
+        {
+          "titulo": "Puntuación A · Coma después de «mensajerosᵐᶠ» dejando «⟪πανηγύρει⟫» unido al verso 23",
+          "lectura": "no obstante han estado viniendo [yendo] [aproximando] cerca para Ṫziyyṓn [Sion] para montañosoⁿ y [e] [incluso] [también] para ciudad de ʾĕlōhî́m de viviendoᵐⁿ, para Yᵉrūshāláyim [Fundaciones [Enseñanzas] de Bienestares] [Jerusalén] para supracelestial y [e] [incluso] [también] para miríadas de mensajerosᵐᶠ, ⟪πανηγύρει⟫…",
+          "ediciones": "Westcott-Hort (1881), Robinson-Pierpont (2005), Nestle (1904) (imprime coma tras ἀγγέλων e incluye πανηγύρει al cierre del v. 22)"
+        },
+        {
+          "titulo": "Puntuación B · Sin coma entre «mensajerosᵐᶠ» y «⟪πανηγύρει⟫» (unidas como una sola expresión; coincide con esta Lectura)",
+          "lectura": "no obstante han estado viniendo [yendo] [aproximando] cerca para Ṫziyyṓn [Sion] para montañosoⁿ y [e] [incluso] [también] para ciudad de ʾĕlōhî́m de viviendoᵐⁿ, para Yᵉrūshāláyim [Fundaciones [Enseñanzas] de Bienestares] [Jerusalén] para supracelestial y [e] [incluso] [también] para miríadas de mensajerosᵐᶠ ⟪πανηγύρει⟫…",
+          "ediciones": "Scrivener (1894) y Stephanus (1550) no imprimen coma tras ἀγγέλων"
+        }
+      ]
+    },
+    "MRK:9:23": {
+      "ref": "Μᾶrκος [Marcos] 9:23",
+      "foco": "Τὸ Εἰ δύνῃ · πάντα δυνατὰ τῷ πιστεύοντι",
+      "resumen": "Cerrar «Lo (de) \"si acaso se te capacita\"» con coma o con interrogación define si YēshŪ́aʿ retoma las palabras del interlocutor como inciso expositivo o como pregunta enfática de asombro.",
+      "opciones": [
+        {
+          "titulo": "Puntuación A · Coma tras «capacita» (inciso temático; coincide con esta Lectura)",
+          "lectura": "Pero [Mas] YēshŪ́aʿ dijo para él: «Lo (de) \"si acaso se te capacita [permite] [eres hecho capaz]\", para quienⁿ (está) confiando [creyendo] todos (los asuntos) (son) posibles [capaces]».",
+          "ediciones": "Nestle (1904), Westcott-Hort (1881)"
+        },
+        {
+          "titulo": "Puntuación B · Interrogación tras «capacita» («;» en griego: pregunta enfática)",
+          "lectura": "Pero [Mas] YēshŪ́aʿ dijo para él: «¿Lo (de) \"si acaso se te capacita [permite] [eres hecho capaz]\"? Para quienⁿ (está) confiando [creyendo] todos (los asuntos) (son) posibles [capaces]».",
+          "ediciones": "Tischendorf (8.ª ed.) (imprime τὸ εἰ δύνῃ; πάντα δυνατὰ)"
+        }
+      ]
+    },
+    "ROM:3:9": {
+      "ref": "῾Hrōmαῖοι [Romanos] 3:9",
+      "foco": "Τί οὖν; προεχόμεθα; οὐ πάντως ·",
+      "resumen": "La pausa tras «No [Ni] totalmente» (punto alto o coma) gradúa la fuerza de la respuesta antes de la justificación causal («porque ⟪προῃτιασάμεθα⟫…»).",
+      "opciones": [
+        {
+          "titulo": "Puntuación A · Punto alto (·) tras «totalmente» (corte enfático; coincide con esta Lectura)",
+          "lectura": "¿A qué [Cuál]ⁿ? ¿pues Se nos tiene [somos tenidos] delante? No [Ni] totalmente; porque ⟪προῃτιασάμεθα⟫ Yᵉhūdī́m adicionalmente y [e] [incluso] [también] Ἕllēnας [Griegos] a todos bajo falta ser [estar]",
+          "ediciones": "Nestle (1904), Robinson-Pierpont (2005), Scrivener (1894), edición del Patriarcado de Constantinopla (1904)"
+        },
+        {
+          "titulo": "Puntuación B · Coma tras «totalmente» (cláusula enlazada sin corte fuerte)",
+          "lectura": "¿A qué [Cuál]ⁿ? ¿pues Se nos tiene [somos tenidos] delante? No [Ni] totalmente, porque ⟪προῃτιασάμεθα⟫ Yᵉhūdī́m adicionalmente y [e] [incluso] [también] Ἕllēnας [Griegos] a todos bajo falta ser [estar]",
+          "ediciones": "Westcott-Hort (1881), Tischendorf (8.ª ed.)"
+        }
+      ]
+    },
+    "ROM:8:20": {
+      "ref": "῾Hrōmαῖοι [Romanos] 8:20–21",
+      "foco": "διὰ τὸν ὑποτάξαντα · ἐφʼ ἐλπίδι",
+      "resumen": "Cerrar el verso 20 con punto o con punto alto/continuidad define si «(en) superposición esperanza» concluye el motivo de la sujeción (v. 20) o se enlaza directamente como apertura sintáctica de la liberación del verso 21.",
+      "opciones": [
+        {
+          "titulo": "Puntuación A · Coma tras «debajo (puntual)» y punto tras «esperanza» (cierra el verso 20)",
+          "lectura": "porque para la vanidad la creación ha sido ordenado [mandado] [impuesto] bajo, ni siquiera ⟪ἑκοῦσα⟫ no obstante mediante el habiendo ordenado [mandado] [impuesto] debajo (puntual), (en) superposición esperanza.",
+          "ediciones": "Tischendorf (8.ª ed.)"
+        },
+        {
+          "titulo": "Puntuación B · Pausa intermedia (punto alto ·) tras «esperanza» (conecta directamente con la promesa del verso 21)",
+          "lectura": "porque para la vanidad la creación ha sido ordenado [mandado] [impuesto] bajo, ni siquiera ⟪ἑκοῦσα⟫ no obstante mediante el habiendo ordenado [mandado] [impuesto] debajo (puntual), (en) superposición esperanza;",
+          "ediciones": "Scrivener (1894) (con grafía ἐπʼ ἐλπίδι·); Stephanus (1550) omite pausa antes y después de ἐπʼ ἐλπίδι"
+        }
+      ]
     }
   }
 }
