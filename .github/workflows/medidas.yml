@@ -16,15 +16,10 @@ jobs:
       fail-fast: false
       matrix:
         orden:
-          - "AUTOPRUEBA=1 node .github/pruebas/primero.js $U && node .github/pruebas/primero.js $U"
-          - "node .github/pruebas/primero.js $U && AUTOPRUEBA=1 node .github/pruebas/movimiento.js $U && node .github/pruebas/movimiento.js $U"
-          - "node .github/medir/bajada.js"
-          - "QUE='rapido bajar atras' node .github/medir/repaso.js"
-          - "QUE='ventana primera' node .github/medir/repaso.js"
-          - "QUE='letra cambio' node .github/medir/repaso.js"
-          - "node .github/medir/igual_sec.js"
+          - "node .github/pruebas/primero.js $U"
+          - "AUTOPRUEBA=1 node .github/pruebas/primero.js $U"
         antes: ["3acdf6d18d6c623e1bf95d048bb3b891c38cac34"]
-        ahora: ["7216bad370d551021cbcae4ce20d5de8fc93833d"]
+        ahora: ["6e6cc37d083335690ad4059e34055c5e2ced943a"]
     steps:
       - uses: actions/checkout@v4
       - name: Medir
