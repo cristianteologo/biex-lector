@@ -1612,8 +1612,9 @@ html[data-theme="light"] .cf-raiz .cf-info{background:rgba(255,255,255,.7);borde
 .jg-cel h3 [lang=grc]{color:var(--oro-vivo)}
 .jg-cel p{margin:0;max-width:30em;font:400 .95rem/1.55 var(--f-ui);color:var(--tinta-2)}
 .jg-entrar{display:grid;gap:10px}
-.jg-brillo{position:relative;display:inline-block;overflow:hidden;vertical-align:bottom}
-.jg-brillo.ya::after{animation:none!important}
+/* L97: recorta el barrido, no el número: con overflow la letra de dislexia salía cortada por arriba y la tarjeta cambiaba de alto al terminar la cuenta */
+.jg-brillo{position:relative;display:inline-block;clip-path:inset(-.5em -.06em)}
+.jg-brillo.ya{clip-path:none}.jg-brillo.ya::after{content:none}
 .jg-llega-t{opacity:.78}.jg-llega-b,.jg-llega-r .anillo,.jg-llega-r .rama,.jg-llega-r .jg-nodo{opacity:0}
 .jg-conteo{-webkit-text-fill-color:transparent}
 .jg-conteo::before{content:attr(data-conteo);content:attr(data-conteo) / "";position:absolute;inset:0;white-space:nowrap;-webkit-text-fill-color:currentcolor}
@@ -14528,7 +14529,7 @@ html[data-mov="no"] .l49-card{animation:none}
       if (ve) g.animate([{ opacity: 0, transform: "scale(.4) rotate(-18deg)" }, { opacity: 1, transform: "scale(1.08) rotate(3deg)", offset: 0.7 }, { opacity: 1, transform: "none" }], { duration: 900, delay: 120, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" });
     });
   }
-  // «jg-brillo» desde que nace: su caja mide lo mismo espere, cuente o ya haya contado (antes, al volver a dibujarse, la tarjeta crecía 2 px, y hasta 11 con la letra grande)
+  // «jg-brillo» desde que nace: su caja mide lo mismo espere, cuente o ya haya contado
   const cifra = (n, extra) => h("b", Object.assign({ class: "jg-brillo ya", "data-cifra": String(Math.max(0, Math.round(Number(n) || 0))), text: fmt(n) }, extra || {}));
 
   // ================================================================== bienvenida cinematográfica
