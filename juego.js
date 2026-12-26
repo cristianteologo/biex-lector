@@ -1615,12 +1615,12 @@ html[data-theme="light"] .cf-raiz .cf-info{background:rgba(255,255,255,.7);borde
 /* L97: recorta el barrido, no el número: con overflow la letra de dislexia salía cortada por arriba y la tarjeta cambiaba de alto al terminar la cuenta */
 .jg-brillo{position:relative;display:inline-block;clip-path:inset(-.5em -.06em)}
 .jg-brillo.ya{clip-path:none}.jg-brillo.ya::after{content:none}
-.jg-llega-t{opacity:.78}.jg-llega-b,.jg-llega-r .anillo,.jg-llega-r .rama,.jg-llega-r .jg-nodo{opacity:0}
+.jg-llega-t{opacity:.78}.jg-llega-b,.jg-llega-r [class^="anillo"],.jg-llega-r .rama,.jg-llega-r .jg-nodo{opacity:0}
 .jg-conteo{-webkit-text-fill-color:transparent}
 .jg-conteo::before{content:attr(data-conteo);content:attr(data-conteo) / "";position:absolute;inset:0;white-space:nowrap;-webkit-text-fill-color:currentcolor}
-@media print{.jg-llega-t,.jg-llega-b,.jg-llega-r .anillo,.jg-llega-r .rama,.jg-llega-r .jg-nodo{opacity:1!important}.jg-conteo{-webkit-text-fill-color:currentcolor!important}.jg-conteo::before{content:none!important}}
-@media (prefers-reduced-motion:reduce){.jg-llega-t,.jg-llega-b,.jg-llega-r .anillo,.jg-llega-r .rama,.jg-llega-r .jg-nodo{opacity:1!important}.jg-conteo{-webkit-text-fill-color:currentcolor!important}.jg-conteo::before{content:none!important}}
-html[data-mov="no"] :is(.jg-llega-t,.jg-llega-b,.jg-llega-r .anillo,.jg-llega-r .rama,.jg-llega-r .jg-nodo){opacity:1!important}html[data-mov="no"] .jg-conteo{-webkit-text-fill-color:currentcolor!important}html[data-mov="no"] .jg-conteo::before{content:none!important}
+@media print{.jg-llega-t,.jg-llega-b,.jg-llega-r [class^="anillo"],.jg-llega-r .rama,.jg-llega-r .jg-nodo{opacity:1!important}.jg-conteo{-webkit-text-fill-color:currentcolor!important}.jg-conteo::before{content:none!important}}
+@media (prefers-reduced-motion:reduce){.jg-llega-t,.jg-llega-b,.jg-llega-r [class^="anillo"],.jg-llega-r .rama,.jg-llega-r .jg-nodo{opacity:1!important}.jg-conteo{-webkit-text-fill-color:currentcolor!important}.jg-conteo::before{content:none!important}}
+html[data-mov="no"] :is(.jg-llega-t,.jg-llega-b,.jg-llega-r [class^="anillo"],.jg-llega-r .rama,.jg-llega-r .jg-nodo){opacity:1!important}html[data-mov="no"] .jg-conteo{-webkit-text-fill-color:currentcolor!important}html[data-mov="no"] .jg-conteo::before{content:none!important}
 .jg-brillo::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 35%,rgba(255,244,214,.6) 50%,transparent 65%);transform:translateX(-120%);animation:jg-barrido .95s ease-out 1 forwards;pointer-events:none}
 @keyframes jg-barrido{to{transform:translateX(120%)}}
 .jg-tit{font:500 1.35rem/1.15 var(--f-display);color:var(--tinta);margin:0;word-break:break-word}
