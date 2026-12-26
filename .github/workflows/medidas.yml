@@ -16,8 +16,8 @@ jobs:
       fail-fast: false
       matrix:
         orden:
-          - "node .github/pruebas/primero.js $U"
-          - "AUTOPRUEBA=1 node .github/pruebas/primero.js $U"
+          - "node .github/medir/altos.js"
+          - "SEC='hoy juntos tesoro' node .github/medir/altos.js"
         antes: ["3acdf6d18d6c623e1bf95d048bb3b891c38cac34"]
         ahora: ["6e6cc37d083335690ad4059e34055c5e2ced943a"]
     steps:
