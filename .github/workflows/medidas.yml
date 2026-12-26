@@ -19,19 +19,16 @@ jobs:
           - "node .github/pruebas/primero.js $U"
           - "AUTOPRUEBA=1 node .github/pruebas/primero.js $U"
           - "node .github/medir/igual_sec.js"
-          - "SEC=arbol node .github/medir/bajada.js"
-          - "SEC=tesoro node .github/medir/bajada.js"
-          - "QUE=rapido node .github/medir/repaso.js"
-          - "QUE=bajar node .github/medir/repaso.js"
-          - "QUE=atras node .github/medir/repaso.js"
-          - "QUE=ventana node .github/medir/repaso.js"
-          - "QUE=primera node .github/medir/repaso.js"
           - "QUE=letra node .github/medir/repaso.js"
-          - "QUE=cambio node .github/medir/repaso.js"
-          - "AUTOPRUEBA=1 node .github/pruebas/movimiento.js $U && node .github/pruebas/movimiento.js $U"
           - "node .github/medir/iconos.js"
+          - "node .github/medir/iconos.js && true"
+          - "GIRO=1 PASES=4 node .github/medir/iconos.js"
+          - "QUE=arbol node .github/medir/giro.js && QUE=fruto node .github/medir/giro.js"
+          - "QUE=tesoro node .github/medir/giro.js && QUE=piedras node .github/medir/giro.js"
+          - "node .github/pruebas/escudrina_muelle.js $U"
+          - "node .github/pruebas/inmediatez.js $U && node .github/pruebas/toque.js $U"
         antes: ["3acdf6d18d6c623e1bf95d048bb3b891c38cac34"]
-        ahora: ["1300b8874c0507641cda28f851f905fa135ee7d6"]
+        ahora: ["394d23c4a27151d32bb7a3b8ad350c9a5089c559"]
     steps:
       - uses: actions/checkout@v4
       - name: Medir
