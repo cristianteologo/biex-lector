@@ -3258,7 +3258,7 @@
       // L42 (BiEx, 12-dic-2026: «en el nombre de cada libro, en la parte derecha inferior, puede ir la cantidad de capítulos totales con la
       // cantidad de capítulos leídos, ejemplo: 21/0»; el 12-dic eligió el orden de un avance, leídos / total: «0/21»): un capítulo cuenta como
       // leído con todos sus versos marcados
-      const nCaps = b.caps.length, capsL = b.caps.reduce((n, x, i) => n + (progresoCapLocal(b, i + 1).completo ? 1 : 0), 0);
+      const nCaps = b.caps.length, F = fotoLeidos(), capsL = b.caps.reduce((n, x, i) => n + (progresoCapLocal(b, i + 1, F).completo ? 1 : 0), 0);
       return h("a", { class: "tlibro", href: "#/" + b.c + "/1", "aria-label": nombreLibro(b) + (fe ? ", escrito c. " + fe.replace(/^c\. /, "") : "") + ": " + pct(b.palabras) + " de las palabras ya traducidas en el texto base; " + capsL + (capsL === 1 ? " capítulo leído" : " capítulos leídos") + " de " + nCaps },
         emblemaLibro(b.c),
         h("span", { class: "num", text: String(numLibro(b)).padStart(2, "0") }),
@@ -3880,22 +3880,28 @@
         completos ? cifra("c4", completos, "con traducción completa") : cifra("c4", b.caps.length, b.caps.length === 1 ? "capítulo" : "capítulos"))));
   }
   // Progreso local de lectura por verso y por capítulo (combina marcas de Escudriña en jg:cf / jg:rp y marcas del lector en LEI)
-  function lecturaVersoNivel(c, cap, v) {
-    const lc = c + "." + cap;
-    const cf = ((store.get("jg:cf", null) || {})[lc] || "")[v - 1];
-    const n = cf ? parseInt(cf, 36) : 0;
-    const rp = ((store.get("jg:rp", null) || {})[lc] || "")[v - 1] === "1";
+  // L97 (BiEx, 25-dic-2026: «la falta de inmediatez en la responsividad al pasar entre diferentes secciones de la página en general»): lo leído
+  // se saca de lo guardado una sola vez por repaso. Antes, para cada verso se volvían a leer y a interpretar los tres registros enteros: la
+  // portada y Libros, que cuentan los capítulos leídos de los 27 libros, lo hacían casi 24.000 veces, más despacio cuanto más se ha leído
+  function fotoLeidos() {
     const rep = store.get("jg:rep", null);
-    const repHoy = !!(rep && Array.isArray(rep.k) && rep.k.includes(lc + "." + v));
+    return { cf: store.get("jg:cf", null) || {}, rp: store.get("jg:rp", null) || {}, rep: new Set(rep && Array.isArray(rep.k) ? rep.k : []) };
+  }
+  function lecturaVersoNivel(c, cap, v, F = fotoLeidos()) {
+    const lc = c + "." + cap;
+    const cf = (F.cf[lc] || "")[v - 1];
+    const n = cf ? parseInt(cf, 36) : 0;
+    const rp = (F.rp[lc] || "")[v - 1] === "1";
+    const repHoy = F.rep.has(lc + "." + v);
     if (n >= 2 || rp || repHoy) return 2;
     if (n >= 1 || LEI.es(c, cap, v)) return 1;
     return 0;
   }
-  function progresoCapLocal(b, cap) {
+  function progresoCapLocal(b, cap, F = fotoLeidos()) {
     const C = b.caps[cap - 1] || {}, tot = C.total || 0;
     let hechos = 0, rep = 0, ult = 0;
     for (let v = 1; v <= tot; v++) {
-      const nv = lecturaVersoNivel(b.c, cap, v);
+      const nv = lecturaVersoNivel(b.c, cap, v, F);
       if (nv >= 1) { hechos++; ult = v; }
       if (nv >= 2) rep++;
     }
@@ -3903,14 +3909,14 @@
   }
   function continuarEnLibro(b) {
     let ultParcial = null, priPend = null, alguno = false;
-    const ult = store.get("ultimo", null);
+    const ult = store.get("ultimo", null), F = fotoLeidos();
     for (const C of b.caps) {
-      const pr = progresoCapLocal(b, C.c);
+      const pr = progresoCapLocal(b, C.c, F);
       if (pr.hechos > 0) alguno = true;
       if (pr.parcial) {
         let sigV = Math.min(pr.tot, pr.ult + 1);
-        for (let v = 1; v <= pr.tot; v++) { if (lecturaVersoNivel(b.c, C.c, v) === 0 && v > pr.ult) { sigV = v; break; } }
-        if (lecturaVersoNivel(b.c, C.c, sigV) >= 1) { for (let v = 1; v <= pr.tot; v++) if (lecturaVersoNivel(b.c, C.c, v) === 0) { sigV = v; break; } }
+        for (let v = 1; v <= pr.tot; v++) { if (lecturaVersoNivel(b.c, C.c, v, F) === 0 && v > pr.ult) { sigV = v; break; } }
+        if (lecturaVersoNivel(b.c, C.c, sigV, F) >= 1) { for (let v = 1; v <= pr.tot; v++) if (lecturaVersoNivel(b.c, C.c, v, F) === 0) { sigV = v; break; } }
         const cand = { cap: C.c, v: sigV, hechos: pr.hechos, tot: pr.tot };
         if (ult && ult.c === b.c && ult.cap === C.c) return cand;
         ultParcial = cand;
@@ -3931,9 +3937,9 @@
     const btnCont = cont ? h("button", { type: "button", class: "nav-cont", onclick: () => irRuta("#/" + b.c + "/" + cont.cap + "/" + (esc.modo === "a" ? "a" : "l") + "/" + cont.v) },
       h("span", {}, "Continuar donde quedé · ", h("b", { text: "Cap. " + cont.cap + ":" + cont.v })),
       h("small", { text: cont.hechos ? cont.hechos + "/" + cont.tot + " leídos ›" : "Siguiente cap. ›" })) : null;
-    let hayMarcasCap = false;
+    let hayMarcasCap = false; const F = fotoLeidos();
     const caps = h("div", { class: "caps", role: "group", "aria-label": "Capítulos" }, b.caps.map((C) => {
-      const pr = progresoCapLocal(b, C.c);
+      const pr = progresoCapLocal(b, C.c, F);
       if (pr.hechos > 0) hayMarcasCap = true;
       const clLei = pr.completo ? " lei-c" : pr.parcial ? " lei-p" : "";
       const txtLei = pr.completo ? " · Capítulo leído" : pr.parcial ? " · Leídos " + pr.hechos + " de " + pr.tot : "";
@@ -3962,7 +3968,7 @@
       const C = b.caps[cap - 1] || {}, ir = (v) => irRuta("#/" + b.c + "/" + cap + "/" + (esc.modo === "a" ? "a" : "l") + (v ? "/" + v : ""));
       let hayL = false, hayR = false;
       const tes = Array.from({ length: C.total || 0 }, (_, i) => {
-        const vn = i + 1, nv = lecturaVersoNivel(b.c, cap, vn);
+        const vn = i + 1, nv = lecturaVersoNivel(b.c, cap, vn, F);
         if (nv === 1) hayL = true; else if (nv >= 2) hayR = true;
         const cl = nv >= 2 ? " lei-r" : nv === 1 ? " lei-v" : "";
         const etL = nv >= 2 ? " · Repasado" : nv === 1 ? " · Leído" : "";
@@ -3977,7 +3983,7 @@
     }
     let hayLV = false, hayRV = false;
     const teselas = versos ? h("div", { class: "teselas", role: "group", "aria-label": "Versos del capítulo " + cap, "data-lc": b.c + "." + cap }, versos.map((x) => {
-      const nv = lecturaVersoNivel(b.c, cap, x.v);
+      const nv = lecturaVersoNivel(b.c, cap, x.v, F);
       if (nv === 1) hayLV = true; else if (nv >= 2) hayRV = true;
       const clL = nv >= 2 ? " lei-r" : nv === 1 ? " lei-v" : "";
       const etL = nv >= 2 ? " · Repasado" : nv === 1 ? " · Leído" : "";
@@ -3999,10 +4005,11 @@
     for (const a of ["title", "aria-label"]) { const x = el.getAttribute(a); if (x != null) { const y = x.replace(ET_LEI, "") + et; if (y !== x) el.setAttribute(a, y); } }
   }
   function refrescarListas() {
+    const F = fotoLeidos();
     for (const caja of $$(".teselas[data-lc]")) {
       const [c, cap] = caja.dataset.lc.split("."); let hayL = false, hayR = false;
       for (const t of caja.querySelectorAll(".tesela[data-v]")) {
-        const nv = lecturaVersoNivel(c, +cap, +t.dataset.v);
+        const nv = lecturaVersoNivel(c, +cap, +t.dataset.v, F);
         if (nv === 1) hayL = true; else if (nv >= 2) hayR = true;
         t.classList.toggle("lei-v", nv === 1); t.classList.toggle("lei-r", nv >= 2);
         ponerEtLei(t, nv >= 2 ? " · Repasado" : nv === 1 ? " · Leído" : "");
@@ -4012,7 +4019,7 @@
     for (const caja of $$(".caps[data-lib]")) {
       const b = libroDe(caja.dataset.lib); if (!b) continue; let hay = false;
       caja.querySelectorAll(".cap").forEach((el, i) => {
-        const pr = progresoCapLocal(b, b.caps[i].c); if (pr.hechos > 0) hay = true;
+        const pr = progresoCapLocal(b, b.caps[i].c, F); if (pr.hechos > 0) hay = true;
         el.classList.toggle("lei-c", pr.completo); el.classList.toggle("lei-p", !pr.completo && pr.parcial);
         ponerEtLei(el, pr.completo ? " · Capítulo leído" : pr.parcial ? " · Leídos " + pr.hechos + " de " + pr.tot : "");
       });
@@ -6037,15 +6044,15 @@
     const panIr = h("div", { class: "fp-ir-pan", hidden: true });
     const pintarPanIr = () => {
       const C = b.caps[capSel - 1] || {};
-      let hayCapL = false, hayVL = false;
+      let hayCapL = false, hayVL = false; const F = fotoLeidos();
       const capsEl = h("div", { class: "caps" + (soloSinLeer ? " solo-sin-leer" : ""), role: "group", "aria-label": "Capítulos de " + nombreLibro(b) }, b.caps.map((Cx) => {
-        const pr = progresoCapLocal(b, Cx.c), clL = pr.completo ? " lei-c" : pr.parcial ? " lei-p" : "";
+        const pr = progresoCapLocal(b, Cx.c, F), clL = pr.completo ? " lei-c" : pr.parcial ? " lei-p" : "";
         if (pr.hechos > 0) hayCapL = true;
         return h("button", { type: "button", class: "cap" + clL, "aria-current": Cx.c === capSel ? "true" : "false", title: "Capítulo " + Cx.c + (pr.hechos ? " · " + pr.hechos + "/" + pr.tot + " leídos" : ""),
           onclick: () => { capSel = Cx.c; pintarPanIr(); } }, String(Cx.c));
       }));
       const vsEl = h("div", { class: "teselas" + (soloSinLeer ? " solo-sin-leer" : ""), role: "group", "aria-label": "Versos del capítulo " + capSel }, Array.from({ length: C.total || 0 }, (_, idx) => {
-        const vn = idx + 1, nv = lecturaVersoNivel(b.c, capSel, vn);
+        const vn = idx + 1, nv = lecturaVersoNivel(b.c, capSel, vn, F);
         if (nv >= 1) hayVL = true;
         const clL = nv >= 2 ? " lei-r" : nv === 1 ? " lei-v" : "";
         return h("button", { type: "button", class: "tesela n-x" + clL, "aria-current": capSel === cap && vn === v ? "true" : null, title: capSel + ":" + vn + (nv >= 2 ? " · Repasado" : nv === 1 ? " · Leído" : ""),
@@ -7387,7 +7394,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "4de5c9dde2", juego: "807d65aaf1", paralelos: "57368add76", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "4de5c9dde2", juego: "7761b4c5dd", paralelos: "57368add76", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -15411,26 +15418,33 @@
     // Árbol, 3500). Ahora se escribe solo en las piezas que la usan y están a la vista, y no se hereda (@property, en app.css). Quien use --px25
     // o --py25 en un estilo suma aquí su clase, o la toma de quien lo contiene con «inherit»; lo vigila .github/pruebas/movimiento.js.
     const SIGUEN_25D = "hero mp-marco ser-in jg-pd-tilt jg-pd-holo jg-lauro-tilt jg-lauro-holo jg-pp-halo jg-pp-tilt jg-pp-holo jg-pp-sombra jg-col-25d jg-col-fx jg-col-holo jg-col-aura co-medidor ap-gr-b fr-gr lk-libs lk-lib-a"
-      .split(" ").map((c) => document.getElementsByClassName(c)); // listas vivas: el navegador las lleva al día
+      .split(" ").map((c) => "." + c).join(",");
+    // L97: las piezas se apuntan una sola vez, al llegar a la página, mirando solo lo que llegó. Con listas vivas por clase, cada cambio de la
+    // página obligaba a recorrerla entera dieciocho veces: unos 50 ms al abrir el Árbol con el procesador a un cuarto
+    const piezas25 = new Set();
     let px = "0.000", py = "0.000";
-    const inclinar25 = (e) => { if (e._x25 === px && e._y25 === py) return; e._x25 = px; e._y25 = py; e.style.setProperty("--px25", px); e.style.setProperty("--py25", py); };
+    const inclinar25 = (e) => { if ((e._x25 || "0.000") === px && (e._y25 || "0.000") === py) return; e._x25 = px; e._y25 = py; e.style.setProperty("--px25", px); e.style.setProperty("--py25", py); };
     const io25 = window.IntersectionObserver ? new IntersectionObserver((l) => { for (const x of l) { x.target._ve25 = x.isIntersecting; if (x.isIntersecting) inclinar25(x.target); } }, { rootMargin: "160px" }) : null;
+    const apuntar25 = (e) => { if (!piezas25.has(e)) { piezas25.add(e); e._ve25 = true; if (io25) io25.observe(e); } if (e._ve25) inclinar25(e); };
+    const llegan25 = (n) => { if (n.nodeType !== 1) return; if (n.matches(SIGUEN_25D)) apuntar25(n); if (n.firstElementChild) for (const e of n.querySelectorAll(SIGUEN_25D)) apuntar25(e); };
     const escribirCss = (x, y) => {
       px = x.toFixed(3); py = y.toFixed(3);
-      for (const l of SIGUEN_25D) for (let i = 0; i < l.length; i++) {
-        const e = l[i];
-        if (e._ve25 === undefined) { e._ve25 = true; if (io25) io25.observe(e); }
-        if (e._ve25) inclinar25(e);
+      for (const e of piezas25) {
+        if (!e.isConnected) { piezas25.delete(e); if (io25) io25.unobserve(e); } // salió de la página: si vuelve, se apunta otra vez
+        else if (e._ve25) inclinar25(e);
       }
     };
     // lo que se pinta con el teléfono quieto (una sección que llega, una tarjeta que se refresca, una ventana que se abre) nace con la última
     // inclinación, antes de verse; solo se vigila en las secciones que la usan
-    const mo25 = window.MutationObserver ? new MutationObserver(() => escribirCss(ax, ay)) : null;
+    const mo25 = window.MutationObserver ? new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.isConnected) llegan25(n); }) : null;
     let mira25 = false;
     const reescribir = () => {
       const si = escenaCss();
-      if (mo25 && si !== mira25) { mira25 = si; if (si) mo25.observe(document.documentElement, { childList: true, subtree: true }); else mo25.disconnect(); }
       escribirCss(si ? ax : 0, si ? ay : 0);
+      if (si === mira25) return;
+      mira25 = si;
+      if (si) { if (mo25) mo25.observe(document.documentElement, { childList: true, subtree: true }); llegan25(document.documentElement); }
+      else { if (mo25) mo25.disconnect(); if (io25) io25.disconnect(); piezas25.clear(); } // la sección que se deja no queda retenida
     };
     const paso = (ahora) => {
       raf25 = 0;
