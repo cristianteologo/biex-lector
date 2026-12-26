@@ -6,9 +6,10 @@
 //   3. al llegar cada tarjeta que faltaba, lo que ya se veía siga en su sitio y el alto de la página no salte;
 //   4. si se toca otro ícono antes de terminar, lo que faltaba de la anterior no se arme;
 //   5. la luz de la barra vaya al ícono al poner el dedo, y vuelva si el dedo se va sin tocar;
-//   6. la insignia del ícono siga llevando a su tarjeta, aunque esté más abajo.
+//   6. la insignia del ícono siga llevando a su tarjeta, aunque esté más abajo;
+//   7. y en el resto de la página, que pasar a la portada, a Libros o a un capítulo no vuelva a interpretar lo ya leído verso por verso.
 // Uso: python3 -m http.server 8766 (en la raíz del repositorio) y node .github/pruebas/primero.js [url]
-// AUTOPRUEBA=1 vuelve a armar cada sección entera, como antes, y comprueba que la prueba lo ve.
+// AUTOPRUEBA=1 vuelve a armar cada sección entera y a leer lo guardado verso por verso, como antes, y comprueba que la prueba lo ve.
 require("./aislar"); // ninguna prueba llama al servidor real del juego ni al sitio publicado (aislar.js)
 const { chromium } = require("playwright");
 const fs = require("fs"), path = require("path");
@@ -25,13 +26,16 @@ const SECC = ["mundo", "tesoro", "arbol", "juntos", "hoy"], LARGAS = ["tesoro", 
   const b = await chromium.launch();
   const ctx = await b.newContext({ bypassCSP: true, viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true });
   await ctx.route("**/api/juego/**", async (r) => { const d = mockRespuesta(r.request().url()); await new Promise((ok) => setTimeout(ok, 60)); return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(d) }).catch(() => {}); });
-  if (AUTO) { const TOPE = "ventana()[1] * 1.35", js = fs.readFileSync(path.join(__dirname, "../../juego.js"), "utf8"); if (!js.includes(TOPE)) { console.error("✗ autoprueba: ya no está «" + TOPE + "» en juego.js: ponla al día"); process.exit(1); }
-    await ctx.route(/\/juego\.js/, (r) => r.fulfill({ status: 200, contentType: "text/javascript", body: js.replace(TOPE, "Infinity") })); }
+  if (AUTO) for (const [f, es, era] of [["juego.js", "ventana()[1] * 1.35", "Infinity"], ["app.js", "progresoCapLocal(b, i + 1, F)", "Array.from({ length: (b.caps[i] || {}).total || 0 }, (_, j) => lecturaVersoNivel(b.c, i + 1, j + 1)) && progresoCapLocal(b, i + 1, F)"]]) {
+    const js = fs.readFileSync(path.join(__dirname, "../..", f), "utf8"); if (!js.includes(es)) { console.error("✗ autoprueba: ya no está «" + es + "» en " + f + ": ponla al día"); process.exit(1); }
+    await ctx.route(new RegExp("/" + f.replace(".", "\\.") + "(\\?|$)"), (r) => r.fulfill({ status: 200, contentType: "text/javascript", body: js.replace(es, era) })); }
   await ctx.addInitScript((yo) => {
     try {
       localStorage.setItem("biex:intro:visto", "1"); localStorage.setItem("biex:jg:t", JSON.stringify("tok-prueba-123")); localStorage.setItem("biex:jg:yo", JSON.stringify(yo)); localStorage.setItem("biex:jg:guia", "1");
       localStorage.setItem("biex:dsl2", JSON.stringify({ t: Date.now(), k: 9, an: Date.now() }));
     } catch (e) { /* nada */ }
+    // cuántas veces se saca de lo guardado lo ya leído
+    window.__lee = 0; const dame = Storage.prototype.getItem; Storage.prototype.getItem = function (k) { if (/^biex:jg:(cf|rp|rep)$/.test(k)) window.__lee++; return dame.call(this, k); };
     // las tarjetas de la sección que está a la vista: su firma y dónde empiezan en la página. El Árbol lleva las suyas dentro de su zona
     window.__tarjetas = () => { const l = []; const s = document.querySelector("#vista .panel.jg"); if (!s) return l;
       for (const e of s.children) for (const x of e.matches(".jg.ap") ? e.children : [e]) if (!x.matches(".jg-resto")) { const r = x.getBoundingClientRect(); l.push([x.tagName + "." + String(x.className).split(" ").filter((c) => !/^jg-(reserva|resalta)$/.test(c)).slice(0, 2).join(".") + "|" + ((x.querySelector("h2") || {}).textContent || "").slice(0, 24), Math.round(r.top + scrollY), Math.round(r.bottom + scrollY)]); } return l; };
@@ -74,6 +78,11 @@ const SECC = ["mundo", "tesoro", "arbol", "juntos", "hoy"], LARGAS = ["tesoro", 
   await c.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] }); await p.waitForTimeout(80); const puesto = await luz();
   await c.send("Input.dispatchTouchEvent", { type: "touchCancel", touchPoints: [] }); await p.waitForTimeout(1100); const vuelta = await luz();
   juzga(puesto === "juntos", `la luz va al ícono al poner el dedo (${puesto})`); juzga(vuelta === "mundo", `y vuelve si el dedo se va sin tocar (${vuelta})`);
+  // el resto de la página: lo ya leído se lee una vez por repaso (con 27 libros, un tope holgado), no una por verso
+  for (const [que, h] of [["la portada", "#/"], ["Libros", "#/libros"], ["un capítulo", "#/MRK/2"]]) {
+    await p.evaluate(() => { location.hash = "#/escudrina/mas"; }); await p.waitForTimeout(1200); await p.evaluate((h) => { window.__lee = 0; location.hash = h; }, h); await p.waitForTimeout(2500);
+    const v = await p.evaluate(() => window.__lee); juzga(v <= 400, `al pasar a ${que}, lo ya leído se saca de lo guardado ${v} veces (tope 400)`);
+  }
   // la insignia lleva a su tarjeta: las misiones de Hoy, con la página recién abierta
   const p2 = await ctx.newPage(); p2.on("pageerror", (e) => errores.push(e.message)); await p2.goto(URL + "#/escudrina/tesoro"); await p2.evaluate(() => localStorage.removeItem("biex:jg:insig")); await p2.reload();
   const hay = await p2.waitForSelector('.jg-muelle a[data-s="hoy"][data-n]', { timeout: 30000 }).then(() => true, () => false);
