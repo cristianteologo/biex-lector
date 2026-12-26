@@ -16,11 +16,9 @@ jobs:
       fail-fast: false
       matrix:
         orden:
-          - "node .github/medir/igual_sec.js"
-          - "DE='arbol .jg-gen|tesoro .jg-cifras.cuatro' node .github/medir/foto.js"
-          - "QUE=letra node .github/medir/repaso.js"
+          - "node .github/pruebas/primero.js $U && DE='arbol .jg-arbol-vivo' node .github/medir/foto.js"
         antes: ["3acdf6d18d6c623e1bf95d048bb3b891c38cac34"]
-        ahora: ["776a444a4bfc1e42a5cea19a10e1535491dcea8a"]
+        ahora: ["4b1cfb395dd7987592f6c38859591b092c2d2133"]
     steps:
       - uses: actions/checkout@v4
       - name: Medir
