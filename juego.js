@@ -1613,6 +1613,7 @@ html[data-theme="light"] .cf-raiz .cf-info{background:rgba(255,255,255,.7);borde
 .jg-cel p{margin:0;max-width:30em;font:400 .95rem/1.55 var(--f-ui);color:var(--tinta-2)}
 .jg-entrar{display:grid;gap:10px}
 .jg-brillo{position:relative;display:inline-block;overflow:hidden;vertical-align:bottom}
+.jg-brillo.ya::after{animation:none!important}
 .jg-brillo::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 35%,rgba(255,244,214,.6) 50%,transparent 65%);transform:translateX(-120%);animation:jg-barrido .95s ease-out 1 forwards;pointer-events:none}
 @keyframes jg-barrido{to{transform:translateX(120%)}}
 .jg-tit{font:500 1.35rem/1.15 var(--f-display);color:var(--tinta);margin:0;word-break:break-word}
@@ -14452,7 +14453,7 @@ html[data-mov="no"] .l49-card{animation:none}
     // L97: lo que queda lejos de la pantalla nace en su valor final. Antes hacía su entrada donde nadie la veía y tenía ocupada la página
     // hasta dos segundos después de abrir el Árbol; al llegar allí ya había terminado
     const lejos = new Map(), V = ventana()[1], esLejos = (e) => { const t = e.closest(".jg-tarjeta, .jg-campana, .jg-heroe, .ap-heroe") || e; if (!lejos.has(t)) { const q = t.getBoundingClientRect(); lejos.set(t, q.top > V * 1.3 || q.bottom < -V * 0.3); } return lejos.get(t); };
-    const todos = (q) => { const l = [...(solo || raiz).querySelectorAll(q)]; if (solo && solo.matches(q)) l.unshift(solo); return l.filter((e) => { if (animados.has(e)) return false; if (!esLejos(e)) return true; animados.add(e); return false; }); };
+    const todos = (q) => { const l = [...(solo || raiz).querySelectorAll(q)]; if (solo && solo.matches(q)) l.unshift(solo); return l.filter((e) => { if (animados.has(e)) return false; if (!esLejos(e)) return true; animados.add(e); if (Number(e.getAttribute("data-cifra")) > 0) e.classList.add("jg-brillo", "ya"); return false; }); };
     let i = 0;
     const tar = todos(".jg-tarjeta, .jg-campana, .jg-heroe"), bar = todos(".jg-barra:not(.jg-epica)>i, .jg-gen .b i, .jg-meta>i"), cif = todos("[data-cifra]"), gem = todos(".jg-gema-viva");
     for (const t of tar) {
