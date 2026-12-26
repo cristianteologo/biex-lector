@@ -353,10 +353,11 @@
       }
       const lema = W.slice(i, i + n).join(" "), tras = i ? ["Tras ", gr(W[i - 1]), ", "] : ["Al principio, "];
       if (!i && /^⟨/.test(x)) suelto = false;
-      notas.push(n && x ? [gr(lema), ": " + O.el + " " + O.dice + " ", lee(x), errata ? ". Parece una errata de su copia digital." : "."]
+      notas.push(n && x ? [gr(lema), ": " + O.el + " " + O.dice + " ", lee(x), errata ? (/ /.test(x) ? ". Su copia digital trae ahí alguna errata." : ". Parece una errata de su copia digital.") : "."]
         : n && sitio ? [gr(lema), ": " + O.el + " lo trae en otro lugar, en su verso " + sitio + "."]
+          : n && errata ? [gr(lema), ": falta en la copia digital de " + O.el + "; el libro sí lo trae."]
           : n ? (n === W.length ? ["Este verso no está en " + O.el + "."] : [gr(lema), ": no está en " + O.el + "."])
-            : [...tras, O.el + (sitio ? " trae " : " añade "), lee(x), sitio ? ", que aquí es " + sitio + "." : "."]);
+            : [...tras, O.el + (sitio ? " trae " : " añade "), lee(x), sitio ? ", que aquí es " + sitio + "." : errata ? ". Parece una errata de su copia digital." : "."]);
     }
     if (suelto && !(notas.length === 1 && es.some((e) => e[0] === "h" && e[2] === W.length))) cuenta.unshift(["En " + O.el + ", este verso va dentro del anterior."]);
     if (meras.length) notas.push(["Solo cambian el acento, la mayúscula, la puntuación o el espacio. " + M + " " + O.dice + " ", meras.flatMap(([a, b], j) => [j ? ", " : "", gr(b), " por ", gr(a)]), "."]);
@@ -1125,18 +1126,46 @@
     const mano = /\*/.test(t) ? " (lo que escribió primero el copista)" : /^[a-z]+$/.test(m[2]) || /^\d$/.test(m[2]) ? " (un corrector)" : m[2] === "mg" ? " (al margen)" : "";
     return clave ? m[1] + mano : null;
   }
+  // en las notas que citan el Sinaítico, además: las siglas con su corrector («ℵc.a», «Bᵃᵇ», «Qᵐᵍ») y las que van pegadas («ℵAQΓ»)
+  const CODICE = "[ABCDFGMOQRTUΓℵ]", MANO = "(?:[*?¹²³ᵃᵇᶜᵈᵐᵍᵛⁱ⁽⁾]|c(?:\\.?[abcᵃᵇᶜ])?(?:[.,]+c\\.?[abcᵃᵇᶜ])*|d\\.?[abᵃᵇ]?|[ab1-3]|\\((?:vid|mg|fort|\\?)\\)|vid|mg)*";
+  const SIGLAS = new RegExp("^(?:" + CODICE + MANO + ")+$"), CADA_SIGLA = new RegExp("(" + CODICE + ")(" + MANO + ")", "g"), LATINA = { "Α": "A", "Β": "B", "Μ": "M", "Ρ": "R", "Τ": "T" };
+  const cuenta = (t, c) => t.split(c).length - 1;
+  function testigos(t) {
+    if (/^.\.$/.test(t)) return null; // «M.» abrevia un nombre
+    let x = t.replace(/^[([]+/, "").replace(/[\].,:;]+$/, "").replace(/[ΑΒΜΡΤ]/g, (g) => LATINA[g]);
+    if (cuenta(x, ")") > cuenta(x, "(")) x = x.replace(/\)$/, "").replace(/[.,]+$/, "");
+    if (!SIGLAS.test(x)) return null;
+    return [...x.matchAll(CADA_SIGLA)].map(([, sigla, mano]) => sigla + (mano.includes("*") ? " (lo que escribió primero el copista)" : /mg|ᵐᵍ/.test(mano) ? " (al margen)" : /[abcd1-3ᵃᵇᶜᵈ¹²³]/.test(mano.replace(/vid|ᵛⁱᵈ/g, "")) ? " (un corrector)" : ""));
+  }
+  // la copia digital perdió muchas barras «|» entre una entrada y la siguiente: el lema siguiente («…]») empieza tras las últimas siglas
+  function separar(ent) {
+    const sale = []; let desde = -1, dentro = 0;
+    for (const t of ent.split(/\s+/)) {
+      dentro = Math.max(0, dentro + cuenta(t, "(") - cuenta(t, ")"));
+      const lema = t.endsWith("]");
+      if (lema && desde >= 0) { sale.splice(desde, 0, "|"); desde = -1; }
+      sale.push(t);
+      if (!lema && !dentro && (testigos(t) || (desde >= 0 && t.endsWith(")") && sale[desde].startsWith("(")))) desde = sale.length;
+    }
+    return sale.join(" ").split(/\s*\|\s*/);
+  }
   function explicarSwete(s) {
-    const partes = s.split(/\s*\|\s*/).filter(Boolean).slice(0, 6).map((ent) => {
+    const sina = s.includes("ℵ");
+    const partes = s.split(/\s*\|\s*/).filter(Boolean).slice(0, 6).flatMap((e) => (sina ? separar(e) : [e])).map((ent) => {
       const m = /^(.*?)\]\s*(.*)$/.exec(ent);
       const lema = m ? m[1].trim() : "", resto = (m ? m[2] : ent).trim();
       const toks = resto.split(/\s+/);
       const seg = [];
       let lect = [], mss = [], op = "";
-      const cerrar = () => { if (lect.length || mss.length) seg.push({ op, lect: lect.join(" "), mss }); lect = []; mss = []; op = ""; };
-      for (const t of toks) {
+      const cerrar = () => { if (lect.length || (mss.length && (op || !sina))) seg.push({ op, lect: lect.join(" "), mss }); lect = []; mss = []; op = ""; };
+      for (let t of toks) {
+        if (sina) { // «(hab ℵc.a)»: el paréntesis encierra lo que lee el corrector
+          if (/^[^A-Za-zͰ-Ͽἀ-῿ℵ+>\d-]*$/.test(t) || (mss.length && /^[cd]\.?[abcᵃᵇᶜ][).,]*$/.test(t))) continue; // «ℵc.a, c.b»: dos correctores
+          if (t[0] === "(" && !t.includes(")")) t = t.slice(1);
+        }
         if (/^(om|pr|\+|mg|hab|vid|ras|sup|inf|txt|al|>)$/.test(t)) { if (mss.length) cerrar(); op = op || t; continue; }
-        const sm = /^[ABDEFGMℵΑΒΔΕΖΗΜ][*?]?[a-z0-9]{0,3}[*?]?$/.test(t) ? siglaManuscrito(t) : null;
-        if (sm) { mss.push(sm); continue; }
+        const sm = sina ? testigos(t) : /^[ABDEFGMℵΑΒΔΕΖΗΜ][*?]?[a-z0-9]{0,3}[*?]?$/.test(t) ? siglaManuscrito(t) : null;
+        if (sm) { mss.push(...[].concat(sm)); continue; }
         if (mss.length) cerrar();
         lect.push(t);
       }
@@ -1146,7 +1175,7 @@
       const VERBO = { "": ["lee", "leen"], om: ["omite", "omiten"], pr: ["antepone", "anteponen"], "+": ["añade", "añaden"], hab: ["tiene", "tienen"], mg: ["anota al margen", "anotan al margen"] };
       const frases = seg.map((x) => {
         const vb = VERBO[x.op] || [x.op, x.op];
-        return quien(x.mss) + " " + vb[x.mss.length === 1 ? 0 : 1] + (x.lect ? " «" + x.lect + "»" : "");
+        return quien(x.mss) + (x.op === "hab" && !x.lect ? " lo " : " ") + vb[x.mss.length === 1 ? 0 : 1] + (x.lect ? " «" + x.lect + "»" : "");
       });
       const dicho = (lema ? "Donde el texto impreso lee «" + lema + "», " : "") + frases.join("; ") + ".";
       return dicho[0].toUpperCase() + dicho.slice(1);

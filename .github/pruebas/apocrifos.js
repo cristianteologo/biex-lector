@@ -97,6 +97,8 @@ if (process.env.AUTOPRUEBA) {
   const pierde = (que, f) => { const x = copia(); f(x); const r = perdido("WIS", x); console.log((r.length ? "  ✓ autoprueba: ve " : "✗ AUTOPRUEBA: no ve ") + que); if (!r.length) fallos.push("autoprueba: " + que); };
   pierde("una nota borrada del aparato", (x) => { const v = Object.keys(x.ap[1])[0]; delete x.ap[1][v]; });
   pierde("una palabra cambiada en el texto sin tocar el aparato", (x) => { x.caps[2][0][1] = x.caps[2][0][1].replace(/^\S+/, "καὶ"); });
+  const im = copia(); im.caps[18] = im.caps[18].map(([v, t]) => [v, t.replace(/ἀπωλία./, "ἀπωλία.")]);
+  const visto = segunImpreso("WIS", im); console.log((visto.length ? "  ✓ autoprueba: ve " : "✗ AUTOPRUEBA: no ve ") + "un signo distinto del impreso"); if (!visto.length) fallos.push("autoprueba: el impreso");
   ve("restos del escaneo", (x) => { x.caps[1][0][1] += " §4 ¶"; }, /trae «/);
 }
 if (fallos.length) { console.log("✗ " + fallos.length + " fallos en datos/apocrifos:\n  " + fallos.slice(0, 40).join("\n  ")); process.exit(1); }
