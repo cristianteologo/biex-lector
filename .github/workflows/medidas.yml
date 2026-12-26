@@ -16,9 +16,10 @@ jobs:
       fail-fast: false
       matrix:
         orden:
-          - "AUTOPRUEBA=1 node .github/pruebas/primero.js $U && node .github/pruebas/primero.js $U && node .github/pruebas/primero.js $U"
+          - "node .github/medir/igual_sec.js"
+          - "node .github/medir/estilos.js"
         antes: ["3acdf6d18d6c623e1bf95d048bb3b891c38cac34"]
-        ahora: ["2c689311c7211ca5509e4a2bc4160e9867a63935"]
+        ahora: ["8774479a910c92943c28076cb84d8ed616e02198"]
     steps:
       - uses: actions/checkout@v4
       - name: Medir
