@@ -16,8 +16,7 @@ jobs:
       fail-fast: false
       matrix:
         orden:
-          - "node .github/medir/igual_sec.js"
-          - "node .github/medir/estilos.js"
+          - "node .github/medir/perfil_pag.js"
         antes: ["3acdf6d18d6c623e1bf95d048bb3b891c38cac34"]
         ahora: ["8774479a910c92943c28076cb84d8ed616e02198"]
     steps:
