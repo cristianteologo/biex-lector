@@ -16,10 +16,22 @@ jobs:
       fail-fast: false
       matrix:
         orden:
-          - "node .github/medir/altos.js"
-          - "SEC='hoy juntos tesoro' node .github/medir/altos.js"
+          - "node .github/pruebas/primero.js $U"
+          - "AUTOPRUEBA=1 node .github/pruebas/primero.js $U"
+          - "node .github/medir/igual_sec.js"
+          - "SEC=arbol node .github/medir/bajada.js"
+          - "SEC=tesoro node .github/medir/bajada.js"
+          - "QUE=rapido node .github/medir/repaso.js"
+          - "QUE=bajar node .github/medir/repaso.js"
+          - "QUE=atras node .github/medir/repaso.js"
+          - "QUE=ventana node .github/medir/repaso.js"
+          - "QUE=primera node .github/medir/repaso.js"
+          - "QUE=letra node .github/medir/repaso.js"
+          - "QUE=cambio node .github/medir/repaso.js"
+          - "AUTOPRUEBA=1 node .github/pruebas/movimiento.js $U && node .github/pruebas/movimiento.js $U"
+          - "node .github/medir/iconos.js"
         antes: ["3acdf6d18d6c623e1bf95d048bb3b891c38cac34"]
-        ahora: ["6e6cc37d083335690ad4059e34055c5e2ced943a"]
+        ahora: ["1300b8874c0507641cda28f851f905fa135ee7d6"]
     steps:
       - uses: actions/checkout@v4
       - name: Medir
