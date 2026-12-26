@@ -16,9 +16,12 @@ jobs:
       fail-fast: false
       matrix:
         orden:
-          - "node .github/medir/perfil_pag.js"
+          - "AUTOPRUEBA=1 node .github/pruebas/primero.js $U && node .github/pruebas/primero.js $U"
+          - "node .github/medir/igual_pag.js"
+          - "node .github/medir/paginas.js"
+          - "RUTAS='#/escudrina/tesoro|#/escudrina/arbol|#/escudrina/juntos|#/escudrina/mundo|#/escudrina|#/|#/MRK/1' node .github/medir/perfil_pag.js"
         antes: ["3acdf6d18d6c623e1bf95d048bb3b891c38cac34"]
-        ahora: ["8774479a910c92943c28076cb84d8ed616e02198"]
+        ahora: ["7c7b98b53adf58a671dccaa0e717dad58412ea5d"]
     steps:
       - uses: actions/checkout@v4
       - name: Medir
