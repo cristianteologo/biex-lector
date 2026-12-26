@@ -263,6 +263,9 @@ jobs:
       - name: Jünemann alineado con el griego (nada se pierde, cada pasaje en su verso y con su número de la UNAM a la vista)
         # L19 (BiEx, 23-dic-2026): «Alinear con nota».
         run: node .github/pruebas/junemann.js
+      - name: Libros de la Septuaginta fuera del canon hebreo (capítulos seguidos, versos en orden, griego sin restos del escaneo)
+        # L93 (25-dic-2026): a Sabiduría le faltaban trece versos y un número de capítulo, y nada lo avisaba.
+        run: AUTOPRUEBA=1 node .github/pruebas/apocrifos.js
       - name: Nombres sin declarar (ESLint no-undef)
         # AO4 G (BiEx, 28-nov-2026): un nombre que nadie declara solo falla en el teléfono de quien llega a esa línea.
         run: node .github/pruebas/nombres.js

@@ -321,9 +321,51 @@
         o.tl || o.or ? h("p", { class: "kp-obra-es", text: o.es }) : null,
         h("div", { class: "kp-nav kp-nav-obra" }, flecha(X.ICO.izq, "Capítulo anterior", lista[i - 1]), sCap, flecha(X.ICO.der, "Capítulo siguiente", lista[i + 1]))),
       h("div", { class: "kp-banda", role: "note" }, h("span", { class: "kp-banda-sello", text: "En construcción" }), h("span", { class: "kp-banda-t", text: "Texto base " + (o.lengua.split(" (")[0]) + ", sin traducir · " + o.fecha + " · capítulos y versos de la edición; las perícopas se sumarán" })),
-      h("ol", { class: "kp-obra-v", lang: "grc" }, (T.caps[String(cap)] || []).map(([v, t]) => h("li", { value: String(v), id: "kp-v" + v }, h("span", { class: "kp-numv", "aria-hidden": "true", text: v ? String(v) : "" }), h("span", { class: "kp-obra-t", text: t })))), // el verso 0 es el saludo de la carta, antes del verso 1 (sin número)
+      h("ol", { class: "kp-obra-v", lang: "grc" }, (T.caps[String(cap)] || []).map(([v, t]) => h("li", { value: String(v), id: "kp-v" + v }, h("span", { class: "kp-numv", "aria-hidden": "true", text: v ? String(v) : "" }), h("span", { class: "kp-obra-t", text: t }), ...aparatoObra(T, cap, v, t)))), // el verso 0 es el saludo de la carta, antes del verso 1 (sin número)
+      T.nc && T.nc[cap] ? h("p", { class: "jnm-nota kp-nota-jnm", role: "note" }, h("b", { text: "Nota crítica." }), " " + T.nc[cap]) : null,
       h("footer", { class: "kp-pie" }, h("p", { text: T.fuente }))));
     if (X.restaurando && X.restaurando()) X.intentarRestaurar(); else X.alTope();
+  }
+  // El aparato de cada verso (BiEx, 25-dic-2026: «que no se pierda nada, todas esas diferencias siempre tienen que quedar registradas en el
+  // aparato crítico»): con el texto y estas notas se rehace, palabra por palabra, el que se leía antes. Qué es cada entrada, en la prueba apocrifos.js.
+  const OTRO = {
+    copia: { cat: "Corregido con la segunda copia", cl: "cp", el: "la primera copia digital", dice: "dice", llano: "Hay dos copias digitales del impreso de Swete, hechas por separado. La primera, leída por una máquina, se equivocaba o perdía palabras; la segunda las trae, y así se muestra. Aquí queda lo que decía la primera." },
+  };
+  // lo que quiere decir una nota, debajo de ella: el rótulo se escribe solo aquí (BiEx, 25-dic-2026: el de antes «se ve absolutamente antinatural»)
+  const significa = (...x) => h("div", { class: "kp-ap-llano" }, h("span", { class: "kp-ap-ll-t", text: "Qué significa: " }), ...x);
+  function aparatoObra(T, cap, v, t) {
+    const es = ((T.ap || {})[cap] || {})[v], O = OTRO[T.apt];
+    if (!es || !O) return [];
+    const W = t.split(" "), M = O.el[0].toUpperCase() + O.el.slice(1), gr = (x) => h("span", { lang: "grc", text: "«" + x + "»" });
+    // ⟨2:8⟩ dentro de una lectura: ahí empieza ese verso en el otro texto
+    const lee = (x) => h("span", { lang: "grc" }, "«", x.split(/(⟨\d+:\d+⟩) ?/).map((p) => (p[0] === "⟨" ? h("b", { class: "kp-ap-n", text: p.slice(1, -1) + " " }) : p)), "»");
+    const notas = [], meras = [], cuenta = [];
+    let suelto = false;
+    for (const [k, i, n, x, errata, sitio] of es) {
+      if (k === "o") { const m = x || 1; meras.push([W.slice(i, i + m).join(" "), n]); continue; }
+      if (k === "n") {
+        if (!n) suelto = true;
+        else if (!i) { suelto = false; cuenta.push(["En " + O.el + ", este verso es el " + n + "."]); }
+        else cuenta.push(["En " + O.el + ", desde ", gr(W[i]), " es el verso " + n + "."]);
+        continue;
+      }
+      const lema = W.slice(i, i + n).join(" "), tras = i ? ["Tras ", gr(W[i - 1]), ", "] : ["Al principio, "];
+      if (!i && /^⟨/.test(x)) suelto = false;
+      notas.push(n && x ? [gr(lema), ": " + O.el + " " + O.dice + " ", lee(x), errata ? ". Parece una errata de su copia digital." : "."]
+        : n && sitio ? [gr(lema), ": " + O.el + " lo trae en otro lugar, en su verso " + sitio + "."]
+          : n ? (n === W.length ? ["Este verso no está en " + O.el + "."] : [gr(lema), ": no está en " + O.el + "."])
+            : [...tras, O.el + (sitio ? " trae " : " añade "), lee(x), sitio ? ", que aquí es " + sitio + "." : "."]);
+    }
+    if (suelto && !(notas.length === 1 && es.some((e) => e[0] === "h" && e[2] === W.length))) cuenta.unshift(["En " + O.el + ", este verso va dentro del anterior."]);
+    if (meras.length) notas.push(["Solo cambian el acento, la mayúscula, la puntuación o el espacio. " + M + " " + O.dice + " ", meras.flatMap(([a, b], j) => [j ? ", " : "", gr(b), " por ", gr(a)]), "."]);
+    const L = [...notas, ...cuenta];
+    const caja = h("div", { class: "kp-ap kp-obra-ap", lang: "es", hidden: true });
+    let listo = false;
+    const btn = h("button", { type: "button", class: "kp-vb", "aria-expanded": "false", title: "Aparato crítico: en qué se aparta " + O.el, onclick: () => {
+      if (!listo) { listo = true; caja.append(h("ul", { class: "kp-ap-l" }, L.map((x) => h("li", { class: "kp-ap-e" }, h("div", { class: "kp-ap-tec" }, h("span", { class: "kp-ap-cat kp-ap-cat-" + O.cl, text: O.cat }), x)))), significa(O.llano)); }
+      caja.hidden = !caja.hidden; btn.setAttribute("aria-expanded", String(!caja.hidden));
+    } }, h("span", { text: "Aparato" }), h("b", { text: String(L.length) }));
+    return [h("div", { class: "kp-obra-b", lang: "es" }, btn), caja];
   }
 
   // ------------------------------------------------------------------ estado de la revisión (lo que el público debe saber)
@@ -1037,7 +1079,7 @@
   // ------------------------------------------------------------------ aparato del verso: erudito y explicado
   const CAT = { wlc: "Nota de la WLC", qk: "Lo escrito y lo leído", acc: "Acentos", var: "Otros manuscritos y ediciones", cot: "Cotejo por revisar", rev: "Revisado", sw: "Aparato de Swete",
     mg: "Impreso", nab: "Nablus 6", lag: "Laguna por cotejar", cp: "Corregido con la segunda copia", br: "Brenton (1851)" };
-  // lo que dice cada nota, en palabras sencillas
+  // lo que quiere decir cada nota
   const LLANO = {
     "1": "La edición de Stuttgart (BHS) siguió aquí el códice aunque la forma es discutible; se conserva.",
     "4": "Los escribas pusieron puntos sobre (o bajo) estas letras: así señalaban, desde antiguo, que dudaban de ellas o que se leían con cuidado especial.",
@@ -1132,10 +1174,11 @@
         const vb = VERBO[x.op] || [x.op, x.op];
         return quien(x.mss) + (x.op === "hab" && !x.lect ? " lo " : " ") + vb[x.mss.length === 1 ? 0 : 1] + (x.lect ? " «" + x.lect + "»" : "");
       });
-      return (lema ? "Donde el texto impreso lee «" + lema + "», " : "") + frases.join("; ") + ".";
+      const dicho = (lema ? "Donde el texto impreso lee «" + lema + "», " : "") + frases.join("; ") + ".";
+      return dicho[0].toUpperCase() + dicho.slice(1);
     }).filter(Boolean);
     if (!partes.length) return "Nota del aparato crítico: compara el texto con otros manuscritos griegos (las letras mayúsculas son las siglas de los códices; ver «Cómo leer»).";
-    return "Lectura explicada: " + partes.join(" ") + " Las letras son siglas de los códices: A Alexandrinus, B Vaticanus, F Ambrosianus, ℵ Sinaiticus…";
+    return partes.join(" ") + " Las letras son siglas de los códices: A Alexandrinus, B Vaticanus, F Ambrosianus, ℵ Sinaiticus…";
   }
   function aparato(ctx, v, V) {
     const { lib, c } = ctx;
@@ -1150,7 +1193,7 @@
       const ex = explicar(a, V);
       return h("li", { class: "kp-ap-e" },
         h("div", { class: "kp-ap-tec" }, h("span", { class: "kp-ap-cat kp-ap-cat-" + a[2], text: CAT[a[2]] || a[2] }), pal(k, a[1]), " ", k === "lxx" && a[2] === "sw" ? h("span", { lang: "grc", text: a[3] }) : texto(a[3])),
-        ex ? h("div", { class: "kp-ap-llano" }, h("span", { class: "kp-ap-ll-t", text: "En palabras sencillas: " }), ex) : null);
+        ex ? significa(ex) : null);
     };
     const bloque = (k, kids, extra) => kids.length ? h("section", { class: "kp-ap-b" }, h("h3", { class: "kp-ap-t", text: NOMBRE_COL[k] }), extra || null, h("ul", { class: "kp-ap-l" }, kids)) : null;
     const F = D.fuentes.fuentes.lxx, lx = [];
@@ -1167,7 +1210,7 @@
       const R = D.rollos[q.r] || {};
       return h("li", { class: "kp-ap-e" }, h("div", { class: "kp-ap-tec" }, h("span", { class: "kp-ap-cat", text: q.r }), R.s ? [sigla(R.s), " · "] : null, R.o ? [h("span", { class: "kp-olim" }, "(olim ", sigla(R.o), ")"), " · "] : null, (R.l ? R.l + " · " : "") + q.u,
         R.paleo >= 0.5 ? " · escrito en letra paleohebrea" : "", " · ", h("a", { href: D.fuentes.fuentes.q.foto.url, target: "_blank", rel: "noopener", text: "fotos (Leon Levy)" })), R.sn && R.sn.length ? h("div", { class: "kp-ap-sn", text: R.sn.join(" ") }) : null,
-        h("div", { class: "kp-ap-llano" }, h("span", { class: "kp-ap-ll-t", text: "En palabras sencillas: " }), "«" + q.r + "» es el número del manuscrito: rollo " + q.r.replace(/^(\d+)Q.*/, "de la cueva $1 de Qumrā́n") + (R.s ? "; su sigla tradicional dice la cueva, el libro y, con la letra volada, qué copia es de ese libro" : "") + ". «frg.» es el fragmento y «l.» la línea donde está el verso."));
+        significa("«" + q.r + "» es el número del manuscrito: rollo " + q.r.replace(/^(\d+)Q.*/, "de la cueva $1 de Qumrā́n") + (R.s ? "; su sigla tradicional dice la cueva, el libro y, con la letra volada, qué copia es de ese libro" : "") + ". «frg.» es el fragmento y «l.» la línea donde está el verso."));
     });
     const out = [
       h("p", { class: "kp-ap-guia" }, h("button", { type: "button", class: "kp-btn kp-btn-s", onclick: () => guia("aparato") }, X.svg(X.ICO.guia || X.ICO.info), "Cómo leer el aparato")),
@@ -1693,7 +1736,7 @@
           [h("span", { class: "kp-mu kp-m-c", lang: "he", text: "אבג" }), "Corregida: por el editor o por un escriba antiguo."],
           [h("i", { text: "vacat" }), "Espacio que el escriba dejó en blanco a propósito (marca un párrafo)."]])),
       sec("aparato", "El aparato crítico",
-        p("El aparato crítico reúne las notas que muestran de dónde viene el texto y qué leen otros manuscritos antiguos. Cada nota conserva su notación académica y, justo debajo, su explicación en palabras sencillas."),
+        p("El aparato crítico reúne las notas que muestran de dónde viene el texto y qué leen otros manuscritos antiguos. Cada nota conserva su notación académica y, justo debajo, explica qué significa."),
         dl([[h("b", { text: "]" }), "Separa la palabra del texto impreso (a la izquierda) de lo que leen otros manuscritos (a la derecha)."],
           [h("b", { text: "om" }), "omite: esos manuscritos no tienen la palabra."], [h("b", { text: "pr" }), "antepone: la ponen antes."], [h("b", { text: "+" }), "añade."],
           [h("b", { text: "A, B, F, ℵ…" }), "Siglas de los códices griegos: A Alexandrinus (siglo V), B Vaticanus (siglo IV), F Ambrosianus (siglo V), ℵ Sinaiticus (siglo IV)…"],
@@ -1803,6 +1846,8 @@
 .kp-cab-cap { margin-bottom: 14px; } .kp-volver { text-decoration: none; }
 .kp-nav { display: grid; grid-template-columns: 40px minmax(0, 15rem) minmax(0, 11rem) 40px; justify-content: center; align-items: center; gap: 8px; }
 .kp-sel { font: 500 .92rem/1.2 var(--f-ui); color: var(--tinta); background: var(--hoja); border: 1px solid var(--linea); border-radius: 10px; padding: 8px 10px; max-width: 100%; min-width: 0; }
+/* la letra «Para dislexia» es más alta que el renglón y la caja del nombre la cortaba arriba y abajo: margen por dentro, sin mover nada (como en el filtro) */
+.kp-sel .mm-tx { padding-block: .35em; margin-block: -.35em; }
 .kp-flecha { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--linea); color: var(--tinta); }
 .kp-flecha svg { width: 20px; height: 20px; } .kp-flecha-no { opacity: .3; }
 .kp-banda { display: flex; align-items: center; justify-content: center; gap: 10px 14px; flex-wrap: wrap; max-width: 1180px; margin: 0 auto 14px; padding: 10px 14px; border-radius: var(--radio); background: color-mix(in srgb, var(--oro) 8%, var(--hoja)); border: 1px solid color-mix(in srgb, var(--oro) 30%, transparent); }
@@ -2005,7 +2050,9 @@ html[data-mov="no"] .kp-foco::before { animation: none; opacity: 0; }
 .kp-obra-es { margin: -4px 0 14px; color: var(--tenue); font-size: 1.02rem; line-height: 1.4; overflow-wrap: anywhere; }
 .kp-nav-obra { grid-template-columns: 44px minmax(0, 1fr) 44px; max-width: 420px; margin-inline: auto; }
 .kp-obra-v { max-width: 860px; margin: 18px auto 0; padding: 0; list-style: none; display: grid; gap: 10px; }
-.kp-obra-v li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 10px; align-items: baseline; padding-bottom: 10px; border-bottom: 1px solid var(--linea-2); }
+.kp-obra-v > li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 10px; align-items: baseline; padding-bottom: 10px; border-bottom: 1px solid var(--linea-2); }
+.kp-obra-b, .kp-obra-ap { grid-column: 2; } .kp-obra-b { display: flex; margin-top: -2px; } .kp-ap.kp-obra-ap { padding: 2px 0 6px; } .kp-ap.kp-obra-ap[hidden] { display: none; } .kp-obra-ap .kp-ap-llano { margin-top: 10px; }
+.kp-ap-n { font: 600 .74rem/1 var(--f-ui); color: var(--oro); }
 .kp-obra-t { font-family: var(--f-griego); font-size: var(--kp-t-gr); line-height: calc(1.7 * var(--lh)); color: var(--tinta); overflow-wrap: anywhere; }
 @media (max-width: 1023px) { .kp-c::before { color: var(--kp-x, var(--tenue)); } .kp-fv > .kp-c-tm, .kp-fv > .kp-c-sp, .kp-fv > .kp-c-q, .kp-fv > .kp-c-lxx { border-width: 0 0 0 3px; border-style: solid; border-color: color-mix(in srgb, var(--kp-x) 60%, transparent); padding: 0 0 0 10px; } }
 /* (Neon, 2-dic-2026) anclaje limpio de perícopas, créditos replegados, enlace al ranking y ficha de análisis mnemotécnica */
