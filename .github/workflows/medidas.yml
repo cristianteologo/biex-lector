@@ -16,11 +16,11 @@ jobs:
       fail-fast: false
       matrix:
         orden:
-          - "node .github/medir/iconos.js"
-          - "node .github/medir/iconos.js && true"
-          - "true && node .github/medir/iconos.js"
-        antes: ["ddad6d5f640f39d6a7b21c49af36397e33e3253b"]
-        ahora: ["a8f09f7668e3e5fccbbecbb8a8aa187e24d6a586"]
+          - "node .github/medir/igual_sec.js"
+          - "DE='arbol .jg-gen|tesoro .jg-cifras.cuatro' node .github/medir/foto.js"
+          - "QUE=letra node .github/medir/repaso.js"
+        antes: ["3acdf6d18d6c623e1bf95d048bb3b891c38cac34"]
+        ahora: ["776a444a4bfc1e42a5cea19a10e1535491dcea8a"]
     steps:
       - uses: actions/checkout@v4
       - name: Medir
