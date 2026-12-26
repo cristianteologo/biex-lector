@@ -4585,8 +4585,9 @@ html[data-mov="no"] .l49-card{animation:none}
     juntos: ["Juntos", "Tu compañía y las salas de lectura"], mas: ["Más", "Tu cuenta, tu avance y tus ideas"], arbol: ["Tu Árbol", "Un centro de poder: raíces, corazón, copa y su fruto"], guia: ["Cómo se juega", "Paso a paso y a tu ritmo"] };
   let MU = null, MU_SEC = null;
   let FOCO_INSIG = null;
+  const luzEn = (sec) => MU.style.setProperty("--i", String(Math.max(0, SECC.findIndex((s) => s[0] === sec))));
   function encender(sec) {
-    MU.style.setProperty("--i", String(Math.max(0, SECC.findIndex((s) => s[0] === sec))));
+    luzEn(sec);
     for (const a of MU.querySelectorAll("a")) { const on = a.getAttribute("data-s") === sec; a.classList.toggle("act", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }
   }
   function muelle(sec) {
@@ -4605,9 +4606,10 @@ html[data-mov="no"] .l49-card{animation:none}
           onpointerdown: k === "arbol" ? () => { if (S.token) cargarPoder("previo").catch(() => {}); } : null,
         }, ico(ic), h("span", { text: t }))));
       // L97: la luz va al ícono en cuanto se pone el dedo, sin esperar a que la sección esté armada; la lleva el compositor, así que se mueve aunque
-      // la página esté ocupada. Si el dedo se va sin tocar, vuelve a donde estaba
-      MU.addEventListener("pointerdown", (e) => { const a = e.target.closest && e.target.closest("a"); if (a && e.isPrimary !== false && !e.button) encender(a.getAttribute("data-s")); }, { passive: true });
-      const suelta = () => setTimeout(() => { if (MU && MU_SEC) encender(MU_SEC); }, 700);
+      // la página esté ocupada. El color del ícono sigue llegando con la sección: su fundido lo pinta la página, y a la vez que se arma la retrasa.
+      // Si el dedo se va sin tocar, la luz vuelve a donde estaba
+      MU.addEventListener("pointerdown", (e) => { const a = e.target.closest && e.target.closest("a"); if (a && e.isPrimary !== false && !e.button) luzEn(a.getAttribute("data-s")); }, { passive: true });
+      const suelta = () => setTimeout(() => { if (MU && MU_SEC) luzEn(MU_SEC); }, 700);
       for (const ev of ["pointerup", "pointercancel"]) MU.addEventListener(ev, suelta, { passive: true });
       MU.addEventListener("animationend", () => { if (A.ubicarFaro) A.ubicarFaro(); }, { once: true });
       document.body.append(MU);

@@ -73,7 +73,7 @@ const SECC = ["mundo", "tesoro", "arbol", "juntos", "hoy"], LARGAS = ["tesoro", 
   juzga(!corte.no && !corte.sigue && corte.antes === corte.luego, corte.no ? "tesoro: no quedó nada por armar al tocar otro ícono" : `al tocar otro ícono, lo que faltaba del Tesoro no se arma (${corte.antes} y ${corte.luego} partes)`);
   await quieta(); const m = (await p.evaluate(() => window.__tarjetas())).map((x) => x[0]); juzga(JSON.stringify(m) === JSON.stringify(REF.mundo), "y Mundo queda completo");
   // la luz de la barra, con el dedo puesto y sin soltar
-  const luz = async () => p.evaluate(() => (document.querySelector(".jg-muelle a.act") || { dataset: {} }).dataset.s), c = await ctx.newCDPSession(p);
+  const luz = async () => p.evaluate(() => { const m = document.querySelector(".jg-muelle"); return (m.querySelectorAll("a")[+m.style.getPropertyValue("--i")] || { dataset: {} }).dataset.s; }), c = await ctx.newCDPSession(p);
   const [x, y] = await p.evaluate(() => { const r = document.querySelector('.jg-muelle a[data-s="juntos"]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
   await c.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] }); await p.waitForTimeout(80); const puesto = await luz();
   await c.send("Input.dispatchTouchEvent", { type: "touchCancel", touchPoints: [] }); await p.waitForTimeout(1100); const vuelta = await luz();
