@@ -16,17 +16,10 @@ jobs:
       fail-fast: false
       matrix:
         orden:
-          - "node .github/pruebas/primero.js $U"
-          - "AUTOPRUEBA=1 node .github/pruebas/primero.js $U"
-          - "node .github/medir/igual_sec.js"
           - "node .github/medir/iconos.js"
           - "node .github/medir/iconos.js && true"
-          - "GIRO=1 PASES=4 node .github/medir/iconos.js"
-          - "SEC=arbol node .github/medir/bajada.js"
-          - "SEC=arbol node .github/medir/bajada.js && true"
-          - "DE='arbol .jg-arbol-vivo' node .github/medir/foto.js"
-          - "V=antes DE='arbol .jg-arbol-vivo' node .github/medir/foto.js"
-        antes: ["3acdf6d18d6c623e1bf95d048bb3b891c38cac34"]
+          - "true && node .github/medir/iconos.js"
+        antes: ["ddad6d5f640f39d6a7b21c49af36397e33e3253b"]
         ahora: ["a8f09f7668e3e5fccbbecbb8a8aa187e24d6a586"]
     steps:
       - uses: actions/checkout@v4
