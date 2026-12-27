@@ -1672,12 +1672,44 @@
     }
 
     // 6. Base léxica de referencia (Strong 1890 en español + edición original en inglés)
+    const RE_SUP_NP_AV = /(Yᵉrūshāláyim|\[Jerusalén\]|Sᵉḏṓm|\[Sodoma\]|Gεdssēmαnē̂|\[Getsemaní\]|Sarepta|Salim|Gabatá|Aceldama|Sînáy|Ἰκόnιοn|\[Iconio\]|Dsυάτειrα|\[Tiatira\]|Pátara|Mira|Regio|Foro|Ilírico|ἄlfα|\[Alfa\]|ʼō̂|\[Omega\]|Armagedón)(ⁿ)/g;
+    const glosaAv = (t) => {
+      if (!t || !RE_SUP_NP_AV.test(t)) return t;
+      RE_SUP_NP_AV.lastIndex = 0;
+      const out = [];
+      let ult = 0, m;
+      while ((m = RE_SUP_NP_AV.exec(t))) {
+        if (m.index > ult) out.push(t.slice(ult, m.index));
+        out.push(m[1], h("span", { class: "dic-sup-np", text: m[2] }));
+        ult = m.index + m[0].length;
+      }
+      if (ult < t.length) out.push(t.slice(ult));
+      return out;
+    };
+    const icoEfAv = () => {
+      const ns = "http://www.w3.org/2000/svg";
+      const s = document.createElementNS(ns, "svg");
+      s.setAttribute("viewBox", "0 0 16 16"); s.setAttribute("fill", "none"); s.setAttribute("aria-hidden", "true");
+      const p = document.createElementNS(ns, "path");
+      p.setAttribute("d", "M7.14 2.45a1 1 0 0 1 1.72 0l5.42 9.15A1 1 0 0 1 13.42 13H2.58a1 1 0 0 1-.86-1.4z");
+      p.setAttribute("stroke", "currentColor"); p.setAttribute("stroke-width", "1.4"); p.setAttribute("stroke-linejoin", "round");
+      const l = document.createElementNS(ns, "path");
+      l.setAttribute("d", "M8 6v3.2M8 11.1v.3"); l.setAttribute("stroke", "currentColor"); l.setAttribute("stroke-width", "1.5"); l.setAttribute("stroke-linecap", "round");
+      s.append(p, l);
+      return s;
+    };
+    const cajaEfAv = (ef) => {
+      if (!Array.isArray(ef) || !ef.length) return null;
+      return h("div", { class: "dic-ef-box", role: "note", "aria-label": "Error en documento fuente" },
+        h("p", { class: "dic-ef-cab" }, icoEfAv(), "Error en documento fuente — verificar nota crítica completa"),
+        ...ef.map((it) => h("p", { class: "dic-ef-p" }, h("span", { class: "dic-ef-amb", text: "Referencia (Strong / STEPBible) · " }), Array.isArray(it) ? it[1] : String(it))));
+    };
     if (e && d.he) {
       const s = e.s || {};
       const filaB = (et, val, lang) => val ? h("div", { class: "kp-fbase-f" }, h("dt", { text: et }), h("dd", { lang: lang || "es" }, val)) : null;
       const tieneEs = Boolean(s.ds || s.us);
       const items = [
-        filaB("Glosa breve (significado resumido)", e.g, e.g_es === 1 ? "es" : "en"),
+        filaB("Glosa breve (significado resumido)", glosaAv(e.g), e.g_es === 1 ? "es" : "en"),
         tieneEs && s.ds ? filaB("Strong (1890, español)", texto(s.ds), "es") : null,
         s.des ? filaB("Origen y formación (español)", texto(s.des), "es") : null,
         tieneEs && s.us ? filaB("Traducciones clásicas (referencia histórica)", s.us, "es") : null,
@@ -1707,13 +1739,14 @@
         : "Referencia léxica (Strong 1890, edición original en inglés)";
       filas.push(sec("kp-fbase", titBase,
         items.length ? h("dl", { class: "kp-fbase-dl" }, items) : null,
+        cajaEfAv(e.ef),
         avisoEd,
         notaCritAv,
         origDet,
         h("p", { class: "kp-fs-cred", text: "Strong (1890), dominio público · código extendido y glosa: STEPBible, CC BY 4.0 · lema y morfología: OSHB, CC BY 4.0. Esta base no fija el sentido: lo decide la revisión de BiEx." })));
     } else if (e && !d.he) {
       filas.push(sec("kp-fbase", "Referencia léxica (glosa breve en español)",
-        e.g ? h("dl", { class: "kp-fbase-dl" }, h("div", { class: "kp-fbase-f" }, h("dt", { text: "Glosa breve (significado resumido)" }), h("dd", { lang: "es", text: e.g }))) : null,
+        e.g ? h("dl", { class: "kp-fbase-dl" }, h("div", { class: "kp-fbase-f" }, h("dt", { text: "Glosa breve (significado resumido)" }), h("dd", { lang: "es" }, glosaAv(e.g)))) : null,
         h("p", { class: "kp-fs-cred", text: "Traducción de BiEx al español sobre la referencia de STEPBible (CC BY 4.0)." })));
     }
     cuerpo.replaceChildren(...filas);

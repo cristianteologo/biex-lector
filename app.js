@@ -540,7 +540,7 @@
   const guardarPrefs = () => store.set("prefs", prefs);
   const aplicarEd = () => document.documentElement.classList.toggle("ed", !!prefs.ed);
   aplicarEd();
-  const AP0 = { tam: 4, letra: "clara", tit: "cinzel-dec", inter: "normal", mov: "si", dal: "", guia: "no", luz: "", v: 9 };
+  const AP0 = { tam: 4, letra: "clara", tit: "cinzel-dec", inter: "normal", mov: "si", dal: "", guia: "no", luz: "", supN: "si", v: 9 };
   // nueve tamaños (antes cinco: 1–5 pasan a 1, 3, 5, 7, 9)
   const K_TAM = [.9, .95, 1, 1.06, 1.12, 1.19, 1.26, 1.34, 1.42];
   const apGuardado = store.get("ap", {});
@@ -587,6 +587,7 @@
     if (leerLigero() === "si") r.setAttribute("data-ligero", "si"); else r.removeAttribute("data-ligero");
     // visión del color (BiEx, 13-nov-2026): rv = protanopía y deuteranopía, az = tritanopía, mono = acromatopsia
     if (ap.dal) r.setAttribute("data-dal", ap.dal); else r.removeAttribute("data-dal");
+    if (ap.supN === "no") r.setAttribute("data-sup-np", "no"); else r.removeAttribute("data-sup-np");
     guiaVa = guiaActual(); if (conGuia()) r.setAttribute("data-guia", guiaVa); else r.removeAttribute("data-guia");
     // L44 (BiEx, 12-dic-2026: «Hay un efecto como de brillo en general en toda la pantalla … causa una terrible fatiga visual … más bien como
     // reducirlo primero a ver qué tal quedaría»; «como opción en apariencia por ahora así puedo comparar directamente en cada tema la
@@ -814,6 +815,8 @@
   // x: el verso (con sus tramos m y c); en el texto base, ⟪…⟫ es griego aún sin traducción fijada
   function textoLectura(t, esBase, x) {
     t = String(t || "");
+    const ocuSupNp = Boolean(document.documentElement && document.documentElement.getAttribute("data-sup-np") === "no");
+    const reSupNp = ocuSupNp ? /(?:Yᵉrūshāláyim|\[Jerusalén\]|Sᵉḏṓm|\[Sodoma\]|Gεdssēmαnē̂|\[Getsemaní\]|Sarepta|Salim|Gabatá|Aceldama|Sînáy|Ἰκόnιοn|\[Iconio\]|Dsυάτειrα|\[Tiatira\]|Pátara|Mira|Regio|Foro|Ilírico|ἄlfα|\[Alfa\]|ʼō̂|\[Omega\]|Armagedón)$/ : null;
     const f = rasgos(t, esBase, x);
     const frag = document.createDocumentFragment(), mapa = [];
     frag.mapa = mapa; // carácter mostrado → posición en el texto crudo (para saber qué palabra se tocó)
@@ -842,6 +845,7 @@
       if (oculto(b)) continue;
       const ch = t[i];
       if (ch === " " && prevEsp) continue; // sin espacios dobles al ocultar
+      if (ocuSupNp && ch === "ⁿ" && reSupNp.test(t.slice(Math.max(0, i - 28), i))) continue;
       abrir(visual(b));
       buf += ch; mapa.push(i); prevEsp = ch === " ";
     }
@@ -2640,7 +2644,7 @@
   function abrirApariencia() {
     abrirModal(() => {
       const ws = D && D.portada ? D.portada.p.slice(0, 5) : [];
-      const valor = { tam: () => ap.tam, letra: () => ap.letra, tit: () => ap.tit || "auto", inter: () => ap.inter, mov: () => ap.mov, ligero: leerLigero, dal: () => ap.dal || "", guia: guiaActual, luz: () => luzEfectiva(), tema: temaActual, caja: () => prefs.caja, vib: () => store.get("vib", "normal"), cont: () => document.documentElement.classList.contains("contemplar") ? "si" : "no", son: () => AMBIENTE_B40.estado().on ? "si" : "no" };
+      const valor = { tam: () => ap.tam, letra: () => ap.letra, tit: () => ap.tit || "auto", inter: () => ap.inter, mov: () => ap.mov, ligero: leerLigero, dal: () => ap.dal || "", guia: guiaActual, luz: () => luzEfectiva(), supN: () => ap.supN || "si", tema: temaActual, caja: () => prefs.caja, vib: () => store.get("vib", "normal"), cont: () => document.documentElement.classList.contains("contemplar") ? "si" : "no", son: () => AMBIENTE_B40.estado().on ? "si" : "no" };
       const muestraGs = ws.map((w) => h("span", { class: "g", lang: "grc", "data-gk": w.g }, gk(w.g)));
       const sonEst0 = AMBIENTE_B40.estado();
       const sonEstado = h("span", { text: sonEst0.on ? sonEst0.nombre + " · " + sonEst0.vol + " %" : "Apagado" });
@@ -2666,6 +2670,7 @@
       const cambiar = {
         tema: (v) => ponerTema(v),
         luz: (v) => { const a = capturarAncla(); ap.luz = v; ap.luzC = "sem:" + semanaUTC(); store.set("ap", ap); aplicarAp(); volverAAncla(a); },
+        supN: (v) => { const a = capturarAncla(); ap.supN = v; store.set("ap", ap); aplicarAp(); refrescarVista(); volverAAncla(a); },
         caja: (v) => { prefs.caja = v; guardarPrefs(); aplicarCaja(); },
         ligero: (v) => { store.set("ligero", v === "si" ? "si" : "no"); aplicarAp(); try { document.dispatchEvent(new CustomEvent("biex:ligero", { detail: v === "si" })); } catch (e) {} },
         vib: (v) => { store.set("vib", v); try { if (navigator.vibrate) { if (v === "normal") navigator.vibrate([14, 30, 18]); else if (v === "suave") navigator.vibrate(8); } } catch (e) { /* sin vibración */ } },
@@ -2721,6 +2726,9 @@
           fila("Tema", grupo("tema", [["dark", op("Oscuro", "Negro, marfil y oro")], ["light", op("Pergamino", "Fondo claro, tinta oscura")], ["sepia", op("Sepia nocturno", "Obsidiana cálida y marfil")], ["indigo", op("Códice índigo", "Azul noche profundo y oro")]])),
           fila("Brillo", grupo("luz", [["", op("Habitual", "El brillo de siempre")], ["suave", op("Suave", "Negro puro y luces tenues: descansa la vista")]])),
           fila("Griego", grupo("caja", [["min", op("αβγ", "Minúsculas con acentos y espíritus", "grc")], ["may", op("ΑΒΓ", "Mayúsculas sin marcas, como los códices unciales", "grc")]])),
+          fila("Superíndice neutro (ⁿ) en lugares y letras", grupo("supN", [
+            ["si", op("Mostrar", "Conserva ⁿ en topónimos neutros y letras griegas (Sînáyⁿ, ἄlfα [Alfa]ⁿ)")],
+            ["no", op("Ocultar en lugares y letras", "Oculta ⁿ en lugares y letras neutras; lo conserva en nombres comunes")]])),
           fila("Enfoque", grupo("cont", [
             ["no", op("Habitual", "Barras y herramientas de estudio visibles")],
             ["si", op("Contemplar", "Solo el texto sagrado, sin barras ni distracciones")]])),
@@ -6239,10 +6247,10 @@
       // (1-dic-2026) Strong (1890) de la Nueva Voluntad, como en la Antigua: la base en inglés y el lugar de la traducción de BiEx
       const cajaSt = h("div", { class: "lx-st" }, h("p", { class: "nota-ui", text: "Cargando…" }));
       Promise.all([strongNV(), lexico()]).then(([D0]) => cajaSt.replaceChildren(...fichaStrong(D0, strongTok(b.c, cap, v, ctx.i, li) || LX.S[li]))).catch(() => cajaSt.replaceChildren(h("p", { class: "nota-ui", text: "No se pudo cargar el Strong de esta palabra." })));
-      // (L14, 10-dic-2026) Abbott-Smith y el LSJ del lema, con su mapa de acepciones; se cargan al abrir la ficha
+      // Diccionarios del lema (Abbott-Smith y LSJ) con abreviaturas y autores antiguos; se cargan al abrir la ficha
       const cajaDic = h("div", { class: "dic" }, h("p", { class: "nota-ui", text: "Cargando los diccionarios…" }));
-      Promise.all([diccionario(li), siglasDic(), avLibros().catch(() => null)]).then(([e, k, av]) => {
-        cajaDic.replaceChildren(...(e ? fichaDic(e, av, k) : [h("p", { class: "nota-ui", text: "Esta palabra aún no tiene entrada en los diccionarios." })]));
+      Promise.all([diccionario(li), siglasDic(), avLibros().catch(() => null), autoresDic().catch(() => null)]).then(([e, k, av, au]) => {
+        cajaDic.replaceChildren(...(e ? fichaDic(e, av, k, au) : [h("p", { class: "nota-ui", text: "Esta palabra aún no tiene entrada en los diccionarios." })]));
       }).catch(() => cajaDic.replaceChildren(h("p", { class: "nota-ui", text: "No se pudieron cargar los diccionarios; inténtalo de nuevo en un momento." })));
       const pie = h("div", { class: "m-pie" },
         h("a", { class: "btn chico", href: "#/lema/" + li }, svg(ICO.lista), "Concordancia del lema"),
@@ -7394,7 +7402,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "7e265873f3", juego: "7761b4c5dd", paralelos: "0b6d7edb4e", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "7e265873f3", juego: "7761b4c5dd", paralelos: "fabb3298fa", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -9475,6 +9483,7 @@
           !es && st.u ? fila("Traducciones clásicas en inglés: ", textoDic(st.u), "en") : null,
           es ? origHe : null,
           es ? AVISO_EDITORIAL_DIC("1890") : null,
+          cajaEf(x.ef),
           notaBx(x.bx, "el Strong hebreo"),
           h("p", { class: "lx-st-cred", text: "Strong hebreo (1890), dominio público, en la edición de Open Scriptures (CC BY-SA)." }),
         ].filter(Boolean));
@@ -9490,6 +9499,7 @@
   function cuerpoStrong(D0, e, nivel) {
     const R = (D0 && D0.rotulos) || {};
     const fila = (et, x, lang) => h("p", { class: "lx-st-b" }, h("span", { class: "lx-st-et", text: et }), lang ? h("span", { lang }, x) : x);
+    const errSt = e.e ? cajaEf([["s", (R.e || "Errata de Strong (1890)") + ": " + e.e]]) : null;
     const tieneEs = Boolean(e.ts || e.ds || e.us);
     if (tieneEs) {
       const origDet = e.t ? h("details", { class: "lx-st-ayuda" }, h("summary", { text: "Ver edición original en inglés (1890)" }),
@@ -9503,7 +9513,7 @@
         e.des ? fila("Formación (español): ", e.des, "es") : null,
         e.us ? fila("Traducciones clásicas (referencia histórica): ", e.us, "es") : null,
         e.c ? fila((R.c || "Diferencia con la edición digital") + ": ", e.c) : null,
-        e.e ? fila((R.e || "Errata de Strong") + ": ", e.e) : null,
+        errSt,
         e.n ? fila((R.n || "Nota") + ": ", e.n) : null,
         AVISO_EDITORIAL_DIC("1890"),
         notaBx(e.bx, "Strong"),
@@ -9514,7 +9524,7 @@
       e.des ? fila("Formación (español): ", e.des, "es") : null,
       e.t ? fila("Strong (1890), edición original en inglés: ", textoStrongT(D0, e.t, e.h, nivel), "en") : null,
       e.c ? fila((R.c || "Diferencia con la edición digital") + ": ", e.c) : null,
-      e.e ? fila((R.e || "Errata de Strong") + ": ", e.e) : null,
+      errSt,
       e.n ? fila((R.n || "Nota") + ": ", e.n) : null,
     ].filter(Boolean);
   }
@@ -9535,18 +9545,131 @@
       e ? h("p", { class: "lx-st-cred", text: "Strong (1890), dominio público. BiEx conserva íntegra la edición original en inglés de 1890 (reconstruida desde Open Scriptures, CC BY-SA, y cotejada con el escaneo de 1890) y ofrece su traducción al español con nota crítica transparente. Cada número abre su entrada." }) : null,
     ].filter(Boolean);
   }
-  // ------------------------------------------------------------------ Diccionarios de cada lema (L14, 10-dic-2026)
-  // datos/lexicos/lNN.json (100 lemas por archivo, en el orden de lexico.json: { d: { "<lema>": { s, g, a, l, a_es, a_en, l_es, l_en } } }) y
-  // datos/lexicos/abrev.json (las siglas de Abbott-Smith: [sigla_en, desplegada_es, explicación_es]).
-  // Nodos: texto · 0 (salto) · ["b"|"i"|"u", …] · ["n", nivel, ["b", número]] · ["r", rótulo, citas] · ["v"|"w", libro, [[cap, verso]…], texto] · ["k", idx] o ["k", idx, forma_es].
+  // ------------------------------------------------------------------ Diccionarios de cada lema
+  // datos/lexicos/lNN.json (100 lemas por archivo: { d: { "<lema>": { s, g, a, l, a_es, a_en, l_es, l_en, ef, nc } } }),
+  // datos/lexicos/abrev.json (siglas de Abbott-Smith) y datos/lexicos/autores.json (autores antiguos).
   const DIC = new Map();
-  let DICK = null;
+  let DICK = null, DICAU = null, EF_SEQ = 0;
   function diccionario(li) {
     const k = Math.floor(li / 100);
     if (!DIC.has(k)) DIC.set(k, cargar("datos/lexicos/l" + String(k).padStart(2, "0") + ".json").catch((e) => { DIC.delete(k); throw e; }));
     return DIC.get(k).then((x) => (x && x.d && x.d[li]) || null);
   }
   const siglasDic = () => DICK || (DICK = cargar("datos/lexicos/abrev.json").then((x) => (x && x.k) || []).catch((e) => { DICK = null; throw e; }));
+  const escRe = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  function compilarAutores(d) {
+    if (!d) return null;
+    const mAs = new Map(), mLsj = new Map();
+    for (const r of d.lsj || []) if (Array.isArray(r) && r[0]) mLsj.set(r[0], r);
+    // π. abrevia el propio lema en entradas que empiezan por π; Inscr. ya se despliega vía abrev.json
+    for (const r of d.as || []) if (Array.isArray(r) && r[0] && r[0] !== "π." && r[0] !== "Inscr.") mAs.set(r[0], r);
+    const kLsj = [...mLsj.keys()].sort((a, b) => b.length - a.length);
+    const kAs = [...mAs.keys()].sort((a, b) => b.length - a.length);
+    const kComb = [...new Set([...kLsj, ...kAs])].sort((a, b) => b.length - a.length);
+    const mComb = new Map([...mAs, ...mLsj]);
+    return {
+      mLsj, mComb,
+      reLsj: kLsj.length ? new RegExp("(?<![A-Za-zÀ-ÿͰ-Ͽ])(?:" + kLsj.map(escRe).join("|") + ")(?![A-Za-zÀ-ÿͰ-Ͽ])", "g") : null,
+      reAs: kComb.length ? new RegExp("(?<![A-Za-zÀ-ÿͰ-Ͽ])(?:" + kComb.map(escRe).join("|") + ")(?![A-Za-zÀ-ÿͰ-Ͽ])", "g") : null,
+    };
+  }
+  const autoresDic = () => DICAU || (DICAU = cargar("datos/lexicos/autores.json").then(compilarAutores).catch(() => { DICAU = null; return null; }));
+  function icoEf() {
+    const ns = "http://www.w3.org/2000/svg";
+    const s = document.createElementNS(ns, "svg");
+    s.setAttribute("viewBox", "0 0 16 16"); s.setAttribute("fill", "none"); s.setAttribute("aria-hidden", "true");
+    const p = document.createElementNS(ns, "path");
+    p.setAttribute("d", "M7.14 2.45a1 1 0 0 1 1.72 0l5.42 9.15A1 1 0 0 1 13.42 13H2.58a1 1 0 0 1-.86-1.4z");
+    p.setAttribute("stroke", "currentColor"); p.setAttribute("stroke-width", "1.4"); p.setAttribute("stroke-linejoin", "round");
+    const l = document.createElementNS(ns, "path");
+    l.setAttribute("d", "M8 6v3.2M8 11.1v.3"); l.setAttribute("stroke", "currentColor"); l.setAttribute("stroke-width", "1.5"); l.setAttribute("stroke-linecap", "round");
+    s.append(p, l);
+    return s;
+  }
+  const AMB_EF = { a: "Abbott-Smith (1922)", l: "Liddell-Scott-Jones (1940)", g: "Glosa de referencia (STEPBible)", s: "Strong (1890)" };
+  function cajaEf(ef, idBox) {
+    if (!Array.isArray(ef) || !ef.length) return null;
+    return h("div", { class: "dic-ef-box", id: idBox || null, role: "note", "aria-label": "Error en documento fuente" },
+      h("p", { class: "dic-ef-cab" }, icoEf(), "Error en documento fuente — verificar nota crítica completa"),
+      ...ef.map((it) => {
+        const amb = Array.isArray(it) ? it[0] : "";
+        const txt = Array.isArray(it) ? it[1] : String(it);
+        return h("p", { class: "dic-ef-p" }, AMB_EF[amb] ? h("span", { class: "dic-ef-amb", text: AMB_EF[amb] + " · " }) : null, txt);
+      }));
+  }
+  function marcaEfBtn(onClick, corto, titulo) {
+    return h("button", { type: "button", class: "dic-ef-m" + (corto ? " dic-ef-m-sm" : ""), "aria-label": titulo || "Error en documento fuente: ver nota crítica completa", title: titulo || "Error en documento fuente: ver nota crítica completa", onclick: onClick },
+      icoEf(), h("span", { text: corto ? "fuente" : "Error de fuente" }));
+  }
+  function irCajaEf(idBox) {
+    const el = idBox && document.getElementById(idBox);
+    if (!el) return;
+    el.scrollIntoView({ behavior: ap.mov === "no" ? "instant" : "smooth", block: "nearest" });
+    el.classList.remove("dic-ef-pulso");
+    void el.offsetWidth;
+    el.classList.add("dic-ef-pulso");
+  }
+  const RE_SUP_NP_GL = /(Yᵉrūshāláyim|\[Jerusalén\]|Sᵉḏṓm|\[Sodoma\]|Gεdssēmαnē̂|\[Getsemaní\]|Sarepta|Salim|Gabatá|Aceldama|Sînáy|Ἰκόnιοn|\[Iconio\]|Dsυάτειrα|\[Tiatira\]|Pátara|Mira|Regio|Foro|Ilírico|ἄlfα|\[Alfa\]|ʼō̂|\[Omega\]|Armagedón)(ⁿ)/g;
+  function marcarSupNp(t) {
+    if (!t || !RE_SUP_NP_GL.test(t)) return t;
+    RE_SUP_NP_GL.lastIndex = 0;
+    const out = [];
+    let ult = 0, m;
+    while ((m = RE_SUP_NP_GL.exec(t))) {
+      if (m.index > ult) out.push(t.slice(ult, m.index));
+      out.push(m[1], h("span", { class: "dic-sup-np", text: m[2] }));
+      ult = m.index + m[0].length;
+    }
+    if (ult < t.length) out.push(t.slice(ult));
+    return out;
+  }
+  function nodoAutor(r) {
+    const forma = r[1], desc = r[2] || "", ef = r[3] || "";
+    const out = [];
+    if (desc) {
+      const ex = h("span", { class: "dic-aut-ex", lang: "es", hidden: true, text: " (" + desc + ")" });
+      const bt = h("button", { type: "button", class: "dic-aut", lang: "es", "aria-expanded": "false", title: desc, text: forma });
+      bt.addEventListener("click", () => { const ab = ex.hidden; ex.hidden = !ab; bt.setAttribute("aria-expanded", String(ab)); });
+      out.push(bt, ex);
+    } else {
+      out.push(h("span", { lang: "es", text: forma }));
+    }
+    if (ef) {
+      const box = h("span", { class: "dic-ef-inline", lang: "es", hidden: true }, h("b", { text: "Error en documento fuente: " }), ef);
+      const mb = marcaEfBtn(() => { const ab = box.hidden; box.hidden = !ab; mb.setAttribute("aria-expanded", String(ab)); }, true, "Error en documento fuente sobre " + forma + ": abrir nota crítica completa");
+      mb.setAttribute("aria-expanded", "false");
+      out.push(mb, box);
+    }
+    return out;
+  }
+  function textoAutores(t, au, soloLsj) {
+    if (!au || !t) return textoDic(t);
+    const re = soloLsj ? au.reLsj : au.reAs, mapa = soloLsj ? au.mLsj : au.mComb;
+    if (!re) return textoDic(t);
+    re.lastIndex = 0;
+    let m = re.exec(t);
+    if (!m) return textoDic(t);
+    const out = [];
+    let ult = 0;
+    while (m) {
+      const clave = m[0], idx = m.index, fin = idx + clave.length;
+      // En Abbott-Smith, «see Soph., s.v.» / «Soph., Lex.» refiere al lexicógrafo E. A. Sophocles, no al trágico
+      if (!soloLsj && clave === "Soph.") {
+        const ant = t.slice(Math.max(0, idx - 16), idx), sig = t.slice(fin, fin + 20);
+        if (/(?:see|véase|cf\.)\s*$/i.test(ant) || /^\s*,?\s*(?:Lex|s\.v\.|see word|en esa palabra)/i.test(sig)) {
+          m = re.exec(t);
+          continue;
+        }
+      }
+      if (idx > ult) out.push(textoDic(t.slice(ult, idx)));
+      const r = mapa.get(clave);
+      if (r) out.push(...nodoAutor(r)); else out.push(clave);
+      ult = fin;
+      m = re.exec(t);
+    }
+    if (ult < t.length) out.push(textoDic(t.slice(ult)));
+    return out;
+  }
   function citaDic(n, av) {
     const [tipo, c, vs, orig] = n, nv = tipo === "v";
     const b = nv ? libroDe(c) : null, ba = !nv && av && av.libros ? av.libros[c] : null;
@@ -9570,7 +9693,7 @@
   function nodosDic(nodos, cx) {
     const out = [];
     for (const n of nodos || []) {
-      if (typeof n === "string") out.push(textoDic(n));
+      if (typeof n === "string") out.push(!cx.soloOrig && !cx.lsj && cx.au ? textoAutores(n, cx.au, false) : textoDic(n));
       else if (n === 0) out.push(h("br"));
       else if (!Array.isArray(n)) continue;
       else if (n[0] === "b" || n[0] === "i" || n[0] === "u") out.push(h(n[0], {}, nodosDic(n.slice(1), cx)));
@@ -9596,7 +9719,9 @@
         bt.addEventListener("click", () => { const abrir = ex.hidden; ex.hidden = !abrir; bt.setAttribute("aria-expanded", String(abrir)); });
         out.push(bt, ex);
       } else if (n[0] === "r") {
-        const lista = h("span", { class: "dic-fu", hidden: true }, (n[2] || []).map((x, k) => [k ? " · " : "", Array.isArray(x) ? h("span", { class: "dic-cita" }, citaDic(x, cx.av)) : textoDic(x)]));
+        const lista = h("span", { class: "dic-fu", hidden: true }, (n[2] || []).map((x, k) => [k ? " · " : "",
+          Array.isArray(x) ? h("span", { class: "dic-cita" }, citaDic(x, cx.av))
+            : !cx.soloOrig && cx.au ? textoAutores(x, cx.au, true) : textoDic(x)]));
         const bt = h("button", { type: "button", class: "dic-ref", lang: "es", "aria-expanded": "false", text: n[1] });
         bt.addEventListener("click", () => { const abrir = lista.hidden; lista.hidden = !abrir; bt.setAttribute("aria-expanded", String(abrir)); });
         out.push(h("span", { class: "dic-r" }, bt, lista));
@@ -9718,20 +9843,28 @@
         h("summary", {}, h("span", { class: "dic-ac-n", text: "\u00a0" }), h("span", { class: "dic-ac-g", text: "Ver edición original en inglés (" + cx.anio + ")" })));
       detOrig.addEventListener("toggle", () => {
         if (detOrig.open && detOrig.children.length < 2) {
-          detOrig.append(h("div", { class: "dic-tx dic-ac-cu", lang: "en" }, nodosDic(cx.origNodos, { av: cx.av, k: cx.k, lsj: cx.lsj, es: false, orig: true })));
+          detOrig.append(h("div", { class: "dic-tx dic-ac-cu", lang: "en" }, nodosDic(cx.origNodos, { av: cx.av, k: cx.k, au: null, lsj: cx.lsj, es: false, orig: true, soloOrig: true })));
         }
       });
       cu.push(detOrig);
     }
     if (cx.es) cu.push(AVISO_EDITORIAL_DIC(cx.anio));
-    return h("section", { class: "dic-e" }, h("div", { class: "dic-t" }, h("b", { text: titulo }), h("small", { text: sub })),
+    const marca = cx.efId ? marcaEfBtn(() => irCajaEf(cx.efId), false, "Error en documento fuente en " + titulo + ": ver nota crítica completa") : null;
+    return h("section", { class: "dic-e" }, h("div", { class: "dic-t" }, h("b", { text: titulo }), h("small", { text: sub }), marca),
       h("p", { class: "dic-et", text: cx.es ? "Traducción al español por BiEx" : "Edición original en inglés · traducción en curso" }), ...cu);
   }
-  function fichaDic(e, av, k) {
+  function fichaDic(e, av, k, au) {
+    const ef = Array.isArray(e.ef) && e.ef.length ? e.ef : null;
+    const idEf = ef ? "dic-ef-" + (++EF_SEQ) : "";
+    const tieneEf = (amb) => ef && ef.some((it) => Array.isArray(it) && it[0] === amb);
+    const notaNc = e.nc ? h("p", { class: "lx-st-b lx-st-bx" }, h("span", { class: "lx-st-et", text: "Nota crítica de BiEx: " }), e.nc) : null;
     return [
-      e.g ? h("p", { class: "dic-gl" }, h("span", { class: "dic-gl-et", text: "Glosa breve (significado resumido): " }), h("span", { lang: "es", text: e.g })) : null,
-      entradaDic("Abbott-Smith", "el griego de la Nueva Voluntad · 1922", e.a, { av, k, lsj: false, es: e.a_es === 1, orig: e.a_es !== 1, origNodos: e.a_en, anio: "1922" }),
-      entradaDic("Liddell-Scott-Jones", "todo el griego antiguo · 1940", e.l, { av, k, lsj: true, es: e.l_es === 1, orig: e.l_es !== 1, origNodos: e.l_en, anio: "1940" }),
+      e.g ? h("p", { class: "dic-gl" }, h("span", { class: "dic-gl-et", text: "Glosa breve (significado resumido): " }), h("span", { lang: "es" }, marcarSupNp(e.g)),
+        tieneEf("g") ? marcaEfBtn(() => irCajaEf(idEf), false, "Error en la glosa de la fuente digital: ver nota crítica completa") : null) : null,
+      entradaDic("Abbott-Smith", "el griego de la Nueva Voluntad · 1922", e.a, { av, k, au, lsj: false, es: e.a_es === 1, orig: e.a_es !== 1, origNodos: e.a_en, anio: "1922", efId: tieneEf("a") ? idEf : "" }),
+      entradaDic("Liddell-Scott-Jones", "todo el griego antiguo · 1940", e.l, { av, k, au, lsj: true, es: e.l_es === 1, orig: e.l_es !== 1, origNodos: e.l_en, anio: "1940", efId: tieneEf("l") ? idEf : "" }),
+      cajaEf(ef, idEf),
+      notaNc,
       notaBx(e.bx, "el diccionario"),
       h("p", { class: "dic-fuente", text: "Obras de referencia en dominio público (Abbott-Smith 1922; Liddell-Scott-Jones 1940), en la edición digital de Tyndale House (CC BY 4.0). BiEx presenta sus traducciones al español con nota crítica transparente y conserva íntegra la edición original en inglés para cotejo." }),
     ].filter(Boolean);
