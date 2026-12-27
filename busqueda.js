@@ -6,13 +6,35 @@
   "use strict";
   const BQ = {};
 
-  // ---------------------------------------------------------------- normalización
+  // ---------------------------------------------------------------- normalización y tolerancia a homógrafos/diacríticos/erratas
   const MARCAS = /[̀-ͯ͂̓᷀ͅ-᷿]/g;
+  const MODIF = /[ʰ-˿⁰-ⁿᵃ-ᶿ`´῾᾿'’]/g;
   BQ.sinMarcas = (s) => String(s || "").normalize("NFD").replace(MARCAS, "").normalize("NFC");
-  BQ.norm = (s) => BQ.sinMarcas(String(s || "").toLowerCase()).replace(/ñ/g, "n").replace(/ς/g, "σ");
+  BQ.norm = (s) => BQ.sinMarcas(String(s || "").toLowerCase()).replace(/ñ/g, "n").replace(/ŋ/g, "n").replace(/ς/g, "σ");
   const LETRA = /[a-z0-9α-ω]+/g;
-  BQ.palabras = (s) => (BQ.norm(s).replace(/[ʰ-˿⁰-ⁿᵃ-ᶿ`´]/g, "").match(LETRA) || []);
+  BQ.palabras = (s) => (BQ.norm(s).replace(MODIF, "").match(LETRA) || []);
   BQ.griego = (s) => /[Ͱ-Ͽἀ-῿]/.test(String(s || ""));
+  BQ.esMixto = (w) => /[a-z]/.test(String(w || "")) && /[α-ω]/.test(String(w || ""));
+  const TL_GR = { α: "a", β: "b", γ: "g", δ: "d", ε: "e", ζ: "z", η: "e", θ: "th", ι: "i", κ: "k", λ: "l", μ: "m", ν: "n", ξ: "x", ο: "o", π: "p", ρ: "r", σ: "s", τ: "t", υ: "u", φ: "f", χ: "ch", ψ: "ps", ω: "o" };
+  const LAT_A_GR = { a: "α", b: "β", c: "κ", d: "δ", e: "ε", f: "φ", g: "γ", h: "", i: "ι", k: "κ", l: "λ", m: "μ", n: "ν", o: "ο", p: "π", q: "κ", r: "ρ", s: "σ", t: "τ", u: "υ", v: "υ", w: "ω", x: "ξ", y: "υ", z: "ζ" };
+  // Pliega griego, formas híbridas (Prompt B) y homógrafos griego/latino a latino plano sin marcas
+  BQ.aLatino = (s) => {
+    let x = BQ.norm(s).replace(MODIF, "");
+    x = x.replace(/γ([γκξχ])/g, "n$1");
+    let out = "";
+    for (const ch of x) out += TL_GR[ch] != null ? TL_GR[ch] : ch;
+    return out;
+  };
+  // Convierte una forma griega o mixta (homógrafos latinos o híbrido Prompt B) a griego normalizado
+  BQ.aGriego = (s) => {
+    let x = BQ.norm(s).replace(MODIF, "");
+    x = x.replace(/ds/g, "θ").replace(/cs/g, "ξ").replace(/ps/g, "ψ").replace(/ch/g, "χ").replace(/th/g, "θ").replace(/ph/g, "φ").replace(/rh/g, "ρ");
+    let out = "";
+    for (const ch of x) out += LAT_A_GR[ch] != null ? LAT_A_GR[ch] : ch;
+    return out;
+  };
+  const vocalGr = (s) => String(s || "").replace(/η/g, "ε").replace(/ω/g, "ο");
+  const pliegaTokenEs = (w) => (BQ.esMixto(w) ? BQ.aLatino(w).replace(/[^a-z0-9]/g, "") : w);
 
   const VACIAS_ES = new Set(("a al ante bajo cabe con contra de del desde durante e el ella ellas ello ellos en entre era eran eres es esa esas ese eso esos esta estas este esto estos fue fueron ha han has hasta he la las le les lo los mas me mi mis muy ni no nos nosotros o os para pero por que quien se si sin sino so sobre su sus te ti tu tus u un una uno unos unas y ya yo cual cuales como cuando donde porque pues tambien incluso aun asi esto aquel aquella aquellos aquellas otro otra otros otras todo toda todos todas cada mismo misma hay ser estar sea son estan estaba estaban fue habia han hemos haber tiene tienen tenia dijo dice decia dicho entonces luego mientras ser cosa cosas algo alguien alguno alguna nada nadie quiero busco buscar donde dice habla texto verso versiculo versiculos pasaje pasajes cita biblia parte capitulo libro necesito acerca significa explica explicame saber entender puedo debo hacer siento estoy tengo consejo biblico biblica nueva voluntad").split(" "));
   const VACIAS_EN = new Set(("a an and are as at be but by for from had has have he her him his i in into is it its me my not of on or our out shall she so than that the their them then there these they this those thou thee thy to unto up us was we were what when which who whom will with ye you your yea also said say says saith").split(" "));
@@ -123,7 +145,11 @@
   BQ.esNombre = (w) => NOMBRES.has(w);
   BQ.raizEsN = (w) => (NOMBRES.has(w) ? w : BQ.raizEs(w));
   const SEMI_VACIAS_ES = new Set(["nueva", "voluntad"]);
-  BQ.terminosEs = (s) => { const ps = BQ.palabras(s).filter((w) => !BQ.griego(w)); const fin = ps.filter((w) => !VACIAS_ES.has(w)); return (fin.length ? fin : ps.filter((w) => SEMI_VACIAS_ES.has(w))).map(BQ.raizEsN); };
+  BQ.terminosEs = (s) => {
+    const ps = BQ.palabras(s).filter((w) => !BQ.griego(w) || BQ.esMixto(w)).map(pliegaTokenEs).filter(Boolean);
+    const fin = ps.filter((w) => !VACIAS_ES.has(w));
+    return (fin.length ? fin : ps.filter((w) => SEMI_VACIAS_ES.has(w))).map(BQ.raizEsN);
+  };
   BQ.terminosEn = (s) => BQ.palabras(s).filter((w) => !VACIAS_EN.has(w) && !BQ.griego(w)).map(BQ.raizEn);
   // Clave fonética del español (para errores de escritura: b/v, c/s/z, ll/y, h muda, qu/k, g/j)
   BQ.fonetica = (w) => w.replace(/h/g, "").replace(/v/g, "b").replace(/z/g, "s").replace(/c([ei])/g, "s$1").replace(/qu/g, "k").replace(/c/g, "k").replace(/ll/g, "y").replace(/g([ei])/g, "j$1").replace(/(.)\1/g, "$1");
@@ -198,33 +224,33 @@
     MRK: ["mc", "mr", "mar", "mrc", "mk", "mrk", "marcos", "marco", "mark", "markos", "evangelio de marcos"],
     LUK: ["lc", "lu", "luc", "lk", "luk", "lucas", "luke", "loukas", "evangelio de lucas"],
     JHN: ["jn", "jua", "joh", "jhn", "yoh", "juan", "john", "yohanan", "evangelio de juan"],
-    ACT: ["hch", "hech", "hec", "hc", "act", "hechos", "hechos de los apostoles", "acts", "actos", "praxeis", "hechos del espiritu santo"],
-    ROM: ["ro", "rom", "rm", "rms", "romanos", "romans", "carta a los romanos"],
+    ACT: ["hch", "hech", "hec", "hc", "act", "hechos", "hechos de los apostoles", "acts", "actos", "praxeis", "pracseis", "hechos del espiritu santo"],
+    ROM: ["ro", "rom", "rm", "rms", "romanos", "romans", "hromaioi", "romaioi", "carta a los romanos"],
     "1CO": ["1co", "1cor", "1c", "1 corintios", "1 corinthians", "1 korinthioi", "1 corintioi", "1 korinthios"],
     "2CO": ["2co", "2cor", "2c", "2 corintios", "2 corinthians", "2 korinthioi", "2 corintioi", "2 korinthios"],
-    GAL: ["ga", "gal", "galatas", "galatians"],
-    EPH: ["ef", "efe", "efs", "eph", "efesios", "ephesians"],
-    PHP: ["flp", "fil", "filip", "fp", "php", "phil", "filipenses", "philippians"],
-    COL: ["col", "cl", "cls", "colosenses", "colossians"],
+    GAL: ["ga", "gal", "galatas", "galatians", "galatai"],
+    EPH: ["ef", "efe", "efs", "eph", "efesios", "ephesians", "efesioi"],
+    PHP: ["flp", "fil", "filip", "fp", "php", "phil", "filipenses", "philippians", "filippesioi"],
+    COL: ["col", "cl", "cls", "colosenses", "colossians", "kolossaeis"],
     "1TH": ["1ts", "1tes", "1th", "1tess", "1 tesalonicenses", "1 thessalonians", "1 thessalonikeis", "1 tesalonikeis"],
     "2TH": ["2ts", "2tes", "2th", "2tess", "2 tesalonicenses", "2 thessalonians", "2 thessalonikeis", "2 tesalonikeis"],
     "1TI": ["1ti", "1tim", "1tm", "1 timoteo", "1 timothy", "1 timotheos", "1 timodseos"],
     "2TI": ["2ti", "2tim", "2tm", "2 timoteo", "2 timothy", "2 timotheos", "2 timodseos"],
-    TIT: ["tit", "tt", "tito", "titus"],
+    TIT: ["tit", "tt", "tito", "titus", "titos"],
     PHM: ["flm", "fm", "phm", "filem", "filemon", "philemon"],
-    HEB: ["heb", "hb", "hebreos", "hebrews", "ivrim"],
-    JAS: ["stg", "st", "sgo", "stgo", "sant", "jc", "jac", "jas", "jm", "jms", "santiago", "jacobo", "james", "yaaqov"],
+    HEB: ["heb", "hb", "hebreos", "hebrews", "ivrim", "ibrim"],
+    JAS: ["stg", "st", "sgo", "stgo", "sant", "jc", "jac", "jas", "jm", "jms", "santiago", "jacobo", "james", "yaaqov", "yaaqob"],
     "1PE": ["1p", "1pe", "1ped", "1pd", "1pt", "1pet", "1 pedro", "1 peter", "1 petros", "1 kefa"],
     "2PE": ["2p", "2pe", "2ped", "2pd", "2pt", "2pet", "2 pedro", "2 peter", "2 petros", "2 kefa"],
     "1JN": ["1jn", "1jua", "1jo", "1j", "1 juan", "1 john", "1 yohanan", "1 ioannes"],
     "2JN": ["2jn", "2jua", "2jo", "2j", "2 juan", "2 john", "2 yohanan", "2 ioannes"],
     "3JN": ["3jn", "3jua", "3jo", "3j", "3 juan", "3 john", "3 yohanan", "3 ioannes"],
     JUD: ["jud", "jd", "jds", "judas", "jude", "yehudah"],
-    REV: ["ap", "apoc", "apc", "rv", "apocalipsis", "rev", "revelacion", "revelation", "hazon", "hitgalut"],
+    REV: ["ap", "apoc", "apc", "rv", "apocalipsis", "apokalupsis", "rev", "revelacion", "revelation", "hazon", "hitgalut"],
   };
   function claveLibro(s) {
     const sinTipo = (x) => x.replace(/^(evangelio|carta|epistola|libro) (segun |de |a |del )?(san |los |las |el |la )?/, "");
-    let k = BQ.norm(s).replace(/[.,;:]/g, " ").replace(/\s+/g, " ").trim();
+    let k = BQ.aLatino(s).replace(/ds/g, "th").replace(/cs/g, "x").replace(/[.,;:]/g, " ").replace(/\s+/g, " ").trim();
     k = sinTipo(k.replace(/^(el |la |los |las )/, ""));
     const m = k.match(/^(primera|primero|primer|segunda|segundo|tercera|tercero|1a|1ra|2a|2da|3a|3ra|iii|ii|i)\s+(de |a )?(.*)$/);
     if (m) k = ORD[m[1]] + " " + sinTipo(m[3]).replace(/^(los |las |el |la )/, "");
@@ -262,15 +288,20 @@
   BQ.distancia = function (a, b, tope) {
     if (a === b) return 0;
     if (Math.abs(a.length - b.length) > (tope == null ? 99 : tope)) return 99;
-    let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+    let prev2 = null, prev = Array.from({ length: b.length + 1 }, (_, i) => i);
     for (let i = 1; i <= a.length; i++) {
       const cur = [i]; let mn = i;
       for (let j = 1; j <= b.length; j++) {
-        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-        if (cur[j] < mn) mn = cur[j];
+        let v = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        if (prev2 && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+          const tr = prev2[j - 2] + 1;
+          if (tr < v) v = tr;
+        }
+        cur[j] = v;
+        if (v < mn) mn = v;
       }
       if (tope != null && mn > tope) return 99;
-      prev = cur;
+      prev2 = prev; prev = cur;
     }
     return prev[b.length];
   };
@@ -321,7 +352,7 @@
   // conceptos: Map(raíz española → [índices de lema]); lemas de la consulta griega directa en ctx.lemasGriegos
   BQ.versos = function (R, q, ctx) {
     ctx = ctx || {};
-    const crudo = BQ.palabras(q).filter((w) => !BQ.griego(w));
+    const crudo = BQ.palabras(q).filter((w) => !BQ.griego(w) || BQ.esMixto(w)).map(pliegaTokenEs).filter(Boolean);
     // «voluntad» y «nueva» (SEMI_VACIAS_ES) se buscan cuando son lo buscado, como en BQ.terminosEs; el índice ya las guarda
     const hayLlenas = crudo.some((w) => !VACIAS_ES.has(w) && !VACIAS_EN.has(w));
     // cada palabra de la consulta es una «idea»; todo lo que la representa (raíz española, inglesa, lemas) cuenta para ella
@@ -333,7 +364,7 @@
       let tE = re, tI = ri;
       const enEs = tE && (R.campos.b.mapa.has(tE) || R.campos.e.mapa.has(tE));
       const enEn = tI && R.campos.i.mapa.has(tI);
-      const latin = ctx.latin && w.length >= 4 ? ctx.latin.get(w) : null; // palabra griega escrita con letras latinas («agape», «logos»)
+      const latin = ctx.latin && w.length >= 4 ? (enEs || enEn ? (ctx.latin.getExact ? ctx.latin.getExact(w) : ctx.latin.get(w)) : ctx.latin.get(w)) : null; // palabra griega escrita con letras latinas («agape», «logos», «markos»)
       // (12-nov-2026) el comienzo de un nombre lleva al nombre exacto: «jac» → Jacobo y Jacob (Yaʿăqṓḇ), «sant» → Santiago
       const nombres = ctx.conceptos && ctx.conceptos.nombres;
       if (nombres && w.length >= 3 && !enEs && !enEn && !latin && !(tE && (ctx.conceptos.pal.get(tE) || []).length)) {
@@ -421,30 +452,134 @@
   };
   BQ.esPregunta = (q) => /[¿?]/.test(q) || /^\s*(como|que|que es|que son|que significa|por que|para que|donde|cual|cuales|quien|puedo|se puede|hay|ayuda|explica|explicame)\b/.test(BQ.norm(q));
 
-  // ---------------------------------------------------------------- griego
-  const TL = { α: "a", β: "b", γ: "g", δ: "d", ε: "e", ζ: "z", η: "e", θ: "th", ι: "i", κ: "k", λ: "l", μ: "m", ν: "n", ξ: "x", ο: "o", π: "p", ρ: "r", σ: "s", τ: "t", υ: "u", φ: "f", χ: "ch", ψ: "ps", ω: "o" };
-  // clave latina simple de una palabra griega (sin acentos; ph=f, y=u, k=c, j=ch) para reconocer «agape», «logos», «pneuma», «kyrios»
-  BQ.claveLatina = (w) => BQ.norm(w).replace(/ph/g, "f").replace(/qu/g, "k").replace(/c(?!h)/g, "k").replace(/j/g, "ch").replace(/y/g, "u").replace(/v/g, "u").replace(/([ct])h/g, "$1\u0001").replace(/h/g, "").replace(/\u0001/g, "h").replace(/ou/g, "u").replace(/(.)\1/g, "$1");
+  // ---------------------------------------------------------------- griego y búsqueda inteligente tolerante (homógrafos, diacríticos y erratas)
+  const TL = TL_GR;
+  // clave latina simple de una palabra griega o híbrida (sin marcas; homógrafos griego/latino plegados; ds=th, cs/ks=x, ph=f, y/v=u, k=c, j=ch)
+  BQ.claveLatina = (w) => BQ.aLatino(w)
+    .replace(/[^a-z0-9]/g, "")
+    .replace(/ds/g, "th")
+    .replace(/cs|ks/g, "x")
+    .replace(/ph/g, "f")
+    .replace(/qu/g, "k")
+    .replace(/c(?!h)/g, "k")
+    .replace(/j/g, "ch")
+    .replace(/y/g, "u")
+    .replace(/v/g, "u")
+    .replace(/([ct])h/g, "$1\u0001")
+    .replace(/h/g, "")
+    .replace(/\u0001/g, "h")
+    .replace(/ou/g, "u")
+    .replace(/(.)\1/g, "$1");
   BQ.translit = (g) => {
     let s = BQ.sinMarcas(String(g).toLowerCase()).replace(/ς/g, "σ");
     s = s.replace(/γ([γκξχ])/g, "n$1");
     let out = ""; for (const ch of s) out += TL[ch] != null ? TL[ch] : /[a-z]/.test(ch) ? ch : "";
     return out.replace(/ou/g, "u");
   };
+  // Clave tolerante a alfabeto (griego/latino/híbrido), homógrafos (Μ/M, Α/A, Ν/N…), diacríticos y dígrafos
+  BQ.claveTolerante = (s) => (BQ.aLatino(s).match(/[a-z0-9]+/g) || [])
+    .map((w) => BQ.claveLatina(w).replace(/th/g, "t").replace(/ch/g, "x"))
+    .filter(Boolean);
+  // Coincidencia inteligente entre un nombre/título (p. ej. «Μέnαnδrος [Menandro]») y la consulta de quien busca
+  BQ.coincideTolerante = function (objetivo, consulta) {
+    const qToks = BQ.claveTolerante(consulta);
+    if (!qToks.length) return false;
+    const oToks = BQ.claveTolerante(objetivo);
+    if (!oToks.length) return false;
+    for (const qt of qToks) {
+      let ok = false;
+      const tope = qt.length >= 8 ? 2 : 1;
+      for (const ot of oToks) {
+        if (ot === qt) { ok = true; break; }
+        if (qt.length >= 3 && (ot.startsWith(qt) || (ot.length >= 4 && qt.startsWith(ot)))) { ok = true; break; }
+        if (qt.length >= 4 && ot.length >= 4 && BQ.distancia(qt, ot, tope) <= tope) { ok = true; break; }
+      }
+      if (!ok) return false;
+    }
+    return true;
+  };
+  function agregarPorLen(mapaLen, k, li) {
+    let arr = mapaLen.get(k.length);
+    if (!arr) mapaLen.set(k.length, (arr = []));
+    arr.push([k, li]);
+  }
+  function buscarAprox(mapaExacto, mapaLen, k, topeMax) {
+    if (!k || k.length < 4) return null;
+    const tope = Math.min(topeMax, k.length >= 8 ? 2 : 1);
+    let mejor = null, md = tope + 1;
+    const ini = k[0];
+    for (let dl = -tope; dl <= tope; dl++) {
+      const lista = mapaLen.get(k.length + dl);
+      if (!lista) continue;
+      for (let i = 0; i < lista.length; i++) {
+        const cand = lista[i][0];
+        if (cand[0] !== ini && tope === 1) continue;
+        const d = BQ.distancia(k, cand, tope);
+        if (d < md) {
+          md = d;
+          mejor = mapaExacto.get(cand);
+          if (d === 1 && cand[0] === ini) break;
+        }
+      }
+    }
+    return mejor;
+  }
   BQ.prepararGriego = function (T) {
-    const porNorm = new Map(), latin = new Map();
+    const porNorm = new Map(), porVocal = new Map(), latin = new Map();
+    const porNormLen = new Map(), latinLen = new Map();
     const poner = (m, k, li) => { if (!k) return; const a = m.get(k); if (!a) m.set(k, [li]); else if (!a.includes(li)) a.push(li); };
     (T.L || []).forEach((l, li) => {
       for (const parte of String(l).split(/,\s*/)) {
-        poner(porNorm, BQ.norm(parte), li);
+        const ng = BQ.norm(parte);
+        poner(porNorm, ng, li);
+        poner(porVocal, vocalGr(ng), li);
         const t = BQ.translit(parte);
-        if (t.length >= 4 && (T.LN ? T.LN[li] >= 2 : true)) poner(latin, BQ.claveLatina(t), li);
+        if (t.length >= 3 && (T.LN ? T.LN[li] >= 1 : true)) poner(latin, BQ.claveLatina(t), li);
       }
     });
-    (T.LP || []).forEach((lst, li) => { for (const e of lst || []) { const f = (T.F || [])[e[0]]; if (f) poner(porNorm, BQ.norm(f), li); } });
-    // la clave latina se consulta con la palabra tal cual la escribe la persona
-    const latinConsulta = { get: (w) => latin.get(BQ.claveLatina(w)) || null };
-    return { porNorm, latin: latinConsulta };
+    (T.LP || []).forEach((lst, li) => { for (const e of lst || []) { const f = (T.F || [])[e[0]]; if (f) { const nf = BQ.norm(f); poner(porNorm, nf, li); poner(porVocal, vocalGr(nf), li); } } });
+    for (const [k, ls] of porNorm) if (k.length >= 4) agregarPorLen(porNormLen, k, ls);
+    for (const [k, ls] of latin) if (k.length >= 4) agregarPorLen(latinLen, k, ls);
+    // Consulta latina tolerante a homógrafos, Prompt B, diacríticos y erratas leves (p. ej. «agapee», «Μᾶrκος», «Fortunato»)
+    const latinConsulta = {
+      getExact: (w) => {
+        const k = BQ.claveLatina(w);
+        if (!k || k.length < 3) return null;
+        return latin.get(k) || (k.length >= 5 && /[oe]$/.test(k) ? (latin.get(k + "s") || null) : null);
+      },
+      get: (w) => {
+        const k = BQ.claveLatina(w);
+        if (!k || k.length < 3) return null;
+        const ex = latin.get(k) || (k.length >= 5 && /[oe]$/.test(k) ? latin.get(k + "s") : null);
+        if (ex) return ex;
+        if (k.length >= 5) {
+          const ap = buscarAprox(latin, latinLen, k, 2);
+          if (ap) return ap;
+        }
+        return null;
+      },
+    };
+    // Consulta griega/mixta: exacta → homógrafos/híbrido Prompt B → vocalización (η/ε, ω/ο) → errata leve
+    const buscar = (w) => {
+      const nw = BQ.norm(w);
+      const ex = porNorm.get(nw);
+      if (ex) return ex;
+      if (BQ.esMixto(nw)) {
+        const gr = BQ.aGriego(nw);
+        const mGr = porNorm.get(gr) || porVocal.get(vocalGr(gr));
+        if (mGr) return mGr;
+        const mLat = latinConsulta.get(nw);
+        if (mLat) return mLat;
+      }
+      const mv = porVocal.get(vocalGr(nw));
+      if (mv) return mv;
+      if (nw.length >= 4) {
+        const ap = buscarAprox(porNorm, porNormLen, nw, 2);
+        if (ap) return ap;
+      }
+      return [];
+    };
+    return { porNorm, latin: latinConsulta, buscar };
   };
 
   // ---------------------------------------------------------------- rangos «LIB c:v-c:v»
@@ -495,10 +630,10 @@
     if (ctx.filtro) out.filtro = ctx.filtro;
     const selSet = ctx.librosSel && ctx.librosSel.size ? ctx.librosSel : null;
     if (selSet) out.libros = out.libros.filter((b) => selSet.has(b.c));
-    // 3. griego escrito en griego
+    // 3. griego escrito en griego o en forma híbrida/homógrafos (p. ej. «Μᾶrκος», «Mάρκος», «aγάπη», «ἀgάpē»)
     const lemas = [];
     if (ctx.griego) for (const w of BQ.palabras(consulta).filter(BQ.griego)) {
-      const ls = ctx.griego.porNorm.get(w) || [];
+      const ls = ctx.griego.buscar ? ctx.griego.buscar(w) : (ctx.griego.porNorm.get(w) || []);
       for (const li of ls) if (!lemas.includes(li)) lemas.push(li);
       out.griego.push([w, ls]);
     }
