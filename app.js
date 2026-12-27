@@ -7394,7 +7394,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "4de5c9dde2", juego: "7761b4c5dd", paralelos: "5babc9a79c", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { busqueda: "4de5c9dde2", juego: "7761b4c5dd", paralelos: "0b6d7edb4e", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -8262,7 +8262,7 @@
           }
           const pronEl = li >= 0 ? (() => { try { return h("div", { class: "bqs-pron" }, lineaPron(lemaCorto(li))); } catch (err) { return null; } })() : null;
           const detBase = e ? h("details", { class: "bqs-det" },
-            h("summary", { text: "Diccionario base (1890, inglés)" }),
+            h("summary", { text: e && (e.ts || e.ds || e.us) ? "Strong (1890, español y edición original)" : "Strong (1890, edición original en inglés)" }),
             h("div", { class: "bqs-det-c" }, ...cuerpoStrong(D0, e, 1))) : null;
           const altH = c.sinLetra ? h("button", { type: "button", class: "btn chico bqs-alt", onclick: () => elegir("H" + c.num), text: "Ver también H" + c.num + " (hebreo)" }) : null;
           return h("article", { class: "bqs-ficha" },
@@ -8273,7 +8273,8 @@
               h("span", { class: "bqs-lema", lang: "grc", text: lemaOrig }),
               tlExacta ? h("span", { class: "bqs-tl", text: tlExacta }) : null) : null,
             !e && li < 0 ? h("p", { class: "nota-ui", text: "Este número (" + c.cod + ") no está en el diccionario base de 1890." }) : null,
-            glsTxt.length ? h("p", { class: "bqs-sig" }, h("b", { text: "Glosa breve (significado resumido): " }), glsTxt.join(", "))
+            glsTxt.length ? h("p", { class: "bqs-sig" }, h("b", { text: "Glosa breve (significado resumido): " }), h("span", { lang: "es", text: glsTxt.join(", ") }))
+              : e && e.ds ? h("p", { class: "bqs-sig" }, h("b", { text: "Resumen (español): " }), h("span", { lang: "es", text: e.ds }))
               : e && e.d ? h("p", { class: "bqs-sig" }, h("b", { text: "Resumen base (inglés): " }), h("span", { lang: "en", text: e.d })) : null,
             li >= 0 ? h("p", { class: "bqs-nota", text: "Lema (forma base de diccionario) en la Nueva Voluntad." }) : null,
             pronEl,
@@ -8321,12 +8322,22 @@
         const otrosSub = grp && grp.todos && grp.todos.length > 1
           ? h("p", { class: "bqs-nota", text: "Acepciones agrupadas: " + grp.todos.slice(0, 4).map(([k, v]) => "H" + k + (v.g ? " (" + v.g + ", " + fmt(v.n || 0) + "×)" : " (" + fmt(v.n || 0) + "×)")).join(" · ") })
           : null;
-        const detHe = st && (st.d || st.de || st.u) ? h("details", { class: "bqs-det" },
-          h("summary", { text: "Diccionario base (1890, inglés)" }),
+        const tieneEsHe = Boolean(st && (st.ds || st.us));
+        const detHe = st && (st.ds || st.des || st.us || st.d || st.de || st.u) ? h("details", { class: "bqs-det" },
+          h("summary", { text: tieneEsHe ? "Strong (1890, español y edición original)" : "Strong (1890, edición original en inglés)" }),
           h("div", { class: "bqs-det-c" },
-            st.d ? h("p", { class: "lx-st-b" }, h("span", { class: "lx-st-et", text: "Definición (inglés): " }), h("span", { lang: "en" }, textoDic(st.d))) : null,
-            st.de ? h("p", { class: "lx-st-b" }, h("span", { class: "lx-st-et", text: "Formación (inglés): " }), h("span", { lang: "en" }, textoDic(st.de))) : null,
-            st.u ? h("p", { class: "lx-st-b" }, h("span", { class: "lx-st-et", text: "Opciones clásicas en inglés: " }), h("span", { lang: "en" }, textoDic(st.u))) : null)) : null;
+            tieneEsHe && st.ds ? h("p", { class: "lx-st-b" }, h("span", { class: "lx-st-et", text: "Definición (español): " }), h("span", { lang: "es" }, textoDic(st.ds))) : null,
+            st.des ? h("p", { class: "lx-st-b" }, h("span", { class: "lx-st-et", text: "Formación (español): " }), h("span", { lang: "es" }, textoDic(st.des))) : null,
+            tieneEsHe && st.us ? h("p", { class: "lx-st-b" }, h("span", { class: "lx-st-et", text: "Traducciones clásicas (referencia histórica): " }), h("span", { lang: "es" }, textoDic(st.us))) : null,
+            tieneEsHe ? h("details", { class: "lx-st-ayuda" }, h("summary", { text: "Ver edición original en inglés (1890)" }),
+              st.d ? h("p", { class: "lx-st-b" }, h("span", { class: "lx-st-et", text: "Definición (inglés): " }), h("span", { lang: "en" }, textoDic(st.d))) : null,
+              st.de ? h("p", { class: "lx-st-b" }, h("span", { class: "lx-st-et", text: "Formación (inglés): " }), h("span", { lang: "en" }, textoDic(st.de))) : null,
+              st.u ? h("p", { class: "lx-st-b" }, h("span", { class: "lx-st-et", text: "Traducciones clásicas en inglés: " }), h("span", { lang: "en" }, textoDic(st.u))) : null)
+              : [
+                st.d ? h("p", { class: "lx-st-b" }, h("span", { class: "lx-st-et", text: "Definición (inglés): " }), h("span", { lang: "en" }, textoDic(st.d))) : null,
+                !st.des && st.de ? h("p", { class: "lx-st-b" }, h("span", { class: "lx-st-et", text: "Formación (inglés): " }), h("span", { lang: "en" }, textoDic(st.de))) : null,
+                st.u ? h("p", { class: "lx-st-b" }, h("span", { class: "lx-st-et", text: "Traducciones clásicas en inglés: " }), h("span", { lang: "en" }, textoDic(st.u))) : null,
+              ])) : null;
         const notaCrit = e && e.bx ? notaBx(e.bx, "el diccionario base") : null;
         return h("article", { class: "bqs-ficha" },
           h("div", { class: "bqs-cab" },
@@ -8336,7 +8347,8 @@
             h("bdi", { class: "bqs-lema he", lang: "he", dir: "rtl", text: lemaHe }),
             posEs ? h("span", { class: "bqs-pos", text: posEs }) : null) : null,
           !e ? h("p", { class: "nota-ui", text: "No encontré " + c.cod + " en el Strong de la Antigua Voluntad." }) : null,
-          e && e.g ? h("p", { class: "bqs-sig" }, h("b", { text: "Glosa breve (significado resumido, inglés): " }), h("span", { lang: "en", text: e.g }))
+          e && e.g ? h("p", { class: "bqs-sig" }, h("b", { text: e.g_es === 1 ? "Glosa breve (significado resumido): " : "Glosa breve (significado resumido, inglés): " }), h("span", { lang: e.g_es === 1 ? "es" : "en", text: e.g }))
+            : st && st.ds ? h("p", { class: "bqs-sig" }, h("b", { text: "Resumen (español): " }), h("span", { lang: "es", text: st.ds }))
             : st && st.d ? h("p", { class: "bqs-sig" }, h("b", { text: "Resumen base (inglés): " }), h("span", { lang: "en", text: st.d })) : null,
           e ? h("p", { class: "bqs-nota", text: "Lema (forma base de diccionario) en la Antigua Voluntad. En preparación para el diccionario de BiEx." }) : null,
           otrosSub,
@@ -9378,49 +9390,46 @@
     const l = (x && x.lemas) || {}, k = l[n] ? String(n) : Object.keys(l).find((q) => q.replace(/\D+$/, "") === String(n));
     return k ? l[k] : null;
   });
-  // L33 (BiEx, 11-dic-2026): los nombres espurios no quedan en ningún diccionario. tools/lexicos/depurar_nombres.py del Taller los cambia
-  // y deja en «bx» cada par [lo que decía, lo que dice ahora]; aquí se arma la nota crítica que lo explica
-  // BiEx (11-dic-2026), al leer la primera versión: «Además no hay reverencia» y «Nada de tibiezas»; el texto de «Jesus», «Jehovah», «Jah»
-  // y «Christ» es el suyo. Χριστιανός y «Christianity», por ahora sin traducir (BiEx: «vamos a tener que dejar xristianous sin traducir
-  // hasta que lo dejemos bien blindado»). «%» es la palabra como la escribió la obra: cada par de «bx» la guarda así («Christians»,
-  // «Messias», «Chr.»…), y su explicación es la de su palabra base
+  // Notas críticas de BiEx en diccionarios traducidos al español:
+  // Nivel 1 ([en_orig, biex_es]): términos prohibidos innegociables, citados SOLO en inglés original (nunca traducidos al español).
+  // Nivel 2 ([en_orig, biex_es, lit_es]): ajustes morfológicos/de raíz, citando inglés original y glosa literal española.
+  // La edición original en inglés (1890/1922/1940) se conserva íntegra y sin alteraciones para cotejo.
   const NOTA_BX = {
-    Jesus: "«%» es la falsa grafía latina del griego Ἰησοῦς, intentando transcribir el nombre hebreo YēshŪ́aʿ; BiEx escribe el nombre original.",
-    Jesús: "«%» es la falsa grafía latina del griego Ἰησοῦς, intentando transcribir el nombre hebreo YēshŪ́aʿ; BiEx escribe el nombre original.",
+    Jesus: "«%» es la falsa grafía latina del griego Ἰησοῦς, intentando transcribir el nombre hebreo YēshŪ́aʿ; BiEx escribe el nombre originario.",
     Christ: "«%» no traduce nada: calca en letras latinas el título griego Χριστός y lo hace pasar por nombre propio, ocultando lo que dice, «Ungido»; BiEx lo traduce.",
-    Cristo: "«%» no traduce nada: calca en letras latinas el título griego Χριστός y lo hace pasar por nombre propio, ocultando lo que dice, «Ungido»; BiEx lo traduce.",
     Christian: "«%» arrastra la calca latina de Χριστός; BiEx deja sin traducir la palabra griega, Χριστιανός (en plural, Χριστιανοί).",
     Christianity: "«%» no existe en los textos de la Nueva Voluntad: es un nombre posterior, hecho sobre la calca latina de Χριστός; BiEx deja sin traducir la palabra griega que le corresponde, Χριστιανισμός.",
     Antichrist: "«%» calca el griego ἀντίχριστος sin traducirlo: ἀντί, «en lugar de», y χριστός, «Ungido», dicen «Ungido sustituto»; BiEx lo traduce.",
-    Messiah: "«%» es una adaptación deformada del arameo מְשִׁיחָא (Mᵉshī́ḥāʾ), que significa «Ungido»; BiEx escribe la forma original con su significado.",
-    Mesías: "«%» es una adaptación deformada del arameo מְשִׁיחָא (Mᵉshī́ḥāʾ), que significa «Ungido»; BiEx escribe la forma original con su significado.",
+    Messiah: "«%» es una adaptación deformada del arameo מְשִׁיחָא (Mᵉshī́ḥāʾ), que significa «Ungido»; BiEx escribe la forma originaria con su significado.",
     Jehovah: "«%» intenta unir parte de las consonantes del Nombre, יהוה, con las vocales de otra palabra; BiEx plasma el Nombre consonántico divino como aparece auténticamente, יהוה [YHVH].",
-    Jehová: "«%» intenta unir parte de las consonantes del Nombre, יהוה, con las vocales de otra palabra; BiEx plasma el Nombre consonántico divino como aparece auténticamente, יהוה [YHVH].",
     Jah: "«%» es la falsa forma breve del Nombre, יה, escrita con una letra de otras lenguas; BiEx la escribe como está, יה [YH].",
   };
-  // las variantes usan la explicación de su palabra base («Chr.» es la abreviatura de Strong para «Christian»)
   const BASE_BX = { christians: "Christian", "chr.": "Christian", christs: "Christ", antichrists: "Antichrist", antichristian: "Antichrist", messias: "Messiah" };
   const claveBx = (a) => { const l = String(a).toLowerCase(); return BASE_BX[l] || Object.keys(NOTA_BX).find((k) => k.toLowerCase() === l) || a; };
-  const citaBx = (a) => "«" + a + "»" + (a === "Chr." ? " (su abreviatura de «Christian»)" : "");
+  const citaBx = (a, lit) => "«" + a + "»" + (a === "Chr." ? " (abreviatura de «Christian»)" : "") + (lit ? " (literalmente «" + lit + "»)" : "");
   const yBx = (xs) => (xs.length > 1 ? xs.slice(0, -1).join(", ") + " y " + xs[xs.length - 1] : xs[0]);
   function notaBx(bx, fuente) {
     if (!Array.isArray(bx) || !bx.length) return null;
     const porNuevo = new Map(), porBase = new Map();
-    for (const [a, b] of bx) {
+    for (const item of bx) {
+      if (!Array.isArray(item) || item.length < 2) continue;
+      const [a, b, lit] = item;
       if (!porNuevo.has(b)) porNuevo.set(b, []);
-      porNuevo.get(b).push(a);
+      porNuevo.get(b).push([a, lit || ""]);
       const k = claveBx(a);
       if (NOTA_BX[k]) { if (!porBase.has(k)) porBase.set(k, new Set()); porBase.get(k).add(a); }
     }
-    // varias palabras por una misma forma van con «o»; si algún grupo las tiene, los grupos se separan con «;»
+    if (!porNuevo.size) return null;
     const oBx = (xs) => (xs.length > 1 ? xs.slice(0, -1).join(", ") + " o " + xs[xs.length - 1] : xs[0]);
-    const grupos = [...porNuevo].map(([b, as]) => "«" + b + "» donde " + fuente + " dice " + oBx(as.map(citaBx)));
+    const grupos = [...porNuevo].map(([b, as]) => "«" + b + "» donde " + fuente + " dice " + oBx(as.map(([a, lit]) => citaBx(a, lit))));
     const lista = [...porNuevo.values()].some((as) => as.length > 1) && grupos.length > 1
       ? grupos.slice(0, -1).join("; ") + "; y " + grupos[grupos.length - 1] : yBx(grupos);
     const por = [...porBase].map(([k, as]) => NOTA_BX[k].replace("%", as.size === 1 && !as.has("Chr.") ? [...as][0] : k)).join(" ");
     return h("p", { class: "lx-st-b lx-st-bx" }, h("span", { class: "lx-st-et", text: "Nota crítica de BiEx: " }),
-      "en esta entrada, BiEx escribe " + lista + ". " + por + " Lo demás va como lo dejó su autor.");
+      "en esta traducción al español, BiEx escribe " + lista + ". " + (por ? por + " " : "") + "Lo demás conserva fielmente lo escrito por el autor en su edición original en inglés.");
   }
+  const AVISO_EDITORIAL_DIC = (anio) => h("p", { class: "dic-aviso" },
+    "Nota editorial: BiEx traduce fielmente al español la edición original de " + anio + ", corrigiendo únicamente los términos prohibidos innegociables y los ajustes morfológicos documentados en la nota crítica; la edición original en inglés se conserva íntegra para cotejo.");
   function textoStrongT(D0, t, heb, nivel) {
     const H = new Set(heb || []), out = [];
     String(t || "").split("*").forEach((seg, k) => {
@@ -9445,15 +9454,30 @@
     b.setAttribute("aria-expanded", "true");
     const sub = h("div", { class: "lx-st-sub", role: "group", "aria-label": (he ? "Strong hebreo " : "Strong griego ") + n }, h("p", { class: "nota-ui", text: "Cargando…" }));
     p.after(sub);
-    const fila = (et, x, en) => h("p", { class: "lx-st-b" }, h("span", { class: "lx-st-et", text: et }), en ? h("span", { lang: "en", text: x }) : x);
+    const fila = (et, x, lang) => h("p", { class: "lx-st-b" }, h("span", { class: "lx-st-et", text: et }), lang ? h("span", { lang }, x) : x);
     if (he) {
       stHe(n).then((x) => {
         const st = x && x.s;
-        sub.replaceChildren(...(st ? [h("p", { class: "lx-st-sub-t" }, h("b", { text: "H" + n + " · " }), h("bdi", { lang: "he", dir: "rtl", class: "he", text: st.l || x.l || "" })),
-          st.d ? fila("Definición (inglés): ", textoDic(st.d)) : null, st.de ? fila("Formación (inglés): ", textoDic(st.de)) : null, st.u ? fila("Opciones de la King James: ", textoDic(st.u)) : null,
+        if (!st) { sub.replaceChildren(h("p", { class: "nota-ui", text: "Este número hebreo no está en el Strong de la Antigua Voluntad de BiEx." })); return; }
+        const es = Boolean(st.ds || st.us);
+        const origHe = (st.d || st.de || st.u) ? h("details", { class: "lx-st-ayuda" }, h("summary", { text: "Ver edición original en inglés (1890)" }),
+          st.d ? fila("Definición (inglés): ", textoDic(st.d), "en") : null,
+          st.de ? fila("Formación (inglés): ", textoDic(st.de), "en") : null,
+          st.u ? fila("Traducciones clásicas en inglés: ", textoDic(st.u), "en") : null) : null;
+        sub.replaceChildren(...[
+          h("p", { class: "lx-st-sub-t" }, h("b", { text: "H" + n + " · " }), h("bdi", { lang: "he", dir: "rtl", class: "he", text: st.l || x.l || "" })),
+          x.g ? fila("Glosa breve: ", x.g, x.g_es === 1 ? "es" : "en") : null,
+          es && st.ds ? fila("Definición (español): ", textoDic(st.ds), "es") : null,
+          st.des ? fila("Formación (español): ", textoDic(st.des), "es") : null,
+          es && st.us ? fila("Traducciones clásicas (referencia histórica): ", textoDic(st.us), "es") : null,
+          !es && st.d ? fila("Definición (inglés): ", textoDic(st.d), "en") : null,
+          !es && !st.des && st.de ? fila("Formación (inglés): ", textoDic(st.de), "en") : null,
+          !es && st.u ? fila("Traducciones clásicas en inglés: ", textoDic(st.u), "en") : null,
+          es ? origHe : null,
+          es ? AVISO_EDITORIAL_DIC("1890") : null,
           notaBx(x.bx, "el Strong hebreo"),
-          h("p", { class: "lx-st-cred", text: "Strong hebreo (1890), en la edición de Open Scriptures, que desarrolla sus abreviaturas." })].filter(Boolean)
-          : [h("p", { class: "nota-ui", text: "Este número hebreo no está en el Strong de la Antigua Voluntad de BiEx." })]));
+          h("p", { class: "lx-st-cred", text: "Strong hebreo (1890), dominio público, en la edición de Open Scriptures (CC BY-SA)." }),
+        ].filter(Boolean));
       }).catch(() => sub.replaceChildren(h("p", { class: "nota-ui", text: "No se pudo cargar el Strong hebreo." })));
       return;
     }
@@ -9462,44 +9486,59 @@
       li >= 0 ? h("a", { class: "lx-st-ir", href: "#/lema/" + li, text: "Concordancia ›" }) : null),
       ...cuerpoStrong(D0, e, nivel + 1));
   }
-  // el texto tal cual y sus notas (lo mismo arriba y en cada número abierto)
+  // el texto en español (si existe) + edición original en inglés (1890) íntegra y sus notas
   function cuerpoStrong(D0, e, nivel) {
     const R = (D0 && D0.rotulos) || {};
-    const fila = (et, x, en) => h("p", { class: "lx-st-b" }, h("span", { class: "lx-st-et", text: et }), en ? h("span", { lang: "en" }, x) : x);
+    const fila = (et, x, lang) => h("p", { class: "lx-st-b" }, h("span", { class: "lx-st-et", text: et }), lang ? h("span", { lang }, x) : x);
+    const tieneEs = Boolean(e.ts || e.ds || e.us);
+    if (tieneEs) {
+      const origDet = e.t ? h("details", { class: "lx-st-ayuda" }, h("summary", { text: "Ver edición original en inglés (1890)" }),
+        fila("Strong (1890), edición original en inglés: ", textoStrongT(D0, e.t, e.h, nivel), "en"),
+        e.d ? fila("Definición (inglés): ", e.d, "en") : null,
+        e.de ? fila("Formación (inglés): ", e.de, "en") : null,
+        e.u ? fila("Traducciones clásicas en inglés: ", e.u, "en") : null) : null;
+      return [
+        e.ts ? fila("Strong (1890), en español por BiEx: ", textoStrongT(D0, e.ts, e.h, nivel), "es") : null,
+        e.ds ? fila("Definición (español): ", e.ds, "es") : null,
+        e.des ? fila("Formación (español): ", e.des, "es") : null,
+        e.us ? fila("Traducciones clásicas (referencia histórica): ", e.us, "es") : null,
+        e.c ? fila((R.c || "Diferencia con la edición digital") + ": ", e.c) : null,
+        e.e ? fila((R.e || "Errata de Strong") + ": ", e.e) : null,
+        e.n ? fila((R.n || "Nota") + ": ", e.n) : null,
+        AVISO_EDITORIAL_DIC("1890"),
+        notaBx(e.bx, "Strong"),
+        origDet,
+      ].filter(Boolean);
+    }
     return [
-      e.t ? fila((e.bx && e.bx.length ? "Strong (1890), tal cual salvo los nombres (nota crítica abajo)" : R.t || "Strong (1890), tal cual") + ": ", textoStrongT(D0, e.t, e.h, nivel), true) : null,
+      e.des ? fila("Formación (español): ", e.des, "es") : null,
+      e.t ? fila("Strong (1890), edición original en inglés: ", textoStrongT(D0, e.t, e.h, nivel), "en") : null,
       e.c ? fila((R.c || "Diferencia con la edición digital") + ": ", e.c) : null,
       e.e ? fila((R.e || "Errata de Strong") + ": ", e.e) : null,
       e.n ? fila((R.n || "Nota") + ": ", e.n) : null,
-      notaBx(e.bx, "Strong"),
     ].filter(Boolean);
   }
   function fichaStrong(D0, cod) {
     const n = String(parseInt(String(cod || "").replace(/^G0*/, ""), 10) || ""), e = n && D0 && D0.d ? D0.d[n] : null;
-    const R = (D0 && D0.rotulos) || {};
-    const fila = (et, x, en) => h("p", { class: "lx-st-b" }, h("span", { class: "lx-st-et", text: et }), en ? h("span", { lang: "en", text: x }) : x);
-    const ayuda = e && (e.d || e.de || e.u) ? h("details", { class: "lx-st-ayuda" }, h("summary", { text: "Definición y formación (texto ampliado)" }),
-      e.d ? fila("Definición (inglés): ", e.d, true) : null,
-      e.de ? fila("Formación (inglés): ", e.de, true) : null,
-      e.u ? fila("Traducciones clásicas en inglés: ", e.u, true) : null) : null;
+    const fila = (et, x, lang) => h("p", { class: "lx-st-b" }, h("span", { class: "lx-st-et", text: et }), lang ? h("span", { lang, text: x }) : x);
+    const tieneEs = Boolean(e && (e.ts || e.ds || e.us));
+    const ayuda = e && !tieneEs && (e.d || e.de || e.u) ? h("details", { class: "lx-st-ayuda" }, h("summary", { text: "Definición y formación (edición original en inglés)" }),
+      e.d ? fila("Definición (inglés): ", e.d, "en") : null,
+      e.de ? fila("Formación (inglés): ", e.de, "en") : null,
+      e.u ? fila("Traducciones clásicas en inglés: ", e.u, "en") : null) : null;
     return [
       fila("Traducción de BiEx: ", h("i", { text: "En marcha. Esta entrada forma parte del diccionario propio de BiEx, revisado desde la raíz y la gramática; en cuanto quede aprobada verás aquí su sentido exacto y sus matices." })),
       e ? null : h("p", { class: "nota-ui", text: "Este número (" + strongN(cod) + ") no está en el diccionario de Strong de 1890: se añadió después para palabras de otras ediciones." }),
       e && e.l ? fila("Lema según Strong: ", h("span", { lang: "grc", text: e.l })) : null,
       ...(e ? cuerpoStrong(D0, e, 1) : []),
       ayuda,
-      e ? h("p", { class: "lx-st-cred", text: "Strong (1890), dominio público. El texto va como lo imprimió Strong, con sus abreviaturas y sus cursivas, salvo los nombres que BiEx depura (cada cambio lleva su nota crítica); reconstruido desde la edición de Open Scriptures (CC BY-SA) y cotejado con el escaneo de 1890; el cotejo sigue. Cada número abre su entrada. La base no explica el sentido: lo decide la revisión de BiEx." }) : null,
+      e ? h("p", { class: "lx-st-cred", text: "Strong (1890), dominio público. BiEx conserva íntegra la edición original en inglés de 1890 (reconstruida desde Open Scriptures, CC BY-SA, y cotejada con el escaneo de 1890) y ofrece su traducción al español con nota crítica transparente. Cada número abre su entrada." }) : null,
     ].filter(Boolean);
   }
   // ------------------------------------------------------------------ Diccionarios de cada lema (L14, 10-dic-2026)
-  // datos/lexicos/lNN.json (100 lemas por archivo, en el orden de lexico.json: { d: { "<lema>": { s, g, a, l } } }) y
-  // datos/lexicos/abrev.json (las siglas de Abbott-Smith en español: [sigla, desplegada, explicación]), de tools/lexicos/diccionarios.py
-  // del Taller. Abbott-Smith (1922) y el LSJ (1940) en la edición de Tyndale House (STEPBible.org, CC BY 4.0), convertidos en nodos:
-  // nunca se inserta HTML ajeno. Nodos: texto · 0 (salto) · ["b"|"i"|"u", …] · ["n", nivel, ["b", número]] (comienza una acepción) ·
-  // ["r", rótulo, citas] (fuentes del LSJ) · ["v"|"w", libro, [[cap, verso]…], texto] (Nueva y Antigua Voluntad) · ["k", n] (sigla).
-  // Para que no abrume (BiEx, 4 y 5-dic-2026: «solo con un comienzo a la vista y lo demás plegado»): arriba, el mapa de acepciones con
-  // su número, su definición en negrita y cuántas citas tiene (las fuentes del LSJ, por época); cada acepción se abre aparte y lo de
-  // dentro se dibuja solo al abrirla; al final, la entrada entera de corrido.
+  // datos/lexicos/lNN.json (100 lemas por archivo, en el orden de lexico.json: { d: { "<lema>": { s, g, a, l, a_es, a_en, l_es, l_en } } }) y
+  // datos/lexicos/abrev.json (las siglas de Abbott-Smith: [sigla_en, desplegada_es, explicación_es]).
+  // Nodos: texto · 0 (salto) · ["b"|"i"|"u", …] · ["n", nivel, ["b", número]] · ["r", rótulo, citas] · ["v"|"w", libro, [[cap, verso]…], texto] · ["k", idx] o ["k", idx, forma_es].
   const DIC = new Map();
   let DICK = null;
   function diccionario(li) {
@@ -9522,11 +9561,12 @@
     });
     return out;
   }
-  // el hebreo dentro del inglés va aislado en su propia dirección: así no desordena los números de las citas vecinas
+  // el hebreo dentro del texto va aislado en su propia dirección: así no desordena los números de las citas vecinas
   const RE_HE_DIC = /([֐-׿יִ-ﭏ]+(?:[ ־][֐-׿יִ-ﭏ]+)*)/;
   const textoDic = (t) => (RE_HE_DIC.test(t) ? t.split(RE_HE_DIC).map((x, k) => (k % 2 ? h("bdi", { lang: "he", dir: "rtl", class: "he", text: x }) : x)) : t);
-  const llanoDic = (ns, k) => (ns || []).map((n) => (typeof n === "string" ? n : !Array.isArray(n) ? " " : n[0] === "k" ? ((k && k[n[1]]) || [])[1] || ""
-    : n[0] === "b" || n[0] === "i" || n[0] === "u" ? llanoDic(n.slice(1), k) : n[0] === "v" || n[0] === "w" ? n[3] || "" : "")).join("");
+  const llanoDic = (ns, k, orig) => (ns || []).map((n) => (typeof n === "string" ? n : !Array.isArray(n) ? " "
+    : n[0] === "k" ? (orig ? ((k && k[n[1]]) || [])[0] || "" : (n[2] || ((k && k[n[1]]) || [])[1] || ""))
+    : n[0] === "b" || n[0] === "i" || n[0] === "u" ? llanoDic(n.slice(1), k, orig) : n[0] === "v" || n[0] === "w" ? n[3] || "" : "")).join("");
   function nodosDic(nodos, cx) {
     const out = [];
     for (const n of nodos || []) {
@@ -9537,12 +9577,22 @@
       else if (n[0] === "n") out.push(h("b", { class: "dic-nn" }, nodosDic(n.slice(2), cx)));
       else if (n[0] === "v" || n[0] === "w") out.push(h("span", { class: "dic-cita" }, citaDic(n, cx.av)));
       else if (n[0] === "k") {
-        // la sigla va desplegada en español; al tocarla, su explicación para todos
+        // En español: forma flexionada n[2] o desplegada s[1]; en inglés original: sigla original s[0] sin mezclar español.
         const s = cx.k[n[1]];
         if (!s) continue;
-        if (!s[2]) { out.push(h("span", { class: "dic-k", lang: "es", text: s[1] })); continue; }
+        if (cx.orig) {
+          const tip = s[1] + (s[2] ? " — " + s[2] : "");
+          if (!tip) { out.push(h("span", { class: "dic-k", lang: "en", text: s[0] })); continue; }
+          const ex = h("span", { class: "dic-k-ex", lang: "es", hidden: true, text: " (" + tip + ")" });
+          const bt = h("button", { type: "button", class: "dic-k", lang: "en", "aria-expanded": "false", title: tip, text: s[0] });
+          bt.addEventListener("click", () => { const abrir = ex.hidden; ex.hidden = !abrir; bt.setAttribute("aria-expanded", String(abrir)); });
+          out.push(bt, ex);
+          continue;
+        }
+        const vis = n[2] || s[1];
+        if (!s[2]) { out.push(h("span", { class: "dic-k", lang: "es", text: vis })); continue; }
         const ex = h("span", { class: "dic-k-ex", lang: "es", hidden: true, text: " (" + s[2] + ")" });
-        const bt = h("button", { type: "button", class: "dic-k", lang: "es", "aria-expanded": "false", title: s[2], text: s[1] });
+        const bt = h("button", { type: "button", class: "dic-k", lang: "es", "aria-expanded": "false", title: s[2], text: vis });
         bt.addEventListener("click", () => { const abrir = ex.hidden; ex.hidden = !abrir; bt.setAttribute("aria-expanded", String(abrir)); });
         out.push(bt, ex);
       } else if (n[0] === "r") {
@@ -9603,9 +9653,10 @@
     const partes = [c.a ? fmt(c.a) + " a.H.D." : "", c.d ? fmt(c.d) + " d.H.D." : "", c.o && (c.a || c.d) ? fmt(c.o) + " sin fecha" : ""].filter(Boolean);
     const cuenta = cx.lsj ? (nf ? fmt(nf) + (nf === 1 ? " fuente" : " fuentes") + (partes.length > 1 ? ": " + partes.join(", ") : partes.length ? " " + partes[0].replace(/^\d[\d.]* /, "") : "") : "")
       : c.v ? fmt(c.v) + (c.v === 1 ? " cita" : " citas") : "";
+    const lang = cx.es ? "es" : "en";
     // la definición en negrita es la glosa de la acepción; si no la hay, el comienzo de su texto
     const b = a.nodos.find((n) => Array.isArray(n) && n[0] === "b");
-    let gl = (b ? llanoDic(b.slice(1), cx.k) : llanoDic(a.nodos, cx.k)).replace(/\s+/g, " ").trim().replace(/[:;,.]+$/, "");
+    let gl = (b ? llanoDic(b.slice(1), cx.k, cx.orig) : llanoDic(a.nodos, cx.k, cx.orig)).replace(/\s+/g, " ").trim().replace(/[:;,.]+$/, "");
     const entera = gl.length <= 120;
     if (!entera) gl = gl.slice(0, 118).replace(/\s+\S*$/, "") + "…";
     // al abrirla, su definición no se repite: ya está arriba, en el mapa
@@ -9614,15 +9665,15 @@
     // sin definición en negrita, si su texto entero cabe arriba (y no lleva citas ni fuentes), tampoco se repite
     else if (!b && entera && !cuerpo.some((n) => Array.isArray(n) && (n[0] === "v" || n[0] === "w" || n[0] === "r"))) cuerpo = [];
     const det = h("details", { class: "dic-ac" });
-    det.append(h("summary", {}, h("span", { class: "dic-ac-n", text: a.et }), h("span", { class: "dic-ac-g", lang: "en" }, textoDic(gl || "…")), cuenta ? h("small", { class: "dic-ac-c", text: cuenta }) : null));
+    det.append(h("summary", {}, h("span", { class: "dic-ac-n", text: a.et }), h("span", { class: "dic-ac-g", lang }, textoDic(gl || "…")), cuenta ? h("small", { class: "dic-ac-c", text: cuenta }) : null));
     let hecho = false;
     // la que se abre sola (la primera) muestra el comienzo de un texto largo; la que abre cada quien, entera
     const llenar = (sola) => {
       if (hecho) return; hecho = true;
       if (cuerpo.length) {
-        const cu = h("div", { class: "dic-tx dic-ac-cu", lang: "en" }, nodosDic(cuerpo, cx));
+        const cu = h("div", { class: "dic-tx dic-ac-cu", lang }, nodosDic(cuerpo, cx));
         det.append(cu);
-        if (sola && llanoDic(cuerpo, cx.k).length > 420) {
+        if (sola && llanoDic(cuerpo, cx.k, cx.orig).length > 420) {
           cu.classList.add("dic-plegado");
           const mas = h("button", { type: "button", class: "dic-mas dic-mas-ac", "aria-expanded": "false", text: "Ver toda la acepción" });
           mas.addEventListener("click", () => { const abrir = cu.classList.contains("dic-plegado"); cu.classList.toggle("dic-plegado", !abrir); mas.setAttribute("aria-expanded", String(abrir)); mas.textContent = abrir ? "Ver menos" : "Ver toda la acepción"; });
@@ -9637,14 +9688,15 @@
   }
   function entradaDic(titulo, sub, nodos, cx) {
     if (!nodos || !nodos.length) return null;
+    const lang = cx.es ? "es" : "en";
     const { cab, arbol, n } = acepcionesDic(nodos, cx.lsj);
-    const corta = llanoDic(nodos, cx.k).length < 600;
+    const corta = llanoDic(nodos, cx.k, cx.orig).length < 600;
     const cu = [];
     if (cab.length) {
-      const c = h("div", { class: "dic-tx dic-cab", lang: "en" }, nodosDic(cab, cx));
+      const c = h("div", { class: "dic-tx dic-cab", lang }, nodosDic(cab, cx));
       cu.push(c);
       // un encabezado largo (las formas y dialectos del LSJ) muestra su comienzo; lo demás, al pedirlo
-      if (llanoDic(cab, cx.k).length > 260) {
+      if (llanoDic(cab, cx.k, cx.orig).length > 260) {
         c.classList.add("dic-plegado");
         const mas = h("button", { type: "button", class: "dic-mas", "aria-expanded": "false", text: cx.lsj ? "Ver todas las formas" : "Ver todo el comienzo" });
         mas.addEventListener("click", () => { const abrir = c.classList.contains("dic-plegado"); c.classList.toggle("dic-plegado", !abrir); mas.setAttribute("aria-expanded", String(abrir)); mas.textContent = abrir ? "Ver menos" : cx.lsj ? "Ver todas las formas" : "Ver todo el comienzo"; });
@@ -9657,20 +9709,31 @@
       // la entrada entera de corrido, para quien la quiera leer así (se dibuja al abrirla)
       if (n > 1) {
         const todo = h("details", { class: "dic-ac dic-todo" }, h("summary", {}, h("span", { class: "dic-ac-n", text: "\u00a0" }), h("span", { class: "dic-ac-g", text: "La entrada completa, de corrido" })));
-        todo.addEventListener("toggle", () => { if (todo.open && todo.children.length < 2) todo.append(h("div", { class: "dic-tx dic-ac-cu", lang: "en" }, nodosDic(nodos, cx))); });
+        todo.addEventListener("toggle", () => { if (todo.open && todo.children.length < 2) todo.append(h("div", { class: "dic-tx dic-ac-cu", lang }, nodosDic(nodos, cx))); });
         cu.push(todo);
       }
     }
+    if (cx.es && cx.origNodos && cx.origNodos.length) {
+      const detOrig = h("details", { class: "dic-ac dic-todo dic-orig" },
+        h("summary", {}, h("span", { class: "dic-ac-n", text: "\u00a0" }), h("span", { class: "dic-ac-g", text: "Ver edición original en inglés (" + cx.anio + ")" })));
+      detOrig.addEventListener("toggle", () => {
+        if (detOrig.open && detOrig.children.length < 2) {
+          detOrig.append(h("div", { class: "dic-tx dic-ac-cu", lang: "en" }, nodosDic(cx.origNodos, { av: cx.av, k: cx.k, lsj: cx.lsj, es: false, orig: true })));
+        }
+      });
+      cu.push(detOrig);
+    }
+    if (cx.es) cu.push(AVISO_EDITORIAL_DIC(cx.anio));
     return h("section", { class: "dic-e" }, h("div", { class: "dic-t" }, h("b", { text: titulo }), h("small", { text: sub })),
-      h("p", { class: "dic-et", text: "Cita en inglés · en traducción al español" }), ...cu);
+      h("p", { class: "dic-et", text: cx.es ? "Traducción al español por BiEx" : "Edición original en inglés · traducción en curso" }), ...cu);
   }
   function fichaDic(e, av, k) {
     return [
-      e.g ? h("p", { class: "dic-gl" }, h("span", { class: "dic-gl-et", text: "Glosa breve (significado resumido): " }), h("span", { lang: "en", text: e.g })) : null,
-      entradaDic("Abbott-Smith", "el griego de la Nueva Voluntad · 1922", e.a, { av, k, lsj: false }),
-      entradaDic("Liddell-Scott-Jones", "todo el griego antiguo · 1940", e.l, { av, k, lsj: true }),
+      e.g ? h("p", { class: "dic-gl" }, h("span", { class: "dic-gl-et", text: "Glosa breve (significado resumido): " }), h("span", { lang: "es", text: e.g })) : null,
+      entradaDic("Abbott-Smith", "el griego de la Nueva Voluntad · 1922", e.a, { av, k, lsj: false, es: e.a_es === 1, orig: e.a_es !== 1, origNodos: e.a_en, anio: "1922" }),
+      entradaDic("Liddell-Scott-Jones", "todo el griego antiguo · 1940", e.l, { av, k, lsj: true, es: e.l_es === 1, orig: e.l_es !== 1, origNodos: e.l_en, anio: "1940" }),
       notaBx(e.bx, "el diccionario"),
-      h("p", { class: "dic-fuente", text: "En inglés, como sus originales, en la edición de Tyndale House (STEPBible.org, CC BY 4.0). BiEx pone en español las siglas, las etiquetas gramaticales y las fechas, enlaza las citas de la Nueva y la Antigua Voluntad y cambia «Jehovah» por יהוה [YHVH]. Su traducción al español llega con el Strong de BiEx." }),
+      h("p", { class: "dic-fuente", text: "Obras de referencia en dominio público (Abbott-Smith 1922; Liddell-Scott-Jones 1940), en la edición digital de Tyndale House (CC BY 4.0). BiEx presenta sus traducciones al español con nota crítica transparente y conserva íntegra la edición original en inglés para cotejo." }),
     ].filter(Boolean);
   }
   function lexico() {

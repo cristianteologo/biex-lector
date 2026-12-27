@@ -1671,23 +1671,50 @@
           h("div", { class: "kp-fuso-k" }, h("b", { text: nf(e.nv) }), h("span", { text: "en la Nueva Voluntad" })))));
     }
 
-    // 6. Base léxica de referencia (sin revisar, en inglés) — estructurada y subordinada
+    // 6. Base léxica de referencia (Strong 1890 en español + edición original en inglés)
     if (e && d.he) {
       const s = e.s || {};
-      const filaB = (et, val) => val ? h("div", { class: "kp-fbase-f" }, h("dt", { text: et }), h("dd", { lang: "en" }, val)) : null;
+      const filaB = (et, val, lang) => val ? h("div", { class: "kp-fbase-f" }, h("dt", { text: et }), h("dd", { lang: lang || "es" }, val)) : null;
+      const tieneEs = Boolean(s.ds || s.us);
       const items = [
-        filaB("Glosa breve (significado resumido)", e.g),
-        filaB("Strong (1890)", s.d),
-        filaB("Origen y formación (Strong)", s.de ? texto(s.de) : null),
-        filaB("Traducciones clásicas en inglés (Strong)", s.u),
+        filaB("Glosa breve (significado resumido)", e.g, e.g_es === 1 ? "es" : "en"),
+        tieneEs && s.ds ? filaB("Strong (1890, español)", texto(s.ds), "es") : null,
+        s.des ? filaB("Origen y formación (español)", texto(s.des), "es") : null,
+        tieneEs && s.us ? filaB("Traducciones clásicas (referencia histórica)", s.us, "es") : null,
+        !tieneEs && s.d ? filaB("Strong (1890, inglés)", texto(s.d), "en") : null,
+        !tieneEs && !s.des && s.de ? filaB("Origen y formación (inglés)", texto(s.de), "en") : null,
+        !tieneEs && s.u ? filaB("Traducciones clásicas en inglés", s.u, "en") : null,
       ].filter(Boolean);
-      filas.push(sec("kp-fbase", "Referencia léxica provisional (en inglés)",
+      const origItems = tieneEs ? [
+        filaB("Definición (inglés)", s.d ? texto(s.d) : null, "en"),
+        filaB("Origen y formación (inglés)", s.de ? texto(s.de) : null, "en"),
+        filaB("Traducciones clásicas en inglés", s.u, "en"),
+      ].filter(Boolean) : [];
+      const origDet = origItems.length ? h("details", { class: "kp-fbase-orig" },
+        h("summary", { text: "Ver edición original en inglés (1890)" }),
+        h("dl", { class: "kp-fbase-dl" }, origItems)) : null;
+      const avisoEd = (tieneEs || e.g_es === 1) ? h("p", { class: "kp-fbase-aviso",
+        text: "Nota editorial: BiEx traduce fielmente al español las referencias léxicas, corrigiendo únicamente los términos prohibidos innegociables y los ajustes morfológicos documentados en la nota crítica; la edición original en inglés (1890) se conserva íntegra para cotejo." }) : null;
+      let notaCritAv = null;
+      if (Array.isArray(e.bx) && e.bx.length) {
+        const gs = e.bx.map((it) => "«" + it[1] + "» donde Strong dice «" + it[0] + "»" + (it[2] ? " (literalmente «" + it[2] + "»)" : ""));
+        const lista = gs.length > 1 ? gs.slice(0, -1).join(", ") + " y " + gs[gs.length - 1] : gs[0];
+        notaCritAv = h("p", { class: "kp-fbase-bx" }, h("b", { text: "Nota crítica de BiEx: " }),
+          "en esta traducción al español, BiEx escribe " + lista + ". Lo demás conserva fielmente lo escrito por el autor en su edición original en inglés.");
+      }
+      const titBase = tieneEs ? "Referencia léxica (Strong 1890 en español)"
+        : (e.g_es === 1 || s.des) ? "Referencia léxica (glosa en español · Strong 1890)"
+        : "Referencia léxica (Strong 1890, edición original en inglés)";
+      filas.push(sec("kp-fbase", titBase,
         items.length ? h("dl", { class: "kp-fbase-dl" }, items) : null,
+        avisoEd,
+        notaCritAv,
+        origDet,
         h("p", { class: "kp-fs-cred", text: "Strong (1890), dominio público · código extendido y glosa: STEPBible, CC BY 4.0 · lema y morfología: OSHB, CC BY 4.0. Esta base no fija el sentido: lo decide la revisión de BiEx." })));
     } else if (e && !d.he) {
-      filas.push(sec("kp-fbase", "Referencia léxica provisional (en inglés)",
-        e.g ? h("dl", { class: "kp-fbase-dl" }, h("div", { class: "kp-fbase-f" }, h("dt", { text: "Glosa breve (significado resumido)" }), h("dd", { lang: "en", text: e.g }))) : null,
-        h("p", { class: "kp-fs-cred", text: "Atribución de referencia: STEPBible TBESG y TAGNT, CC BY 4.0." })));
+      filas.push(sec("kp-fbase", "Referencia léxica (glosa breve en español)",
+        e.g ? h("dl", { class: "kp-fbase-dl" }, h("div", { class: "kp-fbase-f" }, h("dt", { text: "Glosa breve (significado resumido)" }), h("dd", { lang: "es", text: e.g }))) : null,
+        h("p", { class: "kp-fs-cred", text: "Traducción de BiEx al español sobre la referencia de STEPBible (CC BY 4.0)." })));
     }
     cuerpo.replaceChildren(...filas);
     if (actBtn) requestAnimationFrame(() => { if (actBtn.isConnected) destelloAV(actBtn); });
@@ -2144,6 +2171,11 @@ html[data-mov="no"] .kp-w.destello, html[data-mov="no"] .kp-pal.destello, html[d
 .kp-fbase-f { display: grid; grid-template-columns: minmax(110px, 145px) minmax(0, 1fr); gap: 4px 10px; font: .82rem/1.45 var(--f-ui); }
 .kp-fbase-f dt { color: var(--tenue); font-size: .75rem; }
 .kp-fbase-f dd { margin: 0; color: var(--tinta-2); overflow-wrap: anywhere; }
+.kp-fbase-aviso { margin: 4px 0 8px; padding: 6px 10px; border-left: 2px solid color-mix(in srgb, var(--oro) 45%, transparent); border-radius: 0 6px 6px 0; background: color-mix(in srgb, var(--tinta) 3.5%, transparent); font: .74rem/1.45 var(--f-ui); color: var(--tenue); }
+.kp-fbase-bx { margin: 4px 0 8px; padding: 8px 12px; border-left: 2px solid var(--oro-2); background: var(--oro-suave); border-radius: 0 8px 8px 0; font: .8rem/1.48 var(--f-ui); color: var(--tinta-2); overflow-wrap: anywhere; }
+.kp-fbase-orig { margin: 6px 0 8px; }
+.kp-fbase-orig > summary { cursor: pointer; font: .78rem/1.4 var(--f-ui); color: var(--oro-vivo); padding: 4px 0; }
+.kp-fbase-orig[open] > .kp-fbase-dl { margin-top: 6px; padding-left: 10px; border-left: 2px solid var(--linea); }
 @media (max-width: 520px) { .kp-fh-rej, .kp-fbase-f { grid-template-columns: minmax(0, 1fr); } .kp-fbar-i { grid-template-columns: minmax(0, 1.5fr) minmax(44px, .9fr) auto; } }
 @media (max-width: 340px) { .kp-fctx-w { white-space: normal; overflow-wrap: anywhere; } }
 `;
