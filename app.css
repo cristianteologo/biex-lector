@@ -2684,7 +2684,7 @@ html[data-tit="cinzel-dec"] .pl-tarjeta h2 { font-size: 1.2rem; }
 /* «Adelante» dentro de una ventana (1-nov-2026) */
 .m-cab .m-adelante { color: var(--oro); }
 /* La palabra que se analiza, marcada en su verso (ventana de la palabra), con su halo de estrellitas (1-nov-2026) */
-.pal-sel { position: relative; border-radius: 4px; background: color-mix(in srgb, var(--oro) 20%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--oro) 42%, transparent); color: var(--tinta); }
+.pal-sel { --ed-gris: var(--tenue); position: relative; border-radius: 4px; background: color-mix(in srgb, var(--oro) 20%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--oro) 42%, transparent); color: var(--tinta); }
 /* el aro va en la propia palabra y se repite en cada renglón (box-decoration-break): una traducción partida en dos renglones
    ya no deja un marco angosto entre ellos (13-nov-2026) */
 .pal-sel { -webkit-box-decoration-break: clone; box-decoration-break: clone; }
