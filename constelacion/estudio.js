@@ -365,7 +365,7 @@ const shapes={
  file:'<path d="M5 3h9l5 5v13H5Zm9 0v5h5M8 12h8m-8 4h7"/>'
 };
 const ico=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(shapes[k]||'')+'</svg>';
-window.BiExConstelacion=async function(host,lector,buffer){
+window.BiExConstelacion.abrir=async function(host,lector,buffer){
  const zona=host.attachShadow({mode:'open'});
  const estilos=document.createElement('style');
  estilos.textContent=`.cielo{color-scheme:dark;--nav:74px;--pad:clamp(20px,2.7vw,54px);--w:clamp(310px,24vw,366px);--gold:#e9c483;--gold2:#ffe5ae;--ink:#f5f3ee;--sub:#afb9ce;--line:#b9c6e328;--tint:#afc4fe0d;--base:#070c16;--paper:linear-gradient(125deg,#10192afa,#0b111fee 65%,#0d1422f5);--sans:"BiEx Interfaz","BiEx Texto",sans-serif;--serif:"BiEx Texto",Georgia,serif;--l:#f7c977;--b:#68dcf1;--v:#be9bff;--n:#ff997d}
