@@ -16,6 +16,32 @@ const URL = process.argv[2] || "http://127.0.0.1:8766/index.html";
   const b = await chromium.launch(); let fallos = 0;
   const movil = { ...devices["Pixel 5"] }, escritorio = { viewport: { width: 1366, height: 768 } };
   const conVista = (n) => !process.env.VISTA || process.env.VISTA.split(",").includes(n);
+  // Al volver a la portada se reutiliza el botón. Comprobar el enlace y el capítulo que abre al tocarlo otra vez.
+  if (conVista("móvil") && (!process.env.SOLO || "Seguir leyendo".includes(process.env.SOLO))) {
+    for (const [u, destino] of [[{ c: "JHN", cap: 1, m: "a", v: 9 }, "#/JHN/1/a/9"], [{ c: "MRK", cap: 2, m: "l", v: 12 }, "#/MRK/2/l/12"], [{ c: "JHN", cap: 1, modo: "a", v: 17 }, "#/JHN/1/a/17"]]) {
+      const p = await b.newPage({ ...movil, reducedMotion: "reduce" });
+      p.on("pageerror", (e) => { console.log("✗ error de la página: " + e.message); fallos++; });
+      await p.addInitScript((u) => {
+        localStorage.setItem("biex:intro:visto", "1");
+        if (!localStorage.getItem("biex:ultimo")) localStorage.setItem("biex:ultimo", JSON.stringify(u));
+      }, u);
+      await p.goto(URL + "#/");
+      const boton = p.locator(".hero .btn.seguir");
+      const enlaces = [];
+      for (let i = 0; i < 2; i++) {
+        await boton.waitFor();
+        enlaces.push(await boton.getAttribute("href"));
+        await boton.tap();
+        await p.waitForSelector("#vista .av, #vista .vl");
+        enlaces.push(await p.evaluate(() => location.hash));
+        if (!i) await p.goBack();
+      }
+      const ok = enlaces.every((e) => e === destino) && await p.locator("#v" + u.v + ((u.m || u.modo) === "a" ? ".av" : ".vl")).isVisible();
+      if (!ok) fallos++;
+      console.log((ok ? "✓ " : "✗ ") + "Seguir leyendo " + destino + " · " + enlaces.join(" → "));
+      await p.close();
+    }
+  }
   // [nombre, pantalla, parámetros, dentro de un marco] · «incrustado» es como lo abre el sitio oficial (?incrustado=1)
   for (const [nom, opt, consulta, enMarco] of [["móvil", movil, "", false], ["escritorio", escritorio, "", false],
       ["móvil incrustado", movil, "?incrustado=1", false], ["móvil en un marco", movil, "?incrustado=1", true]]) {
