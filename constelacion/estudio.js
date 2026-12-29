@@ -206,9 +206,9 @@ function crear(...params){
  const steps=construir(...params);let part;
  do{part=steps.next()}while(!part.done);return part.value;
 }
-async function porPartes(iter){
+async function porPartes(iter,vigente){
  let start=performance.now();
- while(true){
+ while(!vigente||vigente()){
    const item=iter.next();if(item.done)return item.value;
    if(performance.now()-start>7){
      if(globalThis.scheduler?.yield)await globalThis.scheduler.yield();
@@ -293,7 +293,7 @@ async function capitulo(c,M,v){
  const [a,r]=await Promise.all([c.analisis(libro),c.refsDe(libro)]);
  const tokens=a.caps[v.c].find(x=>x[0]===v.v)?.[1];
  if(!tokens||tokens.length!==v.ls.length||tokens.some((t,i)=>t[1]!==v.ls[i]))throw Error('El texto cambió. Vuelve a abrir el lector.');
- const formas=tokens.map(t=>[c.T.F[t[0]]+String(t[4]||'').replace(/¶/g,''),t[2]]);
+ const formas=tokens.map(t=>[c.T.F[t[0]]+String(t[4]||'').replace(/¶/g,''),t[2],c.T.TR[t[3]||0]||'']);
  const refs=r.c[v.c]?.[v.v]||[],pares=[];
  for(let j=0;j<refs.length;j+=6)pares.push(refs.slice(j,j+4));
  return [formas,pares]
@@ -515,6 +515,16 @@ label.pair{margin:15px 0}
 .chips button,.chip{background:var(--tint);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:calc(var(--u)*.94);overflow-wrap:anywhere}
 .chips button[aria-pressed=true],.chips button:hover{color:var(--gold2);border-color:var(--gold)}
 .chips svg{width:15px;height:15px}
+.glosa-verso,.traduccion{margin:2px 0 16px;padding:10px 14px;background:var(--tint);border-inline-start:3px solid var(--gold);border-radius:2px 12px 12px 2px;overflow-wrap:anywhere}
+.glosa-verso .subhead,.traduccion .subhead{color:var(--gold);margin:0 0 4px;font-size:calc(var(--u)*.83)}
+.glosa-verso p,.traduccion p{font:calc(var(--u)*1.24)/1.46 var(--serif);margin:0;text-wrap:pretty}
+.traduccion{margin-top:16px}
+.traduccion p{font-size:calc(var(--u)*1.12)}
+.traduccion .tk,.traduccion .ta{color:var(--sub)}
+.traduccion .it{font-style:italic}
+.traduccion .ng{font-weight:700}
+.traduccion .gr{color:var(--gold)}
+#detail a[data-lector]{display:inline-block;color:var(--gold);text-underline-offset:3px;padding-block:5px}
 .verse{font:calc(var(--u)*1.35)/1.55 var(--serif);text-wrap:pretty}
 .verse button{display:inline;font:inherit;border-radius:4px;padding-inline:1px}
 .verse button:hover,.verse button.hit{color:var(--gold2);background:#bf955928;box-shadow:inset 0 -1px 0 #daad66}
@@ -911,27 +921,35 @@ function mapa(M,handlers){
  const arena=$('viewport');
  function hold(){arena.classList.toggle('fijo',!!pointers.size||over>=0)}
  // La escena utiliza el sensor compartido del lector y conserva el lienzo al inclinar.
- const estrato=$('inclinacion'),ventana=$('modal');
+ const estrato=$('inclinacion'),ventana=$('modal'),ficha=$('panel');
+ const cubierto=()=>ventana.open||document.documentElement.classList.contains('con-modal')||
+   (small.matches&&!land.matches&&!ficha.hidden&&ficha.classList.contains('open')&&!cuerpo.classList.contains('solo'));
+ const pausa=()=>!active||!visible||document.hidden||cubierto();
  let visible=true,soltar=null,ultimoX=0,ultimoY=0;
  function inclinar(x,y){
-   if(pointers.size||over>=0||!active||ventana.open||quiet())return;
+   if(pointers.size||over>=0||pausa()||quiet())return;
    const dx=Math.round(x*80)/10,dy=Math.round(y*60)/10;
    if(dx===ultimoX&&dy===ultimoY)return;
    ultimoX=dx;ultimoY=dy;
    estrato.style.transform='translate3d('+dx+'px,'+dy+'px,0)';
  }
  function sensor(){
-   const usar=active&&visible&&!document.hidden&&!ventana.open&&!quiet();
+   const usar=!pausa()&&!quiet();
    if(usar&&!soltar&&window.BiEx25D)soltar=window.BiEx25D.suscribir(inclinar);
    if(!usar&&soltar){soltar();soltar=null}
    if(quiet()&&(ultimoX||ultimoY)){ultimoX=ultimoY=0;estrato.style.transform=''}
  }
  const dialogo=new MutationObserver(suspension);
  dialogo.observe(ventana,{attributes:true,attributeFilter:['open']});
+ dialogo.observe(ficha,{attributes:true,attributeFilter:['class','hidden']});
+ dialogo.observe(cuerpo,{attributes:true,attributeFilter:['class']});
+ dialogo.observe(document.documentElement,{attributes:true,attributeFilter:['class']});
  function suspension(){
-   sensor();
-   arena.classList.toggle('velado',!visible||document.hidden||!active||ventana.open);
-   if(!visible||document.hidden||!active)stop();else invalidate()
+   const antes=arena.classList.contains('velado'),ahora=pausa();
+   sensor();arena.classList.toggle('velado',ahora);
+   if(!visible||document.hidden||!active){stop();return}
+   if(ahora){begin=0;fx.replaceChildren()}
+   if(antes!==ahora||quiet())invalidate()
  }
  const observer=typeof IntersectionObserver==='function'?new IntersectionObserver(rows=>{
    const now=rows[rows.length-1].isIntersecting;
@@ -1133,7 +1151,7 @@ function mapa(M,handlers){
    }
  }
  function ambient(){
-   if(quiet()||!active||document.hidden||pointers.size>0||over!==-1||begin){fx.replaceChildren();return}
+   if(quiet()||pausa()||pointers.size>0||over!==-1||begin){fx.replaceChildren();return}
    const {nodes:N,edges:E}=graph,center=N.find(n=>n.tier===0);
    if(!center&&!graph.personal)return;
    let reused=0;
@@ -1237,17 +1255,23 @@ function mapa(M,handlers){
    else if(e.key==='+')zoom(1.3);else if(e.key==='-')zoom(1/1.3);else if(e.key==='0')reset()
  };
  canvas.onblur=()=>{if(kbVisible){kbVisible=false;hover(-1);$('key').textContent=''}};
- const resizeObserver=new ResizeObserver(()=>resize());resizeObserver.observe(canvas);
+ const resizeObserver=new ResizeObserver(()=>{resize(true);suspension()});resizeObserver.observe(canvas);
  document.addEventListener('visibilitychange',suspension);
  reduce.addEventListener?.('change',suspension);
  document.fonts.ready.then(()=>{if(graph)graph.nodes.forEach(n=>n.measured=null);invalidate()});
  return {
    view(root,F,pref,animate=true){
-     active=true;sensor();arena.classList.toggle('velado',!visible||document.hidden||ventana.open);id=root;filter=F;mode=pref;marker=String(performance.now());lastBudget='';stop();reset();resize();
-     if(animate&&!quiet()&&!budget().light)begin=performance.now();
+     active=true;suspension();id=root;filter=F;mode=pref;marker=String(performance.now());lastBudget='';stop();reset();resize();
+     if(animate&&!pausa()&&!quiet()&&!budget().light)begin=performance.now();
    },
    stop(){active=false;suspension()},
    destroy(){active=false;sensor();dialogo.disconnect();stop();observer?.disconnect();resizeObserver.disconnect();document.removeEventListener('visibilitychange',suspension);reduce.removeEventListener?.('change',suspension)},resize:()=>resize(),reset,zoom,
+   camara:()=>({x,y,z,turn,tilt,orbit}),
+   restaurar(c){
+     if(!c||![c.x,c.y,c.z,c.turn,c.tilt].every(Number.isFinite))return;
+     orbit=!!c.orbit;turn=c.turn;tilt=clamp(c.tilt,-1.48,1.48);z=clamp(c.z,.42,5.6);
+     x=c.x;y=c.y;begin=0;invalidate()
+   },
    setOrbit(v){orbit=v;reset()},nodes:()=>graph.nodes,
    stats:()=>({...performanceInfo,budget:budget(),w,h,dpr,count:graph.nodes.length})
  };
@@ -1260,7 +1284,11 @@ const dot=(t,color)=>'<span class="dot" style="--dot:'+(color||'var(--'+t+')')+'
 const chips=s=>'<div class="chips">'+s+'</div>';
 const labelled=(t,b='')=>'<div class="subhead">'+esc(t)+b+'</div>';
 const hr='<div class="hr"></div>';
-const link=(url,text)=>'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(text)+'</a>';
+// Los enlaces del lector conservan la pestaña, el origen y el marco actuales.
+// Las direcciones completas se reservan para los archivos que se comparten.
+const link=(url,text)=>url.startsWith('https://bibliaexacta.pages.dev/#/')?
+ '<a data-lector href="'+esc(url.slice(url.indexOf('#')))+'">'+esc(text)+'</a>':
+ '<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(text)+'</a>';
 const store='biex.constelacion.079c5fb.v1',defaultData=()=>({notes:[],pins:[],recent:[],prefs:{mode:'auto',quiet:false,light:false,dys:false}});
 let db=defaultData(),M,G,canSave=true,root='l508',page='map',trail=[],pointer=-1,path=[],shared=[],oldRoot='',orb=false,tab='all',activeNote=null,loadedForms,toastTimer,seq=0;
 let personal=-1;
@@ -1345,7 +1373,7 @@ function focus(k,o={}){
  if(!o.path){path=[];shared=[]}
  personal=-1;
  if(!o.history&&trail[pointer]!==k){trail.splice(pointer+1);trail.push(k);if(trail.length>120)trail.shift();pointer=trail.length-1}
- oldRoot=root!==k?root:'';root=k;
+ oldRoot=o.retorno?o.anterior:(root!==k?root:'');root=k;
  if(!o.init){db.recent=[k,...db.recent.filter(a=>a!==k)].slice(0,16);if(!o.defer)persist()}
  if(k[0]!=='n'){try{
    const routeId=path.length&&path.every(v=>v[0]!=='n')?path[0]+'~'+path[path.length-1]:k;
@@ -1353,7 +1381,9 @@ function focus(k,o={}){
  }catch{}}
  else try{lector.guardar('')}catch{}
  visibility(true);togglePanel(!!o.open);
- renderTrail();detail();G.view(root,filters,detalleMapa(),!o.init||!db.prefs.quiet)
+ renderTrail();const lista=detail();
+ G.view(root,filters,detalleMapa(),!o.retorno&&(!o.init||!db.prefs.quiet));
+ return lista
 }
 function personalNet(limit){
  if(personal<0)return null;
@@ -1406,6 +1436,24 @@ function tabular(i,n=4){
  const list=M.libros(i);
  return list.slice(0,n).map(([b,x])=>'<button class="bar" data-a="inbook" data-k="'+b+'" title="'+esc(M.name('b'+b,true))+'"><span>'+esc(M.B[b][1])+'</span><i><b style="width:'+100*x/list[0][1]+'%"></b></i><span>'+num(x)+'</span></button>').join('');
 }
+// El verso sigue las opciones de Lectura. La ficha usa el dato de esa aparición en Análisis.
+const zonaLectura='<div class="traduccion" role="status">Cargando la lectura…</div>';
+async function lecturaBiex(i,caja){
+ const v=M.V[i],bloque=caja.querySelector('.traduccion');
+ try{
+   const libro=await lector.lectura(M.B[v.b][0]);
+   if(!bloque.isConnected)return;
+   const L=libro.caps[v.c]?.find(x=>x.v===v.v);
+   if(!L)throw Error();
+   const texto=lector.txtVersoL(L),parrafo=document.createElement('p');
+   parrafo.lang='es';parrafo.append(texto);
+   bloque.innerHTML=labelled(L.n==='base'?'BiEx · Texto base':'BiEx · Lectura');
+   bloque.append(parrafo);
+ }catch{
+   if(!bloque.isConnected)return;
+   bloque.innerHTML='<span class="muted">Lectura de BiEx no disponible.</span> '+btn('leer','Reintentar','','textbtn','data-k="'+i+'"')
+ }
+}
 function verseTokens(vi,forms){
  const v=M.V[vi],highlight=new Set([oldRoot,...path].filter(x=>x[0]==='l'));
  return '<div class="verse" lang="grc">'+forms.map(([f,mi],j)=>btn('token',f,'',highlight.has('l'+v.ls[j])?'hit':'','data-vi="'+vi+'" data-k="'+j+'" title="'+esc(M.morph[mi])+'"')).join(' ')+'</div>';
@@ -1442,6 +1490,7 @@ function pathContent(){
  return '<div class="path">'+path.map((k,j)=>(j?'<small>'+esc(M.reason(path[j-1],k))+'</small>':'')+'<button data-a="step" class="row '+(root===k?'active':'')+'" data-k="'+k+'">'+dot(k[0])+'<b>'+esc(M.name(k))+'</b>'+ico('right')+'</button>').join('')+'</div>';
 }
 function detail(){
+ let carga;
  const ticket=++seq,id=root,t=id[0],i=+id.slice(1),saved=db.pins.includes(id),isNote=t==='n';
  const bookmark=ic('pin','save',saved?'Quitar de guardados':'Guardar en Mis notas',saved?'on':'');
  const title=esc(M.name(id)),label={l:'Lema griego',v:'Verso',b:'Libro',n:'Nota personal'}[t];
@@ -1469,8 +1518,8 @@ function detail(){
    s+='<p class="sub">['+esc(a[2])+']</p><div class="stat">'+stat('chapters',a[5].length,'Cap.')+stat('chapters',M.byB[i].length,'Versos')+stat('links',M.ranked[i].length,'Lemas')+'</div>'+hr+labelled('Capítulos',btn('chapters','Ver todos','','textbtn'))+chips(a[5].slice(0,10).map(([c])=>btn('cap',c,'','','data-k="'+c+'"')).join(''))+actions+btn('links','Explorar conexiones','graph','textbtn all')+jumps;
  }else if(t==='v'){
    const v=M.V[i];
-   s+='<div class="muted">'+esc(M.name('b'+v.b,true))+'</div>'+hr+'<div id="greek">Cargando el griego…</div>'+actions+btn('refs','Referencias cruzadas','link','all textbtn')+btn('links','Explorar lemas','graph','all textbtn')+jumps;
-   chapter(v).then(([forms])=>{if(seq===ticket)$('greek').innerHTML=verseTokens(i,forms)+'<div class="why">Toca una forma para ver su análisis.</div>'}).catch(()=>{if(seq===ticket)$('greek').innerHTML=btn('retry','Reintentar carga del verso')})
+   s+='<div class="muted">'+esc(M.name('b'+v.b,true))+'</div>'+hr+'<div id="greek">Cargando el griego…</div>'+zonaLectura+link(M.url(id),'Ver el análisis del verso en BiEx')+actions+btn('refs','Referencias cruzadas','link','all textbtn')+btn('links','Explorar lemas','graph','all textbtn')+jumps;
+   carga=chapter(v).then(([forms])=>{if(seq===ticket)$('greek').innerHTML=verseTokens(i,forms)+'<div class="why">Toca una forma para ver su análisis.</div>'}).catch(()=>{if(seq===ticket)$('greek').innerHTML=btn('retry','Reintentar carga del verso')})
  }else{
    const n=M.note(id);
    s+='<p class="pre">'+inlineNote(n)+'</p>'+actions+hr+labelled('Enlaces de esta nota')+(n.links.map(k=>row(k)).join('')||'<p class="muted">Al editar, añade una palabra, un verso u otra nota.</p>')+jumps+btn('new','Crear nota vinculada','edit','all textbtn');
@@ -1479,6 +1528,7 @@ function detail(){
    if(M.choices(oldRoot)[t]?.includes(id))s+='<div class="why">'+esc(M.reason(id,oldRoot))+' · '+chip(oldRoot)+'</div>';
  }
  $('detail').innerHTML=compact+'<div class="wide">'+s+'</div>';
+ if(t==='v')return Promise.all([carga,lecturaBiex(i,$('detail'))])
 }
 function openLinks(){
  const i=+root.slice(1),t=root[0];
@@ -1629,8 +1679,50 @@ function enter(k,sky=false){
  if(shared.includes(k)){path[1]=k;focus(k,{path:true,open:true})}
  else if(path.includes(k))focus(k,{path:true,open:true});else if(k===root&&page==='map'&&!dlg.open){visibility(true);togglePanel(true);G.reset()}else focus(k,{open:!sky})
 }
+// Solo datos de navegación en la entrada de historial de este mapa. Nunca se guarda HTML ni texto personal.
+const consultas={token:'v',refs:'v',forms:'l',allbooks:'l',cap:'b',chapters:'b',links:'lvb'};
+let consulta=null;
+function alLector(enlace){
+ const regreso={hash:location.hash,root,oldRoot,path,trail,pointer,filters,camara:G.camara(),
+   abierta:panel.classList.contains('open'),panel:panel.scrollTop,griego:$('greek')?.querySelector('.verse')?.scrollTop,
+   consulta:dlg.open?consulta:null,alto:dlg.scrollTop};
+ try{history.replaceState({...history.state,cnEstudio:regreso},'')}catch{}
+ close();location.hash=enlace.getAttribute('href')
+}
+async function volver(r){
+ path=Array.isArray(r.path)&&r.path.every(M.valid)?r.path:[];
+ shared=M.common(path[0],path[path.length-1]);
+ if(Array.isArray(r.trail)&&r.trail.every(M.valid)&&r.trail[r.pointer]===r.root){
+   trail=r.trail;pointer=r.pointer
+ }else{trail=[r.root];pointer=0}
+ for(const k of Object.keys(filters))if(typeof r.filters?.[k]==='boolean')filters[k]=r.filters[k];
+ legend();orb=!!r.camara?.orbit;
+ for(const b of $('switch').children)b.setAttribute('aria-pressed',String(b.dataset.a===(orb?'orbit':'flat')));
+ const carga=focus(r.root,{init:true,path:true,history:true,open:r.abierta,retorno:true,anterior:M.valid(r.oldRoot)?r.oldRoot:''});
+ G.restaurar(r.camara);
+ const ticket=seq,actual=()=>ticket===seq&&lector.vigente();
+ const q=r.consulta;
+ if(q&&Object.prototype.hasOwnProperty.call(consultas,q.a)&&consultas[q.a].includes(root[0])){
+   const token=q.a==='token';
+   if(!token||('v'+q.vi===root&&Number.isInteger(+q.k)&&M.V[q.vi].ls[+q.k]!=null)){
+     try{await operate(q.a,q.k,{dataset:{vi:q.vi}})}catch{if(actual())toast('Vuelve a abrir la ficha para consultar los datos.')}
+   }
+ }
+ await carga;
+ if(!actual())return;
+ const recolocar=()=>{
+   if(!actual())return;
+   panel.scrollTop=r.panel||0;
+   const griego=$('greek')?.querySelector('.verse');
+   if(griego)griego.scrollTop=r.griego||0;
+   if(dlg.open)dlg.scrollTop=r.alto||0
+ };
+ recolocar();
+ if(document.fonts.status==='loading')document.fonts.ready.then(recolocar)
+}
 async function operate(a,k,b){
  if(!M)return;
+ if(Object.prototype.hasOwnProperty.call(consultas,a))consulta={a,k,vi:b?.dataset.vi};
  switch(a){
  case 'go':case 'step':enter(k);break;
  case 'capas':{
@@ -1687,14 +1779,17 @@ async function operate(a,k,b){
  case 'links':openLinks();break;
  case 'refs':{
    const i=+root.slice(1),s=seq,d=await chapter(M.V[i]);if(seq!==s)break;
-   modal('Referencias de '+M.name(root),verseTokens(i,d[0])+hr+referenceList(i,d[1],Infinity)+hr+link(M.url(root),'Abrir el verso en BiEx'));break;
+   modal('Referencias de '+M.name(root),verseTokens(i,d[0])+zonaLectura+hr+referenceList(i,d[1],Infinity)+hr+link(M.url(root),'Abrir el verso en BiEx'));
+   await lecturaBiex(i,dlg);break;
  }
  case 'av':case 'readref':await readRef(+b.dataset.vi,+k);break;
  case 'token':{
    const vi=+b.dataset.vi,n=M.V[vi],s=seq,d=await chapter(n);if(seq!==s)break;
-   const [f,mi]=d[0][+k],li=n.ls[+k];
-   modal(f,analisisVisual(mi)+hr+labelled('Lema')+row('l'+li)+hr+link(M.url('v'+vi),'Ver el análisis del verso en BiEx'));break
+   const [f,mi,tr]=d[0][+k],li=n.ls[+k];
+   const traduccion='<div class="glosa-verso">'+labelled('BiEx · '+M.name('v'+vi))+'<p lang="es">'+esc(tr||'Sin traducción fijada')+'</p></div>';
+   modal(f,traduccion+analisisVisual(mi)+hr+labelled('Lema')+row('l'+li)+hr+link(M.url('v'+vi),'Ver el análisis del verso en BiEx'));break
  }
+ case 'leer':await lecturaBiex(+k,b.closest('.box,#detail'));break;
  case 'retry':detail();break;
  case 'help':help();break;
  case 'prefs':settings();break;
@@ -1719,6 +1814,10 @@ async function operate(a,k,b){
  }
 }
 zona.addEventListener('click',e=>{
+ const enlace=e.target.closest('a[data-lector]');
+ if(enlace&&!e.defaultPrevented&&!e.button&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){
+   e.preventDefault();alLector(enlace);return
+ }
  const b=e.target.closest('button[data-a]');if(!b||b.disabled)return;
  operate(b.dataset.a,b.dataset.k,b).catch(error=>{console.error(error);if(dlg.open)dlg.querySelector('.box').insertAdjacentHTML('afterbegin','<p class="error">No se pudo completar la consulta. Inténtalo de nuevo.</p>');else toast('La consulta falló. Vuelve a intentarlo.')});
 });
@@ -1766,14 +1865,17 @@ async function init(){
    prefs();if(page==='map')G.view(root,filters,detalleMapa(),false)
  });
  ajustes.observe(document.documentElement,{attributes:true,attributeFilter:['data-mov','data-ligero','data-theme','data-letra']});
- const k=lector.punto,[from,to]=k.split('~');
- if(M.valid(from)&&M.valid(to)&&from!==to){
+ const k=lector.punto,[from,to]=k.split('~'),regreso=history.state?.cnEstudio;
+ if(regreso?.hash===location.hash&&M.valid(regreso.root)){
+   try{history.replaceState({...history.state,cnEstudio:null},'')}catch{}
+   await volver(regreso)
+ }else if(M.valid(from)&&M.valid(to)&&from!==to){
    path=M.route(from,to,false);shared=M.common(from,to);focus(from,{init:true,path:true});
  }else{
    focus(M.valid(k)?k:'l508',{init:true});
    if(k==='biblioteca')select('books');
  }
- requestAnimationFrame(()=>setTimeout(()=>porPartes(M.preparar()),0));
+ requestAnimationFrame(()=>setTimeout(()=>porPartes(M.preparar(),()=>lector.vigente()&&!document.hidden),0));
 }
 await init();
 };
