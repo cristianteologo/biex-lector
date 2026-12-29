@@ -22,6 +22,10 @@ const URL = process.argv[2] || "http://127.0.0.1:8766/index.html";
     p.on("pageerror", (e) => { console.log("✗ error de la página: " + e.message); fallos++; });
     await p.addInitScript(() => localStorage.setItem("biex:intro:visto", "1"));
     const ruta = "#/constelacion?punto=v2025", destino = "#/LUK/6/a/32";
+    // Las variantes pueden llegar después de que se haya asentado el verso en la pantalla.
+    let mostrar;
+    const variantes = new Promise((resolver) => { mostrar = resolver; });
+    await p.route("**/datos/manuscritos/LUK/6.json*", async (r) => { await variantes; await r.continue(); });
     await p.goto(URL + ruta);
     await p.locator("#summary").filter({ hasText: "lemas" }).waitFor({ state: "attached" });
     await p.locator("#handle").tap();
@@ -41,11 +45,20 @@ const URL = process.argv[2] || "http://127.0.0.1:8766/index.html";
     const tarjeta = p.locator('#v32.av .pal[data-i="' + i + '"] .tr');
     await tarjeta.waitFor();
     const traduccion = await tarjeta.textContent();
+    await p.evaluate(() => document.fonts.ready);
+    await p.waitForTimeout(450);
+    const alto = () => p.locator("#v32").evaluate((el) => el.getBoundingClientRect().top);
+    const antes = await alto();
+    mostrar();
+    await p.locator("#vista .av .vm-pts").first().waitFor({ state: "attached" });
+    const despues = await alto();
+    const visible = despues >= 0 && despues < await p.evaluate(() => innerHeight) && Math.abs(antes - despues) <= 1;
+    if (!visible) console.log("✗ Salto del verso tras las variantes", antes, despues);
     const misma = p.context().pages().length === 1 && await p.evaluate(() => location.hash) === destino;
     await p.goBack();
     await ficha.locator("#mt").waitFor();
     await verso.waitFor();
-    const ok = misma && await p.evaluate(() => location.hash) === ruta && await ficha.locator("#mt").textContent() === "ἁμαρτωλοὶ"
+    const ok = visible && misma && await p.evaluate(() => location.hash) === ruta && await ficha.locator("#mt").textContent() === "ἁμαρτωλοὶ"
       && glosa === traduccion && !!glosa && await ficha.locator(".glosa-verso p").textContent() === glosa
       && !!texto.trim() && await verso.textContent() === texto && Math.abs(await posicion() - y) <= 1;
     console.log((ok ? "✓ " : "✗ ") + "Constelación · Lc 6:32 · Análisis y regreso a la forma, la traducción y la posición");

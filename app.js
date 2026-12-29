@@ -3619,7 +3619,7 @@
       } else velar(false);
     } else enfocar(v, i);
     juegoCapitulo(c, cap, modo);
-    if (!conPuntos) aplicarVariantesCapitulo(c, cap, modo, versos);
+    if (!conPuntos) aplicarVariantesCapitulo(c, cap, modo, versos, v);
     // L77 (2): las variantes del capítulo siguiente (unos 10 KB, que se iban a pedir al pasar a él), en calma, para que ya estén
     if (cap < b.caps.length && prefs.varMs !== false) setTimeout(() => { if (esc.libro === c && esc.cap === cap && !redLenta() && !document.hidden) prepararPuntos(c, cap, cap + 1); }, 1500);
     // Mientras se lee (solo con buena conexión), precarga análisis, referencias, léxico y manuscritos del capítulo para abrir palabras y notas al instante sin saltos
@@ -7981,7 +7981,7 @@
     if (prefs.varMs === false) return;
     msCap(c, cap).then((MC) => { if (MC && zona.isConnected !== false) marcarPalsVariantes(MC[String(v)], [...zona.children].filter((x) => x.classList.contains("pal"))); }).catch(() => {});
   }
-  async function aplicarVariantesCapitulo(c, cap, modo, versos) {
+  async function aplicarVariantesCapitulo(c, cap, modo, versos, v) {
     if (prefs.varMs === false) return;
     let MC = null, A = null;
     try {
@@ -7995,7 +7995,21 @@
     if (!MC || !sigue()) return;
     // L87: primero se pinta el texto; luego los puntos, por tandas cortas, para que ningún toque espere
     await trasPintar(); if (!sigue()) return;
-    if (modo === "a") { ponerVariantes(null, c, cap, modo, versos, MC, A); return; }
+    if (modo === "a") {
+      // Desde la Constelación, los puntos pueden añadir filas por encima del verso ya enfocado.
+      // Se compensa solo su desplazamiento durante esta inserción, respetando el lugar que se está leyendo.
+      const desdeMapa = v != null && /^#\/constelacion(?:\?|$)/.test(RP.previa || "");
+      const enVista = (el) => { const top = el.getBoundingClientRect().top; return top >= 0 && top < window.innerHeight; };
+      const destino = desdeMapa && document.getElementById("v" + v);
+      const ancla = destino && (enVista(destino) ? destino : [...destino.parentNode.children].find(enVista));
+      const antes = ancla && ancla.getBoundingClientRect().top;
+      const actual = desdeMapa && !ancla ? capturarAncla(true) : null;
+      ponerVariantes(null, c, cap, modo, versos, MC, A);
+      const y = ancla ? window.scrollY + ancla.getBoundingClientRect().top - antes
+        : actual && !actual.tope ? yDeAncla(actual) : null;
+      if (y != null && Math.abs(y - window.scrollY) > 1) { RP.fin = performance.now(); saltarA(Math.round(y)); }
+      return;
+    }
     const con = conVariantes(versos, MC);
     for (let i = 0; i < con.length;) {
       const t0 = performance.now();
