@@ -3648,11 +3648,12 @@ html[data-mov="no"] .l49-card{animation:none}
   const bloquesVista = () => (S.cont ? Array.from(S.cont.querySelectorAll(".panel.jg > *")) : []);
   function anotarVista() {
     if (!MV.k || MV.pend || !enJuego()) return;
-    const borde = bordeVista(), l = bloquesVista(), y = Math.round(window.scrollY);
+    // La barra se retira al desplazarse. Sus coordenadas cambian incluso si el texto está quieto.
+    const l = bloquesVista(), y = Math.round(window.scrollY);
     let i = -1, o = 0;
-    if (y > 4) for (let n = 0; n < l.length; n++) { const r = l[n].getBoundingClientRect(); if (r.bottom > borde + 1) { i = n; o = Math.round(r.top - borde); break; } }
+    if (y > 4) for (let n = 0; n < l.length; n++) { const r = l[n].getBoundingClientRect(); if (r.bottom > 1) { i = n; o = Math.round(r.top); break; } }
     const alFin = y > 4 && document.documentElement.scrollHeight - (y + window.innerHeight) < 6;
-    MV.pos[MV.k] = y > 4 ? { y, i, o, fin: alFin ? 1 : 0 } : null;
+    MV.pos[MV.k] = y > 4 ? { y, i, o, b0: 1, fin: alFin ? 1 : 0 } : null;
     if (S.cont) anotarAlturas(S.cont.querySelector(".panel.jg"));
     clearTimeout(MV.ts); MV.ts = setTimeout(() => { try { const ks = Object.keys(MV.pos); if (ks.length > 40) delete MV.pos[ks[0]]; sessionStorage.setItem("biex:jg:vista", JSON.stringify(MV.pos)); } catch (e) { /* sin almacenamiento */ } }, 400);
   }
