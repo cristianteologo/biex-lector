@@ -7411,7 +7411,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { "constelacion/estudio": "f7a266ab6e", busqueda: "7e265873f3", juego: "7761b4c5dd", paralelos: "ebe2dfcf18", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { "constelacion/estudio": "7bd6c923ca", busqueda: "7e265873f3", juego: "7761b4c5dd", paralelos: "ebe2dfcf18", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -16887,11 +16887,11 @@
       const [buffer] = await Promise.all([posiciones, tablas(), lexico(), cargarScript("constelacion/estudio")]);
       if (!vigente()) return;
       const punto = opciones.get("punto") || (opciones.has("lema") ? "l" + opciones.get("lema") : "");
-      const contexto = { T, LX, D, LIBROS_REF, AV_NOMBRES, analisis, refsDe, cargarAV, punto, vigente, origen: BASES[baseOk] || "",
+      const contexto = { T, LX, D, LIBROS_REF, AV_NOMBRES, analisis, refsDe, cargarAV, lectura, txtVersoL, punto, vigente, origen: BASES[baseOk] || "",
         guardar: (k) => {
           if (!vigente()) return;
           const ruta = "#/constelacion" + (k ? "?punto=" + k : "");
-          try { history.replaceState(history.state, "", urlHash(ruta)); } catch (e) { /* algunos marcos impiden cambiar la dirección */ }
+          try { history.replaceState(history.state, "", urlHash(ruta)); RP.actual = ruta; } catch (e) { /* algunos marcos impiden cambiar la dirección */ }
         }
       };
       if (typeof redEstudio.abrir !== "function") {
