@@ -17,8 +17,7 @@ const COMPARTIDAS = new Set(("act activo adelante an-parcial anadido ap barra bl
   "p1 p2 panel panel-cab pulso ref rx-av-f s saltos-rap sel si sig sin t tab-oculta trad vl vn vs x").split(" "));
 // Animaciones que hoy cambian otra propiedad (⚠). Quien pase una a transform u opacity la quita de aquí.
 const CONOCIDAS = {
-  tinta: "filter, una sola vez al entrar", "g-entra": "filter, una sola vez al cambiar de escena", "g-sale": "filter, una sola vez al cambiar de escena",
-  "g-texto": "filter, una sola vez al cambiar de texto", "pu-resplandor": "filter, en la presentación de apertura",
+  "pu-resplandor": "filter, en la presentación de apertura",
   destello: "box-shadow, destello breve", palHalo: "box-shadow, destello breve", selHalo: "box-shadow, destello breve", msLate: "box-shadow, destello breve",
   msBrillo: "box-shadow, destello breve", faroResaltar: "box-shadow, destello breve", "marcado-sale": "fondo y box-shadow, una sola vez",
   aroLlena: "trazo del aro, una sola vez", brilloHe: "pendiente de corregir: background-position sin fin en el hebreo del encabezado",
@@ -69,6 +68,20 @@ function revisar(hojas, fallos, avisos) {
 // Las hojas: los .css del repositorio y las que los scripts escriben como texto
 const hojas = cp.execFileSync("git", ["ls-files", "-z", "*.css"], { cwd: RAIZ, encoding: "utf8" }).split("\0").filter(Boolean).map((f) => ({ archivo: f, linea: 1, css: leer(f) }));
 const fallos = [], avisos = new Set(); let enScripts = 0, juego = null;
+// También cubre estilos en línea y fotogramas de Web Animations. No confundir
+// con el método de foco de los campos ni con las sombras de los controles.
+function desenfoque(texto) {
+  return /(?:^|[^.\w-])blur\s*\(|<feGaussianBlur\b/i.test(texto);
+}
+if (!desenfoque("backdrop-filter:blur(3px)") || !desenfoque('filter: "blur(1px)"') ||
+    !desenfoque('<feGaussianBlur stdDeviation="2"/>') || desenfoque('campo.blur()')) {
+  throw Error("Revisar la detección de filtros de desenfoque");
+}
+for (const archivo of [...hojas.map((h) => h.archivo), "app.js", "juego.js", "intro.js", "intro-cargador.js",
+  "arte_ola7.js", "busqueda.js", "paralelos.js", "ser3d.js", "coloso3d.js", "constelacion/estudio.js",
+  "wix/acceso.plantilla.js", "wix/acceso.js"]) {
+  if (desenfoque(leer(archivo))) fallos.push("✗ " + archivo + " aplica un filtro de desenfoque");
+}
 for (const f of ["app.js", "juego.js", "busqueda.js", "paralelos.js", "intro.js", "intro-cargador.js"]) {
   const src = leer(f);
   walk.full(acorn.parse(src, { ecmaVersion: "latest", locations: true }), (n) => {
