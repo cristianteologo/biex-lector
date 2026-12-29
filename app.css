@@ -3235,7 +3235,7 @@ button.rx-cab[aria-expanded="true"] .rx-n b { color: var(--oro); }
 /* Y2 (BiEx, 13-nov-2026, 18:26): créditos plegados dentro de las ventanas */
 details > summary { min-height: 24px; box-sizing: border-box; }
 .cred-pleg { margin: 14px 0 0; text-align: right; font-family: var(--f-ui); }
-.cred-pleg > summary { display: inline-flex; align-items: center; gap: .3em; min-height: 24px; list-style: none; cursor: pointer; font-size: .6rem; letter-spacing: .08em; color: var(--tenue); opacity: .75; padding: 4px 0; }
+.cred-pleg > summary { display: inline-flex; align-items: center; gap: .3em; min-height: 24px; list-style: none; cursor: pointer; font-size: .6rem; letter-spacing: .08em; color: var(--tenue); padding: 4px 0; }
 .cred-pleg > summary::-webkit-details-marker { display: none; }
 .cred-pleg > summary::after { content: " +"; }
 .cred-pleg[open] > summary::after { content: " −"; }
