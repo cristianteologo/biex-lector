@@ -3104,7 +3104,11 @@
     };
     const cabeA = (k, aire) => { hoja.style.setProperty("--esc", k); return es.offsetHeight + gr.offsetHeight <= hoja.clientHeight - aire && es.scrollWidth <= es.clientWidth + 1 && gr.scrollWidth <= gr.clientWidth + 1; };
     // el verso corto crece hasta llenar la hoja con aire alrededor; el largo va a su medida
-    const cabe = () => cabeA(1.24, 72) || cabeA(1.12, 64) || cabeA(1, 28);
+    // Entre el diseño móvil y el de escritorio, ajustar la cita a la hoja antes de buscar otra.
+    // Mantener libres el espacio entre las dos escrituras y los márgenes de la hoja.
+    const intermedia = matchMedia("(min-width: 700px) and (max-width: 899.98px)");
+    const cabe = () => cabeA(1.24, 72) || cabeA(1.12, 64) || cabeA(1, 28) ||
+      (intermedia.matches && (cabeA(.98, 28) || cabeA(.86, 28) || cabeA(.76, 28) || cabeA(.70, 28)));
     async function abrir(j) {
       const V = R.V; if (!V) return;
       pareja(j, true);
