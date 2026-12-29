@@ -1080,7 +1080,7 @@
   }
 
   // ------------------------------------------------------------------ aparato del verso: erudito y explicado
-  const CAT = { wlc: "Nota de la WLC", qk: "Lo escrito y lo leído", acc: "Acentos", var: "Otros manuscritos y ediciones", cot: "Cotejo por revisar", rev: "Revisado", sw: "Aparato de Swete",
+  const CAT = { wlc: "Nota de la WLC", uxlc: "Nota de la UXLC", qk: "Lo escrito y lo leído", acc: "Acentos", var: "Otros manuscritos y ediciones", cot: "Cotejo por revisar", rev: "Revisado", sw: "Aparato de Swete",
     mg: "Impreso", nab: "Nablus 6", lag: "Laguna por cotejar", cp: "Corregido con la segunda copia", br: "Brenton (1851)" };
   // lo que quiere decir cada nota
   const LLANO = {
@@ -1098,6 +1098,22 @@
       for (const [cod, t] of Object.entries(LLANO)) if (s.startsWith((NOTA_COD[cod] || "").slice(0, 20))) return [t];
       if (/BHQ|BHS/.test(s)) return ["Los editores de la Westminster (WLC) comprobaron aquí el códice frente a las ediciones impresas de Stuttgart (BHS) y la nueva Biblia Hebraica Quinta (BHQ); la nota dice en qué se apartan."];
       return null;
+    }
+    if (cat === "uxlc") {
+      const m = /^Nota UXLC «([^»]+)»/.exec(s);
+      if (m) {
+        if (LLANO[m[1]]) return [LLANO[m[1]]];
+        if (m[1] === "c") return ["Los editores de la UXLC comprobaron esta forma en las fotografías del Codex [Códice] Leningradensis y confirman que el códice escribe así, aunque otras ediciones impriman distinto."];
+        if (m[1] === "t") return ["En la fotografía del códice este signo no se distingue con certeza completa; se anota para revisarlo con lupa."];
+        if (m[1] === "q") return ["El códice o la tradición masorética anotan aquí una lectura marginal (lo leído, ", T("קְרֵי"), ") que la UXLC registra con una forma distinta a la habitual."];
+        if (m[1] === "d" || m[1] === "m") return ["Marca un matiz de acentuación masorética entre la UXLC y otras ediciones impresas, sin cambiar las consonantes ni las vocales."];
+        if (m[1] === "y") return ["La tradición masorética señala que la consonante anterior es «sobrante» (yatir): se conserva escrita en el códice, aunque no se pronuncia en la lectura tradicional."];
+        if (m[1] === "X") return ["Este verso no aparece en el códice; se conserva la numeración para no desfasar los versos que siguen."];
+        return ["Nota textual de la edición UXLC 2.6 sobre la transcripción del códice."];
+      }
+      if (/^UXLC 2\.6, corrección/.test(s)) return ["La edición UXLC 2.6 corrige aquí la transcripción digital anterior tras comprobar las fotografías del Codex [Códice] Leningradensis; se conserva el registro exacto de esa corrección."];
+      if (/^Tramo no alineado/.test(s)) return ["En este punto la UXLC 2.6 y la WLC/OSHB dividen o agrupan las palabras de modo distinto; mientras se revisa una por una contra la fotografía del códice, se conserva el texto y la morfología de OSHB."];
+      return ["Nota textual de la edición UXLC 2.6 frente al códice."];
     }
     if (cat === "acc") return ["Los acentos masoréticos marcan la melodía de la lectura y cómo se agrupan las palabras; aquí el códice admite otra lectura de ellos, sin cambiar las letras."];
     if (cat === "var") return ["Otros manuscritos masoréticos (el códice de Alepo, del siglo X d.H.D.) o ediciones impresas (la BHS, la segunda Biblia rabínica de 1524–1525 d.H.D.) leen así. Si dice «cambia el sentido», la diferencia altera lo que se entiende."];
