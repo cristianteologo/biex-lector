@@ -650,7 +650,7 @@
   window.addEventListener("scroll", pedirGuiaLectura, { passive: true });
   window.addEventListener("hashchange", () => setTimeout(pedirGuiaLectura, 160));
   aplicarAp();
-  const TEMAS_OK = new Set(["dark", "light", "sepia", "indigo"]);
+  const TEMAS_OK = new Set(["dark", "light", "sepia", "indigo", "cosmos"]);
   // (BiEx, 5-dic-2026: «Rota para todos, pero en el intermedio si hay cambios de los lectores, se respeta, hasta la siguiente
   // rotación que vuelve a aplicarse a todos») Cada semana UTC, de domingo a sábado, el tema de la rotación (índigo y oscuro,
   // alternando desde el domingo 13-dic-2026; antes, índigo) se aplica a todos; lo que cada lector elija en esa semana se respeta
@@ -2723,7 +2723,8 @@
             ["tangerine", op("Cancilleresca", "Caligrafía estilizada de trazos amplios (Tangerine)"), null, { class: "f-tangerine" }],
             ["uncial", op("Uncial antigua", "Caligrafía histórica de códice antiguo (Uncial Antiqua)"), null, { class: "f-uncial" }]], "ap-ops ap-letras")),
           fila("Interlineado", grupo("inter", [["normal", op("Normal")], ["amplio", op("Amplio", "Más aire entre las líneas")]])),
-          fila("Tema", grupo("tema", [["dark", op("Oscuro", "Negro, marfil y oro")], ["light", op("Pergamino", "Fondo claro, tinta oscura")], ["sepia", op("Sepia nocturno", "Obsidiana cálida y marfil")], ["indigo", op("Códice índigo", "Azul noche profundo y oro")]])),
+          fila("Tema", grupo("tema", [["dark", op("Oscuro", "Negro, marfil y oro")], ["light", op("Pergamino", "Fondo claro, tinta oscura")], ["sepia", op("Sepia nocturno", "Obsidiana cálida y marfil")], ["indigo", op("Códice índigo", "Azul noche profundo y oro")],
+            ["cosmos", op("Constelación", "Nebulosas, oro y azul celeste"), null, { class: "ap-cosmos" }]])),
           fila("Brillo", grupo("luz", [["", op("Habitual", "El brillo de siempre")], ["suave", op("Suave", "Negro puro y luces tenues: descansa la vista")]])),
           fila("Griego", grupo("caja", [["min", op("αβγ", "Minúsculas con acentos y espíritus", "grc")], ["may", op("ΑΒΓ", "Mayúsculas sin marcas, como los códices unciales", "grc")]])),
           fila("Superíndice neutro (ⁿ) en lugares y letras", grupo("supN", [
@@ -4186,7 +4187,7 @@
     // atención»): en vez de los dos botones perlados, tres pestañas contenidas; la elegida se recuerda al volver con Atrás.
     abrirModal(() => {
       const titEl = h("b"), subEl = h("small");
-      const paneles = { nv: h("div", { class: "bib-nv" }, h("label", { class: "libs-lupa-c" }, svg(ICO.buscar), lupa), h("div", { class: "nav-libros todos por-grupos" }, grupos, nada)) };
+      const paneles = { nv: h("div", { class: "bib-nv" }, h("label", { class: "libs-lupa-c" }, svg(ICO.buscar), lupa), h("button", { class: "btn chico", type: "button", onclick: () => irDesdeModal("#/constelacion?punto=biblioteca", { reabrir: true }) }, svg(ICO.libros), "Ver el estante de la Constelación"), h("div", { class: "nav-libros todos por-grupos" }, grupos, nada)) };
       const cont = h("div", { class: "bib-cont" });
       // el título es siempre «Biblioteca» y el subtítulo dice qué se ve en una sola línea: la cabecera nunca cambia de alto al
       // cambiar de pestaña (antes el título pasaba de «Los 27 libros» a «Literatura apócrifa y gnóstica» y empujaba todo 14 px)
@@ -7402,7 +7403,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "7e265873f3", juego: "7761b4c5dd", paralelos: "ebe2dfcf18", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { "constelacion/estudio": "bf08479d48", busqueda: "7e265873f3", juego: "7761b4c5dd", paralelos: "ebe2dfcf18", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -16865,9 +16866,40 @@
     requestAnimationFrame(() => { if (zona.isConnected) motorConstelacion(zona, grafo, { mini: true }); });
     return card;
   }
+  async function constelacionEstudio(opciones) {
+    const panel = h("section", { class: "cn-estudio", "aria-label": "Constelación de estudio" }, cargando("Trazando la constelación…"));
+    vista().replaceChildren(panel);
+    const origen = (BASES[baseOk] || "");
+    const posiciones = fetchConTope(origen + "constelacion/indice.bin?v=5b7eb2637a", null, 12000).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
+    const vigente = () => panel.isConnected && /^#\/constelacion(?:\?|$)/.test(location.hash);
+    try {
+      const [buffer] = await Promise.all([posiciones, tablas(), lexico(), cargarScript("constelacion/estudio")]);
+      if (!vigente()) return;
+      const punto = opciones.get("punto") || (opciones.has("lema") ? "l" + opciones.get("lema") : "");
+      const contexto = { T, LX, D, LIBROS_REF, AV_NOMBRES, analisis, refsDe, cargarAV, punto, vigente, origen: BASES[baseOk] || "",
+        guardar: (k) => {
+          if (!vigente()) return;
+          const ruta = "#/constelacion" + (k ? "?punto=" + k : "");
+          try { history.replaceState(history.state, "", urlHash(ruta)); } catch (e) { /* algunos marcos impiden cambiar la dirección */ }
+        }
+      };
+      await window.BiExConstelacion(panel, contexto, buffer);
+    } catch (e) {
+      if (!vigente()) return;
+      vista().replaceChildren(h("div", { class: "in" }, barraVolver(), h("p", { class: "nota-ui", text: "No se pudo abrir la red de estudio con esta copia. Puedes recargar o consultar las capas del léxico." }),
+        h("button", { type: "button", class: "btn", text: "Reintentar", onclick: () => constelacionEstudio(opciones) }),
+        h("a", { class: "btn", href: "#/constelacion?capa=lexico", text: "Ver las capas" })));
+    }
+  }
+
   async function vistaConstelacion(queryStr) {
     document.title = "Constelación del léxico y notas · BiEx";
     navActual("#/buscar");
+    const entrada = new URLSearchParams(queryStr || "");
+    if (!entrada.has("capa") && !entrada.has("raiz") && !entrada.has("libro") && Element.prototype.attachShadow && window.ResizeObserver && typeof HTMLDialogElement !== "undefined" && HTMLDialogElement.prototype.showModal) {
+      alTope();
+      return constelacionEstudio(entrada);
+    }
     if (!T || !LX) vista().replaceChildren(cargando("Trazando la constelación…"));
     alTope();
     try { await Promise.all([tablas(), lexico()]); } catch (e) { vista().replaceChildren(fallo("No se pudo cargar el léxico.")); return; }
@@ -16950,6 +16982,7 @@
         h("span", { class: "eyebrow", text: "Cartógrafo interactivo · red de conexiones" }),
         h("h1", { class: "texto", text: "Constelación del léxico" }),
         h("p", { class: "q-lead", text: "Sirve para ver cómo una familia de palabras recorre la Nueva Voluntad. Toca una estrella y se abre su ficha: la palabra, su familia, los versos donde aparece y los pasajes que se enlazan." })),
+      h("a", { class: "btn chico oro", href: "#/constelacion" + (lemaSel != null ? "?lema=" + lemaSel : "") }, svg(ICO.constelacion), "Red de estudio"),
       guiaSeccion("constelacion"),
       h("div", { class: "cn-ctl" }, barraCapas, h("div", { class: "cn-fila" }, buscarIn), zonaPresets),
       zonaMapa)));

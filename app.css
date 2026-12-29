@@ -6131,3 +6131,35 @@ html[data-dal="az"]:not([data-theme="light"]) { --ef-fg: #ffa6cc; --ef-bg: rgba(
 html[data-dal="az"][data-theme="light"] { --ef-fg: #7d1142; --ef-bg: rgba(125, 17, 66, .08); --ef-bd: rgba(125, 17, 66, .48); }
 html[data-dal="mono"] { --ef-fg: var(--tinta); --ef-bg: var(--hoja-3); --ef-bd: var(--tinta); }
 
+
+/* Constelación. Solo se aplica al elegirla en Apariencia. */
+:root[data-theme="cosmos"] {
+  --bg:#070c16; --bg-2:#0b1222; --hoja:#10192c; --hoja-2:#142038; --hoja-3:#202e49;
+  --tinta:#f5f3ee; --tinta-2:#d6dced; --tenue:#abb9d2; --sobre-oro:#080f21;
+  --oro:#e9c483; --oro-vivo:#ffe5ae; --oro-2:#ae8953; --oro-suave:rgba(239,200,132,.12);
+  --linea:rgba(164,201,248,.29); --linea-2:rgba(176,200,255,.15);
+  --ed-azul:#94d8fc; --ed-gris:#adbad0; --ed-naranja:#fab886;
+  --cielo-estudio:linear-gradient(110deg,#07112566,#090f1eaa 46%,#100f2d44),url("img/constelacion.webp") center 44% / cover;
+}
+:root[data-theme="cosmos"][data-luz="suave"] {
+  --bg:#04070f; --bg-2:#060b18; --hoja:#0c1425; --hoja-2:#111b30; --hoja-3:#1b2741;
+  --tinta:#e1e0de; --tinta-2:#c8d1e2; --tenue:#9eacc5; --oro-vivo:#eed59f;
+}
+:root[data-theme="cosmos"] .hero { background:var(--cielo-estudio); }
+:root[data-theme="cosmos"] .hero-tit h1 { color:var(--oro-vivo); text-shadow:0 2px 8px #050919,0 0 32px #79bcff47; }
+:root[data-theme="cosmos"] .hero-tit :is(p,.hero-enlace){color:var(--tinta-2)}
+:root[data-theme="cosmos"] .dic-e {
+  background:radial-gradient(ellipse at 100% 0%,#34376660,transparent 55%),linear-gradient(115deg,#13305a42,transparent 55%),var(--hoja);
+  border-color:var(--linea); box-shadow:inset 0 1px 0 #b8cefa17,0 10px 28px #03071329;
+}
+:root[data-theme="cosmos"] .dic-t b{color:#94e3f8}
+:root[data-theme="cosmos"] .dic-e:nth-of-type(even) .dic-t b{color:#d8bbff}
+:root[data-theme="cosmos"].jg-con-muelle #vista {
+  background:linear-gradient(0deg,var(--bg) 0%,transparent 74%),var(--cielo-estudio);
+  background-size:100% 440px,100% 440px,cover; background-repeat:no-repeat;
+  --hoja:#0d192f; --hoja-2:#192943; --linea:rgba(147,203,246,.32);
+}
+:root[data-theme="cosmos"] .barra { background:linear-gradient(102deg,#0d172afa,#070d19f5 47%,#15142afa); border-color:var(--linea); }
+.ap-ops button.ap-cosmos { background:linear-gradient(108deg,#060f21e8 20%,#121834b8),url("img/constelacion.webp") center 38%/cover; color:#ffe5ae; }
+.ap-ops button.ap-cosmos small { color:#d6dced; }
+.cn-estudio { display:block; position:relative; width:100%; height:calc(100vh - var(--alto)); height:calc(100dvh - var(--alto) - env(safe-area-inset-top,0px)); min-height:270px; background:#070c16; }
