@@ -7,9 +7,10 @@
 //   5) la Arena (Mateo 7:24) entre por su calendario: su tarjeta avise de la brecha que resbala, la brecha resbale y se quede quieta sobre la peña,
 //      el golpe dado allí llegue al servidor y la tarjeta final muestre su verso, el de los datos;
 //   6) donde no puede ir (sin WebGL2, con otro Coloso, sin cargas, con «Sin animaciones» o si su archivo no llega) quede el combate de siempre.
+//   7) las manos de los tres Colosos tengan cinco dedos articulados sin caras que los unan.
 // El juego va simulado: nada llega al servidor. Los límites con que él juzga cada ataque no se prueban aquí.
 // Uso: python3 -m http.server 8766 (en la raíz del repositorio) y node .github/pruebas/arena.js [url]
-// Opcional: SOLO=pelea|pena|casos  CAPTURAS=carpeta  AUTOPRUEBA=1 (no deja llegar el archivo de la arena y comprueba que la prueba lo ve)
+// Opcional: SOLO=pelea|pena|casos|manos  CAPTURAS=carpeta  AUTOPRUEBA=1 (no deja llegar el archivo de la arena y comprueba que la prueba lo ve)
 require("./aislar"); // ninguna prueba llama al servidor real del juego ni al sitio publicado (aislar.js)
 const { chromium } = require("playwright");
 const fs = require("fs"), path = require("path");
@@ -59,6 +60,45 @@ async function abrir(b, { jefe = "ruido", cargas = 6, quieto = false, sinGL = fa
   await p.evaluate(() => { location.hash = "#/escudrina/coloso"; }); await p.waitForSelector(".jg-col-escena", { timeout: 60000 }); await p.waitForTimeout(900);
   return { p, E, errores, cerrar: () => ctx.close() };
 }
+// Probar los dos archivos distribuidos en el mismo orden que el hilo de la arena.
+// Cada vértice empaquetado lleva los dos huesos en los bytes 16 y 17 de 20.
+// Solo la palma puede servir de unión. Una cara entre dos dedos se estira al cerrar el puño.
+function manos(juzga) {
+  const vm = require("node:vm");
+  const fuente = (f) => fs.readFileSync(path.join(__dirname, "../..", f), "utf8");
+  let respuesta;
+  const hilo = vm.createContext({ postMessage: (r) => { respuesta = r; } });
+  hilo.self = hilo;
+  hilo.importScripts = () => vm.runInContext(fuente("coloso3d.js"), hilo, { timeout: 5000 });
+  vm.runInContext(fuente("ser3d.js"), hilo, { timeout: 5000 });
+  for (const id of ["ruido", "credulidad", "arena"]) {
+    respuesta = null;
+    hilo.onmessage({ data: { id: 1, que: "coloso", semilla: 7, op: { id, fuente: "coloso3d.js" } } });
+    if (!respuesta?.D?.M) throw Error(respuesta?.mal || "No llegó la figura de " + id);
+    const { M, DED } = respuesta.D;
+    for (const i of [0, 1]) {
+      const g = M.grupos["mano" + i], inicio = g.i / 2, huesos = new Set();
+      let puentes = 0;
+      for (let k = inicio; k < inicio + g.n; k += 3) {
+        let dedo = -1;
+        for (let j = 0; j < 3; j++) {
+          const v = g.v + M.ib[k + j] * 20;
+          for (const h of [M.vb[v + 16], M.vb[v + 17]]) {
+            if (h < 8) continue;
+            const d = Math.floor((h - 8 - 10 * i) / 2);
+            if (d < 0 || d > 4) throw Error("Hueso ajeno a la mano");
+            if (dedo >= 0 && dedo !== d) puentes++;
+            dedo = d;
+            huesos.add(h);
+          }
+        }
+      }
+      juzga(DED[i].D.length === 5 && huesos.size === 10 && !puentes,
+        id + " · mano " + (i ? "izquierda" : "derecha") + " con cinco dedos y sin caras entre dedos distintos");
+    }
+  }
+}
+
 const mira = (p) => p.evaluate(() => {
   const b = document.querySelector(".jg-col-3d .btn"), c = document.querySelector(".jg-col-comb");
   return { ruta: location.hash, arena: !!document.getElementById("jg-arena3d"), entrar: b ? (b.disabled ? "apagado" : "sí") : "no", siempre: !!c && !c.hidden, quietos: [...document.body.children].filter((e) => e.inert).length, clases: /jg-arena3d|con-modal/.test(document.documentElement.className) };
@@ -70,6 +110,7 @@ const mira = (p) => p.evaluate(() => {
   const foto = async (p, n) => { if (CAPTURAS) await p.screenshot({ path: path.join(CAPTURAS, n + ".png") }); };
   const b = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required"] });
   try {
+    if (!AUTOPRUEBA && (!SOLO || SOLO === "manos")) manos(juzga);
     if (!SOLO || SOLO === "pelea") {
       const s = await abrir(b, { cargas: 3 }), p = s.p, $ = (q) => "#jg-arena3d " + q; const antes = await mira(p); juzga(antes.entrar === "sí" && !antes.siempre, "la página del Coloso ofrece la arena");
       await p.click(".jg-col-3d .btn"); const abre = await p.waitForSelector($(".bc-ini.ve"), { timeout: 120000 }).then(() => true, () => false); const a = await mira(p);
