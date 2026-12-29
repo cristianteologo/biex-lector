@@ -6151,7 +6151,134 @@ html[data-dal="mono"] { --ef-fg: var(--tinta); --ef-bg: var(--hoja-3); --ef-bd: 
   --bg:#04070f; --bg-2:#060b18; --hoja:#0c1425; --hoja-2:#111b30; --hoja-3:#1b2741;
   --tinta:#e1e0de; --tinta-2:#c8d1e2; --tenue:#9eacc5; --oro-vivo:#eed59f;
 }
-:root[data-theme="cosmos"] .hero { background:var(--cielo-estudio); }
+/* Portada. La nebulosa está quieta. Solo se desplazan las luces pequeñas del primer plano. */
+.hero-cielo { display:none; }
+:root[data-theme="cosmos"] .hero {
+  background:
+    radial-gradient(ellipse 90% 31% at 110% 14%,#36296b6b,transparent 85%),
+    radial-gradient(ellipse 68% 38% at -9% 56%,#00537280,transparent 85%),
+    radial-gradient(ellipse 52% 49% at 98% 86%,#33296660,transparent 90%),
+    linear-gradient(153deg,#060f21,#040b18 56%,#100e22);
+}
+:root[data-theme="cosmos"] .hero::before {
+  inset:0; height:auto; transform:none; will-change:auto;
+  background:url("img/constelacion.webp") right top / 590px auto no-repeat;
+  -webkit-mask-image:var(--velo); mask-image:var(--velo);
+  --velo:radial-gradient(ellipse 492px 222px at 100% 20px,#000 12%,transparent 95%);
+}
+:root[data-theme="cosmos"] .hero-cielo {
+  display:block; position:absolute; inset:0; overflow:hidden; contain:strict; pointer-events:none;
+}
+.hero-cielo::before, .hero-cielo::after {
+  content:""; position:absolute; width:590px; height:295px;
+  background:url("img/constelacion.webp") center / 590px auto no-repeat;
+}
+.hero-cielo::before {
+  left:-8px; top:calc(56% - 175px);
+  -webkit-mask-image:var(--velo); mask-image:var(--velo);
+  --velo:radial-gradient(ellipse 356px 137px at 4% 54%,#000 17%,transparent 99%);
+}
+.hero-cielo::after {
+  right:-9px; bottom:-60px; transform:scaleY(-1);
+  -webkit-mask-image:var(--velo); mask-image:var(--velo);
+  --velo:radial-gradient(ellipse 348px 132px at 96% 45%,#000 5%,transparent 98%);
+}
+:root[data-theme="cosmos"] .rgl-piel {
+  background:
+    radial-gradient(ellipse 61% 90% at 50% 54%, #201d35d9, transparent),
+    linear-gradient(180deg, #090e1dc9, #0a1023e0 64%, #120f20a6);
+}
+.hero-cielo i {
+  --luz:134,214,255; --r:1.1px; --vuelo:cieloViaje;
+  position:absolute; z-index:1; width:42px; height:42px; margin:-21px;
+  background:radial-gradient(circle, #fffdf2 0 var(--r),rgba(var(--luz),.78) calc(var(--r) + .5px),
+    rgba(var(--luz),.24) calc(var(--r) + 2px),rgba(var(--luz),.10) 5px,rgba(var(--luz),.035) 10px,transparent 18px);
+  animation:var(--vuelo) var(--viaje) steps(var(--pasos),end) var(--fase) infinite alternate;
+}
+.hero-cielo i::before {
+  content:""; position:absolute; left:50%; top:50%; width:1px; height:1px;
+  border-radius:50%; box-shadow:var(--polvo);
+}
+.hero-cielo i:nth-child(3n+2) { --luz:255,196,108; --vuelo:cieloAmbar; }
+.hero-cielo i:nth-child(3n) { --luz:206,172,255; --vuelo:cieloVioleta; }
+.hero-cielo i:nth-child(1) { left:7%; top:6%; --r:1.25px; }
+.hero-cielo i:nth-child(2) { left:78%; top:2%; --r:.8px; }
+.hero-cielo i:nth-child(3) { left:92%; top:18%; --r:1.4px; }
+.hero-cielo i:nth-child(4) { left:16%; top:22%; --r:.5px; }
+.hero-cielo i:nth-child(5) { left:51%; top:41%; --r:.72px; }
+.hero-cielo i:nth-child(6) { left:95%; top:54%; --r:.82px; }
+.hero-cielo i:nth-child(7) { left:7%; top:52%; --r:1.28px; }
+.hero-cielo i:nth-child(8) { left:33%; top:62%; --r:.75px; }
+.hero-cielo i:nth-child(9) { left:90%; top:68%; --r:1.12px; }
+.hero-cielo i:nth-child(10) { left:2%; top:76%; --r:.5px; }
+.hero-cielo i:nth-child(11) { left:5%; top:97%; --r:1.04px; }
+.hero-cielo i:nth-child(12) { left:95%; top:98%; --r:1.22px; }
+.hero-cielo i:is(:nth-child(3), :nth-child(7), :nth-child(12))::after {
+  content:""; position:absolute; inset:20.5px -10px; height:1px;
+  background:radial-gradient(ellipse closest-side,rgba(var(--luz),.48),rgba(var(--luz),.10) 44%,transparent);
+}
+.hero-cielo > span { position:absolute; bottom:100vh; bottom:100lvh; left:0; width:1px; height:100%; }
+:root[data-theme="cosmos"] .hero-txt { text-shadow:0 1px 3px #030913,0 0 7px #030913; }
+.hero-cielo b {
+  position:absolute; top:2%; right:4%; z-index:1; width:98px; height:1px; border-radius:50%;
+  background:linear-gradient(90deg,#fffdea, #bde5ffc4 8%, #9baeff3d 41%, transparent);
+  animation:cieloTrazo 27s -24s linear infinite; opacity:0;
+}
+.hero-cielo b::before {
+  content:""; position:absolute; left:-9px; top:-9px; width:19px; height:19px;
+  background:radial-gradient(circle,#fff 0 1px,#bdecff75 2px,transparent 8px);
+}
+@media (min-width:760px) {
+  .hero-cielo i:nth-child(4) { left:14%; top:34% }
+  .hero-cielo i:nth-child(5) { left:78%; top:28% }
+  .hero-cielo i:nth-child(6) { left:96%; top:45% }
+  .hero-cielo i:nth-child(7) { left:6%; top:55% }
+  .hero-cielo i:nth-child(8) { left:22%; top:59% }
+  .hero-cielo i:nth-child(9) { left:88%; top:62% }
+}
+/* Tres trayectorias de ida y vuelta. Los grupos avanzan al mismo pulso, con brillos y fases independientes. */
+@keyframes cieloViaje {
+  0% { opacity:0.52; transform:translate3d(-17px,20px,0) }
+  12.5% { opacity:0.88; transform:translate3d(-15.71px,18.48px,0) }
+  25% { opacity:0.59; transform:translate3d(-12.02px,14.14px,0) }
+  37.5% { opacity:1; transform:translate3d(-6.51px,7.65px,0) }
+  50% { opacity:0.42; transform:translate3d(0px,0px,0) }
+  62.5% { opacity:0.59; transform:translate3d(6.51px,-7.65px,0) }
+  75% { opacity:0.88; transform:translate3d(12.02px,-14.14px,0) }
+  87.5% { opacity:0.49; transform:translate3d(15.71px,-18.48px,0) }
+  100% { opacity:0.7; transform:translate3d(17px,-20px,0) }
+}
+@keyframes cieloAmbar {
+  0% { opacity:0.52; transform:translate3d(-9px,13px,0) }
+  12.5% { opacity:0.88; transform:translate3d(-8.31px,12.01px,0) }
+  25% { opacity:0.59; transform:translate3d(-6.36px,9.19px,0) }
+  37.5% { opacity:1; transform:translate3d(-3.44px,4.97px,0) }
+  50% { opacity:0.42; transform:translate3d(0px,0px,0) }
+  62.5% { opacity:0.59; transform:translate3d(3.44px,-4.97px,0) }
+  75% { opacity:0.88; transform:translate3d(6.36px,-9.19px,0) }
+  87.5% { opacity:0.49; transform:translate3d(8.31px,-12.01px,0) }
+  100% { opacity:0.7; transform:translate3d(9px,-13px,0) }
+}
+@keyframes cieloVioleta {
+  0% { opacity:0.52; transform:translate3d(-5px,18px,0) }
+  12.5% { opacity:0.88; transform:translate3d(-4.62px,16.63px,0) }
+  25% { opacity:0.59; transform:translate3d(-3.54px,12.73px,0) }
+  37.5% { opacity:1; transform:translate3d(-1.91px,6.89px,0) }
+  50% { opacity:0.42; transform:translate3d(0px,0px,0) }
+  62.5% { opacity:0.59; transform:translate3d(1.91px,-6.89px,0) }
+  75% { opacity:0.88; transform:translate3d(3.54px,-12.73px,0) }
+  87.5% { opacity:0.49; transform:translate3d(4.62px,-16.63px,0) }
+  100% { opacity:0.7; transform:translate3d(5px,-18px,0) }
+}
+@keyframes cieloTrazo {
+  0% { opacity:0; transform:translate3d(100px,-26px,0) rotate(-24deg) scaleX(.3) }
+  1.5% { opacity:.88 }
+  5%,100% { animation-timing-function:step-end; opacity:0; transform:translate3d(-185px,101px,0) rotate(-24deg) scaleX(1.12) }
+}
+.hero-cielo:not(.en-vista) > *, html:is(.oculto,.tab-oculta,.con-modal) .hero-cielo > * { animation-play-state:paused; }
+html[data-mov="no"] .hero-cielo > * { animation:none; }
+@media (prefers-reduced-motion:reduce) { .hero-cielo > :is(i,b) { animation:none; } }
+@media print { :root[data-theme="cosmos"] .hero-cielo { display:none; } }
 :root[data-theme="cosmos"] .hero-tit h1 { color:var(--oro-vivo); text-shadow:0 2px 8px #050919,0 0 32px #79bcff47; }
 :root[data-theme="cosmos"] .hero-tit :is(p,.hero-enlace){color:var(--tinta-2)}
 :root[data-theme="cosmos"] .dic-e {
@@ -6177,6 +6304,7 @@ html[data-dal="mono"] { --ef-fg: var(--tinta); --ef-bg: var(--hoja-3); --ef-bd: 
 }
 .ap-ops button.ap-cosmos[aria-pressed="true"] { box-shadow:inset 0 0 0 1px var(--oro); }
 .ap-ops button.ap-cosmos small { color:#d6dced; }
-/* El mapa tiene cielo propio. El fondo del lector vuelve a moverse al salir. */
+/* El cielo del mapa o de la portada cubre el fondo del lector. */
+:root[data-theme="cosmos"] .fondo-vivo:has(~ #vista > .hero > .hero-cielo.cubre) :is(.vivo-halo,.vivo-motas i),
 .fondo-vivo:has(~ #vista > .cn-estudio) :is(.vivo-halo,.vivo-motas i) { animation-play-state: paused; }
 .cn-estudio { display:block; position:relative; width:100%; height:calc(100vh - var(--alto)); height:calc(100dvh - var(--alto) - env(safe-area-inset-top,0px)); min-height:270px; background:#070c16; }

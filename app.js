@@ -3250,6 +3250,50 @@
       revisar: async () => { const o = []; for (const x of RGL_CITAS) { const V = await traerCita(x), L = ((await lectura(x.split(".")[0])).caps[x.split(".")[1]] || []).find((y) => y.v === +x.split(".")[2]); const sc = (t) => t.replace(/\s+/g, " ").trim(); const l = L ? sc(window.__biexTextoBase(L)) : "", par = (l.match(/«/g) || []).length === (l.match(/»/g) || []).length; o.push({ cita: x, ok: !!V, muestra: V ? sc(V.e.map((y) => y.t).join(" ")) : "", lectura: par ? l : l.replace(/[«»]/g, "") }); } return o; } };
     return el;
   }
+  // El cielo solo se construye si llega a verse con el tema Constelación.
+  function cieloPortada() {
+    const cielo = h("div", { class: "hero-cielo", "aria-hidden": "true" });
+    const poblar = (observador) => {
+      // Cada grupo viaja como una pieza. La semilla mantiene su distribución al volver.
+      let semilla = 715;
+      const azar = () => (semilla = semilla * 16807 % 2147483647) / 2147483647;
+      const puntos = [];
+      for (let k = 0; k < 12; k++) {
+        const polvo = [];
+        for (let n = 0; n < 34; n++) {
+          const x = Math.round((azar() - .5) * 125), y = Math.round((azar() - .5) * 90 - x * .23);
+          const color = ["#cdf0ff", "#fff2d2", "#9ccfff", "#ddd2ff"][n % 4];
+          polvo.push(x + "px " + y + "px " + (n % 5 ? ".25px " : ".6px .3px ") + color + (n % 4 ? "81" : "df"));
+        }
+        const s = h("i");
+        s.style.setProperty("--polvo", polvo.join(","));
+        // Ocho tramos por viaje, a 24 pasos por segundo sin alterar el tiempo total.
+        const segundos = Math.round(10 + azar() * 9);
+        s.style.setProperty("--viaje", segundos + "s");
+        s.style.setProperty("--pasos", String(segundos * 3));
+        s.style.setProperty("--fase", -Math.round(azar() * 31 * 24) / 24 + "s");
+        puntos.push(s);
+      }
+      // La franja termina una pantalla antes del borde inferior. Mientras se ve, el fondo general queda tapado.
+      const cobertura = h("span");
+      cielo.append(...puntos, h("b"), cobertura);
+      observador.observe(cobertura);
+    };
+    if (window.IntersectionObserver) {
+      const observador = new IntersectionObserver((entradas) => {
+        for (const e of entradas) {
+          if (e.target === cielo) {
+            if (e.isIntersecting && !cielo.firstChild) poblar(observador);
+            cielo.classList.toggle("en-vista", e.isIntersecting);
+          } else {
+            cielo.classList.toggle("cubre", e.isIntersecting);
+          }
+        }
+      });
+      observador.observe(cielo);
+    }
+    return cielo;
+  }
   function portada(irLibros) {
     document.title = "BiEx · Lector y analizador de la Nueva Voluntad";
     navActual(irLibros ? "#/libros" : "#/");
@@ -3316,7 +3360,7 @@
               " · ",
               h("a", { class: "hero-enlace", href: "#/paralelos" }, svg(ICO.sinopsis), h("span", { text: "Textos en paralelo" })))));
     vista().replaceChildren(
-      h("section", { class: "hero" }, h("div", { class: "in" },
+      h("section", { class: "hero" }, cieloPortada(), h("div", { class: "in" },
         h("div", { class: "hero-tit" },
           h("span", { class: "eyebrow", text: "Nueva Voluntad · griego koiné → español" }),
           h("h1", {}, "Del griego al español, ", h("em", { text: "palabra por palabra" }), ".")),
