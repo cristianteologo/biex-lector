@@ -742,7 +742,7 @@ label.pair{margin:15px 0}
 @media (max-width:420px){.analisis{gap:7px}.analisis>div{flex-basis:87px;padding:8px 8px 10px}.analisis dd{font-size:calc(var(--u)*1)}}
 @media (max-width:360px){.analisis>div{flex-basis:42%}}
 /* Un mismo plano para el mapa, sus luces y las etiquetas. Dos ciclos independientes. */
-#plano,#deriva{position:absolute;inset:0}
+#inclinacion,#plano,#deriva{position:absolute;inset:0}
 @media (prefers-reduced-motion:no-preference){
  #deriva{animation:flotar 9.6s ease-in-out infinite}
  #plano{animation:balanceo 14.8s ease-in-out infinite}
@@ -847,11 +847,11 @@ label.pair{margin:15px 0}
 <div id="main">
  <section id="universe" aria-label="Mapa de estudio">
    <div id="viewport">
-     <div id="plano"><div id="deriva">
+     <div id="inclinacion"><div id="plano"><div id="deriva">
      <canvas id="sky" aria-label="Explorar la red. Usa las flechas para elegir un nodo y Enter para abrirlo." tabindex="0"></canvas>
      <div id="glows" aria-hidden="true"></div>
      <div id="point" hidden></div>
-     </div></div>
+     </div></div></div>
      <div id="key" role="status"></div>
    </div>
    <div class="head">
@@ -910,9 +910,27 @@ function mapa(M,handlers){
  const pointers=new Map();
  const arena=$('viewport');
  function hold(){arena.classList.toggle('fijo',!!pointers.size||over>=0)}
- let visible=true;
+ // La escena utiliza el sensor compartido del lector y conserva el lienzo al inclinar.
+ const estrato=$('inclinacion'),ventana=$('modal');
+ let visible=true,soltar=null,ultimoX=0,ultimoY=0;
+ function inclinar(x,y){
+   if(pointers.size||over>=0||!active||ventana.open||quiet())return;
+   const dx=Math.round(x*80)/10,dy=Math.round(y*60)/10;
+   if(dx===ultimoX&&dy===ultimoY)return;
+   ultimoX=dx;ultimoY=dy;
+   estrato.style.transform='translate3d('+dx+'px,'+dy+'px,0)';
+ }
+ function sensor(){
+   const usar=active&&visible&&!document.hidden&&!ventana.open&&!quiet();
+   if(usar&&!soltar&&window.BiEx25D)soltar=window.BiEx25D.suscribir(inclinar);
+   if(!usar&&soltar){soltar();soltar=null}
+   if(quiet()&&(ultimoX||ultimoY)){ultimoX=ultimoY=0;estrato.style.transform=''}
+ }
+ const dialogo=new MutationObserver(suspension);
+ dialogo.observe(ventana,{attributes:true,attributeFilter:['open']});
  function suspension(){
-   arena.classList.toggle('velado',!visible||document.hidden||!active);
+   sensor();
+   arena.classList.toggle('velado',!visible||document.hidden||!active||ventana.open);
    if(!visible||document.hidden||!active)stop();else invalidate()
  }
  const observer=typeof IntersectionObserver==='function'?new IntersectionObserver(rows=>{
@@ -1221,15 +1239,15 @@ function mapa(M,handlers){
  canvas.onblur=()=>{if(kbVisible){kbVisible=false;hover(-1);$('key').textContent=''}};
  const resizeObserver=new ResizeObserver(()=>resize());resizeObserver.observe(canvas);
  document.addEventListener('visibilitychange',suspension);
- reduce.addEventListener?.('change',invalidate);
+ reduce.addEventListener?.('change',suspension);
  document.fonts.ready.then(()=>{if(graph)graph.nodes.forEach(n=>n.measured=null);invalidate()});
  return {
    view(root,F,pref,animate=true){
-     active=true;arena.classList.toggle('velado',!visible||document.hidden);id=root;filter=F;mode=pref;marker=String(performance.now());lastBudget='';stop();reset();resize();
+     active=true;sensor();arena.classList.toggle('velado',!visible||document.hidden||ventana.open);id=root;filter=F;mode=pref;marker=String(performance.now());lastBudget='';stop();reset();resize();
      if(animate&&!quiet()&&!budget().light)begin=performance.now();
    },
    stop(){active=false;suspension()},
-   destroy(){active=false;stop();observer?.disconnect();resizeObserver.disconnect();document.removeEventListener('visibilitychange',suspension);reduce.removeEventListener?.('change',invalidate)},resize:()=>resize(),reset,zoom,
+   destroy(){active=false;sensor();dialogo.disconnect();stop();observer?.disconnect();resizeObserver.disconnect();document.removeEventListener('visibilitychange',suspension);reduce.removeEventListener?.('change',suspension)},resize:()=>resize(),reset,zoom,
    setOrbit(v){orbit=v;reset()},nodes:()=>graph.nodes,
    stats:()=>({...performanceInfo,budget:budget(),w,h,dpr,count:graph.nodes.length})
  };
