@@ -1267,7 +1267,7 @@
     if ((r === "#/" || r === "#/libros") && e.uVer !== ultimoVer) {
       const u = store.get("ultimo", null), bU = u && libroDe(u.c), btnS = $(".hero .btn.seguir", v);
       if (bU && btnS) {
-        btnS.setAttribute("href", "#/" + bU.c + "/" + u.cap + (u.modo === "a" ? "/a" : ""));
+        btnS.setAttribute("href", enlaceUltimo(u));
         const sl = $(".seg-l", btnS);
         if (sl) sl.replaceChildren(...etLibro(bU, u.cap + (u.v ? ":" + u.v : "")));
       }
@@ -1341,6 +1341,10 @@
   // El verso que se lee queda en «ultimo» (como mucho una vez por segundo): si el sistema recarga la página o la app
   // (Android las cierra en segundo plano), «#/seguir» vuelve exactamente a él
   let tUlt = 0;
+  function enlaceUltimo(u) {
+    const modo = (u.m || u.modo) === "a" ? "/a" : (u.v ? "/l" : "");
+    return "#/" + u.c + "/" + u.cap + modo + (u.v ? "/" + u.v : "");
+  }
   function anotarUltimo() {
     if (!esc.libro || !/^#\/[1-3A-Z]{3}\/\d+/.test(location.hash) || performance.now() - tUlt < 1000) return;
     tUlt = performance.now();
@@ -3316,7 +3320,7 @@
         // sin desplazar (a 1440 × 900 quedaban debajo del pliegue)
         h("div", { class: "acciones" },
           // BiEx (10-nov-2026): «Seguir leyendo» en dos renglones centrados (el libro ya no se parte de forma asimétrica)
-          ub ? h("a", { class: "btn oro seguir", href: "#/" + ub.c + "/" + ult.cap + (ult.m === "a" ? "/a" + (ult.v ? "/" + ult.v : "") : (ult.v ? "/l/" + ult.v : "")) }, h("span", { class: "seg-t" }, h("small", {}, svg(ICO.seguir), "Seguir leyendo"), h("span", { class: "seg-l" }, etLibro(ub, ult.cap + (ult.v ? ":" + ult.v : ""))))) : null,
+          ub ? h("a", { class: "btn oro seguir", href: enlaceUltimo(ult) }, h("span", { class: "seg-t" }, h("small", {}, svg(ICO.seguir), "Seguir leyendo"), h("span", { class: "seg-l" }, etLibro(ub, ult.cap + (ult.v ? ":" + ult.v : ""))))) : null,
           h("a", { class: "btn" + (ub ? "" : " oro"), href: "#/" + P.c + "/" + P.cap + "/l/" + P.v }, svg(ICO.libro), h("span", {}, "Leer ", etLibro(lb, String(P.cap)))),
           h("a", { class: "btn", href: "#/" + P.c + "/" + P.cap + "/a/" + P.v }, svg(ICO.lupa), "Analizar palabra por palabra"),
           h("a", { class: "btn", href: "#/libros" }, svg(ICO.rejilla), "Los 27 libros"),
