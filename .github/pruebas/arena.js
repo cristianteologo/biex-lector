@@ -8,6 +8,7 @@
 //      el golpe dado allí llegue al servidor y la tarjeta final muestre su verso, el de los datos;
 //   6) donde no puede ir (sin WebGL2, con otro Coloso, sin cargas, con «Sin animaciones» o si su archivo no llega) quede el combate de siempre.
 //   7) las manos de los tres Colosos tengan cinco dedos articulados sin caras que los unan.
+//   8) al alzar la espada, el codo y la muñeca se mantengan unidos y en un intervalo natural.
 // El juego va simulado: nada llega al servidor. Los límites con que él juzga cada ataque no se prueban aquí.
 // Uso: python3 -m http.server 8766 (en la raíz del repositorio) y node .github/pruebas/arena.js [url]
 // Opcional: SOLO=pelea|pena|casos|manos  CAPTURAS=carpeta  AUTOPRUEBA=1 (no deja llegar el archivo de la arena y comprueba que la prueba lo ve)
@@ -78,8 +79,19 @@ function manos(juzga) {
     const { M, DED } = respuesta.D;
     for (const i of [0, 1]) {
       const g = M.grupos["mano" + i], inicio = g.i / 2, huesos = new Set();
-      let puentes = 0;
+      let puentes = 0, dorso = 0;
+      const vertices = new Set(M.ib.subarray(inicio, inicio + g.n));
+      const vista = new DataView(M.vb.buffer, M.vb.byteOffset + g.v);
+      const padres = new Map([...vertices].map((x) => [x, x]));
+      function raiz(x) {
+        while (x !== padres.get(x)) { padres.set(x, padres.get(padres.get(x))); x = padres.get(x); }
+        return x;
+      }
       for (let k = inicio; k < inicio + g.n; k += 3) {
+        // Una misma superficie entre palma, base del pulgar y dedos.
+        const r = raiz(M.ib[k]);
+        padres.set(raiz(M.ib[k + 1]), r);
+        padres.set(raiz(M.ib[k + 2]), r);
         let dedo = -1;
         for (let j = 0; j < 3; j++) {
           const v = g.v + M.ib[k + j] * 20;
@@ -95,6 +107,27 @@ function manos(juzga) {
       }
       juzga(DED[i].D.length === 5 && huesos.size === 10 && !puentes,
         id + " · mano " + (i ? "izquierda" : "derecha") + " con cinco dedos y sin caras entre dedos distintos");
+      const separadas = new Set([...vertices].map(raiz)).size;
+      const dist = (a, b) => Math.hypot(...a.map((x, k) => x - b[k]));
+      const largo = (j) => {
+        const { n, m } = DED[i].D[j];
+        let max = 0;
+        for (const x of vertices) {
+          const v = 20 * x;
+          if (vista.getUint8(v + 16) !== 9 + 10 * i + 2 * j || vista.getUint8(v + 18) !== 255) continue;
+          const p = [0, 2, 4].map((k) => vista.getInt16(v + k, true) * M.ep / 32767);
+          max = Math.max(max, dist(m, p));
+        }
+        if (!max) throw Error("Falta el extremo del dedo " + j);
+        return dist(n, m) + max;
+      };
+      const proporcion = largo(4) / largo(0);
+      for (const x of vertices) {
+        const marca = vista.getInt16(x * 20 + 6, true) * 4 / 32767;
+        if (marca > .12 && marca < .29) dorso++;
+      }
+      juzga(separadas === 1 && proporcion > .70 && proporcion < .90 && dorso >= 80 && g.n <= 3036 * 3,
+        id + " · " + (i ? "izquierda" : "derecha") + " con pulgar unido, más corto que el índice y relieve dorsal");
     }
   }
 }
@@ -142,6 +175,37 @@ const mira = (p) => p.evaluate(() => {
         const final = await p.waitForSelector($(".bc-fin.ve .bc-oye"), { timeout: 90000 }).then(() => true, () => false); let veces = 0;
         if (final) { await p.waitForTimeout(900); await p.evaluate(() => { window.__suena = 0; }); for (let i = 0; i < 2; i++) { await p.click($(".bc-fin .bc-oye")); await p.waitForTimeout(1700); } veces = await p.evaluate(() => window.__suena); }
         juzga(final && veces >= 2 && (await mira(p)).arena, `en la tarjeta final, tocar la palabra la dice otra vez y no sale de la arena (${veces} de 2)`);
+        // Con la partida ya terminada, usar el esqueleto del motor distribuido.
+        // Las dos primeras cargas reproducen posturas que plegaban el brazo sobre sí mismo.
+        const brazo = await p.evaluate(() => {
+          const { S, B } = window.BiExArena.abre().X, { J, CORTE } = window.BiExSer3D.motor.SerForma;
+          const punto = (h, v, t = 1) => {
+            const m = S.hueso(h);
+            return [0, 1, 2].map((j) => m[j] * v[0] + m[4 + j] * v[1] + m[8 + j] * v[2] + t * m[12 + j]);
+          };
+          const resta = (a, b) => a.map((x, j) => x - b[j]);
+          const angulo = (a, b) => Math.acos(Math.max(-1, Math.min(1,
+            a.reduce((s, x, j) => s + x * b[j], 0) / (Math.hypot(...a) * Math.hypot(...b))))) * 180 / Math.PI;
+          const cargas = [[[-.13, 1.66, .12], [.10, .98, .10]], [[-.30, 1.42, -.06], [.16, .30, .92]],
+            [[-.33, 1.79, .27], [.10, .98, .10]], [[-.46, 1.68, .20], [-.42, .88, .05]]];
+          let codo = 0, mano = 0, union = 0, altura = 1;
+          Object.assign(B.meta, { modo: "carga", k: 1, g: 0, d: 1, h: 1, flota: 1 });
+          for (const car of cargas) {
+            B.car = car;
+            for (let i = 0; i < 90; i++) {
+              S.avanzar(1 / 60);
+              if (i < 30) continue;
+              const a = punto(3, J.hd), e = punto(3, J.cd), w = punto(4, J.md), f = resta(w, e);
+              codo = Math.max(codo, angulo(resta(e, a), f));
+              mano = Math.max(mano, angulo(f, punto(9, CORTE.d, 0)));
+              union = Math.max(union, Math.hypot(...resta(e, punto(4, J.cd))), Math.hypot(...resta(w, punto(9, J.md))));
+              if (i === 89 && car[0][1] > 1.6) altura = Math.min(altura, w[1] - e[1]);
+            }
+          }
+          return { codo, mano, union, altura };
+        });
+        juzga(brazo.mano < 39 && brazo.codo < 130 && brazo.union < .00001 && brazo.altura > .05,
+          "al levantar la espada la muñeca sigue el antebrazo y queda por encima del codo " + JSON.stringify(brazo));
         await p.goBack(); await p.waitForTimeout(1800); const f = await mira(p), quieto = await p.evaluate(() => window.BiExSer3D.motor.Marcha.Giro.lee(0.05)[0]);
         juzga(!f.arena && !f.quietos && !f.clases && f.ruta === "#/escudrina/coloso" && quieto === 0, "Atrás la cierra, suelta el sensor y deja la página como estaba");
         await p.evaluate(() => { location.hash = "#/MAT/2/1"; }); await p.waitForSelector("main .vl, main .vs", { timeout: 60000 }).catch(() => 0); await p.waitForTimeout(2500); await foto(p, "arena_libro_despues");

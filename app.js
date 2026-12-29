@@ -2404,7 +2404,7 @@
   // La ventana se va con un fundido suave: una copia quieta se desvanece encima mientras la de verdad se cierra al instante
   // (así ninguna lógica de historial espera a la animación)
   // Donde el navegador sabe animar la salida de la ventana misma (CSS «overlay»), la ventana real se desvanece con su cristal
-  // y su velo (sin copias ni destellos); en los demás, la copia lleva también el desenfoque, y si la ventana aún estaba
+  // y su velo (sin copias ni destellos); en los demás se usa una copia. Si la ventana aún estaba
   // entrando (se cierra al instante de abrirla) no se anima la salida
   const SALIDA_CSS = !!(window.CSS && CSS.supports && CSS.supports("overlay", "auto"));
   function salidaModal() {
@@ -2415,8 +2415,7 @@
       if (!caja || !r.width || !r.height) return;
       const cs = getComputedStyle(modal);
       const velo = h("div", { class: "modal-velo-sale", "aria-hidden": "true" }), f = h("div", { class: "modal-sale", "aria-hidden": "true" });
-      const bf = cs.backdropFilter || cs.webkitBackdropFilter || "none";
-      f.style.cssText = "left:" + r.left + "px;top:" + r.top + "px;width:" + r.width + "px;height:" + r.height + "px;border-radius:" + cs.borderRadius + ";background:" + cs.backgroundColor + ";border:" + cs.borderTopWidth + " solid " + cs.borderTopColor + ";box-shadow:" + cs.boxShadow + ";backdrop-filter:" + bf + ";-webkit-backdrop-filter:" + bf;
+      f.style.cssText = "left:" + r.left + "px;top:" + r.top + "px;width:" + r.width + "px;height:" + r.height + "px;border-radius:" + cs.borderRadius + ";background:" + cs.backgroundColor + ";border:" + cs.borderTopWidth + " solid " + cs.borderTopColor + ";box-shadow:" + cs.boxShadow;
       const copia = caja.cloneNode(true);
       f.append(copia); document.body.append(velo, f);
       const cu = caja.querySelector(".m-cuerpo"), cu2 = copia.querySelector(".m-cuerpo");
@@ -2436,9 +2435,9 @@
     try {
       const r = modal.getBoundingClientRect(), caja = modal.firstElementChild;
       if (!modal.open || !caja || !r.width || !r.height) return;
-      const cs = getComputedStyle(modal), bf = cs.backdropFilter || cs.webkitBackdropFilter || "none";
+      const cs = getComputedStyle(modal);
       const velo = h("div", { class: "modal-velo-sale bx-telon-espera", "aria-hidden": "true" }), f = h("div", { class: "modal-sale bx-telon-espera", "aria-hidden": "true" });
-      f.style.cssText = "left:" + r.left + "px;top:" + r.top + "px;width:" + r.width + "px;height:" + r.height + "px;border-radius:" + cs.borderRadius + ";background:" + cs.backgroundColor + ";border:" + cs.borderTopWidth + " solid " + cs.borderTopColor + ";box-shadow:" + cs.boxShadow + ";backdrop-filter:" + bf + ";-webkit-backdrop-filter:" + bf;
+      f.style.cssText = "left:" + r.left + "px;top:" + r.top + "px;width:" + r.width + "px;height:" + r.height + "px;border-radius:" + cs.borderRadius + ";background:" + cs.backgroundColor + ";border:" + cs.borderTopWidth + " solid " + cs.borderTopColor + ";box-shadow:" + cs.boxShadow;
       const copia = caja.cloneNode(true);
       for (const x of copia.querySelectorAll("[id]")) x.removeAttribute("id");
       f.append(copia); document.body.append(velo, f);
@@ -7455,7 +7454,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { "constelacion/estudio": "7bd6c923ca", busqueda: "7e265873f3", juego: "2f67124c42", paralelos: "ebe2dfcf18", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { "constelacion/estudio": "7bd6c923ca", busqueda: "7e265873f3", juego: "0d2acf7889", paralelos: "ebe2dfcf18", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -14434,7 +14433,7 @@
   // en el canto de la pantalla hasta dejar fuera su pestaña, se pasa un poco y vuelve, y un hilo de luz corre por el borde donde entró; al
   // salir, emerge del canto con el mismo resorte. Los que no quedan a la vista (las flechas, el marcador) se difuminan uno tras otro.
   // `conMov(cambio)` toma la foto, hace el cambio de clases y anima de una foto a la otra: el diseño final queda puesto desde el primer
-  // cuadro y solo se mueven transform, opacity y el desenfoque (más el radio del borde, que repinta un botón de 34 px). Si algo cambia a
+  // cuadro y solo se mueven transform y opacity (más el radio del borde, que repinta un botón de 34 px). Si algo cambia a
   // medio camino, la foto siguiente sale de donde el botón se ve en ese momento.
   const MOV = { sel: ".saltos-rap .sr-btn:not(.pila-sol), .faro-btn, .jnm-fl", vivos: new Map(), dentro: false, fan: null };
   const movListo = (() => { try { return typeof Element.prototype.animate === "function" && "composite" in KeyframeEffect.prototype; } catch (e) { return false; } })();
@@ -14511,7 +14510,7 @@
   // los que salen del canto o se difuminan
   const movEntrar = (e, espera) => {
     const l = [e.animate([{ transform: "translate(24px,0px) scale(.45)" }, { transform: "translate(0px,0px) scale(1)" }], { duration: MOV_MS, delay: espera, fill: "backwards", easing: CURVA.sale }),
-      e.animate([{ opacity: 0, filter: "blur(6px)", offset: 0 }], { duration: 340, delay: espera, fill: "backwards", easing: "cubic-bezier(.2,.6,.3,1)" })];
+      e.animate([{ opacity: 0, offset: 0 }], { duration: 340, delay: espera, fill: "backwards", easing: "cubic-bezier(.2,.6,.3,1)" })];
     MOV.vivos.set(e, l);
     l[0].onfinish = () => { if (MOV.vivos.get(e) === l) movSoltar(e); };
   };
@@ -14522,7 +14521,7 @@
     [...c.querySelectorAll(".sr-m i")].forEach((x, i) => { const t = giros[i] && giros[i].style.transform; x.style.animation = "none"; if (t) x.style.transform = t; });
     c.style.left = A.cx - A.w / 2 + "px"; c.style.top = A.cy - A.h / 2 + "px";
     MOV.fan.append(c);
-    const a = c.animate([{ opacity: A.op, filter: "blur(0px)", transform: "none" }, { opacity: A.op * 0.55, filter: "blur(2.5px)", transform: "translate(3px,-2px) scale(.96)", offset: 0.4 }, { opacity: 0, filter: "blur(8px)", transform: "translate(12px,-7px) scale(.8)" }], { duration: 400, delay: espera, fill: "both", easing: "cubic-bezier(.3,.1,.4,1)" });
+    const a = c.animate([{ opacity: A.op, transform: "none" }, { opacity: A.op * 0.55, transform: "translate(3px,-2px) scale(.96)", offset: 0.4 }, { opacity: 0, transform: "translate(12px,-7px) scale(.8)" }], { duration: 400, delay: espera, fill: "both", easing: "cubic-bezier(.3,.1,.4,1)" });
     a.onfinish = a.oncancel = () => c.remove();
   }
   function conMov(cambio) {
