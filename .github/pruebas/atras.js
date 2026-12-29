@@ -16,6 +16,55 @@ const URL = process.argv[2] || "http://127.0.0.1:8766/index.html";
   const b = await chromium.launch(); let fallos = 0;
   const movil = { ...devices["Pixel 5"] }, escritorio = { viewport: { width: 1366, height: 768 } };
   const conVista = (n) => !process.env.VISTA || process.env.VISTA.split(",").includes(n);
+  // El verso y la forma elegida conservan el lugar de estudio en la misma pestaña de la app.
+  if (conVista("móvil") && (!process.env.SOLO || "Constelación".includes(process.env.SOLO))) {
+    const p = await b.newPage({ ...movil, reducedMotion: "reduce" });
+    p.on("pageerror", (e) => { console.log("✗ error de la página: " + e.message); fallos++; });
+    await p.addInitScript(() => localStorage.setItem("biex:intro:visto", "1"));
+    const ruta = "#/constelacion?punto=v2025", destino = "#/LUK/6/a/32";
+    // Las variantes pueden llegar después de que se haya asentado el verso en la pantalla.
+    let mostrar;
+    const variantes = new Promise((resolver) => { mostrar = resolver; });
+    await p.route("**/datos/manuscritos/LUK/6.json*", async (r) => { await variantes; await r.continue(); });
+    await p.goto(URL + ruta);
+    await p.locator("#summary").filter({ hasText: "lemas" }).waitFor({ state: "attached" });
+    await p.locator("#handle").tap();
+    const verso = p.locator("#detail .traduccion p"), ficha = p.locator("#modal[open]");
+    await verso.waitFor();
+    const forma = p.locator("#greek [data-a=token]").filter({ hasText: "ἁμαρτωλοὶ" });
+    await forma.tap();
+    const i = await forma.getAttribute("data-k");
+    const enlace = ficha.getByRole("link", { name: "Ver el análisis del verso en BiEx" });
+    await enlace.waitFor();
+    const posicion = () => p.locator("#panel.open").evaluate((el) => el.scrollTop);
+    const y = await posicion(), texto = await verso.textContent();
+    const glosa = await ficha.locator(".glosa-verso p").textContent();
+    if (await enlace.getAttribute("href") !== destino || await enlace.getAttribute("target") === "_blank")
+      throw Error("El Análisis de Constelación debe abrirse en el mismo lector");
+    await enlace.tap();
+    const tarjeta = p.locator('#v32.av .pal[data-i="' + i + '"] .tr');
+    await tarjeta.waitFor();
+    const traduccion = await tarjeta.textContent();
+    await p.evaluate(() => document.fonts.ready);
+    await p.waitForTimeout(450);
+    const alto = () => p.locator("#v32").evaluate((el) => el.getBoundingClientRect().top);
+    const antes = await alto();
+    mostrar();
+    await p.locator("#vista .av .vm-pts").first().waitFor({ state: "attached" });
+    const despues = await alto();
+    const visible = despues >= 0 && despues < await p.evaluate(() => innerHeight) && Math.abs(antes - despues) <= 1;
+    if (!visible) console.log("✗ Salto del verso tras las variantes", antes, despues);
+    const misma = p.context().pages().length === 1 && await p.evaluate(() => location.hash) === destino;
+    await p.goBack();
+    await ficha.locator("#mt").waitFor();
+    await verso.waitFor();
+    const ok = visible && misma && await p.evaluate(() => location.hash) === ruta && await ficha.locator("#mt").textContent() === "ἁμαρτωλοὶ"
+      && glosa === traduccion && !!glosa && await ficha.locator(".glosa-verso p").textContent() === glosa
+      && !!texto.trim() && await verso.textContent() === texto && Math.abs(await posicion() - y) <= 1;
+    console.log((ok ? "✓ " : "✗ ") + "Constelación · Lc 6:32 · Análisis y regreso a la forma, la traducción y la posición");
+    if (!ok) fallos++;
+    await p.close();
+  }
   // Al volver a la portada se reutiliza el botón. Comprobar el enlace y el capítulo que abre al tocarlo otra vez.
   if (conVista("móvil") && (!process.env.SOLO || "Seguir leyendo".includes(process.env.SOLO))) {
     for (const [u, destino] of [[{ c: "JHN", cap: 1, m: "a", v: 9 }, "#/JHN/1/a/9"], [{ c: "MRK", cap: 2, m: "l", v: 12 }, "#/MRK/2/l/12"], [{ c: "JHN", cap: 1, modo: "a", v: 17 }, "#/JHN/1/a/17"]]) {

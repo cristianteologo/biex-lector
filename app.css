@@ -6177,4 +6177,6 @@ html[data-dal="mono"] { --ef-fg: var(--tinta); --ef-bg: var(--hoja-3); --ef-bd: 
 }
 .ap-ops button.ap-cosmos[aria-pressed="true"] { box-shadow:inset 0 0 0 1px var(--oro); }
 .ap-ops button.ap-cosmos small { color:#d6dced; }
+/* El mapa tiene cielo propio. El fondo del lector vuelve a moverse al salir. */
+.fondo-vivo:has(~ #vista > .cn-estudio) :is(.vivo-halo,.vivo-motas i) { animation-play-state: paused; }
 .cn-estudio { display:block; position:relative; width:100%; height:calc(100vh - var(--alto)); height:calc(100dvh - var(--alto) - env(safe-area-inset-top,0px)); min-height:270px; background:#070c16; }
