@@ -59,7 +59,7 @@ h1{margin:.35em 0 0;font:600 clamp(2.4rem,9vw,3.4rem)/1 "BiEx Titular",Georgia,s
 .reloj b{font:600 1.6rem/1.1 "BiEx Interfaz",system-ui,sans-serif;color:var(--oro-vivo);font-variant-numeric:tabular-nums}.reloj small{font:500 .68rem/1.2 "BiEx Interfaz",system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--tenue)}
 .nota{font:400 .86rem/1.4 "BiEx Interfaz",system-ui,sans-serif;color:var(--tenue);margin:0 0 .5em}
 .zonas{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin:0 0 1.2em;font:400 .76rem/1.4 "BiEx Interfaz",system-ui,sans-serif;color:var(--tenue)}.zonas b{color:var(--tinta);font-weight:600;white-space:nowrap}
-ul{list-style:none;padding:0;margin:0 0 1.4em;text-align:left;display:grid;gap:8px}li{padding-left:24px;position:relative}li:before{content:"✦";position:absolute;left:2px;color:var(--oro)}
+ul{list-style:none;padding:0;margin:0 0 1.4em;text-align:left;display:grid;gap:8px}li{padding-left:24px;position:relative}li:before{content:"";position:absolute;left:5px;top:calc(.775em - 3.5px);width:7px;height:7px;background:var(--oro)}
 .btn{display:block;text-decoration:none;font:600 1.12rem/1.2 "BiEx Interfaz",system-ui,sans-serif;letter-spacing:.04em;padding:16px 18px;border-radius:14px;color:#1a1408;
 background:linear-gradient(180deg,#f0d9a2,#c9a865);box-shadow:0 10px 30px rgba(201,168,101,.25)}.btn:focus-visible{outline:2px solid #fff;outline-offset:3px}
 .sec{display:inline-block;margin-top:14px;font:500 .95rem "BiEx Interfaz",system-ui,sans-serif;color:var(--oro-vivo)}
@@ -74,7 +74,7 @@ ${quedan != null ? `<p class="quedan">Quedan <b>${quedan}</b> lugares</p><div cl
 <div class="reloj" id="reloj" data-fin="${lanza}" aria-label="Tiempo para el lanzamiento"></div>
 <p class="nota" id="lz" data-ms="${lanza}">Lanzamiento: ${esc(diaEn(lanza))}</p>
 <p class="zonas">${CIUDADES.map(([tz, n]) => `<span>${esc(n)} <b>${esc(horaEn(lanza, tz))}</b></span>`).join("")}</p>
-<ul><li>Lee la Nueva Voluntad traducida palabra por palabra del griego, con su análisis.</li><li>Misiones pequeñas cada día, hallazgos raros (las doce piedras y el lauro trenzado incorruptible), clasificaciones y el prestigio de tu ciudad.</li><li>Llegas con 3 horas de lectura con experiencia doble, que no vencen.</li></ul>
+<ul><li>Lee la Nueva Voluntad traducida palabra por palabra del griego, con su análisis.</li><li>Misiones pequeñas cada día, hallazgos raros (los doce cantos [bloques] y el lauro trenzado incorruptible), clasificaciones y el prestigio de tu ciudad.</li><li>Llegas con 3 horas de lectura con experiencia doble, que no vencen.</li></ul>
 <a class="btn" id="ir" href="${destino}">Reservar mi lugar</a>
 <a class="sec" href="https://bibliaexacta.wixsite.com/biex">Conocer Biblia Exacta</a>
 <p class="verso"><span lang="grc">ἐρευνᾶτε τὰς γραφάς</span>«Escudriñan a las escrituras» · YÔḥānā́n 5:39</p>
