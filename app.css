@@ -6343,3 +6343,24 @@ html[data-mov="no"] .hero-cielo > * { animation:none; }
 :root[data-theme="cosmos"] .fondo-vivo:has(~ #vista > .hero > .hero-cielo.cubre) :is(.vivo-halo,.vivo-motas i),
 .fondo-vivo:has(~ #vista > .cn-estudio) :is(.vivo-halo,.vivo-motas i) { animation-play-state: paused; }
 .cn-estudio { display:block; position:relative; width:100%; height:calc(100vh - var(--alto)); height:calc(100dvh - var(--alto) - env(safe-area-inset-top,0px)); min-height:270px; background:#070c16; }
+
+.bq-alc-pan,.bq-alc-modos,.bq-alc-modos .seg-mini,.bq-inicio,.bqh,.bqh-cab > *,.bqo-fichas { min-width:0; }
+.bq-alc-modos .seg-mini { border-radius:16px; }
+.bq-alc-modos .seg-mini button { min-height:34px; line-height:1.22; overflow-wrap:anywhere; }
+.bqh { display:grid; grid-template-columns:minmax(0,1fr); gap:4px; padding-bottom:8px; border-bottom:1px solid var(--linea-2); }
+.bqh-cab,.bqo-cab { display:flex; align-items:center; flex-wrap:wrap; gap:3px 10px; }
+.bqh h3 { margin:0 auto 0 0; overflow-wrap:anywhere; font:600 1.02rem/1.4 var(--f-ui); color:var(--tinta); }
+.bqh small,.bqo-cab { font:400 .79rem/1.45 var(--f-ui); color:var(--tenue); }
+.bqh small { margin-right:auto; overflow-wrap:anywhere; }
+.bqh button { min-height:36px; min-width:0; color:var(--oro-vivo); background:none; border:0; border-radius:8px; padding:4px 5px; font:500 .83rem/1.35 var(--f-ui); cursor:pointer; overflow-wrap:anywhere; }
+.bqh-fila { display:grid; grid-template-columns:minmax(0,1fr) 42px; align-items:center; gap:4px; border-radius:12px; background:var(--hoja-2); }
+.bqh-fila + .bqh-fila { margin-top:5px; }
+.bqh .bqh-ir { display:grid; grid-template-columns:minmax(0,1fr); color:var(--tinta); min-height:42px; align-content:center; padding:7px 12px; text-align:left; font-size:.96rem; }
+.bqh .bqh-quitar { min-height:42px; display:grid; place-items:center; color:var(--tenue); }
+.bqh-quitar svg { width:17px; height:17px; }
+.bqh button:hover,.bqh button:focus-visible { background:var(--oro-suave); color:var(--tinta); }
+.bqo-ficha { width:100%; font:inherit; cursor:pointer; text-align:start; overflow-wrap:anywhere; }
+.bqo-cab strong { padding:2px 8px; border-radius:8px; background:var(--hoja-2); color:var(--tinta-2); }
+.bqo-cab strong.bqo-disponible { background:var(--oro-suave); color:var(--oro-vivo); }
+.bqh button:focus-visible,.bqo-ficha:focus-visible { outline:2px solid var(--oro); outline-offset:1px; }
+.bqo-fichas + .bq-g { margin-top:16px; }

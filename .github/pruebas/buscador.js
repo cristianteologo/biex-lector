@@ -95,6 +95,74 @@ async function verificarBusqueda() {
   const huesos = await consulta("huesos secos",["EZK"]);
   debe(huesos.av?.length && huesos.av.every(([b]) => meta.tramos[b][1] === "EZK") && !huesos.nv, "filtro de libro");
   debe(!(await consulta('"impresas señales"')).av, "frase en orden inverso");
+  const cat = J("apocrifos/catalogo.json");
+  const obras = (k,q = "",literal = false) => S.catalogo(cat,k,q,literal);
+  const ap = obras("apo"), gn = obras("gnos");
+  debe(gn.total >= 30 && ap.total + gn.total === cat.cats.flatMap((g) => g.obras).length,"colecciones incompletas");
+  const codigos = new Set([...ap.libros,...gn.libros]);
+  for (const {o,g,texto} of [...ap.fichas,...gn.fichas]) {
+    const k = g.k === "gnos" ? "gnos" : "apo";
+    debe(obras(k,o.c).fichas.some((x) => x.o.c === o.c),"obra por código " + o.c);
+    const tramo = meta.tramos.some(([t,c]) => t === "apo" && c === o.c);
+    debe(texto === tramo && texto === !!o.caps,"disponibilidad " + o.c);
+    if (!texto) continue;
+    const base = J("apocrifos/textos/" + o.c + ".json");
+    debe(o.cl.join() === Object.keys(base.caps).join(),"capítulos de " + o.c);
+    const filas = S.filas("apo",o.c,base,{nombres:meta.nombres});
+    debe(filas.length && filas.every((x) => x.ruta.startsWith("#/apocrifos/" + o.c + "/")),"destino de " + o.c);
+  }
+  debe(meta.tramos.every(([t,c]) => !["apo","extra"].includes(t) || codigos.has(c)),"texto ausente del catálogo");
+  debe(obras("gnos","Evangelio de Tomás").fichas[0]?.o.c === "GTO","título usual");
+  debe(!obras("gnos",'"Evangelio de Tomás"').fichas.length,"alias en frase exacta");
+  debe(obras("gnos","Nag Hammadi").fichas.length > 10,"manuscritos de la colección");
+  debe(obras("apo","Sirácida 1:1").cita?.v === 1 && obras("apo","SIR 0").cita?.cap === 0,"verso y prólogo");
+  debe(S.ambitoObras("literatura gnóstica","",false)?.k === "gnos" && !S.ambitoObras("gnósticos","",true),"colección y modo literal");
+  debe(S.ambitoObras("amor en los apócrifos","",false)?.q === "amor","texto dentro de una colección");
+  const pasajes = await consulta("amor",ap.libros);
+  debe(pasajes.obras?.length && Object.keys(pasajes).length === 2 &&
+    pasajes.obras.every(([b]) => ap.libros.includes(meta.tramos[b][1])),"mezcla de colecciones");
+  // Simular una incorporación solo en memoria. Las fichas sin capítulos no ofrecen pasajes.
+  const futuro = {cats:[{k:"gnos",t:"Colección",obras:[{c:"ZZZ",es:"Obra de prueba"}]}]};
+  debe(!S.catalogo(futuro,"gnos","",false).libros.length,"ficha sin texto");
+  futuro.cats[0].obras[0].cl = [1];
+  debe(S.catalogo(futuro,"gnos","",false).libros[0] === "ZZZ","incorporación de texto sin cambiar la selección");
+
+  // Ejecutar el historial real sin navegador, con claves y consultas desechables.
+  const fuente = fs.readFileSync(path.join(RAIZ,"app.js"),"utf8");
+  const codigo = fuente.slice(fuente.indexOf("  const memoriaConsultas ="),fuente.indexOf("  function inicioBusqueda("));
+  let usuario = "", bloqueado = false;
+  const datos = new Map(), acceso = (k) => {
+    if (bloqueado) throw Error("sin almacenamiento");
+    if (!k.startsWith("consultas-biex:")) throw Error("no se debe incluir en el traspaso");
+  };
+  const iniciar = require("node:vm").runInNewContext(codigo + "\nhistorialBq",{
+    conSesionJg:() => !!usuario,store:{get:() => ({inv:usuario})},LIBROS_REF:["EZK","MRK"],
+    localStorage:{getItem(k) { acceso(k); return datos.get(k); },setItem(k,v) { acceso(k); datos.set(k,v); },
+      removeItem(k) { acceso(k); datos.delete(k); }}
+  });
+  const hist = iniciar(), alc = {soloLibros:false,libs:new Set(["EZK"]),literal:false,coleccion:""};
+  hist.guardar("  ",alc);
+  debe(!datos.size,"se guardó una búsqueda vacía");
+  for (let i=0;i<25;i++) hist.guardar("consulta " + i,alc);
+  hist.guardar("  CONSULTA   24  ",alc);
+  const clave = [...datos.keys()][0], lista = () => JSON.parse(datos.get(clave)).lista;
+  debe(lista().length === 20 && lista()[1].q === "consulta 23","límite y repetidas");
+  hist.guardar("consulta 24",{...alc,soloLibros:true,literal:true});
+  debe(lista()[0].libros.join() === "EZK" && lista()[0].literal,"conservar filtros");
+  usuario = "prueba1";
+  hist.guardar("otra sesión",alc);
+  iniciar().guardar("resurrección",{...alc,coleccion:"gnos"});
+  debe(datos.size === 2 && lista()[0].literal && JSON.parse([...datos.values()][1]).lista[0].coleccion === "gnos","perfiles separados");
+  usuario = "";
+  datos.set(clave,JSON.stringify({pausa:true,lista:[]}));
+  hist.guardar("ignorar",alc);
+  debe(!lista().length,"pausa del historial");
+  datos.set(clave,"{");
+  hist.guardar("recuperar",alc);
+  bloqueado = true;
+  hist.guardar("sin espacio",alc);
+  debe(lista()[0].q === "recuperar","historial no disponible");
+  console.log("✓ historial local, filtros, catálogo y aislamiento de colecciones");
   const todas = await consulta("amor");
   for (const k of ["av","nv","estudios","obras","lexico","guias"]) debe(todas[k]?.length,"sin resultados en " + k);
   let falla = true;

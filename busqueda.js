@@ -2012,6 +2012,63 @@
   };
 
 
+  // El catálogo manda sobre las colecciones y los capítulos. Ninguna lista fija de obras.
+  seccion.ambitoObras = function (q, elegido, literal) {
+    if (!literal) {
+      const m = q.match(/^(?:(.+?)\s+en\s+)?(?:(?:las?|los?|el)\s+)?(?:(?:textos?|libros?|obras?|literatura|escritos?)\s+)?(ap[oó]crif[oa]s?|gn[oó]stic[oa]s?)$/iu);
+      if (m) {
+        const k = /^g/i.test(m[2]) ? "gnos" : "apo";
+        if (!elegido || elegido === k) return {k,q:m[1] || ""};
+      }
+    }
+    return elegido ? {k:elegido,q} : null;
+  };
+  seccion.catalogo = function (datos, k, q, literal) {
+    let total = 0;
+    const fichas = [], libros = [];
+    const referencia = !literal && q.match(/^(.+?)\s+(\d{1,3})(?:[:.,](\d{1,3}))?$/u);
+    if (referencia) {
+      const porNombre = seccion.catalogo(datos,k,referencia[1],false);
+      const primera = porNombre.fichas[0];
+      if (primera && primera.orden >= 2 && (porNombre.fichas[1]?.orden || 0) < primera.orden) {
+        porNombre.fichas = [primera];
+        porNombre.cita = {cap:+referencia[2],v:referencia[3] ? +referencia[3] : null};
+        return porNombre;
+      }
+    }
+    const plan = seccion.plan(q,literal);
+    // Los alias solo sirven para localizar títulos. La ficha conserva la escritura de la obra.
+    const alias = {evangelio:"mensaje",evangelios:"mensaje",enoc:"henoc",tobias:"tobit",eclesiastico:"siracida",
+      didaje:"didache",pedro:"pedrusco",santiago:"jacobo",apocalipsis:"revelacion"};
+    const identidad = (w) => !plan.literal && Object.hasOwn(alias,w) ? alias[w] : w;
+    const pedidas = plan.directas.map(identidad), consulta = formas(q).join(" ");
+    const coincide = (s) => {
+      const palabras = formas(s);
+      return plan.frase.length ? pad(palabras.join(" ")).includes(pad(consulta)) :
+        pedidas.length && pedidas.every((w) => palabras.includes(w));
+    };
+    for (const g of datos.cats) {
+      if (k && (g.k === "gnos") !== (k === "gnos")) continue;
+      for (const o of g.obras) {
+        const texto = !!o.cl?.length;
+        if (texto) libros.push(o.c);
+        total++;
+        const titulo = [o.or,o.tl,o.es].filter(Boolean);
+        const meta = [o.lengua,o.fecha,o.mss].filter(Boolean).join(" · ");
+        const codigo = limpiar(o.c) === consulta;
+        const porTitulo = titulo.some(coincide);
+        const porDatos = (k || consulta === "nag hammadi" || consulta === "qumran") &&
+          (coincide(meta) || coincide(g.t) || (!plan.frase.length && coincide([...titulo,meta,g.t].join(" "))));
+        if (!q || codigo || porTitulo || porDatos) {
+          const orden = !q ? 0 : codigo || titulo.some((t) => formas(t).join(" ") === consulta) ? 3 : porTitulo ? 2 : 1;
+          fichas.push({g,o,texto,meta,orden});
+        }
+      }
+    }
+    fichas.sort((a,b) => b.orden - a.orden || (b.orden === 2 ? a.o.es.length - b.o.es.length : 0));
+    return {total,libros,fichas,plan,indicios:pedidas.filter((x,i) => x !== plan.directas[i])};
+  };
+
   const categorias = {
     av:"av", par:"av", nv:"nv", gr:"nv", jn:"nv", apo:"obras", extra:"obras", cat:"obras",
     est:"estudios", cro:"estudios", q:"estudios", fuentes:"estudios", guias:"guias", ayuda:"guias",
