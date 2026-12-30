@@ -8435,7 +8435,7 @@
           if (!confirmar) { confirmar = true; pintar(".bqh-borrar"); return; }
           escribir({pausa:leer().pausa,lista:[]}); confirmar = mas = false; pintar(".bqh-pausa");
         });
-        const cab = h("div",{class:"bqh-cab"},h("h4",{text:d.pausa ? "Historial en pausa" : "Búsquedas recientes"}),
+        const cab = h("div",{class:"bqh-cab"},h("h3",{text:d.pausa ? "Historial en pausa" : "Búsquedas recientes"}),
           pausa,d.lista.length ? borrar : null,confirmar ? boton("bqh-cancelar","Cancelar",() => { confirmar = false; pintar(".bqh-borrar"); }) : null);
         const lista = d.lista.slice(0,mas ? 20 : 3).map((x,i) => {
           const ambito = x.coleccion === "apo" ? "Apócrifos" : x.coleccion === "gnos" ? "Gnósticos" : x.libros.join(", ");
@@ -9892,7 +9892,7 @@
           aplicarAmbito(x.coleccion || (x.libros.length ? "libros" : "todo"));
           alcDet.open = false;
           elegir(x.q);
-          inp.focus({preventScroll:true});
+          if (!matchMedia("(pointer: coarse)").matches) inp.focus({preventScroll:true});
         }
         const segModo = h("div", { class: "seg-mini", role: "group", "aria-label": "Modo de coincidencia" },
           [["conceptos", "Con conceptos"], ["literal", "Literal"]].map(([k, t]) => h("button", {
