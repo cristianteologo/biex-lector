@@ -1741,9 +1741,14 @@
         if (tipo === "jn") for (const [v, ns] of Object.entries(d.u?.[c] || {})) for (const n of ns) inverso[n] = +v;
         vs.forEach((t, i) => {
           const v = i + 1, al = ctx.mapa[cod + "/" + c + "/" + v];
-          const ruta = tipo === "av" ? (al === 0 ? "#/paralelos/" + cod + "/" + c : al ? av(...al) : av(c, v)) :
-            tipo === "jn" ? leer(c, inverso[v] || v) : "#/apocrifos/" + cod + "/" + c;
-          poner(libro(c, v), ruta, [["Jünemann", t]], +c, v);
+          // La Carta figura como capítulo 6 en una edición y como obra aparte en la otra.
+          const carta = cod === "BAR" && +c === 6, salmo = cod === "PSA" && +c === 151;
+          const ruta = tipo === "av" ? (salmo ? "#/buscar/Salmo%20151" : al === 0 ? "#/paralelos/" + cod + "/" + c : al ? av(...al) : av(c, v)) :
+            tipo === "jn" ? (al === 0 ? "#/" + cod + "/" + c : leer(c, inverso[v] || v)) :
+              carta ? "#/apocrifos/LJE/1" : "#/apocrifos/" + cod + "/" + c;
+          const aviso = carta ? " · Abrir la Carta" : salmo ? " · Leer el salmo" : al === 0 ? " · Abrir capítulo" :
+            al ? " · En paralelo " + al.join(":") : inverso[v] && inverso[v] !== v ? " · En BiEx " + c + ":" + inverso[v] : "";
+          poner(libro(c, v), ruta, [["Jünemann" + aviso, t]], +c, v);
         });
         if (d.n?.[c]) poner(nom + " " + c, tipo === "av" ? "#/paralelos/" + cod + "/" + c : tipo === "jn" ? leer(c, 1) : "#/apocrifos/" + cod + "/" + c, [["Nota crítica · Jünemann", d.n[c]]]);
       }
@@ -1885,7 +1890,8 @@
     const b = hallarLibro(m ? m[1] : q, av, aproximar);
     if (!b) return null;
     const cap = m ? +m[2] : null, v = m?.[3] ? +m[3] : null, hasta = m?.[4] ? +m[4] : null;
-    return { b, cap, v, hasta, erronea:!!m && (!cap || cap > b.caps || v === 0 || (hasta != null && hasta < v)) };
+    const tope = b.c === "PSA" ? 151 : b.c === "MAL" ? 4 : b.caps;
+    return { b, cap, v, hasta, erronea:!!m && (!cap || cap > tope || v === 0 || (hasta != null && hasta < v)) };
   };
   // Pistas de lectura. Los términos son indicios que se comprueban en el pasaje.
   // Nunca se insertan en la cita ni se convierten en equivalencias de traducción.

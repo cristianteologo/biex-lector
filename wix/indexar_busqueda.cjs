@@ -62,8 +62,17 @@ for (const cod of lista("av/jnm")) {
   indexar(av[cod] ? "av" : "extra",cod,ruta,0,d);
 }
 for (const {c} of nv) {
-  indexar("nv",c,"libros/" + c);
-  indexar("jn",c,"nv/jnm/" + c);
+  const lectura = leer("libros/" + c), edicion = leer("nv/jnm/" + c);
+  // La edición de Jünemann conserva algunos números sin fila propia en BiEx.
+  for (const [cap,vs] of Object.entries(edicion.c)) {
+    const filas = new Set(lectura.caps[cap].map((x) => x.v)), inverso = new Map();
+    for (const [v,ns] of Object.entries(edicion.u?.[cap] || {})) for (const n of ns) inverso.set(n,+v);
+    vs.forEach((t,i) => {
+      if (t && !filas.has(inverso.get(i+1) || i+1)) mapa[c + "/" + cap + "/" + (i+1)] = 0;
+    });
+  }
+  indexar("nv",c,"libros/" + c,0,lectura);
+  indexar("jn",c,"nv/jnm/" + c,0,edicion);
   indexar("gr",c,"analisis/" + c);
   for (const cap of lista("manuscritos/" + c)) {
     const ruta = "manuscritos/" + c + "/" + cap, d = leer(ruta);
@@ -75,7 +84,7 @@ for (const c of lista("apocrifos/textos")) indexar("apo",c,"apocrifos/textos/" +
 for (const f of lista("lexicos").filter((f) => /^l\d+$/.test(f))) indexar("dic","","lexicos/" + f);
 for (const f of lista("paralelos/strong_av")) indexar("h","","paralelos/strong_av/" + f);
 for (const [tipo, ruta] of Object.entries({g:"strong_nv", cat:"apocrifos/catalogo", q:"fuente_q", est:"estudios", cro:"cronologia", fuentes:"paralelos/fuentes", ayuda:"busqueda/ayuda"})) indexar(tipo,"",ruta);
-for (const [key, x] of Object.entries(leer("paralelos/rollos"))) equipos.push([key + " · " + x.s, rollos[key] || "#/paralelos", "Rollos", [key, x.s, x.l].join(" · ")]);
+for (const [key, x] of Object.entries(leer("paralelos/rollos"))) equipos.push([[key,x.s].filter(Boolean).join(" · "), rollos[key] || "#/paralelos", "Rollos", [key, x.s, x.l].join(" · ")]);
 ctx.ms.forEach((x,i) => equipos.push([x.n, ms[i] || "#/libros", "Manuscritos", [x.id, x.s, x.n, x.f, x.co, x.in, x.tipo].join(" · ")]));
 const app = fs.readFileSync(path.join(base,"app.js"),"utf8");
 function bloque(nom) {

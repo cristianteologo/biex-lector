@@ -67,6 +67,18 @@ async function verificarBusqueda() {
   debe(S.referencia("Ezequiel 49:1",av)?.erronea && S.referencia("Ez 37:4-2",av)?.erronea, "cita imposible");
   debe(String(meta.mapa["PSA/3/1"]) === "3,2", "correspondencia del Salmo 3");
   debe(S.formas("todoⁿ")[0] === "todo" && S.marcador(S.plan("todo",true))("todoⁿ") === 3, "indicador morfológico");
+  debe(!S.referencia("Salmo 151",av).erronea && !S.referencia("Malaquías 4",av).erronea, "capítulos con otra numeración");
+  const ctx = {nombres:meta.nombres,mapa:meta.mapa};
+  const carta = S.filas("extra","BAR",J("av/jnm/BAR.json"),ctx).filter((x) => x.cap === 6);
+  debe(carta.length && carta.every((x) => x.ruta === "#/apocrifos/LJE/1"), "la Carta se cataloga por separado");
+  debe(J("busqueda/textos/guias.json").every(([t]) => t && !/\b(null|undefined)\b/.test(t)), "título incompleto en las guías");
+  for (const b of J("avance.json").libros) {
+    const caps = J("libros/" + b.c + ".json").caps;
+    for (const f of S.filas("jn",b.c,J("nv/jnm/" + b.c + ".json"),ctx)) {
+      const [,cod,c,,v] = f.ruta.split("/");
+      debe(cod === b.c && caps[c] && (!v || caps[c].some((x) => x.v === +v)), "cita fuera de la numeración publicada " + f.ruta);
+    }
+  }
   const ruta = "#/paralelos/LEV/19/28";
   for (const q of ["tatuajes","¿Qué dice la Biblia sobre los tatuajes?","marcas en la piel","tatuarme"]) {
     const plan = S.plan(q,false,conceptos), g = plan.guias[0];

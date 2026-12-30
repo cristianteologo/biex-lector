@@ -7454,7 +7454,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { "constelacion/estudio": "7bd6c923ca", busqueda: "e5b9a3a6ab", juego: "0d2acf7889", paralelos: "ebe2dfcf18", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { "constelacion/estudio": "7bd6c923ca", busqueda: "b44270660e", juego: "0d2acf7889", paralelos: "ebe2dfcf18", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -8297,7 +8297,7 @@
         h("button",{type:"button",class:"btn chico",onclick:() => elegir((b || nv).n),text:"Ver el libro"})));
       if (ref?.erronea) { invalida(); continue; }
       const ruta = "#/paralelos/" + cod + "/" + c;
-      if (!v && b) {
+      if (!v && b && c <= b.caps) {
         caja.append(tarjetaBq({t:titulo,ruta,fuente:"Antigua Voluntad",extracto:"Leer el capítulo en paralelo"},plan,abrirRes,S));
         continue;
       }
@@ -8312,6 +8312,21 @@
       const [J, mapa] = await Promise.all([cargarAV(cod).catch(() => null),cargar("datos/busqueda/textos/mapa.json").catch(() => null)]);
       const vs = J?.c[c] || [];
       if (!J) throw Error("Edición sin conexión");
+      if (c > b.caps) {
+        if (!vs.length || (v && !vs[v-1]) || (hasta && !vs[hasta-1])) { invalida(); continue; }
+        for (let i = v || 1; i <= (hasta || v || vs.length); i++) {
+          const al = mapa?.mapa[cod + "/" + c + "/" + i];
+          const ficha = marcarBq(h("div",{class:"bqi-card"},etiquetaBq("Antigua Voluntad · Jünemann"),
+            h("b",{class:"bqi-tit",text:n + " " + c + ":" + i}),
+            h("span",{class:"bqi-tx",text:vs[i-1]})),S.marcador(plan));
+          if (al) {
+            const par = "#/paralelos/" + cod + "/" + al[0] + "/" + al[1];
+            ficha.append(h("a",{href:par,onclick:abrirRes(par),text:"En paralelo " + al.join(":")}));
+          }
+          caja.append(ficha);
+        }
+        continue;
+      }
       if (!vs[v-1] || (hasta && !vs[hasta-1])) {
         const idx = await avIndice();
         if (!(idx.libros[cod]?.c[c]?.n >= (hasta || v))) { invalida(); continue; }
@@ -9125,7 +9140,23 @@
         inter)));
     }
     // cita
-    if (r.cita && r.cita.cap) {
+    let sinFila = false;
+    if (r.cita?.cap && r.cita.v && !r.cita.hasta) {
+      const {b,cap,v} = r.cita;
+      const lc = await lectura(b.c).catch(() => null);
+      if (yo !== turnoBq) return;
+      if (lc && !lc.caps[cap]?.some((x) => x.v === v)) {
+        sinFila = true;
+        const ed = await cargarJNM(b.c).catch(() => null);
+        if (yo !== turnoBq) return;
+        const texto = ed?.c[cap]?.[v-1], destino = "#/" + b.c + "/" + (lc.caps[cap] ? cap : 1);
+        grupos.push(grupo("Cita", texto ? tarjetaBq({t:nombreLibro(b) + " " + cap + ":" + v, ruta:destino,
+          fuente:"Jünemann · Sin fila propia en BiEx · Abrir capítulo",extracto:texto},plan,abrirRes,S) :
+          h("div",{class:"bqi-aviso"},"La cita no figura con esa numeración en BiEx. ",
+            h("a",{href:destino,onclick:abrirRes(destino),text:"Ver el contexto"}))));
+      }
+    }
+    if (r.cita && r.cita.cap && !sinFila) {
       const { b, cap, v, hasta } = r.cita, ruta = "#/" + b.c + "/" + cap + (v ? "/l/" + v : "");
       const snip = h("div", { class: "res-cita-tx" });
       const refC = nombreLibro(b) + " " + cap + (v ? ":" + v + (hasta ? "-" + hasta : "") : "");
@@ -9169,7 +9200,7 @@
         botonCopiar(it.t, () => "«" + textoPlano(pal) + "»\n— " + it.t + " · Biblia Exacta", it.ruta, false)), en);
     }))));
     // palabras griegas
-    const lemas = r.strong || refAV || enLibro || plan.literal || sel || plan.guias.length ? [] : lemasDeConsulta(r, q, X);
+    const lemas = !X.R || r.strong || refAV || enLibro || plan.literal || sel || plan.guias.length ? [] : lemasDeConsulta(r, q, X);
     const grupoGriego = lemas.length ? grupo("Palabras griegas", h("div", { class: "resultados" }, lemas.map((li) => {
       const tra = (T.LP[li] || []).map((x) => x[3]).filter(Boolean);
       return h("a", { class: "res-lema", href: "#/lema/" + li }, h("span", { class: "g" }, h("span", { lang: "grc", text: T.L[li] }), h("small", { text: T.LT[li] })),
@@ -9229,7 +9260,7 @@
     // El recuento de la concordancia pertenece exclusivamente a la Nueva Voluntad.
     const enCuaderno = (ficha) => {
       if (!mesaNode || !ficha) return;
-      const ruta = ficha.getAttribute("href");
+      const ruta = ficha.getAttribute("href") || ficha.querySelector("a")?.getAttribute("href") || ficha.querySelector(".bqi-tit").textContent;
       const citas = est.complementos || (est.complementos = []);
       if (citas.some((x) => x.ruta === ruta)) return;
       const dato = (s) => ficha.querySelector(s)?.textContent || "";
