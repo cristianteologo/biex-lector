@@ -1786,7 +1786,7 @@ html[data-letra="dislexia"] .jg-escalera li span{hyphens:manual}
 .jg-arbol-orbita i{position:absolute;inset:3%}
 .jg-arbol-orbita i::after{content:"";position:absolute;left:50%;top:0;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--oro-vivo);box-shadow:0 0 10px var(--oro-vivo);opacity:.7}
 .jg-arbol-ctl{position:absolute;right:8px;bottom:8px;display:flex;gap:6px}
-.jg-arbol-ctl button{width:36px;height:36px;border-radius:50%;border:1px solid var(--linea);background:color-mix(in srgb,var(--hoja) 70%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:var(--oro-vivo);font:500 18px/1 var(--f-ui);cursor:pointer}
+.jg-arbol-ctl button{width:36px;height:36px;border-radius:50%;border:1px solid var(--linea);background:var(--hoja);color:var(--oro-vivo);font:500 18px/1 var(--f-ui);cursor:pointer}
 .jg-arbol .rama.linaje{stroke:var(--oro-vivo);stroke-width:5}
 .jg-arbol .jg-nodo{transform-box:fill-box;transform-origin:center}
 .jg-arbol .jg-nodo{cursor:pointer;outline:none}
@@ -1812,7 +1812,7 @@ html[data-letra="dislexia"] .jg-escalera li span{hyphens:manual}
 .jg-qz .jg-ops>.jg-op:last-child:nth-child(odd){grid-column:1/-1}
 .ap-uso-t{margin:16px 0 6px;font:500 .7rem/1 var(--f-ui);letter-spacing:.14em;text-transform:uppercase;color:var(--tenue)}
 /* ===== Interfaz de juego (9-nov-2026): menú de secciones, tarjetas con profundidad, llave de acceso y guía.
-   Todo lo que se mueve usa solo transformaciones y opacidad; el cristal (desenfoque) queda solo en el menú fijo. */
+   Transiciones por transformaciones y opacidad. */
 .jg-tarjeta{background:linear-gradient(180deg,color-mix(in srgb,var(--hoja-2) 58%,transparent),color-mix(in srgb,var(--hoja) 90%,transparent));border-color:color-mix(in srgb,var(--oro) 20%,var(--linea-2));box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 7%,transparent),0 22px 44px -34px rgba(0,0,0,.8)}
 :root[data-theme="light"] .jg-tarjeta{box-shadow:inset 0 1px 0 rgba(255,255,255,.75),0 18px 36px -30px rgba(60,45,20,.45)}
 .jg .btn{transition:transform .15s cubic-bezier(.3,1.4,.5,1),border-color .2s,background .2s,box-shadow .2s}
@@ -1908,7 +1908,7 @@ html[data-mov="no"] .jg-yo .jg-emb::before,html[data-mov="no"] .jg-yo>.jg-mota{a
 .jg-rg{scroll-margin-top:calc(var(--alto, 64px) + 10px);margin-top:14px}
 .jg-rg-t{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 6px;padding-bottom:5px;border-bottom:1px solid color-mix(in srgb,var(--oro) 30%,var(--linea-2));font:600 .82rem/1.2 var(--f-ui);letter-spacing:.14em;text-transform:uppercase;color:var(--oro)}
 .jg-rg-t small{font:400 .72rem/1.2 var(--f-ui);letter-spacing:0;text-transform:none;color:var(--tenue)}
-.jg-mi-fila{position:sticky;bottom:max(10px,env(safe-area-inset-bottom));z-index:3;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;width:100%;margin-top:14px;padding:9px 14px;border-radius:14px;border:1px solid var(--oro);background:color-mix(in srgb,var(--hoja) 94%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:var(--tinta);font:inherit;text-align:left;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.jg-mi-fila{position:sticky;bottom:max(10px,env(safe-area-inset-bottom));z-index:3;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;width:100%;margin-top:14px;padding:9px 14px;border-radius:14px;border:1px solid var(--oro);background:var(--hoja);color:var(--tinta);font:inherit;text-align:left;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35)}
 .jg-mi-fila .p{font:600 1rem/1 var(--f-ui);color:var(--oro-vivo)}.jg-mi-fila .n{display:grid}.jg-mi-fila .n small{color:var(--tenue);font-size:.72rem}.jg-mi-fila .x{font:600 .9rem/1 var(--f-ui);font-variant-numeric:tabular-nums}
 .jg-mi-fila.sin{display:block;text-align:center;cursor:default}
 .ap-fig .fa-luz.on{animation:fa-luz 1.9s ease-in-out infinite}
@@ -1982,7 +1982,7 @@ html.jg-con-muelle.jg-con-sala body{padding-bottom:calc(134px + env(safe-area-in
    seguro del teléfono), así que el pie no suma otro relleno abajo; queda un respiro de 14 px (16 con la píldora de la sala) */
 html.jg-con-muelle #pie-b>div{padding-bottom:0}
 /* AL6 (22-nov-2026) + #110 + L45 (1) (H-02): píldora de Sala separada por encima del muelle y sus insignias */
-html.jg-con-muelle .jg-sala-p{bottom:calc(92px + env(safe-area-inset-bottom,0px));height:28px;margin:-28px auto 0;padding:0 12px;font-size:.74rem;letter-spacing:.01em;-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);background:linear-gradient(180deg,color-mix(in srgb,var(--hoja-2) 94%,transparent),color-mix(in srgb,var(--hoja) 98%,transparent))}
+html.jg-con-muelle .jg-sala-p{bottom:calc(92px + env(safe-area-inset-bottom,0px));height:28px;margin:-28px auto 0;padding:0 12px;font-size:.74rem;letter-spacing:.01em;background:linear-gradient(180deg,var(--hoja-2),var(--hoja))}
 .jg-sala-av{display:grid;gap:6px;padding:11px 13px;border-radius:13px;border:1px solid color-mix(in srgb,#e5a94c 48%,var(--linea-2));background:color-mix(in srgb,#e5a94c 10%,var(--hoja-2));font:400 .83rem/1.45 var(--f-ui);color:var(--tinta)}
 .jg-sala-av b{color:var(--oro-vivo);font-weight:600}
 .jg-sala-av-pie{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -2153,8 +2153,8 @@ html.jg-con-muelle .jg-hito{bottom:calc(250px + var(--i,0) * 86px + env(safe-are
 html[data-mov="no"] .jg-med .barrido,html[data-mov="no"] .jg-med.sube .rayos,html[data-mov="no"] .jg-med.pulso{animation:none}
 html.con-modal .jg-med{opacity:0;pointer-events:none}
 /* L75: se deshacen hacia arriba, desenfocándose, como los demás flotantes (app.css, .en-pie) */
-.jg-med.en-pie{opacity:0!important;pointer-events:none!important;filter:blur(8px);transform:translate3d(0,-16px,0) scale(.9)!important;transition-delay:.02s}
-.jg-sala-p.en-pie{opacity:0!important;pointer-events:none!important;filter:blur(6px);transform:translate3d(0,-10px,0) scale(.94)!important}
+.jg-med.en-pie{opacity:0!important;pointer-events:none!important;transform:translate3d(0,-16px,0) scale(.9)!important;transition-delay:.02s}
+.jg-sala-p.en-pie{opacity:0!important;pointer-events:none!important;transform:translate3d(0,-10px,0) scale(.94)!important}
 @media (prefers-reduced-motion:reduce){.jg-med,.jg-sala-p{transition:opacity .2s ease;filter:none!important}}
 html[data-mov="no"] :is(.jg-med,.jg-sala-p){transition:opacity .2s ease;filter:none!important}
 html.jg-con-med .adelante{bottom:calc(122px + env(safe-area-inset-bottom,0px))}
@@ -2494,7 +2494,7 @@ html[data-mov="no"] .cf-tilt,html[data-mov="no"] .cf-holo{transform:none!importa
 .cf-brillo{position:absolute;inset:14% 12% 16%;border-radius:20px;pointer-events:none;mix-blend-mode:color-dodge;opacity:0;background:linear-gradient(112deg,transparent 26%,rgba(255,248,220,.48) 49%,rgba(255,214,128,.24) 58%,transparent 74%);transform:translate3d(-32%,0,0);will-change:transform,opacity}
 .cf.cf-n2 .cf-brillo,.cf.cf-n3 .cf-brillo,.cf.cf-n4 .cf-brillo{animation:cf-destello 7.4s cubic-bezier(.4,0,.2,1) 1.1s infinite}
 .cf-col{position:absolute;left:24%;right:24%;bottom:50%;height:124%;z-index:-1;transform-origin:50% 100%;opacity:0;pointer-events:none;
-  background:linear-gradient(0deg,color-mix(in srgb,var(--cf) 76%,#fff),color-mix(in srgb,var(--cf) 30%,transparent) 55%,transparent);border-radius:50% 50% 14px 14px/30% 30% 14px 14px;filter:blur(6px)}
+  background:linear-gradient(0deg,color-mix(in srgb,var(--cf) 76%,#fff),color-mix(in srgb,var(--cf) 30%,transparent) 55%,transparent);border-radius:50% 50% 14px 14px/30% 30% 14px 14px;}
 .cf.cf-n0 .cf-col{display:none}
 .cf-onda,.cf-onda2{position:absolute;left:50%;top:48%;width:72px;height:72px;margin:-36px 0 0 -36px;border-radius:50%;border:2px solid color-mix(in srgb,var(--cf) 82%,#fff4d0);pointer-events:none;opacity:0;transform:scale(.36);will-change:transform,opacity}
 .cf-onda2{border-width:1.4px;border-color:rgba(164,228,255,.78)}
@@ -2515,7 +2515,7 @@ html[data-mov="no"] .cf-halo,html[data-mov="no"] .cf-aura2,html[data-mov="no"] .
 .cf-g{width:12px;height:10px;border-radius:40%;background:radial-gradient(circle at 35% 30%,#fff,var(--c) 45%,color-mix(in srgb,var(--c) 70%,#000));box-shadow:0 0 10px var(--c)}
 .jg-fan{position:fixed;inset:0;z-index:84;pointer-events:none;display:grid;place-items:center;align-content:center;gap:12px;perspective:760px}
 .jg-fan-v{position:absolute;inset:0;background:radial-gradient(circle at 50% 46%,color-mix(in srgb,var(--c) 34%,transparent),rgba(5,4,3,.74) 58%,rgba(5,4,3,.86));opacity:0;will-change:opacity}
-.jg-fan.epico .jg-fan-v{background:radial-gradient(circle at 50% 44%,rgba(54,36,8,.84),rgba(14,10,4,.92) 46%,rgba(4,3,3,.96) 78%);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.jg-fan.epico .jg-fan-v{background:radial-gradient(circle at 50% 44%,rgba(54,36,8,.84),rgba(14,10,4,.92) 46%,rgba(4,3,3,.96) 78%);}
 .jg-fan-l{position:absolute;left:50%;top:45%;width:min(74vw,360px);aspect-ratio:1;margin:calc(min(74vw,360px) / -2) 0 0 calc(min(74vw,360px) / -2);border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--c) 72%,#fff) 0,color-mix(in srgb,var(--c) 34%,transparent) 38%,transparent 72%);opacity:0;will-change:opacity}
 .jg-fan.epico .jg-fan-l{width:min(88vw,460px);margin:calc(min(88vw,460px) / -2) 0 0 calc(min(88vw,460px) / -2);background:radial-gradient(closest-side,#fff6d2 0,rgba(255,212,96,.68) 26%,rgba(232,164,52,.28) 54%,transparent 76%)}
 .jg-fan-onda{position:absolute;left:50%;top:45%;width:min(54vw,240px);aspect-ratio:1;margin:calc(min(54vw,240px) / -2) 0 0 calc(min(54vw,240px) / -2);border-radius:50%;border:2px solid color-mix(in srgb,var(--c) 82%,#fff4d0);box-shadow:0 0 24px color-mix(in srgb,var(--c) 68%,transparent),inset 0 0 18px color-mix(in srgb,var(--c) 40%,transparent);opacity:0;pointer-events:none;will-change:transform,opacity}
@@ -7596,8 +7596,7 @@ html[data-mov="no"] .l49-card{animation:none}
       lin("cuero", 1, 1, [[0, "#b8864c"], [0.55, "#825528"], [1, "#4a2c10"]]) +
       lin("mtv", 0, 1, [[0, "#fff", 0.3], [1, "#000", 0.2]]) +
       lin("pies", 0, 1, [[0.78, "#fff"], [0.99, "#fff", 0]]) +
-      '<mask id="' + u + 'fun" maskUnits="userSpaceOnUse" x="0" y="0" width="300" height="420"><rect width="300" height="420" fill="' + url("pies") + '"/></mask>' +
-      '<filter id="' + u + 'b2" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.2"/></filter>';
+      '<mask id="' + u + 'fun" maskUnits="userSpaceOnUse" x="0" y="0" width="300" height="420"><rect width="300" height="420" fill="' + url("pies") + '"/></mask>';
     for (const k of ["coraza", "cinto", "calzado", "escudo", "yelmo", "espada"]) if (g(k)) defs += met("g-" + k, g(k));
     const fant = (d) => '<path d="' + d + '" fill="none" stroke="#f4d892" stroke-opacity=".5" stroke-width="1.25" stroke-dasharray="3 3"/>';
     const fulgor = (x, y, r) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#fff" opacity=".82"/><circle cx="' + x + '" cy="' + y + '" r="' + (r * 2.8).toFixed(1) + '" fill="#d9f6ff" opacity=".24"/>'; // bloque precioso: luz redonda, sin puntas
@@ -7617,7 +7616,7 @@ html[data-mov="no"] .l49-card{animation:none}
     let pl = "";
     for (const [x0, x1, x2, w, a] of [[112, 104, 94, 6, 0.22], [122, 118, 112, 3.5, 0.14], [188, 196, 206, 6, 0.22], [178, 182, 190, 3.5, 0.14]]) {
       const k = x0 < 150 ? 4 : -4;
-      pl += '<path d="M' + x0 + " 206C" + x1 + " 270 " + x1 + " 330 " + x2 + ' 398" fill="none" stroke="#3a2910" stroke-opacity="' + a + '" stroke-width="' + w + '" stroke-linecap="round" filter="' + url("b2") + '"/>' +
+      pl += '<path d="M' + x0 + " 206C" + x1 + " 270 " + x1 + " 330 " + x2 + ' 398" fill="none" stroke="#3a2910" stroke-opacity="' + a + '" stroke-width="' + w + '" stroke-linecap="round"/>' +
         '<path d="M' + (x0 + k) + " 210C" + (x1 + k) + " 272 " + (x1 + k) + " 330 " + (x2 + k) + ' 396" fill="none" stroke="' + borde + '" stroke-opacity=".32" stroke-width="1.15" stroke-linecap="round"/>';
     }
     const calz = g("calzado") ? '<path d="' + P.calzado + '" fill="' + url("cuero") + '"/><path d="M130 397H145M156 397H171" stroke="' + url("g-calzado") + '" stroke-width="2.4" stroke-linecap="round"/>' + (g("calzado") === 5 ? fulgor(138, 396, 1.8) : "") : fant(P.calzado);
@@ -7633,7 +7632,7 @@ html[data-mov="no"] .l49-card{animation:none}
     const flecos = (x, y, sx) => { let f2 = ""; for (let i = 0; i < 5; i++) f2 += '<path d="M' + (x + sx * i * 2.2).toFixed(1) + " " + y + "q" + (sx * 0.8).toFixed(1) + " 7 " + (sx * 0.2).toFixed(1) + ' 14" fill="none" stroke="' + (i === 2 ? "#4c8ff0" : "#fff8e8") + '" stroke-width="' + (i === 2 ? 1.35 : 0.95) + '" stroke-linecap="round"/>'; return f2; };
     const adorno = (orla ? bordado("M76 394C96 388 110 400 128 395M174 397C192 392 206 401 224 396", 2.3) : "") + (acc.manto === "manto-azul" ? flecos(80, 392, 1) + flecos(218, 392, -1) : "");
     const adornoCapa = (orla ? bordado("M76 214C96 228 116 232 128 228M224 214C204 228 184 232 172 228M126 138C126 168 127 198 128 228M174 138C174 168 173 198 172 228", 2.1) : "") +
-      (acc.manto === "manto-azul" ? flecos(78, 214, 1) + flecos(222, 214, -1) : "") + (acc.manto === "manto-lino" ? '<path d="M108 132C104 162 102 192 100 218M192 132C196 162 198 192 200 218" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.8" filter="' + url("b2") + '"/>' : "");
+      (acc.manto === "manto-azul" ? flecos(78, 214, 1) + flecos(222, 214, -1) : "") + (acc.manto === "manto-lino" ? '<path d="M108 132C104 162 102 192 100 218M192 132C196 162 198 192 200 218" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.8"/>' : "");
     const capaManto = '<g mask="url(#' + u + 'fun)"><path d="' + P.manto + '" fill="' + url("m") + '"/><path d="' + P.manto + '" fill="' + url("mv") + '"/>' +
       '<path d="M133 214C131 280 128 340 125 402C142 406 160 406 175 402C172 340 169 280 167 214Z" fill="' + M[3] + '" opacity=".42"/>' +
       '<path d="M137 215C136 282 134 342 132 404C145 407 155 407 168 404C166 342 164 282 163 215Z" fill="' + url("tun") + '"/>' +
@@ -7652,7 +7651,7 @@ html[data-mov="no"] .l49-card{animation:none}
       '<path d="M138 232C139 224 147 222 151 226L150 236C146 240 140 238 138 232Z" fill="#fff2d4" stroke="#d4af64" stroke-width=".6"/><path d="M162 232C161 224 153 222 149 226L150 236C154 240 160 238 162 232Z" fill="#f3dfba" stroke="#c99f52" stroke-width=".6"/>';
     const homb = '<path d="M104 128Q126 118 150 124Q174 118 196 128" fill="none" stroke="' + url("oro") + '" stroke-width="2.6" stroke-linecap="round"/><circle cx="118" cy="129" r="3.4" fill="' + url("oro") + '"/><circle cx="182" cy="129" r="3.4" fill="' + url("oro") + '"/>';
     const capaTorso = peto + cinta + '<path d="' + P.capa + '" fill="' + url("capa") + '"/><path d="' + P.capa + '" fill="' + url("mv") + '"/>' +
-      '<path d="M102 134C94 162 90 192 88 218M198 134C206 162 210 192 212 218" fill="none" stroke="#fff8e6" stroke-opacity=".28" stroke-width="2.2" filter="' + url("b2") + '"/>' +
+      '<path d="M102 134C94 162 90 192 88 218M198 134C206 162 210 192 212 218" fill="none" stroke="#fff8e6" stroke-opacity=".28" stroke-width="2.2"/>' +
       homb + adornoCapa + espada +
       '<path d="M112 206C116 220 126 230 140 236L146 226C134 222 126 214 122 204Z" fill="' + url("capa") + '"/><path d="M188 206C184 220 174 230 160 236L154 226C166 222 174 214 178 204Z" fill="' + url("capa") + '"/>' + manos;
     // Cabeza luminosa sin capucha ni hábito: filamentos suaves de luz
@@ -7660,7 +7659,7 @@ html[data-mov="no"] .l49-card{animation:none}
       '<ellipse cx="150" cy="76" rx="34" ry="38" fill="' + url("core") + '" opacity=".75"/>' +
       '<path d="' + P.cuello + '" fill="' + url("ser") + '" opacity=".92"/>' +
       '<path d="' + P.cabeza + '" fill="' + url("ser") + '" stroke="#fffdf5" stroke-opacity=".75" stroke-width="1.2"/>' +
-      '<ellipse cx="150" cy="72" rx="15" ry="20" fill="#ffffff" opacity=".52" filter="' + url("b2") + '"/>';
+      '<ellipse cx="150" cy="72" rx="15" ry="20" fill="#ffffff" opacity=".31"/>';
     cab += g("yelmo") ? '<path d="' + P.yelmo + '" fill="' + url("g-yelmo") + '" stroke="rgba(0,0,0,.32)" stroke-width="1"/><path d="' + P.yelmo + '" fill="' + url("mtv") + '"/><path d="M125 66C138 58 162 58 175 66" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.1"/>' + (g("yelmo") === 5 ? fulgor(138, 44, 2.2) : "") : fant(P.yelmo);
     if (acc.corona) {
       const pal = acc.corona === "corona-palmas";
@@ -7679,7 +7678,7 @@ html[data-mov="no"] .l49-card{animation:none}
     const LUZ = { coraza: P.coraza, cinto: P.cinto, calzado: P.calzado, escudo: P.escudo, yelmo: P.yelmo, espada: P.espada };
     // (15-nov-2026, fluidez y calor) cada luz de pieza va en su propia capa HTML: su latido es solo de opacidad, por el compositor.
     const luces = h("div", { class: "si-luces" }, ...Object.entries(LUZ).map(([k, d]) => {
-      const el = A.svg('<defs><filter id="' + u + "luz" + k + '" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="3.4"/></filter></defs><g' + (k === "escudo" ? ' transform="rotate(4 224 260)"' : "") + '><path d="' + d + '" fill="#fff0be" fill-opacity=".28" stroke="#ffe79e" stroke-width="5" filter="url(#' + u + "luz" + k + ')"/><path d="' + d + '" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linejoin="round"/></g>', "0 0 300 420");
+      const el = A.svg('<g' + (k === "escudo" ? ' transform="rotate(4 224 260)"' : "") + '><path d="' + d + '" fill="#fff0be" fill-opacity=".28" stroke="#ffe79e" stroke-width="4.5" stroke-opacity=".42" stroke-linejoin="round"/><path d="' + d + '" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linejoin="round"/></g>', "0 0 300 420");
       el.setAttribute("aria-hidden", "true");
       return h("div", { class: "fa-luz", "data-pz": k }, el);
     }));
@@ -8234,7 +8233,7 @@ html[data-mov="no"] .l49-card{animation:none}
       '<linearGradient id="co-gema" x1="0" x2="1"><stop offset="0" stop-color="#b87624"/><stop offset=".34" stop-color="#f2b84a"/><stop offset=".66" stop-color="#de3552"/><stop offset="1" stop-color="#ff6e8c"/></linearGradient>' +
       '<radialGradient id="co-rem" cx=".32" cy=".28" r=".7"><stop offset="0" stop-color="#fff8de"/><stop offset=".55" stop-color="#d8a544"/><stop offset="1" stop-color="#5a380c"/></radialGradient>' +
       '<linearGradient id="co-cristal" x1="0" y1="0" x2=".28" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".28"/><stop offset=".36" stop-color="#fff6de" stop-opacity=".07"/><stop offset=".62" stop-color="#ffffff" stop-opacity="0"/></linearGradient>' +
-      '<filter id="co-brillo" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="3.4"/></filter></defs>' +
+      '</defs>' +
       // bisel exterior de oro bruñido + bisel interior hundido
       '<path d="M' + P(R0 + 10, Math.PI) + "A" + (R0 + 10) + " " + (R0 + 10) + " 0 0 1 " + P(R0 + 10, 0) + "L" + P(R0 - 9, 0) + "A" + (R0 - 9) + " " + (R0 - 9) + ' 0 0 0 ' + P(R0 - 9, Math.PI) + 'Z" fill="url(#co-bisel)" stroke="#2c1a06" stroke-width=".9"/>' +
       '<path d="M' + P(R0 + 9.2, Math.PI) + "A" + (R0 + 9.2) + " " + (R0 + 9.2) + " 0 0 1 " + P(R0 + 9.2, 0) + '" fill="none" stroke="#fff8de" stroke-opacity=".65" stroke-width=".9"/>' +
@@ -8243,7 +8242,7 @@ html[data-mov="no"] .l49-card{animation:none}
       // esfera honda obsidiana + anillos guilloché
       '<path d="M' + P(R0 - 9, Math.PI) + "A" + (R0 - 9) + " " + (R0 - 9) + " 0 0 1 " + P(R0 - 9, 0) + 'Z" fill="url(#co-esfera)"/>' + anillos +
       // arco de gemas con resplandor y filete cristalino
-      '<path d="M' + P(87, Math.PI) + "A87 87 0 0 1 " + P(87, 0) + '" fill="none" stroke="url(#co-gema)" stroke-width="8.5" stroke-linecap="round" filter="url(#co-brillo)" opacity=".62"/>' +
+      '<path d="M' + P(87, Math.PI) + "A87 87 0 0 1 " + P(87, 0) + '" fill="none" stroke="url(#co-gema)" stroke-width="8.5" stroke-linecap="round" opacity=".39"/>' +
       '<path d="M' + P(87, Math.PI) + "A87 87 0 0 1 " + P(87, 0) + '" fill="none" stroke="url(#co-gema)" stroke-width="4.6" stroke-linecap="round"/>' +
       '<path d="M' + P(88.8, Math.PI - 0.04) + "A88.8 88.8 0 0 1 " + P(88.8, 0.04) + '" fill="none" stroke="#fff" stroke-opacity=".46" stroke-width=".75"/>' +
       esc + cif +
@@ -9565,7 +9564,7 @@ html[data-mov="no"] .l49-card{animation:none}
   }
   // L73 (BiEx, 22-dic-2026) · El ser interior en 3D. ser3d.js se pide solo cuando la figura del Árbol está por verse; si el aparato no puede,
   // o ahorra datos, queda el dibujo de siempre. Una sola escena: pasa de una figura a la siguiente sin volver a empezar.
-  const SER3D_V = "415ddae692"; // huella de ser3d.js
+  const SER3D_V = "9ed349df9e"; // huella de ser3d.js
   let SER3D_CARGA = null, SER3D_VISTO = false;
   // vive en un archivo aparte: antes de usarla se comprueba que trae lo que se le pide; si no, sigue el dibujo de siempre
   const SER3D_PARTES = ["monta", "luce"], ser3D = () => { const m = window["BiExSer3D"]; return m && SER3D_PARTES.every((k) => typeof m[k] === "function") ? m : null; }, ser3DPrueba = () => window["__biexSer3D"];
@@ -9581,7 +9580,7 @@ html[data-mov="no"] .l49-card{animation:none}
   }));
   // L74 (BiEx, 22-dic-2026) · La arena del Coloso en 3D. Vive en coloso3d.js, que usa el motor de ser3d.js y se pide solo al entrar. Si el aparato no
   // puede, ahorra datos, está en «Sin animaciones» o el Coloso de la semana aún no tiene su arena, queda el combate de siempre.
-  const COLOSO3D_V = "f1d64ed71c", COLOSO3D_DE = ["ruido", "credulidad", "arena"]; // huella de coloso3d.js y Colosos que ya tienen su arena
+  const COLOSO3D_V = "128c5828ab", COLOSO3D_DE = ["ruido", "credulidad", "arena"]; // huella de coloso3d.js y Colosos que ya tienen su arena
   let COLOSO3D_CARGA = null, ARENA3D = null, COMBATE_SENCILLO = false;
   const ARENA_PARTES = ["abre"], arena3D = () => { const m = window["BiExArena"]; return m && ARENA_PARTES.every((k) => typeof m[k] === "function") ? m : null; };
   const arena3DCabe = (id) => COLOSO3D_DE.includes(id) && !sinAnim() && ser3DCabe(), enRutaArena = () => /^#\/escudrina\/coloso\/arena(\?|$)/.test(location.hash);

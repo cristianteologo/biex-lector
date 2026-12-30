@@ -49,7 +49,7 @@
   var raiz = anfitrion.attachShadow ? anfitrion.attachShadow({ mode: "open" }) : anfitrion;
   raiz.innerHTML = '<style>' +
     ':host{all:initial}' +
-    '.p{position:fixed;z-index:2147483000;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:10px;padding:5px 16px 5px 5px;border-radius:999px;border:1px solid rgba(201,168,101,.75);background:rgba(9,9,10,.93);color:#ece5d6;cursor:pointer;box-shadow:0 10px 28px rgba(0,0,0,.42);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);text-align:left;font:inherit;transition:padding .3s,gap .3s,box-shadow .2s;animation:biexEntra .5s ease-out both}' +
+    '.p{position:fixed;z-index:2147483000;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:10px;padding:5px 16px 5px 5px;border-radius:999px;border:1px solid rgba(201,168,101,.75);background:#09090a;color:#ece5d6;cursor:pointer;box-shadow:0 10px 28px rgba(0,0,0,.42);text-align:left;font:inherit;transition:padding .3s,gap .3s,box-shadow .2s;animation:biexEntra .5s ease-out both}' +
     '.p[hidden]{display:none}.p:hover{box-shadow:0 12px 32px rgba(0,0,0,.5),0 0 0 3px rgba(201,168,101,.2)}.p:focus-visible{outline:2px solid #e8cf94;outline-offset:3px}' +
     '.s{width:32px;height:32px;flex:none;border-radius:50%;border:1px solid #c9a865;display:grid;place-items:center;font:400 19px/1 "Gentium Book Plus",Georgia,serif;color:#e8cf94;background:radial-gradient(circle at 50% 35%,rgba(201,168,101,.22),transparent 70%)}' +
     '.t{display:grid;gap:1px;max-width:24em;overflow:hidden;transition:max-width .3s,opacity .25s}' +

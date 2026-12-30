@@ -650,7 +650,7 @@
   window.addEventListener("scroll", pedirGuiaLectura, { passive: true });
   window.addEventListener("hashchange", () => setTimeout(pedirGuiaLectura, 160));
   aplicarAp();
-  const TEMAS_OK = new Set(["dark", "light", "sepia", "indigo"]);
+  const TEMAS_OK = new Set(["dark", "light", "sepia", "indigo", "cosmos"]);
   // (BiEx, 5-dic-2026: «Rota para todos, pero en el intermedio si hay cambios de los lectores, se respeta, hasta la siguiente
   // rotación que vuelve a aplicarse a todos») Cada semana UTC, de domingo a sábado, el tema de la rotación (índigo y oscuro,
   // alternando desde el domingo 13-dic-2026; antes, índigo) se aplica a todos; lo que cada lector elija en esa semana se respeta
@@ -2404,7 +2404,7 @@
   // La ventana se va con un fundido suave: una copia quieta se desvanece encima mientras la de verdad se cierra al instante
   // (así ninguna lógica de historial espera a la animación)
   // Donde el navegador sabe animar la salida de la ventana misma (CSS «overlay»), la ventana real se desvanece con su cristal
-  // y su velo (sin copias ni destellos); en los demás, la copia lleva también el desenfoque, y si la ventana aún estaba
+  // y su velo (sin copias ni destellos); en los demás se usa una copia. Si la ventana aún estaba
   // entrando (se cierra al instante de abrirla) no se anima la salida
   const SALIDA_CSS = !!(window.CSS && CSS.supports && CSS.supports("overlay", "auto"));
   function salidaModal() {
@@ -2415,8 +2415,7 @@
       if (!caja || !r.width || !r.height) return;
       const cs = getComputedStyle(modal);
       const velo = h("div", { class: "modal-velo-sale", "aria-hidden": "true" }), f = h("div", { class: "modal-sale", "aria-hidden": "true" });
-      const bf = cs.backdropFilter || cs.webkitBackdropFilter || "none";
-      f.style.cssText = "left:" + r.left + "px;top:" + r.top + "px;width:" + r.width + "px;height:" + r.height + "px;border-radius:" + cs.borderRadius + ";background:" + cs.backgroundColor + ";border:" + cs.borderTopWidth + " solid " + cs.borderTopColor + ";box-shadow:" + cs.boxShadow + ";backdrop-filter:" + bf + ";-webkit-backdrop-filter:" + bf;
+      f.style.cssText = "left:" + r.left + "px;top:" + r.top + "px;width:" + r.width + "px;height:" + r.height + "px;border-radius:" + cs.borderRadius + ";background:" + cs.backgroundColor + ";border:" + cs.borderTopWidth + " solid " + cs.borderTopColor + ";box-shadow:" + cs.boxShadow;
       const copia = caja.cloneNode(true);
       f.append(copia); document.body.append(velo, f);
       const cu = caja.querySelector(".m-cuerpo"), cu2 = copia.querySelector(".m-cuerpo");
@@ -2436,9 +2435,9 @@
     try {
       const r = modal.getBoundingClientRect(), caja = modal.firstElementChild;
       if (!modal.open || !caja || !r.width || !r.height) return;
-      const cs = getComputedStyle(modal), bf = cs.backdropFilter || cs.webkitBackdropFilter || "none";
+      const cs = getComputedStyle(modal);
       const velo = h("div", { class: "modal-velo-sale bx-telon-espera", "aria-hidden": "true" }), f = h("div", { class: "modal-sale bx-telon-espera", "aria-hidden": "true" });
-      f.style.cssText = "left:" + r.left + "px;top:" + r.top + "px;width:" + r.width + "px;height:" + r.height + "px;border-radius:" + cs.borderRadius + ";background:" + cs.backgroundColor + ";border:" + cs.borderTopWidth + " solid " + cs.borderTopColor + ";box-shadow:" + cs.boxShadow + ";backdrop-filter:" + bf + ";-webkit-backdrop-filter:" + bf;
+      f.style.cssText = "left:" + r.left + "px;top:" + r.top + "px;width:" + r.width + "px;height:" + r.height + "px;border-radius:" + cs.borderRadius + ";background:" + cs.backgroundColor + ";border:" + cs.borderTopWidth + " solid " + cs.borderTopColor + ";box-shadow:" + cs.boxShadow;
       const copia = caja.cloneNode(true);
       for (const x of copia.querySelectorAll("[id]")) x.removeAttribute("id");
       f.append(copia); document.body.append(velo, f);
@@ -2727,7 +2726,8 @@
             ["tangerine", op("Cancilleresca", "Caligrafía estilizada de trazos amplios (Tangerine)"), null, { class: "f-tangerine" }],
             ["uncial", op("Uncial antigua", "Caligrafía histórica de códice antiguo (Uncial Antiqua)"), null, { class: "f-uncial" }]], "ap-ops ap-letras")),
           fila("Interlineado", grupo("inter", [["normal", op("Normal")], ["amplio", op("Amplio", "Más aire entre las líneas")]])),
-          fila("Tema", grupo("tema", [["dark", op("Oscuro", "Negro, marfil y oro")], ["light", op("Pergamino", "Fondo claro, tinta oscura")], ["sepia", op("Sepia nocturno", "Obsidiana cálida y marfil")], ["indigo", op("Códice índigo", "Azul noche profundo y oro")]])),
+          fila("Tema", grupo("tema", [["dark", op("Oscuro", "Negro, marfil y oro")], ["light", op("Pergamino", "Fondo claro, tinta oscura")], ["sepia", op("Sepia nocturno", "Obsidiana cálida y marfil")], ["indigo", op("Códice índigo", "Azul noche profundo y oro")],
+            ["cosmos", op("Constelación", "Nebulosas, oro y azul celeste"), null, { class: "ap-cosmos" }]])),
           fila("Brillo", grupo("luz", [["", op("Habitual", "El brillo de siempre")], ["suave", op("Suave", "Negro puro y luces tenues: descansa la vista")]])),
           fila("Griego", grupo("caja", [["min", op("αβγ", "Minúsculas con acentos y espíritus", "grc")], ["may", op("ΑΒΓ", "Mayúsculas sin marcas, como los códices unciales", "grc")]])),
           fila("Superíndice neutro (ⁿ) en lugares y letras", grupo("supN", [
@@ -3107,7 +3107,11 @@
     };
     const cabeA = (k, aire) => { hoja.style.setProperty("--esc", k); return es.offsetHeight + gr.offsetHeight <= hoja.clientHeight - aire && es.scrollWidth <= es.clientWidth + 1 && gr.scrollWidth <= gr.clientWidth + 1; };
     // el verso corto crece hasta llenar la hoja con aire alrededor; el largo va a su medida
-    const cabe = () => cabeA(1.24, 72) || cabeA(1.12, 64) || cabeA(1, 28);
+    // Entre el diseño móvil y el de escritorio, ajustar la cita a la hoja antes de buscar otra.
+    // Mantener libres el espacio entre las dos escrituras y los márgenes de la hoja.
+    const intermedia = matchMedia("(min-width: 700px) and (max-width: 899.98px)");
+    const cabe = () => cabeA(1.24, 72) || cabeA(1.12, 64) || cabeA(1, 28) ||
+      (intermedia.matches && (cabeA(.98, 28) || cabeA(.86, 28) || cabeA(.76, 28) || cabeA(.70, 28)));
     async function abrir(j) {
       const V = R.V; if (!V) return;
       pareja(j, true);
@@ -3245,6 +3249,50 @@
       revisar: async () => { const o = []; for (const x of RGL_CITAS) { const V = await traerCita(x), L = ((await lectura(x.split(".")[0])).caps[x.split(".")[1]] || []).find((y) => y.v === +x.split(".")[2]); const sc = (t) => t.replace(/\s+/g, " ").trim(); const l = L ? sc(window.__biexTextoBase(L)) : "", par = (l.match(/«/g) || []).length === (l.match(/»/g) || []).length; o.push({ cita: x, ok: !!V, muestra: V ? sc(V.e.map((y) => y.t).join(" ")) : "", lectura: par ? l : l.replace(/[«»]/g, "") }); } return o; } };
     return el;
   }
+  // El cielo solo se construye si llega a verse con el tema Constelación.
+  function cieloPortada() {
+    const cielo = h("div", { class: "hero-cielo", "aria-hidden": "true" });
+    const poblar = (observador) => {
+      // Cada grupo viaja como una pieza. La semilla mantiene su distribución al volver.
+      let semilla = 715;
+      const azar = () => (semilla = semilla * 16807 % 2147483647) / 2147483647;
+      const puntos = [];
+      for (let k = 0; k < 12; k++) {
+        const polvo = [];
+        for (let n = 0; n < 34; n++) {
+          const x = Math.round((azar() - .5) * 125), y = Math.round((azar() - .5) * 90 - x * .23);
+          const color = ["#cdf0ff", "#fff2d2", "#9ccfff", "#ddd2ff"][n % 4];
+          polvo.push(x + "px " + y + "px " + (n % 5 ? ".25px " : ".6px .3px ") + color + (n % 4 ? "81" : "df"));
+        }
+        const s = h("i");
+        s.style.setProperty("--polvo", polvo.join(","));
+        // Ocho tramos por viaje, a 24 pasos por segundo sin alterar el tiempo total.
+        const segundos = Math.round(10 + azar() * 9);
+        s.style.setProperty("--viaje", segundos + "s");
+        s.style.setProperty("--pasos", String(segundos * 3));
+        s.style.setProperty("--fase", -Math.round(azar() * 31 * 24) / 24 + "s");
+        puntos.push(s);
+      }
+      // La franja termina una pantalla antes del borde inferior. Mientras se ve, el fondo general queda tapado.
+      const cobertura = h("span");
+      cielo.append(...puntos, h("b"), cobertura);
+      observador.observe(cobertura);
+    };
+    if (window.IntersectionObserver) {
+      const observador = new IntersectionObserver((entradas) => {
+        for (const e of entradas) {
+          if (e.target === cielo) {
+            if (e.isIntersecting && !cielo.firstChild) poblar(observador);
+            cielo.classList.toggle("en-vista", e.isIntersecting);
+          } else {
+            cielo.classList.toggle("cubre", e.isIntersecting);
+          }
+        }
+      });
+      observador.observe(cielo);
+    }
+    return cielo;
+  }
   function portada(irLibros) {
     document.title = "BiEx · Lector y analizador de la Nueva Voluntad";
     navActual(irLibros ? "#/libros" : "#/");
@@ -3311,7 +3359,7 @@
               " · ",
               h("a", { class: "hero-enlace", href: "#/paralelos" }, svg(ICO.sinopsis), h("span", { text: "Textos en paralelo" })))));
     vista().replaceChildren(
-      h("section", { class: "hero" }, h("div", { class: "in" },
+      h("section", { class: "hero" }, cieloPortada(), h("div", { class: "in" },
         h("div", { class: "hero-tit" },
           h("span", { class: "eyebrow", text: "Nueva Voluntad · griego koiné → español" }),
           h("h1", {}, "Del griego al español, ", h("em", { text: "palabra por palabra" }), ".")),
@@ -3614,7 +3662,7 @@
       } else velar(false);
     } else enfocar(v, i);
     juegoCapitulo(c, cap, modo);
-    if (!conPuntos) aplicarVariantesCapitulo(c, cap, modo, versos);
+    if (!conPuntos) aplicarVariantesCapitulo(c, cap, modo, versos, v);
     // L77 (2): las variantes del capítulo siguiente (unos 10 KB, que se iban a pedir al pasar a él), en calma, para que ya estén
     if (cap < b.caps.length && prefs.varMs !== false) setTimeout(() => { if (esc.libro === c && esc.cap === cap && !redLenta() && !document.hidden) prepararPuntos(c, cap, cap + 1); }, 1500);
     // Mientras se lee (solo con buena conexión), precarga análisis, referencias, léxico y manuscritos del capítulo para abrir palabras y notas al instante sin saltos
@@ -4190,7 +4238,7 @@
     // atención»): en vez de los dos botones perlados, tres pestañas contenidas; la elegida se recuerda al volver con Atrás.
     abrirModal(() => {
       const titEl = h("b"), subEl = h("small");
-      const paneles = { nv: h("div", { class: "bib-nv" }, h("label", { class: "libs-lupa-c" }, svg(ICO.buscar), lupa), h("div", { class: "nav-libros todos por-grupos" }, grupos, nada)) };
+      const paneles = { nv: h("div", { class: "bib-nv" }, h("label", { class: "libs-lupa-c" }, svg(ICO.buscar), lupa), h("button", { class: "btn chico", type: "button", onclick: () => irDesdeModal("#/constelacion?punto=biblioteca", { reabrir: true }) }, svg(ICO.libros), "Ver el estante de la Constelación"), h("div", { class: "nav-libros todos por-grupos" }, grupos, nada)) };
       const cont = h("div", { class: "bib-cont" });
       // el título es siempre «Biblioteca» y el subtítulo dice qué se ve en una sola línea: la cabecera nunca cambia de alto al
       // cambiar de pestaña (antes el título pasaba de «Los 27 libros» a «Literatura apócrifa y gnóstica» y empujaba todo 14 px)
@@ -7406,7 +7454,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { busqueda: "7e265873f3", juego: "2926aee390", paralelos: "ebe2dfcf18", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { "constelacion/estudio": "7bd6c923ca", busqueda: "7e265873f3", juego: "b8d5703217", paralelos: "ebe2dfcf18", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -7976,7 +8024,7 @@
     if (prefs.varMs === false) return;
     msCap(c, cap).then((MC) => { if (MC && zona.isConnected !== false) marcarPalsVariantes(MC[String(v)], [...zona.children].filter((x) => x.classList.contains("pal"))); }).catch(() => {});
   }
-  async function aplicarVariantesCapitulo(c, cap, modo, versos) {
+  async function aplicarVariantesCapitulo(c, cap, modo, versos, v) {
     if (prefs.varMs === false) return;
     let MC = null, A = null;
     try {
@@ -7990,7 +8038,21 @@
     if (!MC || !sigue()) return;
     // L87: primero se pinta el texto; luego los puntos, por tandas cortas, para que ningún toque espere
     await trasPintar(); if (!sigue()) return;
-    if (modo === "a") { ponerVariantes(null, c, cap, modo, versos, MC, A); return; }
+    if (modo === "a") {
+      // Desde la Constelación, los puntos pueden añadir filas por encima del verso ya enfocado.
+      // Se compensa solo su desplazamiento durante esta inserción, respetando el lugar que se está leyendo.
+      const desdeMapa = v != null && /^#\/constelacion(?:\?|$)/.test(RP.previa || "");
+      const enVista = (el) => { const top = el.getBoundingClientRect().top; return top >= 0 && top < window.innerHeight; };
+      const destino = desdeMapa && document.getElementById("v" + v);
+      const ancla = destino && (enVista(destino) ? destino : [...destino.parentNode.children].find(enVista));
+      const antes = ancla && ancla.getBoundingClientRect().top;
+      const actual = desdeMapa && !ancla ? capturarAncla(true) : null;
+      ponerVariantes(null, c, cap, modo, versos, MC, A);
+      const y = ancla ? window.scrollY + ancla.getBoundingClientRect().top - antes
+        : actual && !actual.tope ? yDeAncla(actual) : null;
+      if (y != null && Math.abs(y - window.scrollY) > 1) { RP.fin = performance.now(); saltarA(Math.round(y)); }
+      return;
+    }
     const con = conVariantes(versos, MC);
     for (let i = 0; i < con.length;) {
       const t0 = performance.now();
@@ -14371,7 +14433,7 @@
   // en el canto de la pantalla hasta dejar fuera su pestaña, se pasa un poco y vuelve, y un hilo de luz corre por el borde donde entró; al
   // salir, emerge del canto con el mismo resorte. Los que no quedan a la vista (las flechas, el marcador) se difuminan uno tras otro.
   // `conMov(cambio)` toma la foto, hace el cambio de clases y anima de una foto a la otra: el diseño final queda puesto desde el primer
-  // cuadro y solo se mueven transform, opacity y el desenfoque (más el radio del borde, que repinta un botón de 34 px). Si algo cambia a
+  // cuadro y solo se mueven transform y opacity (más el radio del borde, que repinta un botón de 34 px). Si algo cambia a
   // medio camino, la foto siguiente sale de donde el botón se ve en ese momento.
   const MOV = { sel: ".saltos-rap .sr-btn:not(.pila-sol), .faro-btn, .jnm-fl", vivos: new Map(), dentro: false, fan: null };
   const movListo = (() => { try { return typeof Element.prototype.animate === "function" && "composite" in KeyframeEffect.prototype; } catch (e) { return false; } })();
@@ -14448,7 +14510,7 @@
   // los que salen del canto o se difuminan
   const movEntrar = (e, espera) => {
     const l = [e.animate([{ transform: "translate(24px,0px) scale(.45)" }, { transform: "translate(0px,0px) scale(1)" }], { duration: MOV_MS, delay: espera, fill: "backwards", easing: CURVA.sale }),
-      e.animate([{ opacity: 0, filter: "blur(6px)", offset: 0 }], { duration: 340, delay: espera, fill: "backwards", easing: "cubic-bezier(.2,.6,.3,1)" })];
+      e.animate([{ opacity: 0, offset: 0 }], { duration: 340, delay: espera, fill: "backwards", easing: "cubic-bezier(.2,.6,.3,1)" })];
     MOV.vivos.set(e, l);
     l[0].onfinish = () => { if (MOV.vivos.get(e) === l) movSoltar(e); };
   };
@@ -14459,7 +14521,7 @@
     [...c.querySelectorAll(".sr-m i")].forEach((x, i) => { const t = giros[i] && giros[i].style.transform; x.style.animation = "none"; if (t) x.style.transform = t; });
     c.style.left = A.cx - A.w / 2 + "px"; c.style.top = A.cy - A.h / 2 + "px";
     MOV.fan.append(c);
-    const a = c.animate([{ opacity: A.op, filter: "blur(0px)", transform: "none" }, { opacity: A.op * 0.55, filter: "blur(2.5px)", transform: "translate(3px,-2px) scale(.96)", offset: 0.4 }, { opacity: 0, filter: "blur(8px)", transform: "translate(12px,-7px) scale(.8)" }], { duration: 400, delay: espera, fill: "both", easing: "cubic-bezier(.3,.1,.4,1)" });
+    const a = c.animate([{ opacity: A.op, transform: "none" }, { opacity: A.op * 0.55, transform: "translate(3px,-2px) scale(.96)", offset: 0.4 }, { opacity: 0, transform: "translate(12px,-7px) scale(.8)" }], { duration: 400, delay: espera, fill: "both", easing: "cubic-bezier(.3,.1,.4,1)" });
     a.onfinish = a.oncancel = () => c.remove();
   }
   function conMov(cambio) {
@@ -16869,9 +16931,47 @@
     requestAnimationFrame(() => { if (zona.isConnected) motorConstelacion(zona, grafo, { mini: true }); });
     return card;
   }
+  // Contrato de la vista bajo demanda. El módulo registra su entrada al terminar de cargarse.
+  const redEstudio = { abrir: null };
+  window.BiExConstelacion = redEstudio;
+  async function constelacionEstudio(opciones) {
+    const panel = h("section", { class: "cn-estudio", "aria-label": "Constelación de estudio" }, cargando("Trazando la constelación…"));
+    vista().replaceChildren(panel);
+    const origen = (BASES[baseOk] || "");
+    const posiciones = fetchConTope(origen + "constelacion/indice.bin?v=5b7eb2637a", null, 12000).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
+    const vigente = () => panel.isConnected && /^#\/constelacion(?:\?|$)/.test(location.hash);
+    try {
+      const [buffer] = await Promise.all([posiciones, tablas(), lexico(), cargarScript("constelacion/estudio")]);
+      if (!vigente()) return;
+      const punto = opciones.get("punto") || (opciones.has("lema") ? "l" + opciones.get("lema") : "");
+      const contexto = { T, LX, D, LIBROS_REF, AV_NOMBRES, analisis, refsDe, cargarAV, lectura, txtVersoL, punto, vigente, origen: BASES[baseOk] || "",
+        guardar: (k) => {
+          if (!vigente()) return;
+          const ruta = "#/constelacion" + (k ? "?punto=" + k : "");
+          try { history.replaceState(history.state, "", urlHash(ruta)); RP.actual = ruta; } catch (e) { /* algunos marcos impiden cambiar la dirección */ }
+        }
+      };
+      if (typeof redEstudio.abrir !== "function") {
+        delete scripts["constelacion/estudio"];
+        throw new Error("El mapa no terminó de cargar");
+      }
+      await redEstudio.abrir(panel, contexto, buffer);
+    } catch (e) {
+      if (!vigente()) return;
+      vista().replaceChildren(h("div", { class: "in" }, barraVolver(), h("p", { class: "nota-ui", text: "No se pudo abrir la red de estudio con esta copia. Puedes recargar o consultar las capas del léxico." }),
+        h("button", { type: "button", class: "btn", text: "Reintentar", onclick: () => constelacionEstudio(opciones) }),
+        h("a", { class: "btn", href: "#/constelacion?capa=lexico", text: "Ver las capas" })));
+    }
+  }
+
   async function vistaConstelacion(queryStr) {
     document.title = "Constelación del léxico y notas · BiEx";
     navActual("#/buscar");
+    const entrada = new URLSearchParams(queryStr || "");
+    if (!entrada.has("capa") && !entrada.has("raiz") && !entrada.has("libro") && Element.prototype.attachShadow && window.ResizeObserver && typeof HTMLDialogElement !== "undefined" && HTMLDialogElement.prototype.showModal) {
+      alTope();
+      return constelacionEstudio(entrada);
+    }
     if (!T || !LX) vista().replaceChildren(cargando("Trazando la constelación…"));
     alTope();
     try { await Promise.all([tablas(), lexico()]); } catch (e) { vista().replaceChildren(fallo("No se pudo cargar el léxico.")); return; }
@@ -16954,6 +17054,7 @@
         h("span", { class: "eyebrow", text: "Cartógrafo interactivo · red de conexiones" }),
         h("h1", { class: "texto", text: "Constelación del léxico" }),
         h("p", { class: "q-lead", text: "Sirve para ver cómo una familia de palabras recorre la Nueva Voluntad. Toca una estrella y se abre su ficha: la palabra, su familia, los versos donde aparece y los pasajes que se enlazan." })),
+      h("a", { class: "btn chico oro", href: "#/constelacion" + (lemaSel != null ? "?lema=" + lemaSel : "") }, svg(ICO.constelacion), "Red de estudio"),
       guiaSeccion("constelacion"),
       h("div", { class: "cn-ctl" }, barraCapas, h("div", { class: "cn-fila" }, buscarIn), zonaPresets),
       zonaMapa)));
