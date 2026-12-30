@@ -4004,13 +4004,14 @@
       const clLei = pr.completo ? " lei-c" : pr.parcial ? " lei-p" : "";
       const txtLei = pr.completo ? " · Capítulo leído" : pr.parcial ? " · Leídos " + pr.hechos + " de " + pr.tot : "";
       const rutaC = "#/" + b.c + "/" + C.c + (esc.modo === "a" ? "/a" : "");
+      const elegirCap = (versos === "num" ? C.c !== cap : (otro || C.c !== cap)) && C.total > 1;
       return h("a", {
         class: "cap" + clLei, href: rutaC, "aria-current": C.c === cap ? "true" : "false",
         title: "Capítulo " + C.c + (C.pal != null ? ": palabras traducidas " + pctEnt(C.pal) + " · revisión " + pctEnt(C.pct) : ": " + pct(C.pct) + " de avance") + txtLei,
-        // (BiEx, 21-nov-2026, AF31) en el Análisis, tocar otro capítulo también muestra sus versos para elegir el verso
-        onclick: (otro || (esc.modo === "a" && C.c !== cap)) && C.total > 1
-          ? (e) => { e.preventDefault(); empujar(vistaNavegador(b, C.c, "num")); }
-          : (enModal ? (e) => { e.preventDefault(); irDesdeModal(rutaC); } : null) }, String(C.c),
+        // En los tres modos (Lectura, Textual y Análisis), tocar otro capítulo muestra sus versos para elegir verso o ir al capítulo entero
+        onclick: elegirCap
+          ? (e) => { e.preventDefault(); const fn = vistaNavegador(b, C.c, "num"); if (!enModal) abrirModal(fn); else if (versos === "num") reemplazar(fn); else empujar(fn); }
+          : (enModal ? (e) => { e.preventDefault(); if (C.c !== cap || (!versos && C.total <= 1)) irDesdeModal(rutaC); } : null) }, String(C.c),
         C.pal != null ? h("i", { class: "cap-pal", style: "width:" + Math.min(100, C.pal) + "%" }) : null, h("i", { style: "width:" + Math.min(100, C.pct) + "%" }));
     }));
     // la leyenda y «Sin leer» existen siempre y se muestran con la primera marca (refrescarListas las pone al instante)
@@ -4084,6 +4085,26 @@
         ponerEtLei(el, pr.completo ? " · Capítulo leído" : pr.parcial ? " · Leídos " + pr.hechos + " de " + pr.tot : "");
       });
       ponerLeyenda(caja, hay, false);
+    }
+    for (const chip of $$(".lib-chip[data-lib-chip]")) {
+      const b = libroDe(chip.dataset.libChip); if (!b) continue;
+      const { capsL, nCaps, completo } = capsLeidosLibro(b, F);
+      const capEl = chip.querySelector(".tl-caps");
+      if (capEl) {
+        const sp = capEl.querySelector("span"), bb = capEl.querySelector("b");
+        if (sp) sp.textContent = String(capsL);
+        if (bb) bb.textContent = String(nCaps);
+        capEl.classList.toggle("tl-caps-ok", capsL > 0 && capsL >= nCaps);
+        capEl.classList.toggle("tl-caps-par", capsL > 0 && capsL < nCaps);
+        capEl.title = capsL + (capsL === 1 ? " capítulo leído" : " capítulos leídos") + " de " + nCaps + " en total";
+      }
+      chip.classList.toggle("lib-comp", completo);
+      let sello = chip.querySelector(".bib-oct-sello");
+      if (completo && !sello) { sello = h("span", { class: "bib-oct-sello", "aria-hidden": "true" }, selloOct()); chip.insertBefore(sello, chip.querySelector(".lib-tx")); }
+      else if (!completo && sello) sello.remove();
+      const etC = etCapsLibro(capsL, nCaps);
+      chip.title = nombreLibro(b) + " · " + etC + (completo ? " · lectura completa" : "");
+      chip.setAttribute("aria-label", nombreLibro(b) + ", " + etC + (completo ? ", lectura completa" : ""));
     }
   }
   function ponerLeyenda(caja, hayL, hayR) {
@@ -4189,13 +4210,40 @@
       return h("section", { class: "libs-g", "aria-label": t }, h("h3", { class: "libs-gt" }, h("span", {}, protegerMay(t)), sub ? h("small", { text: sub }) : null), h("div", { class: "libs", role: "group", "aria-label": t }, cx));
     });
   }
+  const selloOct = () => svg('<polygon points="7.5,2 16.5,2 22,7.5 22,16.5 16.5,22 7.5,22 2,16.5 2,7.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8.2 12.2l2.6 2.6 5.2-5.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>', "0 0 24 24");
+  function capsLeidosLibro(x, F) {
+    const nCaps = x.caps.length;
+    const capsL = x.caps.reduce((n, C) => n + (progresoCapLocal(x, C.c, F).completo ? 1 : 0), 0);
+    return { capsL, nCaps, completo: nCaps > 0 && capsL >= nCaps };
+  }
+  const etCapsLibro = (capsL, nCaps) => capsL + (capsL === 1 ? " capítulo leído" : " capítulos leídos") + " de " + nCaps;
+  function selloCapsLibro(capsL, nCaps) {
+    return h("span", {
+      class: "tl-caps" + (capsL && capsL >= nCaps ? " tl-caps-ok" : capsL ? " tl-caps-par" : ""),
+      title: capsL + (capsL === 1 ? " capítulo leído" : " capítulos leídos") + " de " + nCaps + " en total",
+      "aria-hidden": "true",
+    }, h("span", { text: String(capsL) }), h("i", { text: "/" }), h("b", { text: String(nCaps) }));
+  }
   // Los demás libros, por categorías y en el orden elegido en la biblioteca: al tocar uno se ven sus capítulos sin salir de la ventana
   function navLibros(b) {
-    const chips = librosEnOrden().map((x) => h("button", {
-      type: "button", class: "lib-chip con-emb", "aria-current": x === b ? "true" : "false", title: nombreLibro(x),
-      onclick: () => { if (x !== b) empujar(vistaNavegador(x, 0, null)); } },
-      emblemaLibro(x.c),
-      h("span", { class: "lib-tx" }, h("span", { class: "lt", text: (x.t || x.n).replace(/^(\d) /, "$1\u00a0") }), x.t ? h("span", { class: "ln", text: tradQ(x) }) : null)));
+    const F = fotoLeidos();
+    const chips = librosEnOrden().map((x) => {
+      const { capsL, nCaps, completo } = capsLeidosLibro(x, F), etC = etCapsLibro(capsL, nCaps);
+      return h("button", {
+        type: "button", class: "lib-chip con-emb" + (completo ? " lib-comp" : ""), "data-lib-chip": x.c,
+        "aria-current": x === b ? "true" : "false",
+        title: nombreLibro(x) + " · " + etC + (completo ? " · lectura completa" : ""),
+        "aria-label": nombreLibro(x) + ", " + etC + (completo ? ", lectura completa" : ""),
+        onclick: () => { if (x !== b) empujar(vistaNavegador(x, 0, null)); },
+      },
+        emblemaLibro(x.c),
+        completo ? h("span", { class: "bib-oct-sello", "aria-hidden": "true" }, selloOct()) : null,
+        h("span", { class: "lib-tx" },
+          h("span", { class: "lt", text: unirNum(x.t || x.n) }),
+          h("span", { class: "lib-sub" },
+            x.t ? h("span", { class: "ln", text: unirNum(tradQ(x)) }) : h("span", { class: "ln", "aria-hidden": "true" }),
+            selloCapsLibro(capsL, nCaps))));
+    });
     return h("div", { class: "nav-libros por-grupos" }, h("p", { class: "rotulo", text: "Otros libros" }), gruposLibros(chips));
   }
   // Los 27 libros en una ventana (botón de la barra superior): al tocar uno se ven sus capítulos sin salir de ella
@@ -4209,19 +4257,25 @@
     // letras latinas para las transliteraciones con letras griegas)
     const GL = { α: "a", β: "b", γ: "g", δ: "d", ε: "e", ζ: "z", η: "e", θ: "th", ι: "i", κ: "k", λ: "l", μ: "m", ν: "n", ξ: "x", ο: "o", π: "p", ρ: "r", σ: "s", ς: "s", τ: "t", υ: "u", φ: "f", χ: "j", ψ: "ps", ω: "o" };
     const llano = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f\u02b0-\u02ff\u1dc0-\u1dff]/g, "").toLowerCase().replace(/[α-ω]/g, (c) => GL[c] || c).replace(/[^a-z0-9ñ ]/g, "");
-    const selloOct = () => svg('<polygon points="7.5,2 16.5,2 22,7.5 22,16.5 16.5,22 7.5,22 2,16.5 2,7.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8.2 12.2l2.6 2.6 5.2-5.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>', "0 0 24 24");
-    const libroCompleto = (x) => {
-      if (!x || !x.total) return false;
-      const n = LEI.cuentaLibro ? LEI.cuentaLibro(x.c) : 0;
-      return n >= x.total;
-    };
-    const chips = librosEnOrden().map((x) => { const comp = libroCompleto(x); const c = h("button", {
-        type: "button", class: "lib-chip con-emb" + (comp ? " lib-comp" : ""), "aria-current": x === b ? "true" : "false", title: nombreLibro(x) + (comp ? " · lectura completa" : ""),
-        onclick: () => empujar(vistaNavegador(x, x === b ? esc.cap : 0, null)) },
+    const F = fotoLeidos();
+    const chips = librosEnOrden().map((x) => {
+      const { capsL, nCaps, completo } = capsLeidosLibro(x, F), etC = etCapsLibro(capsL, nCaps);
+      const c = h("button", {
+        type: "button", class: "lib-chip con-emb" + (completo ? " lib-comp" : ""), "data-lib-chip": x.c,
+        "aria-current": x === b ? "true" : "false",
+        title: nombreLibro(x) + " · " + etC + (completo ? " · lectura completa" : ""),
+        "aria-label": nombreLibro(x) + ", " + etC + (completo ? ", lectura completa" : ""),
+        onclick: () => empujar(vistaNavegador(x, x === b ? esc.cap : 0, null)),
+      },
         emblemaLibro(x.c),
-        comp ? h("span", { class: "bib-oct-sello", "aria-hidden": "true" }, selloOct()) : null,
-        h("span", { class: "lib-tx" }, h("span", { class: "lt", text: (x.t || x.n).replace(/^(\d) /, "$1\u00a0") }), x.t ? h("span", { class: "ln", text: tradQ(x) }) : null));
-      c._k = llano([x.t, x.n, tradQ(x), nombreLibro(x), x.c].join(" ")); return c; });
+        completo ? h("span", { class: "bib-oct-sello", "aria-hidden": "true" }, selloOct()) : null,
+        h("span", { class: "lib-tx" },
+          h("span", { class: "lt", text: unirNum(x.t || x.n) }),
+          h("span", { class: "lib-sub" },
+            x.t ? h("span", { class: "ln", text: unirNum(tradQ(x)) }) : h("span", { class: "ln", "aria-hidden": "true" }),
+            selloCapsLibro(capsL, nCaps))));
+      c._k = llano([x.t, x.n, tradQ(x), nombreLibro(x), x.c].join(" ")); return c;
+    });
     const nada = h("p", { class: "nota-ui libs-nada", hidden: true, text: "Ningún libro con esas letras." });
     const grupos = gruposLibros(chips);
     const lupa = h("input", { type: "search", class: "libs-lupa", placeholder: "Busca un libro por su nombre…", "aria-label": "Buscar un libro por su nombre", autocomplete: "off", spellcheck: "false",
@@ -4318,8 +4372,14 @@
     const seg = (ops, val, poner, et) => h("div", { class: "seg bib-seg", role: "group", "aria-label": et }, ops.map(([k, t]) => h("button", { type: "button", "aria-pressed": String(val === k),
       onclick: () => { if (val === k) return; poner(k); guardarKp(P); pintarAV(caja, A, abrirPaso); } }, t)));
     const k = P.avorden === "escritura" ? (P.avescr === "critica" ? "critica" : "escritura") : (A.grupos[P.avorden] ? P.avorden : "crono");
-    const chip = (c) => { const L = A.libros[c]; return h("button", { type: "button", class: "lib-chip", title: L.tl + " [" + L.n + "]", onclick: () => abrirPaso(vistaLibroAV(c, A)) },
-      h("span", { class: "lt", text: L.tl }), h("span", { class: "ln", text: "«" + L.n + "»" })); };
+    const chip = (c) => {
+      const L = A.libros[c], etC = L.caps + (L.caps === 1 ? " capítulo" : " capítulos");
+      return h("button", { type: "button", class: "lib-chip", title: L.tl + " [" + L.n + "] · " + etC, "aria-label": L.tl + " [" + L.n + "], " + etC, onclick: () => abrirPaso(vistaLibroAV(c, A)) },
+        h("span", { class: "lt", text: L.tl }),
+        h("span", { class: "lib-sub" },
+          h("span", { class: "ln", text: "«" + L.n + "»" }),
+          h("span", { class: "tl-caps", "aria-hidden": "true" }, h("b", { text: String(L.caps) }), h("i", { text: L.caps === 1 ? " cap." : " caps." }))));
+    };
     caja.replaceChildren(
       h("div", { class: "bib-av-cab" },
         seg([["crono", "Χrοnοlόgικο"], ["escritura", "Por escritura"], ["canon", "Canon hebreo"], ["tradicional", "Tradicional"]], P.avorden, (x) => { P.avorden = x; }, "Orden de los libros"),
@@ -4366,9 +4426,15 @@
       h("div", { class: "nav-libros todos por-grupos" }, C.cats.map((g) => h("section", { class: "libs-g", "aria-label": g.t, "data-g": g.k },
         h("h3", { class: "libs-gt" }, h("span", {}, protegerMay(g.t)), h("small", { text: g.sub })),
         h("p", { class: "bib-cat-d", text: g.d }),
-        h("div", { class: "libs", role: "group", "aria-label": g.t }, g.obras.map((o) => h("button", { type: "button", class: "lib-chip" + (o.caps ? " bib-con-texto" : ""), title: (o.tl || o.or ? (o.tl || o.or) + " " : "") + "[" + o.es + "]", onclick: () => abrirPaso(vistaObra(o, g)) },
-          // (1-dic-2026) el título transliterado cuando lo hay; si no, el original o el nombre usual
-          h("span", { class: "lt", text: o.tl || o.or || o.es }), h("span", { class: "ln", text: (o.tl || o.or ? "«" + o.es + "» · " : "") + o.fecha }))))))),
+        h("div", { class: "libs", role: "group", "aria-label": g.t }, g.obras.map((o) => {
+          const etC = o.caps ? " · " + o.caps + (o.caps === 1 ? " capítulo" : " capítulos") : "";
+          return h("button", { type: "button", class: "lib-chip" + (o.caps ? " bib-con-texto" : ""), title: (o.tl || o.or ? (o.tl || o.or) + " " : "") + "[" + o.es + "]" + etC, onclick: () => abrirPaso(vistaObra(o, g)) },
+            // (1-dic-2026) el título transliterado cuando lo hay; si no, el original o el nombre usual
+            h("span", { class: "lt", text: o.tl || o.or || o.es }),
+            o.caps
+              ? h("span", { class: "lib-sub" }, h("span", { class: "ln", text: (o.tl || o.or ? "«" + o.es + "» · " : "") + o.fecha }), h("span", { class: "tl-caps", "aria-hidden": "true" }, h("b", { text: String(o.caps) }), h("i", { text: o.caps === 1 ? " cap." : " caps." })))
+              : h("span", { class: "ln", text: (o.tl || o.or ? "«" + o.es + "» · " : "") + o.fecha }));
+        }))))),
       h("p", { class: "nota-ui bib-nota" }, h("i", { class: "bib-pt-texto", "aria-hidden": "true" }), "Obra con su texto base ya disponible."),
       conIndice ? indiceGrupos(caja, C.cats.map((g) => [g.k, g.t, g.obras.length])) : null))
       .catch(() => caja.replaceChildren(h("p", { class: "nota-ui", text: "No se pudo abrir el catálogo. Revisa tu conexión." })));
