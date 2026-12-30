@@ -7454,7 +7454,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { "constelacion/estudio": "7bd6c923ca", busqueda: "cb4cc90357", juego: "0d2acf7889", paralelos: "ebe2dfcf18", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { "constelacion/estudio": "7bd6c923ca", busqueda: "e5b9a3a6ab", juego: "0d2acf7889", paralelos: "ebe2dfcf18", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -8286,7 +8286,7 @@
           return h("a",{href:r,onclick:abrirRes(r),"aria-label":"Capítulo " + (i+1),text:i+1});
         })));
       caja.append(h("div",{class:"bqi-libro"},tarjetaBq({t:nombreLibro(b),fuente:"Antigua Voluntad · Libro",
-        ruta,extracto:b.he + " · " + b.caps + (b.caps === 1 ? " capítulo" : " capítulos")},plan,abrirRes,S),caps));
+        ruta,extracto:b.caps + (b.caps === 1 ? " capítulo" : " capítulos") + " · " + b.he},plan,abrirRes,S),caps));
       return caja;
     }
     const items = ref ? [{cod:ref.b.c,c:ref.cap,v:ref.v,hasta:ref.hasta}] : guias;
@@ -8565,6 +8565,8 @@
             primerRef ? h("a", { class: "btn chico oro", href: primerRef.ruta, onclick: abrirRes(primerRef.ruta) }, svg(ICO.seguir), h("span", { text: "Abrir en paralelo" })) : null));
       });
       wrap.replaceChildren(...tarjetas);
+      const senalar = X.BQ.integral.marcador(X.BQ.integral.plan(q,true));
+      for (const el of wrap.querySelectorAll(".bqs-cod,.bqs-lema")) marcarBq(el,senalar);
     }).catch(() => {
       if (sigueActivo()) wrap.replaceChildren(h("p", { class: "nota-ui", text: "No se pudo cargar la ficha Strong. Revisa tu conexión e inténtalo de nuevo." }));
     });
@@ -8690,9 +8692,9 @@
         onVolverTodo ? h("button", { type: "button", class: "btn chico bqm-salir", onclick: onVolverTodo, text: "Ver búsqueda" }) : null),
       h("h3", { class: "bqm-tit", text: est.tema }),
       h("div", { class: "bqm-stats" },
-        h("span", { class: "bqm-pill", text: fmt(est.totalVersos) + (est.totalVersos === 1 ? " verso" : " versos") }),
-        h("span", { class: "bqm-pill", text: est.b1_lemas.length + (est.b1_lemas.length === 1 ? " lema clave" : " lemas clave") }),
-        h("span", { class: "bqm-pill", text: est.b2_crono.librosOrden.length + (est.b2_crono.librosOrden.length === 1 ? " libro" : " libros") })),
+        est.totalVersos ? h("span", { class: "bqm-pill", text: fmt(est.totalVersos) + (est.totalVersos === 1 ? " verso NV" : " versos NV") }) : null,
+        est.b1_lemas.length ? h("span", { class: "bqm-pill", text: est.b1_lemas.length + (est.b1_lemas.length === 1 ? " lema clave" : " lemas clave") }) : null,
+        est.b2_crono.librosOrden.length ? h("span", { class: "bqm-pill", text: est.b2_crono.librosOrden.length + (est.b2_crono.librosOrden.length === 1 ? " libro NV" : " libros NV") }) : null),
       h("nav", { class: "bqm-nav", "aria-label": "Bloques del estudio" },
         navItems.map(([cls, et]) => h("button", { type: "button", class: "bqm-nav-b", onclick: () => irBloque(cls), text: et }))));
 
@@ -8815,7 +8817,7 @@
             h("div", { class: "bqm-barra-bg", "aria-hidden": "true" }, h("span", { class: "bqm-barra-fill", style: "width:" + Math.max(4, cp.pct) + "%" })),
             listaVs));
         return det;
-      })) : h("p", { class: "nota-ui", text: "Todavía no hay versos agrupados para esta búsqueda." }));
+      })) : h("p", { class: "nota-ui bqi-sin-grupos", text: "Todavía no hay versos agrupados para esta búsqueda." }));
 
     // Bloque 4 · Contraste de conceptos cercanos
     const paresNodes = est.b4_contrastes.pares.map((p) => h("article", { class: "bqm-par" },
@@ -9013,7 +9015,8 @@
     }
     const ctxCompleto = { ...X.ctx, secciones: secc, crono: CRONO, librosAV: libAv, LX: LX0 || LX, strongNV: ST0 || STNV, atlas: ATLAS_LUGARES, literal: !!(alc && alc.literal), librosSel: alc && alc.soloLibros && alc.libs && alc.libs.size ? alc.libs : null };
     const vacios = () => ({cita:null,strong:null,libros:[],escenas:[],ayuda:[],versos:null,filtro:null,griego:[]});
-    const r = !X.R || (refAV || enLibro || (plan.guias.length && !modoEstudio && plan.guias.every((x) => av.some((b) => b.c === x.cod)))) && !esCrono ? vacios() : X.BQ.buscar(X.R, qBase, ctxCompleto);
+    const soloAV = refAV || enLibro || (plan.guias.length && !modoEstudio && plan.guias.every((x) => av.some((b) => b.c === x.cod)));
+    const r = !X.R || (soloAV && !esCrono) ? vacios() : X.BQ.buscar(X.R, qBase, ctxCompleto);
     if (sel && r.cita && !sel.has(r.cita.b.c)) r.cita = null;
     if (r.filtro) {
       const acotado = qBase.replace(/\s+(?:en|de|del libro de|en el libro de)\s+[^]*$/i,"");
@@ -9204,7 +9207,7 @@
     } else if (!r.strong && avisos.length) grupos.push(h("div", { class: "bq-avisos" }, avisos));
     if (!r.griego.length && grupoGriego) grupos.push(grupoGriego);
     for (const g of grupos) {
-      for (const el of g.querySelectorAll(".res-libro,.res-escena .re-t,.res-sec b,.res-ayuda h4,.res-ayuda p,.res-lema,.rc-est")) marcarBq(el,marcar);
+      for (const el of g.querySelectorAll(".res-libro,.res-escena .re-t,.res-sec b,.res-ayuda h4,.res-ayuda p,.res-lema,.rc-est,.rc-cab b,.bqc-tit,.bqc-res,.bqc-nota")) marcarBq(el,marcar);
     }
 
     // --- L54: Mesa de Estudio Dinámico en 6 bloques + pestañas limpias ---
@@ -9222,6 +9225,27 @@
     };
 
     const mesaNode = est ? crearMesaEstudioBq(est, X, qBase, elegir, abrirRes, () => yo === turnoBq, botonCopiar, salirEstudio) : null;
+    // Los pasajes del índice complementario también forman parte del cuaderno.
+    // El recuento de la concordancia pertenece exclusivamente a la Nueva Voluntad.
+    const enCuaderno = (ficha) => {
+      if (!mesaNode || !ficha) return;
+      const ruta = ficha.getAttribute("href");
+      const citas = est.complementos || (est.complementos = []);
+      if (citas.some((x) => x.ruta === ruta)) return;
+      const dato = (s) => ficha.querySelector(s)?.textContent || "";
+      citas.push({ruta,t:dato(".bqi-tit"),fuente:dato(".bqi-fuente"),texto:dato(".bqi-tx"),motivo:dato(".bqi-motivo")});
+      const blq = mesaNode.querySelector(".bqm-b3");
+      blq.querySelector(".bqi-sin-grupos")?.remove();
+      const copia = ficha.cloneNode(true);
+      if (ruta.startsWith("#/")) copia.addEventListener("click",abrirRes(ruta));
+      blq.append(copia);
+      let cifra = mesaNode.querySelector(".bqi-cifra");
+      if (!cifra) {
+        cifra = h("span",{class:"bqm-pill bqi-cifra"});
+        mesaNode.querySelector(".bqm-stats").append(cifra);
+      }
+      cifra.textContent = citas.length + (citas.length === 1 ? " lectura relacionada" : " lecturas relacionadas");
+    };
     const activarTab = (clave) => {
       for (const b of tabBar.querySelectorAll(".bqt-tab")) {
         const on = b.dataset.tab === clave;
@@ -9464,7 +9488,9 @@
     if (principal) {
       enlacesIniciales.append(h("p",{class:"nota-ui",text:"Abriendo el pasaje…"}));
       referenciasBq(refAV,plan.guias,av,plan,abrirRes,S,elegir).then((nodo) => {
-        if (todavia()) enlacesIniciales.querySelector(".nota-ui")?.replaceWith(nodo);
+        if (!todavia()) return;
+        if (mesaNode) for (const ficha of nodo.querySelectorAll(".bqi-card")) enCuaderno(ficha);
+        enlacesIniciales.querySelector(".nota-ui")?.replaceWith(nodo);
       }).catch(() => {
         if (todavia()) { enlacesIniciales.replaceChildren(); errorBq(enlacesIniciales,"No se pudo abrir el pasaje.",reintentar); }
       });
@@ -9472,7 +9498,7 @@
     if (enLibro) enlacesIniciales.prepend(h("span",{class:"chip"}, "Solo en " + nombreLibro(enLibro.b) + " ",
       h("button",{type:"button",class:"enlace",text:"Quitar",onclick:() => elegir(consulta)})));
     const vacio = () => {
-      if (!principal && !grupos.length && !modoEstudio && !ampliar.children.length) {
+      if ((!principal || modoEstudio) && !grupos.length && !ampliar.children.length) {
         ampliar.append(h("div",{class:"vacio"}, h("p",{text:"No encontré coincidencias para «" + q + "»."}),
           h("p",{class:"nota-ui",text:plan.literal ? "Quita las comillas o activa «Con conceptos» para buscar ideas relacionadas." :
             "Prueba con menos palabras, una cita o el nombre de un libro."}),inicioBusqueda(elegir)));
@@ -9492,7 +9518,7 @@
     estado.textContent = "";
     const mostrarGuia = !r.strong && !cronoRes && !r.cita?.cap && !refAV?.cap && !refAV?.erronea;
     cont.replaceChildren(...[cabeceraRes,mostrarGuia ? leyenda : null,mesaWrap,todoWrap,panelExtra,progreso].filter(Boolean));
-    const tabDef = (tieneEst && opts.tabInicial) || (tieneEst ? "estudio" : "todo");
+    const tabDef = tieneEst ? (opts.tabInicial || "estudio") : "todo";
     activarTab(tabDef);
     const metaPendiente = (refAV || guiaAV.length) && !tabBar.querySelector('[data-tab="av"]');
     if (metaPendiente) {
@@ -9528,6 +9554,11 @@
         };
         if (actual) {
           paneles[id] = fabrica;
+          if (actual.getAttribute("aria-selected") === "true") {
+            const nuevo = grupoExtra(et,xs,k === "lexico" ? 3 : 7);
+            if (k === "av") panelExtra.append(nuevo);
+            else panelExtra.prepend(nuevo);
+          }
           actual.replaceChildren(h("span",{text:et}), h("em",{class:"bqt-n",text:fmt(xs.length)}));
         } else agregarTab(id,et,xs.length,fabrica);
         // El léxico completo se consulta al abrir su pestaña. No bajar tomos por cada pulsación.
@@ -9551,10 +9582,12 @@
           const repetidos = new Set([...todoWrap.querySelectorAll("a.res-verso, a.res-sec, a.bqi-card")].map((a) => a.getAttribute("href")));
           tarjetas.forEach((x,i) => {
             if (x.error) { errorBq(sugeridos,"No se pudo leer un fragmento.",reintentar); return; }
+            const categoria = nombres[seleccion[i][0]];
+            const ficha = tarjetaBq({...x,fuente:categoria + " · " + x.fuente},plan,abrirRes,S);
+            if (mesaNode && (x.tipo !== "nv" || !est.totalVersos)) enCuaderno(ficha);
             if (repetidos.has(x.ruta) && !(plan.literal || x.tipo === "gr")) return;
             repetidos.add(x.ruta);
-            const categoria = nombres[seleccion[i][0]];
-            sugeridos.append(tarjetaBq({...x,fuente:categoria + " · " + x.fuente},plan,abrirRes,S));
+            sugeridos.append(ficha);
           });
         }
         if (!sugeridos.children.length && orden.length <= 3) ampliarTitulo.remove();

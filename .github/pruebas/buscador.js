@@ -57,6 +57,8 @@ async function verificarBusqueda() {
     debe(meta.tramos.some((x) => x[0] === t && x[1] === b.c), "falta " + t + " de " + b.c);
   for (const t of ["apo","cat","g","h","guias","est","cro","q","fuentes","dic","extra","ayuda"])
     debe(meta.totales[t] > 0, "faltan textos de " + t);
+  debe(meta.totales.punt === Object.keys(J("puntuacion.json").entradas).length, "aparato de puntuación incompleto");
+  debe(meta.totales.entrada === av.length && meta.totales.notas && meta.totales.lxx, "introducciones, notas o léxico incompletos");
   for (let i = 0; i < 112; i++) debe(J("busqueda/textos/"+i+".json")[0] === meta.versiones[i], "versión de la partición " + i);
   for (const q of ["Ezequiel","YEHEZQEL","Ezeqiel","Ez. 37:1","Ezequiel capítulo 37 verso 1"]) {
     const ref = S.referencia(q,av);
@@ -91,8 +93,16 @@ async function verificarBusqueda() {
   const plan = S.plan("señales",true);
   debe((await parcial.buscar({plan,turno:++turno})).fallos.length === 1,"fallo de red silencioso");
   debe((await consulta("señales",null,true,parcial)).av?.length,"reintento sin recargar");
+  const estudio = BQ.armarEstudio(R,"tatuajes",{libros:J("avance.json").libros});
+  const cita = J("av/jnm/LEV.json").c[19][27];
+  estudio.complementos = [{t:meta.nombres.LEV + " 19:28",fuente:"Jünemann",texto:cita,motivo:"Por concepto · Marcas en el cuerpo"}];
+  const cuaderno = BQ.exportarEstudioTexto(estudio);
+  debe(!cuaderno.includes(" 0 versos") && cuaderno.includes("19:28 · Jünemann") &&
+    cuaderno.includes("«" + cita + "»") && cuaderno.includes("Por concepto"),"el cuaderno separa la relación de la cita");
+  const incompatible = S.motor(async (s) => /textos\/\d+$/.test(s) ? ["anterior",{}] : leer(s));
+  debe((await incompatible.buscar({plan,turno:++turno})).fallos.length === 1,"mezcla de versiones del índice");
   const anterior = motor.buscar({plan,turno:++turno});
-  motor.cancelar({turno:++turno});
+  await motor.cancelar({turno:++turno}).catch(() => debe(false,"cancelar sin hilo auxiliar"));
   debe((await anterior).cancelado,"una consulta obsoleta reemplazaría a la nueva");
   if (fallos.length) throw Error(fallos.join("\n"));
   console.log("✓ búsqueda integral · libros y capítulos, texto original, conceptos, marcado, documentos, filtros, reintentos y cancelación");

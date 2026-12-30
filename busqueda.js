@@ -1622,7 +1622,8 @@
     extras = extras || {};
     const lineas = [];
     lineas.push("# Mesa de Estudio · BiEx · " + est.tema);
-    lineas.push("Cuaderno reunido en Biblia Exacta sobre " + est.totalVersos + " versos de la traducción y sus léxicos.");
+    lineas.push("Cuaderno reunido en Biblia Exacta.");
+    if (est.totalVersos) lineas.push("Concordancia de la Nueva Voluntad · " + est.totalVersos + (est.totalVersos === 1 ? " verso" : " versos"));
     lineas.push("");
     lineas.push("## 1. Palabras clave en griego y hebreo (lemas)");
     if (est.b1_lemas.length) for (const l of est.b1_lemas) {
@@ -1639,6 +1640,14 @@
     }
     lineas.push("");
     lineas.push("## 3. Versos por autor y colección");
+    if (est.complementos?.length) {
+      lineas.push("### Lecturas relacionadas");
+      for (const x of est.complementos) {
+        lineas.push("- " + x.t + " · " + x.fuente);
+        if (x.texto) lineas.push("  «" + x.texto + "»");
+        if (x.motivo) lineas.push("  " + x.motivo);
+      }
+    }
     for (const cp of est.b3_corpus) {
       lineas.push("### " + cp.titulo + " (" + cp.total + " versos, " + cp.pct + " %)");
       for (const v of cp.versos) {
@@ -1814,6 +1823,26 @@
       }
     } else if (tipo === "cro") {
       for (const x of d.eventos) poner(x.t, "#/cronologia", [["Línea del tiempo", [x.t,x.f,x.d].filter(Boolean).join(" · ")]]);
+    } else if (tipo === "punt") {
+      for (const [ref,x] of Object.entries(d.entradas)) {
+        const [b,c,v] = ref.split(":");
+        if (b !== cod) continue;
+        poner(x.ref, leer(c,v), [["Aparato de puntuación", ["Aparato de puntuación", x.foco, x.resumen].join(" · ")],
+          ...x.opciones.map((op) => ["Aparato de puntuación", plano(op)])], +c, +v);
+      }
+    } else if (tipo === "notas") {
+      for (const x of d.an || []) {
+        const [c,v] = x.desde;
+        poner(nom + " · " + x.t,leer(c,v),[["Nota crítica · BiEx", x.t + " · " + x.d]],c,v);
+      }
+    } else if (tipo === "entrada") {
+      const b = d.libros[cod];
+      poner(nom,"#/paralelos/" + cod + "/1",[["Antigua Voluntad · Libro", [b.he,b.tl,b.n,b.narra,b.et,b.ea].filter(Boolean).join(" · ")]]);
+    } else if (tipo === "lxx") {
+      for (const [n,x] of Object.entries(d.lemas)) {
+        const t = "G" + n + " · " + x.l;
+        poner(t,"#/buscar/G" + n,[["Léxico de la Septuaginta", [x.l,x.g,...(x.h || [])].filter(Boolean).join(" · ")]]);
+      }
     } else if (tipo === "guias") {
       for (const [nombre,ruta,tag,tx] of d) poner(nombre, ruta, [[tag, tx]]);
     } else if (tipo === "fuentes") {
@@ -1980,7 +2009,7 @@
   const categorias = {
     av:"av", par:"av", nv:"nv", gr:"nv", jn:"nv", apo:"obras", extra:"obras", cat:"obras",
     est:"estudios", cro:"estudios", q:"estudios", fuentes:"estudios", guias:"guias", ayuda:"guias",
-    dic:"lexico", h:"lexico", g:"lexico", ms:"manuscritos"
+    dic:"lexico", h:"lexico", g:"lexico", lxx:"lexico", ms:"manuscritos", punt:"estudios", notas:"estudios", entrada:"av"
   };
   function situar(meta) {
     if (!meta.version?.startsWith("p1-")) throw Error("Formato de búsqueda");
@@ -2110,7 +2139,7 @@
         } catch (e) { return {error:true}; }
       }));
     }
-    return {buscar,leer,cancelar:({turno}) => { ultima = turno; }};
+    return {buscar,leer,cancelar:async ({turno}) => { ultima = turno; }};
   };
   // Centrar el recorte en la evidencia, aunque se encuentre al final de una entrada larga.
   seccion.extracto = function (partes, puntuar, plan) {

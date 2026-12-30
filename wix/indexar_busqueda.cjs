@@ -106,10 +106,21 @@ for (const l of bloque("RANKING")) {
   equipos.push([a[0],"#/ranking","Ranking de traducciones",a.join(" · ")]);
 }
 const html = JSON.parse(fs.readFileSync(0,"utf8"));
+const librosAV = leer("paralelos/libros"), dh = leer("paralelos/dh/friedman"), testigo = leer("manuscritos/vaticano");
+for (const tx of Object.values(librosAV.criterios)) equipos.push(["Orden de los libros","#/paralelos","Antigua Voluntad",tx]);
+equipos.push(["Hipótesis documental","#/paralelos/GEN/1","Fuentes del Pentateuco",[dh.autor,dh.obra,dh.division,...Object.values(dh.fuentes)].join(" · ")]);
+equipos.push([testigo.codice,"#/JHN/1/l/1/m","Manuscritos",testigo.codice + " · " + testigo.fuentes]);
 equipos.push(...html);
 fs.mkdirSync(salida,{recursive:true});
 guardar("guias",equipos);
 indexar("guias","","busqueda/textos/guias",0,equipos);
+const puntuacion = leer("puntuacion");
+for (const {c} of nv) {
+  indexar("punt",c,"puntuacion",0,puntuacion);
+  indexar("notas",c,"libros/" + c);
+}
+for (const c of Object.keys(av)) indexar("entrada",c,"paralelos/libros",0,librosAV);
+for (const f of lista("paralelos/griego")) indexar("lxx","","paralelos/griego/" + f);
 const partes = Array.from({length:112}, () => Object.create(null));
 for (const [w, delta] of codigos) {
   const ra = S.raiz(w), p = partes[S.parte(ra)];
