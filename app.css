@@ -5363,9 +5363,18 @@ html[data-mov="no"] .bib-nv .lib-chip::after, html[data-mov="no"] .sn-pal.foco, 
 .tlibro .emb-lib { position: absolute; top: 13px; right: 14px; width: 26px; height: 26px; }
 .tlibro .emb-lib svg { width: 16px; height: 16px; }
 .tlibro .tit { padding-right: 30px; }
+.nav-libros.por-grupos { grid-template-columns: minmax(0, 1fr); }
+.nav-libros.por-grupos .libs-g { min-width: 0; }
+.nav-libros.por-grupos .lib-chip { max-width: 100%; }
 .lib-chip.con-emb { display: flex; align-items: center; gap: 9px; }
-.lib-chip.con-emb .lib-tx { display: grid; gap: 1px; min-width: 0; }
+.lib-chip.con-emb .lib-tx { flex: 1 1 auto; display: grid; gap: 2px; min-width: min-content; }
 .lib-chip.con-emb .emb-lib { width: 24px; height: 24px; }
+.lib-chip .lib-sub { width: 100%; display: flex; align-items: baseline; justify-content: space-between; gap: 4px 8px; flex-wrap: wrap; }
+.lib-chip .lib-sub .tl-caps { margin-left: auto; font-size: .72rem; }
+@media (max-width: 319px) { .lib-chip.con-emb { gap: 7px; padding: 7px 9px; } .lib-chip.con-emb .emb-lib { width: 20px; height: 20px; } .lib-chip.con-emb .emb-lib svg { width: 13px; height: 13px; } .lib-chip .lt { font-size: min(1.02rem, 5.2vw); } .lib-chip .lib-sub .ln { font-size: min(.76rem, 4.2vw); } }
+html[data-letra="dislexia"] .lib-chip .lt { font-size: min(1.02rem, 4.3vw); }
+html[data-letra="dislexia"] .lib-chip .lib-sub .ln { font-size: min(.76rem, 3.6vw); }
+html[data-letra="dislexia"] body .lib-chip .lt, html[data-letra="dislexia"] body .lib-chip .ln { letter-spacing: 0 !important; }
 
 /* Tarjetas editoriales de DigiVatLib (Vat. gr. 1209 en 3 columnas) e INTF Münster (NTVMR) */
 .ms-fdoc { display: grid; gap: 10px; min-width: 0; padding: 13px 14px; border-radius: 14px; border: 1px solid var(--linea);
