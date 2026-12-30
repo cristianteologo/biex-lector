@@ -1622,7 +1622,8 @@
     extras = extras || {};
     const lineas = [];
     lineas.push("# Mesa de Estudio · BiEx · " + est.tema);
-    lineas.push("Cuaderno reunido en Biblia Exacta sobre " + est.totalVersos + " versos de la traducción y sus léxicos.");
+    lineas.push("Cuaderno reunido en Biblia Exacta.");
+    if (est.totalVersos) lineas.push("Concordancia de la Nueva Voluntad · " + est.totalVersos + (est.totalVersos === 1 ? " verso" : " versos"));
     lineas.push("");
     lineas.push("## 1. Palabras clave en griego y hebreo (lemas)");
     if (est.b1_lemas.length) for (const l of est.b1_lemas) {
@@ -1639,6 +1640,14 @@
     }
     lineas.push("");
     lineas.push("## 3. Versos por autor y colección");
+    if (est.complementos?.length) {
+      lineas.push("### Lecturas relacionadas");
+      for (const x of est.complementos) {
+        lineas.push("- " + x.t + " · " + x.fuente);
+        if (x.texto) lineas.push("  «" + x.texto + "»");
+        if (x.motivo) lineas.push("  " + x.motivo);
+      }
+    }
     for (const cp of est.b3_corpus) {
       lineas.push("### " + cp.titulo + " (" + cp.total + " versos, " + cp.pct + " %)");
       for (const v of cp.versos) {
@@ -1671,6 +1680,526 @@
     lineas.push("— Biblia Exacta (BiEx) · Mesa de Estudio");
     return lineas.join("\n");
   };
+
+
+  // Índice complementario. Solo se guardan las posiciones. La cita se lee de su fuente.
+  // Este código es común al generador, al hilo de búsqueda y al lector sin Worker.
+  const seccion = BQ.integral = {};
+  const alfabeto = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_";
+  seccion.entero = function (n) {
+    let s = "";
+    while (n >= 32) { s += alfabeto[32 + (n & 31)]; n >>>= 5; }
+    return s + alfabeto[n];
+  };
+  function acumulados(s, fn) {
+    let n = 0, k = 0, p = 0;
+    for (let i = 0; i < s.length; i++) {
+      const a = alfabeto.indexOf(s[i]);
+      if (a < 0 || k > 30) throw Error("Índice incompleto");
+      n |= (a & 31) << k;
+      if (a & 32) k += 5;
+      else { p += n; fn(p); n = k = 0; }
+    }
+    if (k) throw Error("Posición incompleta");
+  }
+  const letras = /[\p{L}\p{M}\p{N}]+/gu;
+  // Los indicadores de género se conservan en pantalla. Al buscar «todo», «todoⁿ» también cuenta.
+  const limpiar = (s) => s.replace(/([a-záéíóúñü])[ⁿᵐᶠ]+$/iu, "$1").normalize("NFKD").toLowerCase().replace(/\p{M}/gu, "").replace(/ς/g, "σ").replace(/ŋ/g, "n").replace(/[ʾʿ]/g, "");
+  const formas = (s) => (s.match(letras) || []).map(limpiar).filter(Boolean);
+  const raizPal = (x) => /^[a-z]+$/.test(x) ? BQ.raizEs(x) : x;
+  // Las flexiones comparten una partición. No hay que descargar todo el corpus para consultar una palabra.
+  seccion.parte = function (ra) {
+    let n = 0;
+    for (let i = 0; i < ra.length; i++) n = Math.imul(n ^ ra.charCodeAt(i), 16777619);
+    return /[α-ω]/.test(ra) ? 64 + (n & 31) : /[א-ת]/.test(ra) ? 96 + (n & 15) : (n & 63);
+  };
+  seccion.formas = formas;
+  seccion.raiz = raizPal;
+  const plano = (obj) => !obj ? "" : typeof obj === "string" ? obj : typeof obj === "object" ? Object.values(obj).map(plano).filter(Boolean).join(" ") : "";
+  const dicTexto = (xs, siglas, orig) => (xs || []).map((x) => {
+    if (typeof x === "string") return x;
+    if (!Array.isArray(x)) return " ";
+    if (x[0] === "k") { const a = siglas[x[1]] || []; return (orig ? a[0] : x[2] || a[1]) || " "; }
+    if (x[0] === "v" || x[0] === "w") return x[3] || " ";
+    if (x[0] === "r") return [x[1], dicTexto(x[2], siglas, orig)].join(" ");
+    return dicTexto(x.slice(x[0] === "n" ? 2 : 1), siglas, orig);
+  }).join("");
+  // Cada ficha tiene título, fragmentos con procedencia y enlace. Nada de HTML procedente de los datos.
+  seccion.filas = function (tipo, cod, d, ctx) {
+    const filas = [], nom = ctx.nombres[cod] || cod;
+    const poner = (t, ruta, partes, cap, v) => {
+      const contenido = partes.filter((x) => x && typeof x[1] === "string" && x[1].trim());
+      if (contenido.length) filas.push({ t, ruta, partes: contenido, cap, v });
+    };
+    const libro = (c, v) => nom + " " + c + ":" + v;
+    const leer = (c, v) => "#/" + cod + "/" + c + "/l/" + v;
+    const av = (c, v) => "#/paralelos/" + cod + "/" + c + "/" + v;
+    if (tipo === "av" || tipo === "jn" || tipo === "extra") {
+      for (const [c, vs] of Object.entries(d.c)) {
+        // En la NV el archivo conserva la división de la copia digital. En la AV ya está alineado.
+        const inverso = {};
+        if (tipo === "jn") for (const [v, ns] of Object.entries(d.u?.[c] || {})) for (const n of ns) inverso[n] = +v;
+        vs.forEach((t, i) => {
+          const v = i + 1, al = ctx.mapa[cod + "/" + c + "/" + v];
+          // La Carta figura como capítulo 6 en una edición y como obra aparte en la otra.
+          const carta = cod === "BAR" && +c === 6, salmo = cod === "PSA" && +c === 151;
+          const ruta = tipo === "av" ? (salmo ? "#/buscar/Salmo%20151" : al === 0 ? "#/paralelos/" + cod + "/" + c : al ? av(...al) : av(c, v)) :
+            tipo === "jn" ? (al === 0 ? "#/" + cod + "/" + c : leer(c, inverso[v] || v)) :
+              carta ? "#/apocrifos/LJE/1" : "#/apocrifos/" + cod + "/" + c;
+          const aviso = carta ? " · Abrir la Carta" : salmo ? " · Leer el salmo" : al === 0 ? " · Abrir capítulo" :
+            al ? " · En paralelo " + al.join(":") : inverso[v] && inverso[v] !== v ? " · En BiEx " + c + ":" + inverso[v] : "";
+          poner(libro(c, v), ruta, [["Jünemann" + aviso, t]], +c, v);
+        });
+        if (d.n?.[c]) poner(nom + " " + c, tipo === "av" ? "#/paralelos/" + cod + "/" + c : tipo === "jn" ? leer(c, 1) : "#/apocrifos/" + cod + "/" + c, [["Nota crítica · Jünemann", d.n[c]]]);
+      }
+    } else if (tipo === "nv") {
+      for (const [c, vs] of Object.entries(d.caps)) for (const x of vs) {
+        poner(libro(c, x.v), leer(c, x.v), [["BiEx · Lectura", x.o || x.t], x.o && x.t !== x.o && ["BiEx · Textual", x.t]], +c, x.v);
+      }
+    } else if (tipo === "gr") {
+      for (const [c, vs] of Object.entries(d.caps)) for (const [v, ps] of vs) {
+        poner(libro(c, v), "#/" + cod + "/" + c + "/a/" + v, [
+          ["Griego", ps.map((p) => ctx.T.F[p[0]] + (p[4] || "")).join(" ")],
+          ["Transliteración", ps.map((p) => ctx.T.FT[p[0]]).join(" ")],
+          ["Análisis · significados", ps.map((p) => ctx.T.TR[p[3]]).filter(Boolean).join(" · ")]
+        ], +c, v);
+      }
+    } else if (tipo === "par") {
+      const linea = (xs) => (xs || []).map((p) => p[0]).join(" ");
+      for (const [v, x] of Object.entries(d.v)) {
+        poner(libro(d.c, v), av(d.c, v), [
+          ["Texto Masorético", linea(x.tm)], ...(x.lxx || []).map((a) => ["Septuaginta", linea(a.p)]),
+          ["Pentateuco samaritano", linea(x.sp)], ...(x.q || []).map((a) => ["Rollo " + a.r, linea(a.p)]),
+          ...(x.ap || []).map((a) => ["Notas del texto", a[3]]),
+          ["Notas de la Septuaginta", plano(x.lxn)]
+        ], +d.c, +v);
+      }
+    } else if (tipo === "apo") {
+      for (const [c, vs] of Object.entries(d.caps)) {
+        for (const [v, t] of vs) poner(libro(c, v), "#/apocrifos/" + cod + "/" + c, [
+          ["Texto base", t], ["Notas del texto", plano(d.ap?.[c]?.[v])]
+        ], +c, +v);
+        if (d.nc?.[c]) poner(nom + " " + c, "#/apocrifos/" + cod + "/" + c, [["Nota crítica", d.nc[c]]]);
+      }
+    } else if (tipo === "ms") {
+      for (const [v, x] of Object.entries(d)) {
+        const unicas = new Map();
+        for (const [id, , t] of x.w || []) {
+          const s = t.replace(/[^ \p{L}\p{M}]+/gu, "").trim();
+          if (s && !unicas.has(s)) unicas.set(s, ctx.ms[id]?.n || "Transcripción");
+        }
+        poner(libro(ctx.cap, v), leer(ctx.cap, v) + "/m", [...unicas].map(([t, n]) => ["Manuscritos · " + n, t]), ctx.cap, +v);
+      }
+    } else if (tipo === "dic") {
+      for (const [li, x] of Object.entries(d.d)) {
+        const t = [ctx.T.L[li], ctx.T.LT[li], x.s].filter(Boolean).join(" · ");
+        poner(t, "#/lema/" + li, [
+          ["Lema", t + " · " + (x.g || "")],
+          ["Abbott-Smith", dicTexto(x.a, ctx.siglas, !x.a_es)],
+          ["Abbott-Smith · inglés", dicTexto(x.a_en, ctx.siglas, true)],
+          ["LSJ", dicTexto(x.l, ctx.siglas, true)], ["Nota crítica", plano(x.ef)]
+        ]);
+      }
+    } else if (tipo === "h" || tipo === "g") {
+      for (const [n, x] of Object.entries(tipo === "h" ? d.lemas : d.d)) {
+        const s = tipo.toUpperCase() + n;
+        poner([s, x.l].filter(Boolean).join(" · "), "#/buscar/" + s, [["Strong · " + s, [x.l, x.g, x.biex?.t, x.biex?.rz, x.s?.des, x.s?.d, x.s?.u, x.t, x.des, x.d, x.u].filter(Boolean).join(" · ")]]);
+      }
+    } else if (tipo === "cat") {
+      for (const g of d.cats) {
+        poner(g.t, "#/apocrifos", [["Catálogo", [g.t, g.sub, g.d].join(" ")]]);
+        for (const x of g.obras) {
+          const t = [x.tl || x.or, x.es].filter(Boolean).join(" · ");
+          poner(t, x.caps ? "#/apocrifos/" + x.c + "/" + x.cl[0] : "#/apocrifos",
+            [[x.caps ? "Obra disponible" : "Solo ficha de catálogo", [x.or, x.tl, x.es, x.lengua, x.fecha, x.mss].filter(Boolean).join(" · ")]]);
+        }
+      }
+    } else if (tipo === "q") {
+      for (const [k, t] of Object.entries(d.textos)) poner("La fuente Q", "#/fuente-q", [["Estudio", plano(t)]]);
+      for (const x of d.per) poner(x.t, "#/fuente-q/" + x.id, [["Fuente Q", [x.t, x.lu, x.mt, x.mk].filter(Boolean).join(" · ")],
+        ...[...x.M, ...x.L].map(([b,c,v,ps]) => [ctx.nombres[b] + " " + c + ":" + v, ps.map((p) => p[0]).join(" ")])]);
+      for (const k of ["menores", "dobletes"]) poner("La fuente Q", "#/fuente-q", [["Estudio", plano(d[k])]]);
+    } else if (tipo === "est") {
+      for (const [k, g] of Object.entries(d)) {
+        const rt = "#/" + k;
+        poner(g.t, rt, [["Estudio", [g.t, g.s, g.intro, plano(g.f)].filter(Boolean).join(" ")]]);
+        if (g.etica) poner(g.etica.t, rt, [[g.t, plano(g.etica)]]);
+        (g.items || g.secciones).forEach((x, i) => poner(x.t, rt + "/" + (k === "datos" ? "e" : k === "fechas" ? "s" : "f") + (i + 1), [[g.t, plano(x)]]));
+      }
+    } else if (tipo === "cro") {
+      for (const x of d.eventos) poner(x.t, "#/cronologia", [["Línea del tiempo", [x.t,x.f,x.d].filter(Boolean).join(" · ")]]);
+    } else if (tipo === "punt") {
+      for (const [ref,x] of Object.entries(d.entradas)) {
+        const [b,c,v] = ref.split(":");
+        if (b !== cod) continue;
+        poner(x.ref, leer(c,v), [["Aparato de puntuación", ["Aparato de puntuación", x.foco, x.resumen].join(" · ")],
+          ...x.opciones.map((op) => ["Aparato de puntuación", plano(op)])], +c, +v);
+      }
+    } else if (tipo === "notas") {
+      for (const x of d.an || []) {
+        const [c,v] = x.desde;
+        poner(nom + " · " + x.t,leer(c,v),[["Nota crítica · BiEx", x.t + " · " + x.d]],c,v);
+      }
+    } else if (tipo === "entrada") {
+      const b = d.libros[cod];
+      poner(nom,"#/paralelos/" + cod + "/1",[["Antigua Voluntad · Libro", [b.he,b.tl,b.n,b.narra,b.et,b.ea].filter(Boolean).join(" · ")]]);
+    } else if (tipo === "lxx") {
+      for (const [n,x] of Object.entries(d.lemas)) {
+        const t = "G" + n + " · " + x.l;
+        poner(t,"#/buscar/G" + n,[["Léxico de la Septuaginta", [x.l,x.g,...(x.h || [])].filter(Boolean).join(" · ")]]);
+      }
+    } else if (tipo === "guias") {
+      for (const [nombre,ruta,tag,tx] of d) poner(nombre, ruta, [[tag, tx]]);
+    } else if (tipo === "fuentes") {
+      for (const k of ["fuentes","versificacion","letras","marcas","clases"]) poner(d.titulo, "#/paralelos", [["Fuentes y fidelidad", plano(d[k])]]);
+    } else if (tipo === "ayuda") {
+      for (const x of d) poner(x.p, x.a?.startsWith?.("#/") ? x.a : "#/buscar/" + encodeURIComponent(x.p), [["Ayuda", x.p + " " + x.r]]);
+    }
+    return filas;
+  };
+
+
+  const siglasAV = {
+    GEN:"gn gen genesis bereshit beresit", EXO:"ex exo exodo shemot", LEV:"lv lev le levitico vayikra vayiqra vaicra",
+    NUM:"nm num numeros bamidbar", DEU:"dt deut deuteronomio devarim", JOS:"jos josue yehoshua", JDG:"jue jueces shoftim",
+    RUT:"rut rt ruth", "1SA":"1sm 1sam 1shm", "2SA":"2sm 2sam 2shm", "1KI":"1r 1re 1rey", "2KI":"2r 2re 2rey",
+    "1CH":"1cr 1cro 1cron", "2CH":"2cr 2cro 2cron", EZR:"esd esdras ezra", NEH:"ne neh nehemias", EST:"est ester hadasa",
+    JOB:"job jb iyov", PSA:"sal sl salmo salmos ps psa tehilim tehillim", PRO:"pr prov proverbios mishlei",
+    ECC:"ec ecl eclesiastes qohelet kohelet", SNG:"cnt cant cantares cantar shirim", ISA:"is isa isaias yeshayahu ieshayahu",
+    JER:"jer jr jeremias yirmeyahu", LAM:"lm lam lamentaciones eija", EZK:"ez ezq eze ezeq ezequiel ezekiel yehezkel yehezqel yejezkiel yejezkel",
+    DAN:"dn dan daniel", HOS:"os ose oseas hoshea", JOL:"jl joel yoel", AMO:"am amos", OBA:"abd ab abdias ovadia",
+    JON:"jon jonas yona", MIC:"miq mi miqueas mija", NAM:"nah na nahum", HAB:"hab ha habacuc", ZEP:"sof so sofonias",
+    HAG:"hag ag hageo", ZEC:"zac zc zacarias zejaria", MAL:"mal ml malaquias"
+  };
+  const llave = (s) => formas(s).join(" ").replace(/^(?:(?:el )?libro (?:de |del )?|profeta |el profeta )/, "")
+    .replace(/^(?:primer[oa]?|i) (?:de )?/, "1 ").replace(/^(?:segund[oa]|ii) (?:de )?/, "2 ").replace(/\s/g, "");
+  seccion.libros = (av) => Object.entries(av).map(([c,b]) => ({
+    c, t:b.tl, n:b.n, he:b.he, caps:b.caps, claves:[c,b.tl,b.he,b.n,...(siglasAV[c] || "").split(" ")].filter(Boolean).map(llave)
+  }));
+  function hallarLibro(s, av, aproximar) {
+    const k = llave(s);
+    if (!k) return null;
+    const exacto = av.find((b) => b.claves.includes(k));
+    if (exacto || !aproximar || k.length < 5 || k.length > 24) return exacto;
+    const candidatos = av.filter((b) => b.claves.some((a) => a.length >= 5 && BQ.distancia(a,k,1) <= 1));
+    return candidatos.length === 1 ? candidatos[0] : null;
+  }
+  seccion.referencia = function (s, av, aproximar = true) {
+    const q = s.trim().replace(/[, ]+(?:cap[ií]tulo|cap\.?)\s*/i," ").replace(/[, ]+(?:verso|v\.?)\s*/i,":");
+    const m = q.match(/^((?:[12]\s*)?[^\d:]+?)\.?\s*(\d{1,3})(?:\s*[:.,]\s*(\d{1,3})(?:\s*[-–—]\s*(\d{1,3}))?)?$/u);
+    const b = hallarLibro(m ? m[1] : q, av, aproximar);
+    if (!b) return null;
+    const cap = m ? +m[2] : null, v = m?.[3] ? +m[3] : null, hasta = m?.[4] ? +m[4] : null;
+    const tope = b.c === "PSA" ? 151 : b.c === "MAL" ? 4 : b.caps;
+    return { b, cap, v, hasta, erronea:!!m && (!cap || cap > tope || v === 0 || (hasta != null && hasta < v)) };
+  };
+  // Pistas de lectura. Los términos son indicios que se comprueban en el pasaje.
+  // Nunca se insertan en la cita ni se convierten en equivalencias de traducción.
+  const pistas = [
+    [/\b(?:tatu(?:aj\w*|ar\w*|ando\w*|ado\w*|o|e|en|a|ados|as|arme|arse)|tattoo\w*|tatuage\w*|(?:marc\w*|dibuj\w*|escri\w*|grab\w*|pint\w*|tinta|inscrip\w*|senal\w*) (?:\w+ ){0,4}(?:piel|cutis|cuerpo|carne)|senales impresas)\b/,"LEV 19:28","Marcas en el cuerpo","señales impresas"],
+    [/\b(?:huesos? (?:\w+ ){0,3}secos?|valle (?:\w+ ){0,3}huesos|huesos? (?:\w+ ){0,3}vivir\w*)\b/,"EZK 37:4","Los huesos secos","huesos secos"],
+    [/\bcorazon (?:de piedra|nuevo|de carne)\b/,"EZK 36:26","Cambio de corazón","corazón lapídeo cárneo"],
+    [/\b(?:ruedas? (?:\w+ ){0,2}ojos|rueda dentro de (?:otra |una )?rueda)\b/,"EZK 1:18","La visión de las ruedas","ojos ruedas"],
+    [/\b(?:pastor (?:\w+ ){0,3}faltara|nada me faltara|senor es mi pastor|dios es mi pastor)\b/,"PSA 23:1","El pastor y su cuidado","pastorea faltará"],
+    [/\b(?:creacion del mundo|principio (?:\w+ ){0,3}creo|origen del (?:mundo|universo))\b/,"GEN 1:1","La creación","principio creó cielo tierra"],
+    [/\b(?:arca de noe|diluvio|inundacion universal)\b/,"GEN 6:14","El arca","arca"],
+    [/\b(?:torre de babel|confusion de (?:las )?lenguas)\b/,"GEN 11:4","La torre","torre ciudad"],
+    [/\b(?:zarza (?:\w+ ){0,2}ard\w*|arbusto (?:\w+ ){0,2}fuego)\b/,"EXO 3:2","La zarza","zarza fuego"],
+    [/\b(?:diez mandamientos|decalogo|tablas de (?:la )?ley)\b/,"EXO 20:3","Los mandamientos","dioses"],
+    [/\b(?:mar (?:rojo|se abrio)|abrio el mar|cruce del mar)\b/,"EXO 14:21","El paso por el mar","mar aguas"],
+    [/\b(?:gigante goliat|david (?:y|contra|vencio a) goliat)\b/,"1SA 17:49","El combate","piedra frente honda"],
+    [/\b(?:foso (?:de )?(?:los )?leones|daniel (?:\w+ ){0,3}leones)\b/,"DAN 6:17","El foso","lago leones"],
+    [/\b(?:ballena|jonas (?:\w+ ){0,3}pez|gran pez)\b/,"JON 1:17","El gran pez","pez cetáceo"],
+    [/\b(?:donde (?:esta|se encuentra) la luz del mundo|luz del mundo|luz (?:para|de) este mundo)\b/,"JHN 8:12","La luz del mundo","luz mundo"],
+    [/\b(?:ser (?:la )?sal de la tierra|sal de la tierra)\b/,"MAT 5:13","La sal de la tierra","sal tierra"],
+    [/\b(?:quien (?:es|fue) mi projimo|ayuda (?:al|a un) desconocido|auxiliar (?:al|a un) herido)\b/,"LUK 10:34","El cuidado del herido","heridas aceite vino"],
+    [/\b(?:no tengo (?:fuerzas|energia)|estoy (?:muy )?(?:cansad[ao]|agobiad[ao]|agotad[ao])|cansados y cargados)\b/,"MAT 11:28","Cansancio y descanso","descansar cansados descanso"],
+    [/\b(?:siento (?:mucho )?miedo|tengo (?:mucho )?miedo|no tengas miedo|no temas|vencer el miedo)\b/,"ISA 41:10","Temor y ayuda","temas contigo ayudaré"],
+    [/\b(?:cuidar (?:a )?(?:los )?padres|honrar (?:a )?(?:los )?padres|honra a tu padre)\b/,"EXO 20:12","Padre y madre","padre madre"],
+    [/\b(?:no puedo dormir|insomnio|dormir en paz)\b/,"PSA 4:8","Descansar en paz","paz dormiré"],
+    [/\b(?:no (?:te )?preocup\w* (?:\w+ ){0,3}manana|ansiedad (?:\w+ ){0,3}futuro|angustia (?:\w+ ){0,3}manana)\b/,"MAT 6:34","La inquietud por el mañana","inquietado mañana inquietará"],
+    [/\b(?:amar (?:\w+ ){0,3}enemigos|amor (?:\w+ ){0,3}enemigos|odiar a mis enemigos)\b/,"MAT 5:44","El trato a los enemigos","enemigos"],
+    [/\b(?:ojo (?:por|a cambio de) ojo|ley del talion)\b/,"EXO 21:24","La ley del talión","ojo diente"],
+    [/\b(?:buen samaritano|quien es mi projimo)\b/,"LUK 10:33","El prójimo","samaritano"],
+    [/\b(?:hijo prodigo|hijo perdido|padre (?:\w+ ){0,3}hijo perdido)\b/,"LUK 15:20","El regreso del hijo","padre hijo"],
+    [/\b(?:perdonar (?:\w+ ){0,4}veces|cuantas veces (?:\w+ ){0,3}perdon\w*)\b/,"MAT 18:22","Cuántas veces perdonar","ἑβδομηκοντάκις siete"],
+    [/\b(?:fe sin obras|obras sin fe)\b/,"JAS 2:17","Fe y obras","fe obras"],
+    [/\b(?:fruto\w* del espiritu|fruto\w* del pneuma)\b/,"GAL 5:22","El fruto del espíritu","fruto espíritu"],
+    [/\b(?:amor es paciente|amor es sufrido|himno (?:al|del) amor)\b/,"1CO 13:4","La benevolencia","benevolencia"],
+    [/\b(?:amor (?:\w+ ){0,2}dinero|raiz de todos los males)\b/,"1TI 6:10","El apego al dinero","φιλαργυρία"]
+  ];
+  const gruposTema = [
+    "tatuar tatuaje tatuajes tatuarse tatuarme tatuado tatuados tattoo tattoos", "ansiedad preocupación angustia inquietud afán",
+    "miedo temor temer asustado terror", "depresión abatimiento tristeza aflicción", "perdonar perdón remisión disculpar",
+    "insomnio dormir sueño descanso", "desamparo soledad abandono desamparado", "ayuda socorro auxilio ayudar",
+    "caridad amor benevolencia amar", "paz tranquilidad sosiego", "dinero riquezas riqueza plata", "oración orar rezar súplica",
+    "justicia justo rectitud", "confianza fe creer confiar", "matrimonio casarse boda bodas esposos", "divorcio repudiar separación",
+    "sanar curar sanidad enfermedad enfermo", "engaño mentira mentir falsedad", "aborrecer odiar odio enemistad",
+    "humillación humildad humilde mansedumbre", "pobreza pobres necesitados", "hambre hambriento hambruna",
+    "robar hurto ladrón robo hurtar", "violencia agresión opresión", "homicidio asesinato matar asesinar",
+    "resentimiento rencor amargura", "celos envidia", "embriaguez borrachera ebrio", "murmuración chisme calumnia",
+    "esperanza esperar aguardar", "agradecimiento gratitud gracias", "esclavitud esclavo servidumbre siervo",
+    "prójimo vecino semejante", "bautismo inmersión bautizar sumergir", "ídolos imágenes idolatría", "adivinación hechicería magia",
+    "reposo descanso sábado shabat", "creación crear principio iniciación", "alianza convenio", "templo santuario recinto",
+    "resurrección resucitar levantamiento", "tentación prueba probar tentar", "enseñanza doctrina enseñar instrucción",
+    "anuncio proclamar predicar", "lengua idioma lenguas idiomas", "diluvio inundación", "salvación salvar rescatar librar",
+    "camino ruta senda sendero", "realeza reino reinado", "palabra discurso mensaje logos", "pastor pastorear pastorea",
+    "profeta profecía profetizar", "ungido mesías mashiaj mashiah", "espíritu aliento viento", "cielo cielos firmamento",
+    "sepulcro tumba sepultura", "maldad iniquidad malicia", "sabiduría sabio comprensión entendimiento",
+    "arrepentirse arrepentimiento conversión volverse", "niños infancia pequeños", "misericordia compasión piedad",
+    "espada armas guerra batalla", "persecución perseguir padecimiento", "escritura escribas escrito escribir"
+  ];
+  const comunes = new Set("biblia biblico biblica biblicos biblicas habla hablan trata ensena ensenan dice dijo acerca podemos debo puede puedo debemos quiero hago hacer siento estoy tengo buscar busca encontrar encuentro textos pasajes versos estudios tema explica significado significa".split(" "));
+  const asociadas = new WeakMap();
+  function familias(conceptos) {
+    if (!asociadas.has(conceptos)) asociadas.set(conceptos, conceptos.map(([a]) => a.map((s) => formas(s).join(" "))));
+    return asociadas.get(conceptos);
+  }
+  const pad = (s) => " " + s + " ";
+  seccion.plan = function (q, literal, conceptos = []) {
+    const comillas = /^(?:"[^"]+"|«[^»]+»|“[^”]+”)$/u.test(q.trim());
+    const tokens = formas(q).slice(0,48), limpio = tokens.join(" ");
+    let lista = literal || comillas ? tokens : tokens.filter((t) => !VACIAS_ES.has(t) && !comunes.has(t));
+    if (!lista.length) lista = tokens.filter((t) => t.length >= 2 && !VACIAS_ES.has(t));
+    if (!literal && !comillas && lista.length >= 3 && /^(falacia|estudio|historia|pasaje|verso|relato|libro)$/.test(lista[0])) lista.shift();
+    const directas = [...new Set(lista)];
+    const relacionados = new Map(), guias = [];
+    const sumar = (w, t) => {
+      if (!directas.includes(w) && !relacionados.has(w) && w.length >= 3 && !VACIAS_ES.has(w)) relacionados.set(w,t);
+    };
+    if (!literal && !comillas) {
+      for (const [re, ref, tema, evidencia] of pistas) {
+        if (!re.test(limpio)) continue;
+        const [cod,c,v] = ref.split(/[ :]/);
+        guias.push({cod,c:+c,v:+v,tema,indicios:formas(evidencia)});
+      }
+      for (const t of directas) {
+        const sins = Object.hasOwn(SINONIMOS,t) ? SINONIMOS[t] : [];
+        for (const w of sins.slice(0,4)) sumar(w,t);
+        for (const g of gruposTema) {
+          const a = formas(g);
+          if (a.includes(t)) for (const w of a) sumar(w,t);
+        }
+        for (const terminos of familias(conceptos)) {
+          if (terminos.includes(t) || terminos.some((p) => p.includes(" ") && pad(limpio).includes(pad(p)) && p.split(" ").includes(t))) {
+            for (const w of terminos.slice(0,5)) if (!w.includes(" ")) sumar(w,t);
+          }
+        }
+      }
+    }
+    const usadas = new Set(directas.map(raizPal));
+    const relaciones = [];
+    for (const [w,t] of relacionados) {
+      const clave = raizPal(w);
+      if (usadas.has(clave) || clave.length < 3) continue;
+      usadas.add(clave);
+      relaciones.push([w,t]);
+      if (relaciones.length >= 6) break;
+    }
+    return {directas,relaciones,guias,frase:comillas ? tokens : [], literal:literal || comillas};
+  };
+  seccion.marcador = function (plan, indicios = []) {
+    const directas = new Set(plan.directas), claves = new Set(plan.directas.map(raizPal));
+    const relacionadas = new Set([...plan.relaciones.map(([w]) => w), ...indicios].map(raizPal));
+    return (txt) => {
+      const k = limpiar(txt);
+      if (directas.has(k)) return 3;
+      if (plan.literal) return 0;
+      const ra = raizPal(k);
+      if (claves.has(ra)) return 2;
+      return relacionadas.has(ra) ? 1 : 0;
+    };
+  };
+
+
+  const categorias = {
+    av:"av", par:"av", nv:"nv", gr:"nv", jn:"nv", apo:"obras", extra:"obras", cat:"obras",
+    est:"estudios", cro:"estudios", q:"estudios", fuentes:"estudios", guias:"guias", ayuda:"guias",
+    dic:"lexico", h:"lexico", g:"lexico", lxx:"lexico", ms:"manuscritos", punt:"estudios", notas:"estudios", entrada:"av"
+  };
+  function situar(meta) {
+    if (!meta.version?.startsWith("p1-")) throw Error("Formato de búsqueda");
+    const limite = [], bloques = [], fila = [], primera = [];
+    meta.tramos.forEach(([, , , , inicio, largos], b) => {
+      primera.push(limite.length);
+      let i = 0;
+      acumulados(largos, (n) => { limite.push(inicio + n); bloques.push(b); fila.push(i++); });
+    });
+    return { ...meta, limite, bloques, fila, primera };
+  }
+  function localizar(a, p) {
+    let lo = 0, hi = a.length;
+    while (lo < hi) {
+      const m = (lo + hi) >>> 1;
+      if (a[m] < p) lo = m + 1; else hi = m;
+    }
+    return lo;
+  }
+  seccion.motor = function (cargar) {
+    // Las dos cachés son acotadas, incluidas las consultas fallidas y los cambios de conexión.
+    const partes = new Map(), fuentes = new Map();
+    let catalogo = null, ultima = 0;
+    const meta = () => catalogo || (catalogo = cargar("busqueda/textos/mapa").then(situar).catch((e) => { catalogo = null; throw e; }));
+    function unica(cache, id, max, fn) {
+      const obj = cache.get(id);
+      if (obj) { cache.delete(id); cache.set(id,obj); return obj; }
+      const p = fn().catch((e) => { if (cache.get(id) === p) cache.delete(id); throw e; });
+      cache.set(id,p);
+      if (cache.size > max) cache.delete(cache.keys().next().value);
+      return p;
+    }
+    const bloque = async (b) => unica(fuentes,b,10,async () => {
+      const m = await meta(), [tipo,cod,ruta,cap] = m.tramos[b];
+      const [d,T,ms,ab] = await Promise.all([cargar(ruta), ["dic","gr"].includes(tipo) ? cargar("tablas") : null,
+        tipo === "ms" ? cargar("manuscritos/testigos") : null, tipo === "dic" ? cargar("lexicos/abrev") : null]);
+      return seccion.filas(tipo,cod,d,{ nombres:m.nombres, mapa:m.mapa, cap, T, ms:ms?.testigos, siglas:ab?.k });
+    });
+    async function buscar({plan, libros, turno}) {
+      ultima = turno;
+      const filtro = libros ? new Set(libros) : null;
+      const {directas, relaciones, literal, frase} = plan;
+      const peticiones = new Map();
+      function pedir(w,t,rel) {
+        const ra = raizPal(w), p = seccion.parte(ra);
+        if (!peticiones.has(p)) peticiones.set(p,[]);
+        peticiones.get(p).push({w,ra,t,rel});
+      }
+      directas.forEach((w) => pedir(w,w,false));
+      for (const [w,t] of relaciones) pedir(w,t,true);
+      const m = await meta(), filas = new Map(), orden = new Map(), fallos = [];
+      const lotes = [...peticiones];
+      const tarea = async () => {
+        while (lotes.length && ultima === turno) {
+          const [id, claves] = lotes.shift();
+          let dic;
+          try {
+            dic = await unica(partes,id,16,async () => {
+              const [v,tabla] = await cargar("busqueda/textos/" + id);
+              if (v !== m.versiones[id]) { catalogo = null; partes.clear(); fuentes.clear(); throw Error("El índice está cambiando"); }
+              return tabla;
+            });
+          } catch (e) { fallos.push(id); continue; }
+          if (ultima !== turno) return;
+          for (const {w,ra,t,rel} of claves) {
+            if (!Object.hasOwn(dic,ra)) continue;
+            const a = dic[ra];
+            for (let i = 0; i < a.length; i += 2) {
+              const forma = a[i].startsWith("!") ? a[i].slice(1) : ra + a[i];
+              if ((literal || ra.length < 3 || !/^[a-z]+$/.test(ra)) && forma !== w) continue;
+              const peso = rel ? 1 : forma === w ? 4 : 2;
+              const codigo = a[i+1];
+              const ps = frase.length ? new Set() : null;
+              if (ps) orden.set(w,ps);
+              acumulados(codigo, (p) => {
+                const j = localizar(m.limite,p), b = m.bloques[j], [,cod] = m.tramos[b];
+                if (filtro && !filtro.has(cod)) return;
+                if (ps) ps.add(p);
+                let f = filas.get(j);
+                if (!f) filas.set(j,f = new Map());
+                const prev = f.get(t);
+                if (!prev || peso > prev.peso) f.set(t,{p,peso,n:1});
+                else if (peso === prev.peso) prev.n++;
+              });
+            }
+          }
+        }
+      };
+      await Promise.all(Array.from({length:Math.min(4,lotes.length)}, tarea));
+      if (ultima !== turno) return {cancelado:true};
+      const exactas = new Set();
+      if (frase.length) {
+        for (const p of orden.get(frase[0]) || []) {
+          if (frase.every((w,i) => orden.get(w)?.has(p+i))) exactas.add(localizar(m.limite,p));
+        }
+      }
+      const resultados = {};
+      for (const [j,ideas] of filas) {
+        if (frase.length && !exactas.has(j)) continue;
+        if (ideas.size < (literal || directas.length < 3 ? directas.length : Math.ceil(directas.length * 2/3))) continue;
+        const b = m.bloques[j], [tipo] = m.tramos[b], cat = categorias[tipo];
+        let peso = 0, al = -1, ordenadas = true, nivel = 4;
+        for (const w of directas) {
+          const x = ideas.get(w);
+          if (!x) { ordenadas = false; continue; }
+          peso += x.peso + Math.min(3,x.n-1)*0.06;
+          nivel = Math.min(nivel,x.peso);
+          if (al >= 0 && x.p !== al+1) ordenadas = false;
+          al = x.p;
+        }
+        const puntos = peso / directas.length + ideas.size * 4 + (ordenadas && directas.length > 1 ? 2 : 0)
+          + (["av","nv","est","cat"].includes(tipo) ? 0.4 : 0) - (["gr","jn","ms"].includes(tipo) ? 0.2 : 0);
+        (resultados[cat] ||= []).push([b,m.fila[j],Math.round(100*puntos),nivel]);
+      }
+      for (const xs of Object.values(resultados)) xs.sort((a,b) => b[2]-a[2] || a[0]-b[0] || a[1]-b[1]);
+      return {resultados, fallos};
+    }
+    async function leer({indices,plan}) {
+      const m = await meta(), puntuar = seccion.marcador(plan);
+      return Promise.all(indices.map(async ([b,i,,nivel]) => {
+        try {
+          const f = (await bloque(b))[i];
+          const [tipo,cod] = m.tramos[b];
+          const mejor = seccion.extracto(f.partes,puntuar,plan);
+          if (!mejor) throw Error("El fragmento ya no coincide");
+          return {t:f.t,ruta:f.ruta,cap:f.cap,v:f.v,cod,tipo,nivel,...mejor};
+        } catch (e) { return {error:true}; }
+      }));
+    }
+    return {buscar,leer,cancelar:async ({turno}) => { ultima = turno; }};
+  };
+  // Centrar el recorte en la evidencia, aunque se encuentre al final de una entrada larga.
+  seccion.extracto = function (partes, puntuar, plan) {
+    let mejor = null, max = -1;
+    for (const [fuente,texto] of partes) {
+      const ws = [...texto.matchAll(letras)].map((x) => ({s:x[0],i:x.index,p:puntuar(x[0])}));
+      const hallados = ws.filter((x) => x.p);
+      if (!hallados.length) continue;
+      let centro = hallados.reduce((a,b) => a.p >= b.p ? a : b);
+      if (plan.frase.length) {
+        const inicio = ws.findIndex((x,i) => x.p && plan.frase.every((w,k) => ws[i+k] && limpiar(ws[i+k].s) === w));
+        if (inicio < 0) continue;
+        centro = ws[inicio];
+      }
+      const pt = centro.p * 100 + new Set(hallados.map((x) => limpiar(x.s))).size;
+      if (pt <= max) continue;
+      const ancho = Math.max(265,plan.frase.join(" ").length + 140);
+      let a = Math.max(0,Math.min(centro.i - 87, texto.length - ancho)), z = Math.min(texto.length,a+ancho);
+      while (a && !/\s/u.test(texto[a-1])) a--;
+      while (z < texto.length && !/\s/u.test(texto[z])) z++;
+      const extracto = (a ? "…" : "") + texto.slice(a,z).trim() + (z < texto.length ? "…" : "");
+      mejor = {fuente,extracto,recorte:!!a || z < texto.length}; max = pt;
+    }
+    return mejor;
+  };
+  if (typeof window === "undefined" && typeof raiz.postMessage === "function" && !raiz.document) {
+    let motor = null;
+    raiz.onmessage = async ({data}) => {
+      const {id, op, arg, bases} = data;
+      try {
+        if (!motor) {
+          const comunes = new Map();
+          const traer = async (ruta) => {
+            for (const base of bases) {
+              const c = new AbortController(), t = setTimeout(() => c.abort(), 9500);
+              try {
+                const r = await fetch(base + "datos/" + ruta + ".json", { signal:c.signal });
+                if (r.ok) return await r.json();
+              } catch (e) { /* se prueba la siguiente copia */ }
+              finally { clearTimeout(t); }
+            }
+            throw Error("Fuente no disponible");
+          };
+          motor = seccion.motor((ruta) => {
+            if (!["tablas","lexicos/abrev","manuscritos/testigos"].includes(ruta)) return traer(ruta);
+            if (!comunes.has(ruta)) comunes.set(ruta,traer(ruta).catch((e) => { comunes.delete(ruta); throw e; }));
+            return comunes.get(ruta);
+          });
+        }
+        raiz.postMessage({id, dato:await motor[op](arg)});
+      } catch (e) { raiz.postMessage({id, error:true}); }
+    };
+  }
+
 
   if (typeof module !== "undefined" && module.exports) module.exports = BQ;
   else raiz.BiExBusqueda = BQ;
