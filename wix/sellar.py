@@ -7,6 +7,36 @@ import hashlib, pathlib, re, subprocess, sys
 r = pathlib.Path(__file__).resolve().parent.parent
 # las páginas de capítulos y versos salen de los mismos datos que lee el lector: se rehacen aquí, solas, en cada publicación
 subprocess.run([sys.executable, str(r / "wix" / "biblia_seo.py")], check=True)
+# Documentos públicos con texto propio. Las páginas fijas de versos ya salen del mismo corpus.
+import html.parser, json
+class Seccion(html.parser.HTMLParser):
+    def __init__(self, privacidad):
+        super().__init__()
+        self.contenedor = "body" if privacidad else "main"
+        self.visible = self.titulo = False
+        self.partes, self.nombre = [], []
+    def handle_starttag(self, tag, attrs):
+        if tag == self.contenedor: self.visible = True
+        if tag == "h1": self.titulo = True
+        if tag in ("footer", "nav", "script", "style") or dict(attrs).get("aria-label") == "Sigue explorando Biblia Exacta":
+            self.visible = False
+        if self.visible and tag in ("p", "br", "h1", "h2", "li", "summary", "span"): self.partes.append(" ")
+    def handle_endtag(self, tag):
+        if tag == self.contenedor: self.visible = False
+        if tag == "h1": self.titulo = False
+    def handle_data(self, data):
+        if self.visible: self.partes.append(data)
+        if self.titulo: self.nombre.append(data)
+def paginas():
+    for p in sorted(r.glob("*/index.html")) + [r / "privacidad.html"]:
+        if p.parent.name in ("biblia", "traspaso"): continue
+        doc = Seccion(p.name == "privacidad.html")
+        doc.feed(p.read_text(encoding="utf-8"))
+        if not doc.nombre or not doc.partes: continue
+        yield [" ".join(" ".join(doc.nombre).split()), p.relative_to(r).as_posix(), "Página de BiEx", " ".join("".join(doc.partes).split())]
+subprocess.run(["node", str(r / "wix" / "indexar_busqueda.cjs")], check=True,
+               input=json.dumps(list(paginas()), ensure_ascii=False).encode("utf-8"))
+
 huella = lambda f: hashlib.sha1((r / f).read_bytes()).hexdigest()[:10]
 app = r / "app.js"
 a = app.read_text(encoding="utf-8")

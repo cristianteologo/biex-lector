@@ -5947,6 +5947,55 @@ html[data-ligero="si"] .hero .acciones > .btn:focus-visible { filter: none; outl
   .bqs-acc .btn, .bqc-acc .btn { flex: 1 1 auto; justify-content: center; }
 }
 
+/* Buscar · procedencia, evidencia y navegación por secciones */
+.bq-res .bqi-lista,.bq-res .bqi-ampliar,.bq-res .bqi-inicial { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; min-width:0; }
+.bq-res .bqi-inicial:empty,.bq-res .bqi-ampliar:empty,.bq-res .bqi-lista:empty,.bq-res .bqi-progreso:empty,.bq-res .bqt-head[hidden],.bq-res .bqt-barra[hidden],.bq-res .bqi-mas[hidden] { display:none; }
+.bqi-leyenda,.bqi-enlaces { display:flex; flex-wrap:wrap; gap:7px 14px; align-items:baseline; min-width:0; }
+.bqi-leyenda,.bqi-fuente,.bqi-motivo,.bqi-progreso,.bqi-aviso { font: .81rem/1.5 var(--f-ui); color:var(--tenue); overflow-wrap:anywhere; }
+.bqi-fuente { font-size:.77rem; font-weight:550; }
+.bq-res .bqi-card { display:grid; grid-template-columns:minmax(0,1fr); min-width:0; gap:5px; padding:13px 15px; border-radius:14px; border:1px solid var(--linea-2); text-decoration:none; color:var(--tinta); background:color-mix(in srgb,var(--oro) 3%,transparent); overflow-wrap:anywhere; }
+.bqi-card:hover,.bqi-card:focus-visible,.bqi-caps a:hover,.bqi-ver:hover { border-color:var(--oro); background:var(--oro-suave); }
+.bqi-tit { font:600 1rem/1.43 var(--f-ui); color:var(--oro); }
+.bqi-tx { font-size:1.04rem; line-height:1.63; white-space:pre-line; unicode-bidi:plaintext; }
+.bqi-motivo { display:block; margin-top:3px; }
+.bqi-pasaje { display:block; border-inline-start:2px dashed var(--oro); padding-inline-start:10px; }
+.bq-res mark.bqi-lit,.bq-res mark.bqi-idea { padding:0; border-radius:.15em; color:inherit; box-decoration-break:clone; -webkit-box-decoration-break:clone; }
+.bq-res mark.bqi-lit { background:color-mix(in srgb,var(--oro) 29%,transparent); box-shadow:inset 0 -1px var(--oro); }
+.bq-res mark.bqi-idea { background:color-mix(in srgb,var(--oro) 10%,transparent); text-decoration:underline dotted var(--oro); text-decoration-thickness:1.5px; text-underline-offset:.18em; }
+.bqi-libro { display:grid; min-width:0; gap:6px; }
+.bqi-indice { min-width:0; font: .9rem/1.6 var(--f-ui); overflow-wrap:anywhere; }
+.bqi-indice > summary { padding:7px 4px; cursor:pointer; color:var(--oro); }
+.bqi-caps { display:grid; grid-template-columns:repeat(auto-fit,minmax(42px,1fr)); gap:6px; }
+.bqi-caps a,.bqi-ver { font: .83rem/1.35 var(--f-ui); text-decoration:none; border-radius:10px; color:var(--tinta); border:1px solid var(--linea-2); background:transparent; padding:8px; text-align:center; cursor:pointer; }
+.bqi-caps a { display:grid; min-height:42px; place-items:center; }
+.bqi-ver { max-width:100%; overflow-wrap:anywhere; }
+.bqi-ver b { color:var(--oro); }
+.bq-res .bqt-barra { flex-wrap:wrap; overflow:visible; }
+.bq-res .bqt-tab { max-width:100%; min-height:36px; white-space:normal; overflow-wrap:anywhere; }
+.bq-res .bqt-tab span,.bqi-card > *,.bq-res .bqt-panel > * { min-width:0; }
+.bq-res .rv-ref { text-transform:none; letter-spacing:.02em; }
+.bq-alc-libs .bq-alc-lib { max-width:100%; overflow-wrap:anywhere; white-space:normal; }
+.bq-res .bqi-mas { justify-self:center; }
+@media (max-width:420px) {
+  .bq-res .bqi-card { padding:11px; }
+  .bq-res .bqt-tab { padding-inline:9px; }
+  .bqi-leyenda,.bqi-enlaces { gap:5px 9px; }
+  .bq .bq-res { gap:12px; }
+}
+
+.bq-res .bqt-barra:not(.bqi-abierta) .bqi-otra:not(.activa) { display:none; }
+.bq-res .bqi-mas-tabs { font: .79rem/1.4 var(--f-ui); color:var(--oro); background:transparent; border:0; padding:7px; min-height:36px; cursor:pointer; text-decoration:underline; text-underline-offset:.22em; }
+.bq-res .bqt-head { gap:6px; }
+.bq-res .bqt-barra { padding:0; }
+.bq .bq-estado:empty { display:none; }
+.bq .bq-res { gap:12px; }
+.bq-res .bqi-card .bqi-tit { text-transform:none; }
+.bq-res .resultados { grid-template-columns:minmax(0,1fr); }
+.bq-res .res-lema { min-width:0; flex-wrap:wrap; row-gap:5px; overflow-wrap:anywhere; }
+.bq-res .res-lema > * { min-width:0; max-width:100%; }
+.bq-res .res-lema .x { margin-inline-start:auto; }
+
+
 /* L54 · Pestañas limpias del buscador (.bqt-*) y Mesa de Estudio Dinámico en 6 bloques (.bqm-*) */
 .bqt-head { display: grid; gap: 10px; min-width: 0; }
 .bqt-barra { display: flex; flex-wrap: nowrap; align-items: center; gap: 5px; min-width: 0; max-width: 100%; overflow-x: auto; padding: 2px 1px 4px; -webkit-overflow-scrolling: touch; touch-action: pan-x; scroll-snap-type: x proximity; }
