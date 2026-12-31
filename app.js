@@ -738,6 +738,14 @@
         for (let i = k + 2; i < k + L - 2; i++) f[i] |= F.NG;
         t2 = t2.slice(0, k) + "\u0000\u0000" + t2.slice(k + 2, k + L - 2) + "\u0000\u0000" + t2.slice(k + L);
       }
+      // una cita entera en cursiva («*…*») puede llevar dentro el asterisco de las dos lecturas («[haya hecho [constituido]]*»):
+      // ese se ve, y la cursiva sigue hasta el final de la cita (Marcos 1:17)
+      for (const m of t2.matchAll(/«\*(?=[^\s*])[^«»]*?[^\s*«»]\*(?=»)/g)) {
+        const a = m.index + 1, z = m.index + m[0].length - 1;
+        f[a] |= F.OCU; f[z] |= F.OCU;
+        for (let i = a + 1; i < z; i++) f[i] |= F.IT;
+        t2 = t2.slice(0, a) + "\u0000".repeat(z - a + 1) + t2.slice(z + 1);
+      }
       for (const m of t2.matchAll(/(^|[\s«“‘(\[])\*(?=[^\s*])([^*]+?)(?<=[^\s*])\*(?=$|[\s»”’).,;:!?\]])/g)) {
         const a = m.index + m[1].length, z = m.index + m[0].length - 1;
         f[a] |= F.OCU; f[z] |= F.OCU;

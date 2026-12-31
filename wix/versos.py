@@ -32,6 +32,8 @@ VISUAL = M | C | IT | NG | COR | HE | AN | RA | RL
 VOLADA = re.compile("[\u02b0-\u02ff\u1d2c-\u1dbf\u2070-\u209f]")
 HEBREO = re.compile("[\u0590-\u05ff]")
 NEGRITA = re.compile(r"\*\*(?=\S)([^*]+?)(?<=\S)\*\*")
+# la cita entera en cursiva puede llevar dentro el asterisco de las dos lecturas (igual que en app.js)
+CITA = re.compile(r"«\*(?=[^\s*])[^«»]*?[^\s*«»]\*(?=»)")
 CURSIVA = re.compile(r"(^|[\s«“‘(\[])\*(?=[^\s*])([^*]+?)(?<=[^\s*])\*(?=$|[\s»”’).,;:!?\]])")
 
 
@@ -51,6 +53,13 @@ def rasgos(t, base, x):
             for i in range(k + 2, k + L - 2):
                 f[i] |= NG
             t2 = t2[:k] + "\0\0" + t2[k + 2:k + L - 2] + "\0\0" + t2[k + L:]
+        for m in CITA.finditer(t2):
+            a, z = m.start() + 1, m.end() - 1
+            f[a] |= OCU
+            f[z] |= OCU
+            for i in range(a + 1, z):
+                f[i] |= IT
+            t2 = t2[:a] + "\0" * (z - a + 1) + t2[z + 1:]
         for m in CURSIVA.finditer(t2):
             a, z = m.start() + len(m.group(1)), m.end() - 1
             f[a] |= OCU

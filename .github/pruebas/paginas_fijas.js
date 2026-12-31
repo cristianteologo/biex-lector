@@ -8,6 +8,7 @@
 // 3) AL DÍA: cada página dice exactamente lo que dicen los datos hoy (wix/versos.py --comprobar), y el aviso «Texto base, sin
 //    revisar» está en las descripciones de los versos sin revisar y en ninguna otra.
 // 4) IGUAL QUE EL LECTOR: el texto de cada verso es el que pinta la Lectura, comparado con el código real de app.js.
+// 5) NOMBRES: los de lugar escritos a mano en las páginas de presentación son los del Atlas.
 // Uso: node .github/pruebas/paginas_fijas.js   (necesita acorn y python3; sin navegador ni servidor)
 "use strict";
 const fs = require("fs"), path = require("path"), cp = require("child_process"), acorn = require("acorn");
@@ -140,6 +141,13 @@ const mapas = seguidos.filter((f) => /^sitemaps\/.*\.xml$/.test(f));
     const cls = (x.cls || "").split(" ").filter(Boolean).sort().join(" ");
     return x.hijos.map((y) => (typeof y === "string" ? [cls, y, false] : [cls, y.hijos.join(""), true]));
   }));
+  // la cursiva de una cita («*…*») llega hasta su final aunque lleve dentro el asterisco de las dos lecturas, y ese asterisco se ve (Marcos 1:17)
+  {
+    const tr = JSON.parse(tramosLector(lectura("Dijo: «*Vengan, y haré [haya hecho [constituido]]* a ustedes*». Fin", false, {})));
+    const it = tr.filter(([c]) => c.split(" ").includes("it")).map(([, x]) => x).join("");
+    if (it !== "Vengan, y haré [haya hecho [constituido]]* a ustedes") mal("la cursiva de una cita se corta en el asterisco de las dos lecturas: «" + it + "»");
+    else bien("la cursiva de una cita llega hasta su final aunque lleve dentro el asterisco de las dos lecturas");
+  }
   const pagina = new Map(cp.execFileSync("python3", ["wix/versos.py", "--tramos"], { cwd: R, encoding: "utf8", maxBuffer: 1 << 28, env: Object.assign({}, process.env, { PYTHONIOENCODING: "utf-8" }) }).trim().split("\n").map((l) => { const [c, cap, v, tr] = JSON.parse(l); return [c + " " + cap + ":" + v, unir(tr)]; }));
   let n = 0, distintos = 0;
   for (const f of fs.readdirSync(path.join(R, "datos", "libros")).filter((x) => x.endsWith(".json")).sort()) {
@@ -151,6 +159,17 @@ const mapas = seguidos.filter((f) => /^sitemaps\/.*\.xml$/.test(f));
   }
   if (n !== versos.length) mal("hay " + n + " versos en los datos y " + versos.length + " páginas");
   if (distintos) mal(distintos + " de " + n + " versos no salen igual que en el lector (pon al día wix/versos.py)"); else bien("la Lectura de las " + n + " páginas es la misma del lector (texto y estilos de cada tramo)");
+}
+// --- 5) los nombres de lugar escritos a mano en las páginas de presentación son los del Atlas (salían «Ἀnτιόχεiα» y cinco más, 30-dic-2026)
+{
+  const app = leer("app.js"), i = app.indexOf("ATLAS_LUGARES ="), lug = new Map();
+  for (const m of app.slice(i, app.indexOf("];", i)).matchAll(/\{"id"[^{}]*\}/g)) { const d = JSON.parse(m[0]); lug.set(d.tr.replace(/ de .*/, ""), d.n.replace(/ \(.*/, "").normalize("NFC")); }
+  let vistos = 0; const malos = new Set();
+  for (const f of seguidos.filter((x) => /^[a-z0-9-]+\/index\.html$/.test(x))) for (const m of leer(f).replace(/<[^>]*>/g, " ").matchAll(/([^\s[\]«»(){}",]+) \[([A-ZÁÉÍÓÚ][a-záéíóúñü]+)\]/g)) {
+    const debe = lug.get(m[2]); if (!debe) continue; vistos++; if (m[1].normalize("NFC") !== debe) malos.add(f + ": «" + m[1] + " [" + m[2] + "]», y el Atlas dice «" + debe + "»");
+  }
+  if (lug.size < 40 || vistos < 10) mal("la comprobación de nombres miró muy poco: " + lug.size + " lugares y " + vistos + " menciones");
+  if (malos.size) for (const x of malos) mal(x); else bien(vistos + " nombres de lugar de las páginas de presentación son los del Atlas");
 }
 if (fallos) { console.error("✗ páginas fijas: " + fallos + " fallo(s)"); process.exit(1); }
 console.log("✓ páginas fijas: no gastan cuota, caben, están al día y dicen lo mismo que el lector");
