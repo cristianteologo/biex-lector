@@ -717,6 +717,11 @@
   // L80 (23-dic-2026): ʾ, ʿ, ʼ y las vocales breves (ᵉ…) son letras de los nombres, no marcas: con las marcas voladas apagadas se perdían
   // («YēshŪ́a» por «YēshŪ́aʿ», «Ĕlōhî́m» por «ʾĔlōhî́m», «Yhūdī́m» por «Yᵉhūdī́m»)
   const LETRA_VOLADA = /[ʾʿʼᵃᵉᵒᵘ]/;
+  // Otra lectura de la misma palabra (otra voz u otro modo), que no es un sinónimo: «se aproximan [vienen] [son aproximados]», «haya hecho
+  // [constituido] [haré [constituiré]]*». Se ve siempre, también donde las ampliaciones van recortadas (BiEx, 30-dic-2026: «Siempre a la vista»)
+  const OTRA_PAS = /^(?:\(?(?:soy|eres|es|son|somos|sois|eras?|eran|éramos|fui|fuiste|fueron|fuimos|fue|ser|siendo|seas?|sean|seamos|será[sn]?|seré|seremos|serían?)\)? |(?:hab(?:er|iendo|ía[sn]?|r[áé][sn]?)|haya[sn]?|hayamos|ha[sn]?|hemos|he) (?:estado siendo|sido) |est(?:ar|ando) siendo |pudieren? \[puedan?\] ser )/i;
+  const OTRA_REF = /^(?:(?:se|me|te|nos) |(?:habiéndo|haber)(?:se|me|te|nos) |(?:ha[sn]?|hemos|he) estado \S+ndo(?:se|me|te|nos)|estando \S+ndose|\S+ndose \[)/i;
+  const otraLectura = (s, sig) => (OTRA_PAS.test(s) ? !s.startsWith("(ser) benevolente") : s.includes("[") && (sig === "*" || (OTRA_REF.test(s) && !/\[(?:son|es|eran|era) /.test(s))));
   function rasgos(t, esBase, x) {
     const n = t.length, f = new Uint32Array(n);
     for (const [a, z] of (x && x.m) || []) for (let i = a; i < z && i < n; i++) f[i] |= F.M;
@@ -767,7 +772,8 @@
         const g = pila.pop();
         let a = g.a; if (a > 0 && t[a - 1] === " ") a--;
         // ALT2 (BiEx, 12-nov-2026: «Solo las dos primeras»): de la tercera ampliación de la palabra en adelante
-        for (let k = a; k <= i; k++) f[k] |= F.COR | (g.alt ? F.ALT : 0) | (g.idx >= 2 ? F.ALT2 : 0);
+        const rec = g.alt && !(pila.length === 0 && otraLectura(t.slice(g.a + 1, i), t[i + 1])); // ¿se puede recortar?
+        for (let k = a; k <= i; k++) f[k] |= F.COR | (rec ? F.ALT : 0) | (rec && g.idx >= 2 ? F.ALT2 : 0);
         cierreUlt = i; cierreProf = pila.length; cierreIdx = g.idx;
       }
     }
@@ -2816,7 +2822,7 @@
           h("div", { class: "ap-muestra" }, h("p", { class: "eyebrow", text: "Así se ve " + ref }), muestra),
           fila("Colores de la edición BiEx", "El texto en azul; los dichos del Ungido en anaranjado; las citas de la Antigua Voluntad en mayúsculas; las expresiones del Eterno en cursiva; las ampliaciones en gris.",
             grupo("ed", [[true, "Con colores"], [false, "Sin colores"]]), ley),
-          fila("Ampliaciones entre corchetes [ ]", prefs.lorg ? "En la vista Lectura (por defecto, solo la primera)." : null, grupo((prefs[kCor()] == null && (prefs[kCor()] = "primera"), kCor()), [["todas", "Todas"], ["dos", "Solo las dos primeras", "Las dos primeras ampliaciones de cada palabra"], ["primera", "Solo la primera", "La primera ampliación de cada palabra"], ["base", "Solo la palabra base", "Sin ampliaciones (el significado de cada nombre se ve en su primera aparición)"]])),
+          fila("Ampliaciones entre corchetes [ ]", prefs.lorg ? "En la vista Lectura, por defecto, solo la primera. Si la palabra griega se puede leer de dos maneras («se aproximan» o «son aproximados»), se ven las dos." : null, grupo((prefs[kCor()] == null && (prefs[kCor()] = "primera"), kCor()), [["todas", "Todas"], ["dos", "Solo las dos primeras", "Las dos primeras ampliaciones de cada palabra"], ["primera", "Solo la primera", "La primera ampliación de cada palabra"], ["base", "Solo la palabra base", "Sin ampliaciones (el significado de cada nombre se ve en su primera aparición)"]])),
           fila("Paréntesis ( )", null, grupo("par", [[true, "Mostrar"], [false, "Ocultar"]])),
           fila("Signos < >", null, grupo("ang", [[true, "Mostrar"], [false, "Ocultar"]])),
           fila("Letras voladas y asteriscos (ᵐ ⁿ ᶠ *)", null, grupo("sup", [[true, "Mostrar"], [false, "Ocultar"]])),

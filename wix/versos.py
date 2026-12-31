@@ -36,6 +36,17 @@ NEGRITA = re.compile(r"\*\*(?=\S)([^*]+?)(?<=\S)\*\*")
 CITA = re.compile(r"«\*(?=[^\s*])[^«»]*?[^\s*«»]\*(?=»)")
 CURSIVA = re.compile(r"(^|[\s«“‘(\[])\*(?=[^\s*])([^*]+?)(?<=[^\s*])\*(?=$|[\s»”’).,;:!?\]])")
 
+# otra lectura de la misma palabra (otra voz u otro modo), que no es un sinónimo: se ve siempre (la misma regla de app.js)
+OTRA_PAS = re.compile(r"^(?:\(?(?:soy|eres|es|son|somos|sois|eras?|eran|éramos|fui|fuiste|fueron|fuimos|fue|ser|siendo|seas?|sean|seamos|será[sn]?|seré|seremos|serían?)\)? |(?:hab(?:er|iendo|ía[sn]?|r[áé][sn]?)|haya[sn]?|hayamos|ha[sn]?|hemos|he) (?:estado siendo|sido) |est(?:ar|ando) siendo |pudieren? \[puedan?\] ser )", re.I)
+OTRA_REF = re.compile(r"^(?:(?:se|me|te|nos) |(?:habiéndo|haber)(?:se|me|te|nos) |(?:ha[sn]?|hemos|he) estado \S+ndo(?:se|me|te|nos)|estando \S+ndose|\S+ndose \[)", re.I)
+PAS_DENTRO = re.compile(r"\[(?:son|es|eran|era) ")
+
+
+def otra_lectura(s, sig):
+    if OTRA_PAS.match(s):
+        return not s.startswith("(ser) benevolente")
+    return "[" in s and (sig == "*" or bool(OTRA_REF.match(s) and not PAS_DENTRO.search(s)))
+
 
 def rasgos(t, base, x):
     n = len(t)
@@ -82,10 +93,12 @@ def rasgos(t, base, x):
                 alt = j >= 0 and j == cierre and prof == len(pila)
                 pila.append((i, alt, idx + 1 if alt else 0))
             elif ch == "]" and pila:
-                a, alt, k2 = pila.pop()
+                abre, alt, k2 = pila.pop()
+                a = abre
                 if a > 0 and t[a - 1] == " ":
                     a -= 1
-                bits = COR | (ALT if alt else 0) | (ALT2 if k2 >= 2 else 0)
+                rec = alt and not (not pila and otra_lectura(t[abre + 1:i], t[i + 1:i + 2]))  # ¿se puede recortar?
+                bits = COR | (ALT if rec else 0) | (ALT2 if rec and k2 >= 2 else 0)
                 for k in range(a, i + 1):
                     f[k] |= bits
                 cierre, prof, idx = i, len(pila), k2
