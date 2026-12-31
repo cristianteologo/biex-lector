@@ -27,6 +27,9 @@ const r2 = refs("nueva voluntad", 8);
 for (const r of ["2CO 3:6", "LUK 22:20", "HEB 8:8", "1CO 11:25"]) debe(r2.includes(r), "«nueva voluntad» no trae " + r + " entre los 8 primeros: " + r2.join(", "));
 // con otras palabras, «voluntad» y «nueva» se siguen saltando (no cambian el orden de lo demás)
 debe(JSON.stringify(refs("la nueva voluntad en mi sangre", 10)) === JSON.stringify(refs("sangre", 10)), "«la nueva voluntad en mi sangre» ya no ordena como «sangre»");
+// Los nombres se hallan escritos como los publica la página. Si fallan, el índice se quedó atrás de busqueda.js (pasó del 27 al 31-dic-2026): se rehace
+for (const [q, r] of [["Aiguptos", "ACT 7:17"], ["Antiocheia", "ACT 11:27"], ["Akúlas", "ROM 16:3"], ["Andréas", "JHN 12:22"]])
+  debe(refs(q, 30).includes(r), "«" + q + "» no halla " + r + ": rehacer datos/busqueda/indice.json");
 if (fallos.length) { for (const f of fallos) console.error("✗ " + f); process.exit(1); }
 console.log("✓ buscador: «voluntad» halla los " + conVoluntad.size + " versos del texto BiEx que la llevan; «nueva voluntad» trae 2 Co 3:6, Lc 22:20, Heb 8:8 y 1 Co 11:25");
 
