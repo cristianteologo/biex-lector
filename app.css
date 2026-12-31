@@ -6183,13 +6183,6 @@ html[data-dal="mono"] { --ef-fg: var(--tinta); --ef-bg: var(--hoja-3); --ef-bd: 
   --oro:#e9c483; --oro-vivo:#ffe5ae; --oro-2:#ae8953; --oro-suave:rgba(239,200,132,.12);
   --linea:rgba(164,201,248,.29); --linea-2:rgba(176,200,255,.15);
   --ed-azul:#94d8fc; --ed-gris:#adbad0; --ed-naranja:#fab886;
-  --cielo-estudio:
-    radial-gradient(circle at 23% 32%, #b8e4fa99 .6px, transparent 1.1px) 0 0 / 93px 79px,
-    radial-gradient(circle at 72% 13%, #ffdfa385 .7px, transparent 1.3px) 0 0 / 173px 117px,
-    radial-gradient(circle at 8% 70%, #e6baff70 .5px, transparent 1px) 0 0 / 61px 53px,
-    radial-gradient(ellipse 58% 60% at 105% 13%, #48408578, transparent 79%),
-    radial-gradient(ellipse 62% 76% at -12% 55%, #1068827a, transparent 75%),
-    linear-gradient(135deg,#0a1b30,#070d19 55%,#201632);
 }
 :root[data-theme="cosmos"][data-luz="suave"] {
   --bg:#04070f; --bg-2:#060b18; --hoja:#0c1425; --hoja-2:#111b30; --hoja-3:#1b2741;
@@ -6331,8 +6324,30 @@ html[data-mov="no"] .hero-cielo > * { animation:none; }
 }
 :root[data-theme="cosmos"] .dic-t b{color:#94e3f8}
 :root[data-theme="cosmos"] .dic-e:nth-of-type(even) .dic-t b{color:#d8bbff}
+:root[data-theme="cosmos"].jg-con-muelle .fondo-vivo {
+  /* La luz y las letras pasan por delante de la nebulosa en las seis secciones. */
+  background:
+    radial-gradient(ellipse 67% 54% at 104% 12%,#49388880,transparent 86%),
+    radial-gradient(ellipse 58% 74% at -9% 52%,#1267827a,transparent 80%),
+    radial-gradient(ellipse 61% 55% at 94% 98%,#34226680,transparent 88%);
+}
+/* Cada pequeño grupo viaja con una de las motas que ya suben. */
+:root[data-theme="cosmos"].jg-con-muelle .vivo-motas i {
+  background:#fff2cb;
+  box-shadow:0 0 5px 1px #ffe5ae91, 0 0 12px 3px #a9dfff54;
+}
+:root[data-theme="cosmos"].jg-con-muelle .vivo-motas i::after {
+  content:""; position:absolute; width:1px; height:1px; border-radius:50%;
+  box-shadow:-32px 25px #d6eaff, -56px -6px #c0dffeab, -12px 11px #bfdbff8f,
+    6px -16px #fceacbaa, 28px -9px 1px .6px #ffeabc, 14px 38px #cbe6ffb8,
+    46px -40px #d2e7ffce, 75px -34px #e7d7ff, 36px 9px #ffe7b591;
+}
+:root[data-theme="cosmos"].jg-con-muelle .vivo-motas i:nth-child(even)::after {
+  box-shadow:-55px 38px #c7daf8c7, -13px -20px #fae6c6, 22px 5px #fff3c6bd,
+    12px -40px #d5eeffaf, -48px -27px 1px .7px #c9e7ff, 51px 59px #cde7ff,
+    -19px 3px #f1deffbe, 41px -6px #d9d9ff7a;
+}
 :root[data-theme="cosmos"].jg-con-muelle #vista {
-  background:linear-gradient(180deg,transparent 0,var(--bg) 440px),var(--cielo-estudio);
   --hoja:#0d192f; --hoja-2:#192943; --linea:rgba(147,203,246,.32);
 }
 :root[data-theme="cosmos"] .barra { background:linear-gradient(102deg,#0d172afa,#070d19f5 47%,#15142afa); border-color:var(--linea); }
