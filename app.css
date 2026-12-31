@@ -582,6 +582,8 @@ html[data-paso="ant"] #vista .hoja > :not(.barra-hoja) { animation: entraIzq .32
 .av.marcado .av-cab b { color: var(--oro-vivo); }
 .palabras { display: flex; flex-wrap: wrap; gap: 7px; padding-left: 3.05rem; }
 @media (max-width: 600px) { .palabras { padding-left: 0; } .av-cab { grid-template-columns: 1.9rem minmax(0, 1fr); } }
+/* en 280 px, con la letra más grande y «Para dislexia», una palabra larga del verso se asomaba hasta 10 px: el número cede ese espacio */
+@media (max-width: 320px) { .av-cab { grid-template-columns: 1.5rem minmax(0, 1fr); gap: 6px; } .av-cab b { font-size: 1.05rem; } }
 .pal { border: 1px solid var(--linea-2); background: var(--hoja-2); border-radius: 12px; padding: 7px 10px 8px; display: grid; gap: 2px; justify-items: start; text-align: left; min-width: 3.2rem; max-width: 15.5rem; position: relative; color: inherit; transition: border-color .15s, background-color .15s, transform .15s; }
 .pal::before { content: ""; position: absolute; left: 10px; right: 10px; top: -1px; height: 2px; border-radius: 2px; background: var(--k, transparent); }
 /* (14-nov-2026) solo con puntero real: en las pantallas táctiles el «hover» se quedaba pegado en el verso tocado al desplazar */ @media (hover: hover) and (pointer: fine) { .pal:hover { border-color: var(--linea); transform: translateY(-1px); } }
