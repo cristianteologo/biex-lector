@@ -1841,6 +1841,7 @@
         const [c,v] = x.desde;
         poner(nom + " · " + x.t,leer(c,v),[["Nota crítica · BiEx", x.t + " · " + x.d]],c,v);
       }
+      for (const [c,vs] of Object.entries(d.caps)) for (const x of vs) for (const n of x.nc || []) poner(libro(c,x.v),leer(c,x.v),[["Nota crítica · BiEx", n.t]],+c,x.v);
     } else if (tipo === "entrada") {
       const b = d.libros[cod];
       poner(nom,"#/paralelos/" + cod + "/1",[["Antigua Voluntad · Libro", [b.he,b.tl,b.n,b.narra,b.et,b.ea].filter(Boolean).join(" · ")]]);

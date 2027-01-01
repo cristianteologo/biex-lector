@@ -243,6 +243,8 @@ def pagina(b, cap, L, tr, ant, sig, escala):
         + ('<p class="bv-estado">' + e(est) + "</p>\n" if est else "")
         + ('<p class="bv-aviso" role="note"><b>Texto añadido · ' + e(an["t"]) + "</b><br>" + e(an["d"]) + "</p>\n" if an else "")
         + '<p class="bv-v" id="v' + str(v) + '">' + texto + "</p>\n"
+        + "".join('<p class="bv-nota" role="note"><b>Nota crítica.</b> ' + e(n["t"]) + "</p>\n" for n in L.get("nc") or [])
+        +
         '<p class="b-accion"><a class="b-btn" href="' + lector + '">Leer con el análisis de cada palabra</a></p>\n'
         '<p class="b-intro">Traducción de BiEx – Biblia Exacta ©™ desde el griego, palabra por palabra (vista Lectura). En el lector: la vista Textual en el orden del griego, el análisis de cada palabra, los manuscritos más antiguos y las referencias cruzadas.</p>\n'
         '<nav class="b-sigue" aria-label="Versos vecinos">' + vecino(ant, "prev", "‹ *") + '<a href="/biblia/' + s + "/" + str(cap) + "/#v" + str(v) + '">Capítulo ' + str(cap) + "</a>" + vecino(sig, "next", "* ›") + "</nav>\n</main>\n"
