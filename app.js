@@ -2898,7 +2898,7 @@
           "Códigos Strong y formación de las palabras: códigos Strong extendidos de ", h("a", { href: "https://github.com/STEPBible/STEPBible-Data", target: "_blank", rel: "noopener", text: "TAGNT" }), " (STEPBible.org, CC BY 4.0) y Strong's Exhaustive Concordance [Concordancia Exhaustiva de Strong] (James Strong, 1890; datos de ", h("a", { href: "https://github.com/openscriptures/strongs", target: "_blank", rel: "noopener", text: "Open Scriptures" }), " [Escrituras Abiertas], CC BY-SA), con las familias morfológicas de BiEx; el léxico de estudio que se deriva de ellos se publica con licencia CC BY-SA 4.0.", h("br"),
           "Fechas de escritura: John Arthur Thomas Robinson [J. A. T. Robinson], Redating the New Testament [Nueva datación del Nuevo Testamento] (1976).", h("br"),
           "Referencias cruzadas: ", h("a", { href: "https://www.openbible.info/labs/cross-references/", target: "_blank", rel: "noopener", text: "OpenBible.info" }), " (CC BY), a partir del Treasury of Scripture Knowledge [Tesoro del Conocimiento de la Escritura]; nivel y categorías de BiEx.", h("br"),
-          "Ciudades de Escudriña: ", h("a", { href: "https://www.geonames.org", target: "_blank", rel: "noopener", text: "GeoNames" }), " (CC BY 4.0). Citas de la Antigua Voluntad, mientras BiEx la traduce: Septuaginta en español de Wilhelm [Guillermo] Jünemann Beckschäfer (dominio público), del ", h("a", { href: "https://github.com/GIL-UNAM/SpanishParaphraseCorpora", target: "_blank", rel: "noopener", text: "corpus paralelo GIL-UNAM" }), " (CC0).")))),
+          "Ciudades de Escudriña: ", h("a", { href: "https://www.geonames.org", target: "_blank", rel: "noopener", text: "GeoNames" }), " (CC BY 4.0). Citas de la Antigua Voluntad, mientras BiEx la traduce: Septuaginta en español de Wilhelm [Guillermo] Jünemann Beckschäfer (dominio público), adaptada por BiEx a sus palabras; el texto originario está en el ", h("a", { href: "https://github.com/GIL-UNAM/SpanishParaphraseCorpora", target: "_blank", rel: "noopener", text: "corpus paralelo GIL-UNAM" }), " (CC0).")))),
       modal);
     const tg = store.get("tema", null), tc = store.get("temaCiclo", null), rot = cicloTemaUTC();
     document.documentElement.setAttribute("data-theme", (tc === rot.id && TEMAS_OK.has(tg)) ? tg : rot.tema);
@@ -7129,10 +7129,13 @@
   // Numeración (BiEx, 23-dic-2026: «Alinear con nota»): la copia de la UNAM divide unos versos y sigue contando. El texto y su número no se tocan
   // («esa parte se respeta»): `u` dice qué números de la UNAM forman cada verso griego que no coincide, y `n` es la nota crítica del capítulo
   const jnmMovido = (d, cap, v) => ((d.u || {})[cap] || {})[v];
+  // `e` es la nota crítica de cada verso donde se corrigió una errata de la copia digital o se sacó del texto una referencia del margen (BiEx,
+  // 31-dic-2026: «siempre toda corrección de erratas debe dejar el registro crítico de esos detalles»): va junto al verso, con la marca «fuente»
+  const notaJnm = (d, cap, n) => { const t = ((d.e || {})[cap] || {})[n]; return t ? [...notaFuente(t, "Nota crítica sobre Jünemann, " + cap + ":" + n, "Nota crítica: "), " "] : []; };
   const jnmPartes = (d, cap, v) => (jnmMovido(d, cap, v) || [v]).map((n) => [n, ((d.c || {})[cap] || [])[n - 1]]).filter((x) => x[1]);
   // el pasaje de un verso griego; donde la cuenta es otra, cada parte lleva delante su número de la UNAM
   const jnmPasaje = (d, cap, v) => jnmPartes(d, cap, v).flatMap(([n, t]) =>
-    (jnmMovido(d, cap, v) ? [h("span", { class: "jnm-u", text: cap + ":" + n + " en la UNAM" }), " "] : []).concat(t, " "));
+    (jnmMovido(d, cap, v) ? [h("span", { class: "jnm-u", text: cap + ":" + n + " en la UNAM" }), " "] : []).concat(t, " ", notaJnm(d, cap, n)));
   const cargarJNM = (cod) => JNMC[cod] || (JNMC[cod] = cargar("datos/nv/jnm/" + cod + ".json").catch((e) => { delete JNMC[cod]; throw e; }));
   // el verso que cruza la línea de lectura (40 % del alto de la ventana) o, si ninguno la cruza, el más cercano a ella
   function versoEnPantalla() {
@@ -7183,10 +7186,10 @@
     // AL13 (BiEx, 22-nov-2026, 18:53): la nota dice que el título también cambia en las palabras que se forman con él, y las dos citas
     // van en su propia línea, centradas y enteras (en el teléfono, una debajo de la otra): simétricas
     const pie = h("div", { class: "jnm-pie" },
-      h("p", { text: "Traducción íntegra de la edición de Wilhelm [Guillermo] Jünemann Beckschäfer (dominio público), con la única modificación de BiEx de usar el Nombre que es sobre todo nombre, su título original traducido, «Ungido», y las palabras que se forman con él:" }),
+      h("p", { text: "Traducción de Wilhelm [Guillermo] Jünemann Beckschäfer (dominio público), adaptada por BiEx: usa el Nombre que es sobre todo nombre, su título original traducido, «Ungido», y las palabras de BiEx donde él escribió otras (por ejemplo, «fallecimiento», «falta», «senda» o «ustedes»)." }),
       h("p", { class: "jnm-citas" }, h("a", { href: "#/ACT/4/l/12", text: lib("ACT") + " 4:12" }), h("span", { class: "jnm-sep", "aria-hidden": "true", text: "·" }), h("a", { href: "#/PHP/2/l/9", text: lib("PHP") + " 2:9-10" })),
-      h("p", { class: "jnm-corr", text: "En 1 Corintios 1:14 se corrigió «Cristo» por «Crispo», según el griego." }),
-      h("small", { text: "Texto digital: corpus paralelo GIL-UNAM (CC0)." }));
+      h("p", { class: "jnm-corr", text: "Donde la copia digital trae una errata, se corrigió con el griego y el verso lleva la marca «fuente», con su nota crítica." }),
+      h("small", { text: "No es una cita literal suya: su texto originario está en el corpus paralelo GIL-UNAM (CC0)." }));
     abrirModal(() => cajaModal(cabModal("La perícopa en Jünemann", nombreLibro(b) + " " + cap + ":" + (a === z ? a : a + "–" + z)), cuerpo));
     cargarJNM(b.c).then((d) => {
       const lista = []; let movido = false;
@@ -7207,12 +7210,12 @@
       const vs = (d.c || {})[c] || [], a = c === c1 ? v1 : 1, b = c === c2 ? v2 : vs.length;
       for (let v = a; v <= b && v <= vs.length; v++) if (vs[v - 1]) {
         const u = jnmMovido(d, c, v); if (u) notas.add(d.n[c]);
-        piezas.push(h("sup", { text: (c !== c1 ? c + ":" : "") + v }), u ? h("span", { class: "jnm-u", text: u.join(" y ") + " en la UNAM" }) : "", u ? " " : "", vs[v - 1] + " ");
+        piezas.push(h("sup", { text: (c !== c1 ? c + ":" : "") + v }), u ? h("span", { class: "jnm-u", text: u.join(" y ") + " en la UNAM" }) : "", u ? " " : "", vs[v - 1] + " ", ...notaJnm(d, c, v));
       }
     }
     return [h("p", { class: "rx-av-t" }, ...(piezas.length ? piezas : ["Este verso no está en esta traducción."])),
       ...[...notas].map((t) => h("p", { class: "jnm-nota", role: "note" }, h("b", { text: "Nota crítica." }), " " + t)),
-      h("p", { class: "nota-ui rx-av-f", text: "Cita de otra traducción: Septuaginta en español de Wilhelm [Guillermo] Jünemann Beckschäfer (1928, dominio público), mientras BiEx traduce la Antigua Voluntad. Única modificación de BiEx (27-nov-2026): en שְׁמוֹת [Éxodo] 6:3, «Jehová» pasa a יהוה [YHVH], porque «Jehová» es una forma espuria inventada por hombres: une las consonantes del Nombre con las vocales de otra palabra." })];
+      h("p", { class: "nota-ui rx-av-f", text: "Otra traducción, adaptada por BiEx mientras traduce la Antigua Voluntad: Septuaginta en español de Wilhelm [Guillermo] Jünemann Beckschäfer (1928, dominio público). Donde él escribió palabras que BiEx no usa van las de BiEx (por ejemplo, «fallecimiento», «falta», «Voluntad» o «ustedes»), así que no es una cita literal suya. En שְׁמוֹת [Éxodo] 6:3, «Jehová» pasa a יהוה [YHVH], porque «Jehová» es una forma espuria inventada por hombres: une las consonantes del Nombre con las vocales de otra palabra." })];
   }
   function etRef(r) {
     const [li, c1, v1, fin] = r, cola = c1 + ":" + v1 + (fin > 0 ? "-" + fin : fin < 0 ? "–" + Math.floor(-fin / 1000) + ":" + (-fin % 1000) : "");
@@ -7476,7 +7479,7 @@
                   grTxt ? col("Griego originario", grTxt, "gr") : null,
                   col("Textual · completa con matices", nodoTex),
                   col(L.o ? "Lectura · limpia y orden natural" : "Lectura · limpia", nodoLec),
-                  col("Jünemann (traducción clásica)", jnmV.length ? jnmV : "Este verso no figura en la edición de Jünemann.")),
+                  col("Jünemann, adaptada por BiEx", jnmV.length ? jnmV : "Este verso no figura en la edición de Jünemann.")),
                   ...(jnmNota ? [h("p", { class: "jnm-nota", role: "note" }, h("b", { text: "Nota crítica sobre Jünemann." }), " " + jnmNota)] : []));
               } catch (e) {
                 cargado = false;
@@ -7538,7 +7541,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { "constelacion/estudio": "7bd6c923ca", busqueda: "2c24b147ba", juego: "0d2acf7889", paralelos: "ebe2dfcf18", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { "constelacion/estudio": "7bd6c923ca", busqueda: "393a4a3d99", juego: "0d2acf7889", paralelos: "02278a8bf2", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -8400,7 +8403,7 @@
         if (!vs.length || (v && !vs[v-1]) || (hasta && !vs[hasta-1])) { invalida(); continue; }
         for (let i = v || 1; i <= (hasta || v || vs.length); i++) {
           const al = mapa?.mapa[cod + "/" + c + "/" + i];
-          const ficha = marcarBq(h("div",{class:"bqi-card"},etiquetaBq("Antigua Voluntad · Jünemann"),
+          const ficha = marcarBq(h("div",{class:"bqi-card"},etiquetaBq("Antigua Voluntad · Jünemann, adaptada por BiEx"),
             h("b",{class:"bqi-tit",text:n + " " + c + ":" + i}),
             h("span",{class:"bqi-tx",text:vs[i-1]})),S.marcador(plan));
           if (al) {
@@ -8423,7 +8426,7 @@
         const href = !mapa || al === 0 ? ruta : al ? "#/paralelos/" + cod + "/" + al[0] + "/" + al[1] : ruta + "/" + i;
         const nota = al ? " · En paralelo " + al.join(":") : al === 0 || !mapa ? " · Abrir capítulo" : "";
         caja.append(tarjetaBq({t:n + " " + c + ":" + i, ruta:href, extracto:vs[i-1], tema, indicios,
-          fuente:"Antigua Voluntad · Jünemann" + nota},plan,abrirRes,S));
+          fuente:"Antigua Voluntad · Jünemann, adaptada por BiEx" + nota},plan,abrirRes,S));
       }
     }
     return caja;
@@ -9444,7 +9447,7 @@
         if (yo !== turnoBq) return;
         const texto = ed?.c[cap]?.[v-1], destino = "#/" + b.c + "/" + (lc.caps[cap] ? cap : 1);
         grupos.push(grupo("Cita", texto ? tarjetaBq({t:nombreLibro(b) + " " + cap + ":" + v, ruta:destino,
-          fuente:"Jünemann · Sin fila propia en BiEx · Abrir capítulo",extracto:texto},plan,abrirRes,S) :
+          fuente:"Jünemann, adaptada por BiEx · Sin fila propia en BiEx · Abrir capítulo",extracto:texto},plan,abrirRes,S) :
           h("div",{class:"bqi-aviso"},"La cita no figura con esa numeración en BiEx. ",
             h("a",{href:destino,onclick:abrirRes(destino),text:"Ver el contexto"}))));
       }
@@ -10388,6 +10391,13 @@
     return h("button", { type: "button", class: "dic-ef-m" + (corto ? " dic-ef-m-sm" : ""), "aria-label": titulo || "Error en documento fuente: ver nota crítica completa", title: titulo || "Error en documento fuente: ver nota crítica completa", onclick: onClick },
       icoEf(), h("span", { text: corto ? "fuente" : "Error de fuente" }));
   }
+  // la marca «fuente» junto al texto y su nota debajo: se abre y se cierra al tocarla
+  function notaFuente(texto, titulo, et) {
+    const box = h("span", { class: "dic-ef-inline", lang: "es", hidden: true }, h("b", { text: et }), texto);
+    const mb = marcaEfBtn(() => { const ab = box.hidden; box.hidden = !ab; mb.setAttribute("aria-expanded", String(ab)); }, true, titulo);
+    mb.setAttribute("aria-expanded", "false");
+    return [mb, box];
+  }
   function irCajaEf(idBox) {
     const el = idBox && document.getElementById(idBox);
     if (!el) return;
@@ -10421,12 +10431,7 @@
     } else {
       out.push(h("span", { lang: "es", text: forma }));
     }
-    if (ef) {
-      const box = h("span", { class: "dic-ef-inline", lang: "es", hidden: true }, h("b", { text: "Error en documento fuente: " }), ef);
-      const mb = marcaEfBtn(() => { const ab = box.hidden; box.hidden = !ab; mb.setAttribute("aria-expanded", String(ab)); }, true, "Error en documento fuente sobre " + forma + ": abrir nota crítica completa");
-      mb.setAttribute("aria-expanded", "false");
-      out.push(mb, box);
-    }
+    if (ef) out.push(...notaFuente(ef, "Error en documento fuente sobre " + forma + ": abrir nota crítica completa", "Error en documento fuente: "));
     return out;
   }
   function textoAutores(t, au, soloLsj) {
@@ -12683,13 +12688,13 @@
     [10, "Versión Israelita Nazarena", "VIN", "2011", ""],
     [11, "Biblia La Palabra Versión Hispano-Americana", "BLPH · BHTI", "2009 – 2011 · 2013 con Deuterocanónicos (Interconfesional)", ""],
     [12, "Biblia del Peregrino", "PER", "1993", ""],
-    [13, "Biblia de Wilhelm [Guillermo] Jünemann Beckschäfer", "JÜNEMANN", "1928", "Septuaginta en español: la que BiEx usa hoy para las citas de la Antigua Voluntad"],
+    [13, "Biblia de Wilhelm [Guillermo] Jünemann Beckschäfer", "JÜNEMANN", "1928", "Septuaginta en español: la que BiEx usa hoy, adaptada a sus palabras, para las citas de la Antigua Voluntad"],
     [14, "Traducción en Lenguaje Actual con Deuterocanónicos", "TLA-D", "2004", ""],
     [15, "Santa Biblia Versión de la Universidad de Jerusalén", "SBVUJ", "", ""],
     [16, "«La Palabra» de Dios para Todos", "PDT", "2008", ""]];
   // aviso de las referencias de la Antigua Voluntad: el texto viene de una edición del ranking (enlazado)
-  const avisoAV = () => h("p", { class: "rx-av-nota" }, "Texto extraído de una de las ediciones bíblicas menos mal traducidas, según el ",
-    h("a", { href: "#/ranking", text: "ranking" }), " de BiEx: Septuaginta en español de Wilhelm [Guillermo] Jünemann Beckschäfer (1928).");
+  const avisoAV = () => h("p", { class: "rx-av-nota" }, "Texto de una de las ediciones bíblicas menos mal traducidas, según el ",
+    h("a", { href: "#/ranking", text: "ranking" }), " de BiEx, adaptado por BiEx a sus palabras: Septuaginta en español de Wilhelm [Guillermo] Jünemann Beckschäfer (1928).");
   function vistaRanking() {
     navActual("#/ranking");
     document.title = "Ranking de traducciones · BiEx";
@@ -12784,7 +12789,7 @@
         quieto: () => ap.mov === "no" || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches),
         enRuta: () => /^#\/(paralelos|apocrifos)(\/|$)/.test(rutaVista || ""), AV_NOMBRES, LIBROS_REF, libroDe, irDesdeModal, empujar,
         alMostrarModal: () => { if (modal.open) { const fnM = M.pila[M.pila.length - 1]; if (fnM && fnM.alMostrar) fnM.alMostrar(); } },
-        panelAV, panelApo, elegirTextos, kpPref, guardarKp });
+        panelAV, panelApo, elegirTextos, kpPref, guardarKp, notaJnm });
       return P;
     }).catch((e) => { PRX = null; throw e; });
     PRX.then((P) => { if (/^#\/(paralelos|apocrifos)(\/|$)/.test(rutaVista || "")) return P.mostrar(partes); })

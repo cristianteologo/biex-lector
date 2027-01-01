@@ -762,7 +762,7 @@ PILARES = [
             ("262 rollos bíblicos de Qumrā́n (Mar Muerto)",
              "El hallazgo de las cuevas de Qumrā́n retrocedió mil años nuestro acceso físico al texto hebreo. BiEx cataloga 262 rollos y muestra dónde coinciden con la tradición masorética, dónde respaldan a la Septuaginta y dónde coinciden con el Pentateuco Samaritano."),
             ("Traducciones de referencia y claves Strong",
-             "Para que cualquier lector hispanohablante pueda seguir el cotejo sin dominar hebreo ni griego, la sección incorpora la traducción literal de Guillermo Jünemann de la Septuaginta y soporte de referencias léxicas."),
+             "Para que cualquier lector hispanohablante pueda seguir el cotejo sin dominar hebreo ni griego, la sección incorpora la Septuaginta en español de Guillermo Jünemann, adaptada por BiEx, y soporte de referencias léxicas."),
         ],
         "faqs": [
             ("¿Qué diferencia hay entre el Texto Masorético y la Septuaginta?",
