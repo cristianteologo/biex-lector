@@ -5801,6 +5801,9 @@ html[data-dal="mono"] { --vt-sust: var(--tinta); --vt-om: var(--tinta); --vt-add
 .vm-w.vm-ausente { --vm-c: var(--vt-aus); }
 .vm-w::after { content: "•"; position: absolute; left: 50%; bottom: -.28em; transform: translateX(-50%); color: var(--vm-c); font: 700 .68em/1 var(--f-ui); letter-spacing: -.06em; pointer-events: none; user-select: none; }
 .vm-w[data-vm-n="2"]::after { content: "••"; }
+/* a 280 px con la letra más grande, una palabra larga con variante («manifiestamente», Marcos 1:45) no cabía entera y se asomaba 9 px: ahí se
+   separa en sílabas; las demás siguen enteras, con su marca debajo */
+@media (max-width: 320px) { .vl .vm-w { white-space: normal; hyphens: auto; -webkit-hyphens: auto; hyphenate-limit-chars: 14 5 4; } }
 .vm-tras .vm-w::after { content: none; }
 .vm-res { display: inline-block; width: 1.05em; height: .9em; vertical-align: baseline; margin-left: .12em; }
 .pal.vm-pal { --vm-c: var(--vt-sust); }

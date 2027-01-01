@@ -866,6 +866,9 @@
     vaciar();
     return frag;
   }
+  // Donde BiEx ya redactó la Lectura (marca «a»: Marcos 1–13), la Textual (t) es el texto completo, palabra por palabra, y la Lectura (o) es
+  // su redacción, con su cursiva y sin alineación por piezas
+  const baseO = (L) => !!L.g && !L.a;
   // Lectura organizada: los versos de texto base con el orden reorganizado (o, om, oc) cuando existe;
   // C3 + C4: si el verso (o su perícopa) tiene opciones propias guardadas, las aplica tanto en pantalla como al copiar/compartir
   const txtVerso = (L, sel, ref) => {
@@ -876,7 +879,7 @@
     if (ov) opcForzado = ov;
     try {
       return usarLorg && L.o
-        ? textoLectura(L.o, !!L.g, { m: L.om, c: L.oc, x: L.ox, s: L.os, r: L.or, rl: true, g: L.g, n: L.n, v: L.v, sel })
+        ? textoLectura(L.o, baseO(L), { m: L.om, c: L.oc, x: L.ox, s: L.os, r: L.or, rl: true, g: L.g, n: L.n, v: L.v, sel })
         : textoLectura(L.t, !!L.g, sel || usarLorg ? Object.assign({}, L, { sel, rl: usarLorg }) : L);
     } finally {
       opcForzado = prev;
@@ -885,7 +888,7 @@
   // AL8 (BiEx, 22-nov-2026, 18:53): fuera del capítulo (Escudriña, la cesta, el buscador, las citas, los marcadores, las referencias,
   // la línea del tiempo, los niveles…) el verso va siempre en el formato de la Lectura, la más inteligible; la Textual queda para
   // quien la elige al leer el capítulo
-  const txtVersoL = (L, sel) => (L.o ? textoLectura(L.o, !!L.g, { m: L.om, c: L.oc, x: L.ox, s: L.os, r: L.or, rl: true, g: L.g, n: L.n, v: L.v, sel }) : textoLectura(L.t, !!L.g, Object.assign({}, L, { sel, rl: true })));
+  const txtVersoL = (L, sel) => (L.o ? textoLectura(L.o, baseO(L), { m: L.om, c: L.oc, x: L.ox, s: L.os, r: L.or, rl: true, g: L.g, n: L.n, v: L.v, sel }) : textoLectura(L.t, !!L.g, Object.assign({}, L, { sel, rl: true })));
   // para las pruebas (avisos_lectura.js): el verso de la Lectura con «solo la palabra base» y sin marcas, el texto que llevan los avisos
   if (navigator.webdriver) window.__biexTextoBase = (L) => { const prev = opcForzado; opcForzado = { cor: "base", par: true, ang: true, sup: false }; corForzado = "base"; try { return textoPlano((txtVersoL(L).textContent || "").replace(/\s+/g, " ").trim()); } finally { opcForzado = prev; corForzado = null; } };
   const crudoVerso = (L, ref) => { const ov = opcDeVerso(ref || (esc.libro && esc.cap && L && L.v != null ? claveOpcV(esc.libro, esc.cap, L.v) : "")); const u = ov ? !!ov.lorg : !!prefs.lorg; return String((u && L.o ? L.o : L.t) || ""); };
@@ -989,6 +992,7 @@
   const clavePieza = (tr) => palabrasPieza(tr).filter((w) => w.length >= 3 && !VACIAS_AL.has(w) && !AUX_AL.has(w)).sort((x, y) => y.length - x.length)[0] || "";
   function alinearTokens(L, toks, ref) {
     const raw = crudoVerso(L, ref), bajo = raw.toLowerCase(), out = [];
+    const base = !!L.g && !(L.a && raw === L.o); // la Lectura que redactó BiEx no va por piezas
     let cur = 0;
     // textos del autor: solo vale una coincidencia única (no hay alineación palabra por palabra)
     const unica = (tr) => { if (tr.length < 3) return -1; const p = bajo.indexOf(tr); return p >= 0 && bajo.indexOf(tr, p + 1) < 0 ? p : -1; };
@@ -1007,7 +1011,7 @@
     // falta no se queda con el de la palabra de al lado)
     // candidatas de cada palabra: la pieza, luego su núcleo, luego las variantes de la más larga (la más precisa) a la más corta
     const fijasDe = [], otrasDe = [], concDe = [];
-    if (L.g) toks.forEach((t, k) => {
+    if (base) toks.forEach((t, k) => {
       const s = String(T.TR[t[3] || 0] || "").toLowerCase(), nu = s ? nucleoPieza(s) : "", f = s ? [s] : [];
       // la forma concordada de la Lectura vale como la glosa misma, antes que su núcleo («elⁿ» antes que un «lo» más adelante)
       concDe[k] = s ? concordadasExactas(s) : [];
@@ -1037,7 +1041,7 @@
     for (let j = 0; j < toks.length; j++) { const t = toks[j];
       let tr = String(T.TR[t[3] || 0] || "").toLowerCase();
       let a = -1, z = -1;
-      if (tr && !L.g) {
+      if (tr && !base) {
         a = unica(tr);
         if (a < 0) { const nu = nucleoPieza(tr); if (nu && nu !== tr) { a = unica(nu); if (a >= 0) tr = nu; } }
         if (a >= 0) z = a + tr.length;
@@ -1054,24 +1058,24 @@
         if (a < 0) for (const w of fijas) { a = atras(w); if (a >= 0) { tr = w; break; } }
         if (a < 0) for (const w of otras) { if (w.length <= 4) continue; a = atras(w); if (a >= 0) { tr = w; debil[j] = 1; break; } }
         if (a >= 0) z = a + tr.length;
-      } else if (L.g) { a = raw.indexOf("⟪", cur); const e = a >= 0 ? raw.indexOf("⟫", a) : -1; z = e > 0 ? e + 1 : -1; }
+      } else if (base) { a = raw.indexOf("⟪", cur); const e = a >= 0 ? raw.indexOf("⟫", a) : -1; z = e > 0 ? e + 1 : -1; }
       if (a >= 0 && z > a) { out.push([a, z]); if (a >= cur) cur = z; } else out.push(null);
     }
     // lo que sigue pegado a lo hallado es de la misma pieza: sus alternativas [ ], < >, * y superíndices («no» + « [no]* <¿no?>»)
     // y la forma de presentación hebrea («de» + «יֵשׁוּעַ [YēshŪ́aʿ] [Salvado-Salvador de YHVH]»)
     const pisaOtra = (j, a, z) => out.some((q, k) => k !== j && q && q[0] < z && q[1] > a);
-    if (L.g) out.forEach((r, j) => {
+    if (base) out.forEach((r, j) => {
       if (!r) return; const c = /^(?:\s*(?:\[[^\[\]]*(?:\[[^\[\]]*\][^\[\]]*)*\]|<[^<>]*>|\*|[ⁿᵐᶠ]+))+/.exec(raw.slice(r[1]));
       if (c && !pisaOtra(j, r[1], r[1] + c[0].length)) r[1] += c[0].length;
     });
-    if (L.g) out.forEach((r, j) => {
+    if (base) out.forEach((r, j) => {
       if (!r) return; const m = /^\s*[\u0590-\u05FF]+(?:\s*\[[^\[\]]*\])*/.exec(raw.slice(r[1]));
       if (!m || !/[\u0590-\u05FF]/.test(m[0])) return;
       const suyas = palabrasPieza(String(T.TR[toks[j][3] || 0] || "").toLowerCase()), ahi = m[0].toLowerCase().split(/[^\p{L}\p{M}ʿʾ]+/u);
       const z = r[1] + m[0].length;
       if (suyas.some((w) => w.length >= 3 && ahi.includes(w)) && !pisaOtra(j, r[1], z)) r[1] = z;
     });
-    if (L.g) for (let j = 0; j < out.length; j++) {
+    if (base) for (let j = 0; j < out.length; j++) {
       if (out[j] && !debil[j]) continue;
       const ant = j > 0 ? out[j - 1] : [0, 0], sig = j + 1 < out.length ? out[j + 1] : [raw.length, raw.length];
       if (!ant || !sig) continue; // dos o más seguidas sin hallar: no se adivina
@@ -2798,7 +2802,7 @@
     return () => {
       // muestra: un verso del capítulo abierto que tenga corchetes (y, si hay, dichos del Ungido); si no, un ejemplo
       const vs = esc.libro ? esc.versos || [] : [];
-      const conAlt = (x) => !x.g && /\[[^\]]+\]\s*\[/.test(x.t);
+      const conAlt = (x) => !baseO(x) && /\[[^\]]+\]\s*\[/.test(x.o || x.t);
       let L = vs.find((x) => conAlt(x) && x.m && x.m.length) || vs.find(conAlt) || null;
       let ref = L ? refCorta(libroDe(esc.libro), esc.cap, L.v) : refCorta(libroDe(MUESTRA.c), MUESTRA.cap, MUESTRA.v);
       const muestra = h("p", { class: "op-muestra vt" });
@@ -3063,7 +3067,7 @@
     let txt = fr.textContent; const mapa = fr.mapa;
     if (!mapa || txt.length !== mapa.length || txt.length > 72 || /[\u0370-\u03ff\u1f00-\u1fff()[\]<>*⟪⟫]/.test(txt)) return null;
     // siempre la Lectura, aunque quien lee tenga elegida la Textual
-    const al = alinearTokens(Object.assign({}, L, { t: L.o || L.t, o: null }), toks);
+    const al = alinearTokens(Object.assign({}, L, { t: L.o || L.t, o: null, g: baseO(L) }), toks);
     if (al.some((q) => !q)) return null;
     const tr = [];
     for (let i = 0; i < txt.length; i++) {
@@ -4696,7 +4700,7 @@
     const f = prefs.nivel || "";
     const versos = todos.filter((x) => pasaFiltro(x, f));
     const usaP = todos.some((x) => x.p);
-    const hayBase = todos.some((v) => v.g), hayAutor = todos.some((v) => !v.g);
+    const esBase = (v) => (prefs.lorg && v.o ? baseO(v) : !!v.g), hayBase = todos.some(esBase), hayAutor = !todos.every(esBase);
     const ley = prefs.ed && hayAutor ? h("span", { class: "ley-mini" }, " Colores de la edición BiEx: ", h("span", { class: "tm", text: "dichos del Ungido" }), " · ", h("span", { class: "tc", text: "citas de la Antigua Voluntad" }), " · ", h("span", { class: "tk", text: "[ampliaciones]" }), " · ",
       h("button", { class: "enlace", type: "button", onclick: abrirOpciones, text: "opciones" }), ".") : null;
     const Cc = b.caps[cap - 1] || {};
@@ -7394,7 +7398,7 @@
               opcForzado = cur;
               try {
                 const nodo = cur.lorg && L.o
-                  ? textoLectura(L.o, !!L.g, { m: L.om, c: L.oc, x: L.ox, s: L.os, r: L.or, rl: true, g: L.g, n: L.n, v: L.v })
+                  ? textoLectura(L.o, baseO(L), { m: L.om, c: L.oc, x: L.ox, s: L.os, r: L.or, rl: true, g: L.g, n: L.n, v: L.v })
                   : textoLectura(L.t, !!L.g, Object.assign({}, L, { rl: !!cur.lorg }));
                 fvEs.replaceChildren(nodo);
               } finally { opcForzado = prev; }

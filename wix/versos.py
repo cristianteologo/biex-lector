@@ -149,7 +149,8 @@ def tramos(t, base, x):
 
 def tramos_verso(L):
     if L.get("o"):
-        return tramos(L["o"], bool(L.get("g")), {"m": L.get("om"), "c": L.get("oc"), "x": L.get("ox"), "s": L.get("os"), "r": L.get("or")})
+        # la Lectura redactada por BiEx (marca «a»: Marcos 1–13) lleva su cursiva; no es texto base
+        return tramos(L["o"], bool(L.get("g")) and not L.get("a"), {"m": L.get("om"), "c": L.get("oc"), "x": L.get("ox"), "s": L.get("os"), "r": L.get("or")})
     return tramos(L.get("t") or "", bool(L.get("g")), L)
 
 

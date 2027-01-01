@@ -133,7 +133,7 @@ const mapas = seguidos.filter((f) => /^sitemaps\/.*\.xml$/.test(f));
   const spanGk = (s) => { const n = nodo("gr"); n.gr = true; n.hijos.push(s); n.textContent = s; return n; };
   const prefs = { lorg: true, cor: "todas", par: true, ang: true, sup: true }; // las de fábrica (app.js: prefs y OPC0)
   const lectura = new Function("h", "document", "spanGk", "prefs", "let corForzado = null, ampTodasLectura = false, opcForzado = null;\n" + piezas.map((k) => trozos[k]).join("\n") + "\nreturn textoLectura;")(h, { createDocumentFragment: () => nodo("") }, spanGk, prefs);
-  const delLector = (L) => (L.o ? lectura(L.o, !!L.g, { m: L.om, c: L.oc, x: L.ox, s: L.os, r: L.or, rl: true, g: L.g, n: L.n, v: L.v, sel: undefined }) : lectura(L.t, !!L.g, Object.assign({}, L, { sel: undefined, rl: true })));
+  const delLector = (L) => (L.o ? lectura(L.o, !!L.g && !L.a, { m: L.om, c: L.oc, x: L.ox, s: L.os, r: L.or, rl: true, g: L.g, n: L.n, v: L.v, sel: undefined }) : lectura(L.t, !!L.g, Object.assign({}, L, { sel: undefined, rl: true })));
   const unir = (lista) => { const out = []; for (const [cls, s, gr] of lista) { const u = out[out.length - 1]; if (u && u[0] === cls && !u[2] && !gr) u[1] += s; else if (s !== "") out.push([cls, s, gr]); } return JSON.stringify(out); };
   const tramosLector = (frag) => unir(frag.hijos.flatMap((x) => {
     if (typeof x === "string") return [["", x, false]];
