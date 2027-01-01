@@ -4712,9 +4712,10 @@
     const varInfo = prefs.varMs !== false ? h("div", {}, h("p", { text: "Variantes de manuscritos antiguos bajo cada palabra (apagable en Opciones del texto):" }), leyendaVariantesEl()) : null;
     const dorado = hayBase ? h("p", {}, "En ", h("span", { class: "gr", text: "dorado" }), ", el griego que aún no tiene traducción fijada.") : null;
     const tocar = h("p", { text: "Toca cualquier verso para abrir su griego palabra por palabra." });
+    const dobles = todos.some((x) => (x.nc || []).some((n) => n.d)) ? h("p", {}, "La marca ", h("span", { class: "nc-m", text: "nota" }), " junto a un verso abre su nota crítica: allí una misma forma griega admite dos lecturas.") : null;
     const info = () => prefs.lorg
-      ? [h("p", {}, h("b", { text: "Lectura: el orden natural del español." }), " Todavía no es el resultado final: el texto completo, palabra por palabra, está en Textual."), dorado, tocar, rara, varInfo, ley ? h("p", {}, ley) : null]
-      : [hayBase ? h("p", { text: "Los versos en texto base se presentan palabra por palabra." }) : null, dorado, tocar, rara, varInfo, ley ? h("p", {}, ley) : null];
+      ? [h("p", {}, h("b", { text: "Lectura: el orden natural del español." }), " Todavía no es el resultado final: el texto completo, palabra por palabra, está en Textual."), dorado, tocar, dobles, rara, varInfo, ley ? h("p", {}, ley) : null]
+      : [hayBase ? h("p", { text: "Los versos en texto base se presentan palabra por palabra." }) : null, dorado, tocar, dobles, rara, varInfo, ley ? h("p", {}, ley) : null];
     const cab = encabezado(b, cap, "l", { info, ro: prefs.lorg ? Cc.ro : null });
     const quitarFiltro = () => { prefs.nivel = ""; guardarPrefs(); esc.libro = null; vistaLibro(b.c, cap, "l", null, null); };
     const obra = notaObra();
@@ -4739,7 +4740,7 @@
         if (esCapIni && actual) actual.classList.add("cod-p1");
         actual.append(aplicarMarca(h("span", { class: "vs n-" + x.n + (A ? (A.entero ? " anadido" : " an-parcial") : "") + (LEI.es(b.c, cap, x.v) ? " leido" : "") + (esCapIni ? " cod-v1" : ""), id: "v" + x.v, role: "button", tabindex: "0", title: refCorta(b, cap, x.v) + " · " + estadoEt(x.n),
           onclick: (e) => abrir(x, e), onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrir(x); } } },
-          h("sup", { text: x.v }), corcheteAn(A, 0), txNodo, botonPuntuacion(b.c, cap, x.v), corcheteAn(A, 1)), marcaDe(b, cap, x.v)), " ");
+          h("sup", { text: x.v }), corcheteAn(A, 0), txNodo, botonPuntuacion(b.c, cap, x.v), marcaNota(b, cap, x), corcheteAn(A, 1)), marcaDe(b, cap, x.v)), " ");
         if (A && A.fin) actual = null;
       });
       if (f && versos.length && todos.indexOf(versos[versos.length - 1]) < todos.length - 1) parrafos.push(salto(todos.length - 1 - todos.indexOf(versos[versos.length - 1])));
@@ -4768,7 +4769,7 @@
       // § delante del número del verso que abre la perícopa (el carácter mismo, como en los textos de BiEx: «§1.»)
       h("span", { class: "vn", title: estadoEt(x.n) + (x.n === "base" ? ": " + x.k + " % de las palabras ya traducidas" : "") },
         iniciaPericopa(usaP, x, k, todos) ? h("span", { class: "par-v", "aria-hidden": "true", text: "§" }) : null, String(x.v)),
-      h("span", { class: "vt" }, corcheteAn(A, 0), txNodo, botonPuntuacion(b.c, cap, x.v), corcheteAn(A, 1))), marcaDe(b, cap, x.v));
+      h("span", { class: "vt" }, corcheteAn(A, 0), txNodo, botonPuntuacion(b.c, cap, x.v), marcaNota(b, cap, x), corcheteAn(A, 1))), marcaDe(b, cap, x.v));
     }
   }
   // Versos que el texto base no trae porque se añadieron en copias posteriores (Y11, BiEx, 13-nov-2026: «En YÔḥānā́n 5 verso 4
@@ -6399,6 +6400,7 @@
             h("div", { class: "fp-tl" }, T.FT[t[0]], h("span", { class: "eyebrow", style: "margin-left:12px;font-style:normal", lang: "grc", text: uncial(T.F[t[0]]) })),
             lineaPron(T.F[t[0]]),
             h("div", { class: "fp-tr" + (tr ? "" : " sin") }, h("small", { text: "Traducción" }), tr || "Aún sin traducción fijada"),
+            notasCriticas(ctx.L, ctx.i),
             h("div", { class: "chips" }, chips.filter((c) => c[0]).map(([x, k]) => h("span", { class: "chip" + (k ? " k" : ""), style: k ? "--k:var(--c-" + cl + ")" : null, text: x }))),
             h("div", { class: "bloque" }, h("h4", { text: "En el verso" }), contexto, ctx.L ? (() => {
               // X11 (BiEx, 13-nov-2026): tocar la palabra española también lleva a su análisis, como la griega
@@ -7443,7 +7445,7 @@
                   btnReset),
                 h("p", { class: "nota-ui fv-opc-nota" }, "Estas opciones por verso o perícopa se guardan en este navegador: si borras la caché o los datos del sitio, se perderán. Para conservarlas mejor y leer sin conexión, ",
                   h("a", { href: "#/app", onclick: (e) => { e.preventDefault(); irDesdeModal("#/app", { reabrir: true }); } }, "instala BiEx como aplicación"), ".")));
-            return [fvEs, rap, enlaceMuro(b, cap, ctx.v), detOpc];
+            return [fvEs, ...notasCriticas(L), rap, enlaceMuro(b, cap, ctx.v), detOpc];
           })() : null,
           L ? (() => {
             const cmpBody = h("div", { class: "fv-cmp-cuerpo" }, h("p", { class: "nota-ui", text: "Cargando comparación…" }));
@@ -7541,7 +7543,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { "constelacion/estudio": "7bd6c923ca", busqueda: "393a4a3d99", juego: "0d2acf7889", paralelos: "02278a8bf2", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { "constelacion/estudio": "7bd6c923ca", busqueda: "0a974aad70", juego: "0d2acf7889", paralelos: "02278a8bf2", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -7959,6 +7961,18 @@
       title: "Aparato de puntuación crítica (" + ent.ref + ")",
       onclick: (e) => { e.stopPropagation(); abrirAparatoPuntuacion(ent); },
     }, "·");
+  }
+  // Notas críticas de la Nueva Voluntad (BiEx, 31-dic-2026: «la doble morfología hay que documentarla en las notas críticas, que se sepa que
+  // eso pasa en esos versos» y «siempre toda corrección de erratas debe dejar el registro crítico de esos detalles»). Cada verso las trae en `nc`
+  // (datos/libros/<LIB>.json): `i`, de qué palabras es; `g`, su forma griega; `t`, la nota, y `d`, si la forma griega admite dos lecturas.
+  // Todas se leen en la ventana del verso y en la ficha de la palabra; junto al texto, la marca «nota» va solo en las de dos lecturas.
+  const notasCriticas = (L, i) => ((L && L.nc) || []).filter((n) => i == null || n.i.includes(i))
+    .map((n) => h("p", { class: "jnm-nota nc-nota", role: "note" }, h("b", { text: "Nota crítica." }), " " + n.t));
+  function marcaNota(b, cap, x) {
+    if (!(x.nc || []).some((n) => n.d)) return null;
+    const ver = () => cajaModal(cabModal("Nota crítica · " + refCorta(b, cap, x.v), "La forma griega admite dos lecturas"),
+      h("div", { class: "flot-cel" }, notasCriticas(x), h("p", { class: "nc-ir" }, h("button", { type: "button", class: "btn chico", onclick: () => abrirVerso(b, cap, x.v, false, null) }, svg(ICO.lupa), "Ver el griego palabra por palabra"))));
+    return h("span", { class: "nc-m", "aria-hidden": "true", title: "Nota crítica: la forma griega admite dos lecturas", onclick: (e) => { e.stopPropagation(); abrirModal(ver); } }, "nota");
   }
 
 

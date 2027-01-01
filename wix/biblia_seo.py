@@ -1127,6 +1127,9 @@ for idx, (c, cap) in enumerate(pares):
         '<p class="b-v" id="v' + str(x["v"]) + '"><a class="b-n" href="/#/' + c + "/" + str(cap) + "/l/" + str(x["v"]) + '" aria-label="Verso ' + str(x["v"]) + ' en el lector">' + str(x["v"]) + "</a> " + texto_verso(x) + "</p>\n"
         for x in vs
     )
+    nc = [(x["v"], n["t"]) for x in vs for n in x.get("nc") or []]
+    notas = '<section class="b-sec"><h2 class="b-h2">Notas críticas</h2>\n' + "".join(
+        '<p><a href="#v' + str(v) + '">' + str(cap) + ":" + str(v) + "</a> · " + e(t) + "</p>\n" for v, t in nc) + "</section>\n" if nc else ""
     h = (
         cab(titulo, desc, url, ld, img="/img/og/lectura.jpg", img_alt=b["n"] + " " + str(cap) + " en Biblia Exacta")
         + '<main class="b-hoja">\n<nav class="b-migas" aria-label="Ruta"><a href="/biblia/">La Nueva Voluntad</a><span>›</span><a href="/biblia/' + s + '/">' + e(nombre(b)) + '</a><span>›</span>Capítulo ' + str(cap) + '</nav>\n'
@@ -1135,6 +1138,7 @@ for idx, (c, cap) in enumerate(pares):
         '<p class="b-accion"><a class="b-btn" href="/#/' + c + '/' + str(cap) + '">Leer con el análisis de cada palabra</a> '
         '<a class="b-btn b-btn2" href="/#/' + c + '/' + str(cap) + '/a">Ver análisis griego</a></p>\n'
         '<div class="b-texto">\n' + cuerpo + '</div>\n'
+        + notas +
         '<p class="b-intro">Cada verso en su propia página: ' + " · ".join('<a href="' + str(x["v"]) + '/">' + str(cap) + ":" + str(x["v"]) + "</a>" for x in vs) + '</p>\n'
         '<nav class="b-sigue" aria-label="Capítulos">'
         + ('<a rel="prev" href="' + enl(ant) + '">‹ ' + e(libros[ant[0]]["n"]) + ' ' + str(ant[1]) + '</a>' if ant else '<span></span>')
