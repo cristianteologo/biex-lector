@@ -1748,7 +1748,8 @@
               carta ? "#/apocrifos/LJE/1" : "#/apocrifos/" + cod + "/" + c;
           const aviso = carta ? " · Abrir la Carta" : salmo ? " · Leer el salmo" : al === 0 ? " · Abrir capítulo" :
             al ? " · En paralelo " + al.join(":") : inverso[v] && inverso[v] !== v ? " · En BiEx " + c + ":" + inverso[v] : "";
-          poner(libro(c, v), ruta, [["Jünemann" + aviso, t]], +c, v);
+          poner(libro(c, v), ruta, [["Jünemann, adaptada por BiEx" + aviso, t]], +c, v);
+          if (d.e?.[c]?.[v]) poner(libro(c, v), ruta, [["Nota crítica · Jünemann", d.e[c][v]]], +c, v);
         });
         if (d.n?.[c]) poner(nom + " " + c, tipo === "av" ? "#/paralelos/" + cod + "/" + c : tipo === "jn" ? leer(c, 1) : "#/apocrifos/" + cod + "/" + c, [["Nota crítica · Jünemann", d.n[c]]]);
       }

@@ -426,7 +426,7 @@
     lxx: "La traducción griega hecha en Alejandría desde el s. III a.H.D.; la que citan casi siempre los escritos de la Nueva Voluntad.",
     sp: "La tŌrā́H que conservaron los samaritanos, en su propia escritura; solo los cinco primeros libros.",
     q: "Los rollos hallados junto al Yā́m hammélaḥ [mar Muerto]: mil años más antiguos que el Codex [Códice] Leningradensis.",
-    es: "La Septuaginta traducida al español por Jünemann (1928): una cita de otra traducción mientras BiEx traduce la Antigua Voluntad.",
+    es: "La Septuaginta traducida al español por Jünemann (1928) y adaptada por BiEx a sus palabras, mientras BiEx traduce la Antigua Voluntad.",
   };
   function portada() {
     const M = D.fuentes.medida.total;
@@ -455,7 +455,7 @@
         h("summary", { text: "Créditos de los datos" }),
         h("div", { class: "kp-cred-c" },
           h("p", {}, [F.tm, F.lxx, F.sp, F.q].map((f) => f.nombre + ": " + f.licencia).join(" · ") + " · Versificación: STEPBible TVTMS, CC BY 4.0 · Análisis griego: STEPBible TAGNT y TBESG, CC BY 4.0 · Español: Septuaginta de Wilhelm [Guillermo] Jünemann Beckschäfer (1928, dominio público) —una de las 16 ediciones bíblicas menos mal traducidas según el ",
-            h("a", { href: "#/ranking", text: "ranking" }), " de BiEx—, cita de otra traducción."),
+            h("a", { href: "#/ranking", text: "ranking" }), " de BiEx—, adaptada por BiEx a sus palabras."),
           h("p", { text: D.fuentes.aviso }))));
   }
 
@@ -498,7 +498,7 @@
       tabla,
       estado(lib, true),
       ...notasJunemann(c, d, J).map((t) => h("p", { class: "jnm-nota kp-nota-jnm", role: "note" }, h("b", { text: "Nota crítica sobre Jünemann." }), " " + t)),
-      h("p", { class: "kp-cita-jnm" }, "Las líneas en español son una cita de otra traducción: la Septuaginta en español de Wilhelm [Guillermo] Jünemann Beckschäfer (1928, dominio público) —una de las 16 ediciones bíblicas menos mal traducidas según el ",
+      h("p", { class: "kp-cita-jnm" }, "Las líneas en español son de otra traducción, adaptada por BiEx a sus palabras: la Septuaginta en español de Wilhelm [Guillermo] Jünemann Beckschäfer (1928, dominio público) —una de las 16 ediciones bíblicas menos mal traducidas según el ",
         h("a", { href: "#/ranking", text: "ranking" }), " de BiEx—, con la numeración de las Biblias en español, mientras BiEx traduce la Antigua Voluntad."),
       pie());
     ctx.raiz = raiz;
@@ -741,12 +741,12 @@
   }
   function espanol(ctx, v, V) {
     const J = ctx.J, r = V.n && V.n.e != null ? V.n.e : ctx.c + ":" + v;
-    let txt = null, u = null;
+    let txt = null, u = null, nota = [];
     if (J && r) {
       const m = /^(\d+):(\d+)/.exec(r);
-      if (m) { txt = ((J.c || {})[m[1]] || [])[+m[2] - 1] || null; u = ((J.u || {})[m[1]] || {})[m[2]] || null; }
+      if (m) { txt = ((J.c || {})[m[1]] || [])[+m[2] - 1] || null; u = ((J.u || {})[m[1]] || {})[m[2]] || null; nota = X.notaJnm(J, m[1], m[2]); }
     }
-    return h("p", { class: "kp-es", lang: "es" }, h("span", { class: "kp-es-et", text: "Jünemann" + (V.n && V.n.e ? " " + V.n.e : "") }), txt && u ? [h("span", { class: "jnm-u", text: u.join(" y ") + " en la UNAM" }), " "] : null, txt ? txt : h("span", { class: "kp-vacio-in", text: "Este verso no figura en la edición de Jünemann." }));
+    return h("p", { class: "kp-es", lang: "es" }, h("span", { class: "kp-es-et", text: "Jünemann" + (V.n && V.n.e ? " " + V.n.e : "") }), txt && u ? [h("span", { class: "jnm-u", text: u.join(" y ") + " en la UNAM" }), " "] : null, txt ? txt : h("span", { class: "kp-vacio-in", text: "Este verso no figura en la edición de Jünemann." }), nota.length ? [" ", ...nota] : null);
   }
 
   // ------------------------------------------------------------------ las palabras de cada texto
@@ -1801,7 +1801,7 @@
         p(h("b", { text: "Septuaginta. " }), "La traducción griega hecha en Alejandría entre los siglos III y I a.H.D.; la que más citan los escritores de la Nueva Voluntad. A veces traduce un hebreo distinto del Masorético: por eso sus diferencias importan. Aquí, en la edición de Swete, que sigue el Codex [Códice] Vaticanus (siglo IV d.H.D.)."),
         p(h("b", { text: "Pentateuco samaritano. " }), "Los cinco primeros libros tal como los conservó la comunidad samaritana, en su propio alfabeto, derivado del hebreo antiguo. Tiene unas seis mil diferencias con el Masorético, casi todas de ortografía."),
         p(h("b", { text: "Qumrā́n. " }), "Los rollos hallados entre 1947 y 1956 d.H.D. en cuevas del desierto de Yᵉhūḏā́h [Judá], a orillas del Yā́m hammélaḥ (", he("יָם הַמֶּלַח"), ") [mar de la Sal] [mar Muerto] (por eso se los llama también «rollos del mar Muerto»), copiados entre el siglo III a.H.D. y el I d.H.D.: mil años más antiguos que el Codex [Códice] Leningradensis. Son la prueba material más antigua del texto hebreo."),
-        p(h("b", { text: "Jünemann. " }), "La Septuaginta traducida al español por Wilhelm [Guillermo] Jünemann Beckschäfer (1928 d.H.D.): una cita de otra traducción, para seguir el sentido mientras BiEx traduce la Antigua Voluntad.")),
+        p(h("b", { text: "Jünemann. " }), "La Septuaginta traducida al español por Wilhelm [Guillermo] Jünemann Beckschäfer (1928 d.H.D.) y adaptada por BiEx a sus palabras, para seguir el sentido mientras BiEx traduce la Antigua Voluntad.")),
       sec("diferencias", "Las diferencias",
         dl([[h("span", { class: "kp-mu kp-k1", lang: "he", text: "אבג" }), "Ortografía: la palabra es la misma y solo cambia una letra de apoyo (ו o י, que ayudan a leer las vocales). No cambia el sentido."],
           [h("span", { class: "kp-mu kp-k2", lang: "he", text: "אבג" }), "Lectura distinta: otra palabra, otra forma o un cambio de letras que puede cambiar el sentido."],
