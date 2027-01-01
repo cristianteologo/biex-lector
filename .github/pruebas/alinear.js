@@ -1,6 +1,7 @@
 // Alineación palabra griega ↔ texto del verso: la palabra tocada en Lectura y en Textual abre esa palabra en el análisis.
 // Usa el mismo código de app.js (extraído tal cual, de «const nucleoPieza» a «// carácter bajo el dedo») sobre todos los versos:
-// ninguna palabra toma el tramo de otra (choques), en Textual todas se hallan y en Lectura faltan a lo más 690 (las que la Lectura
+// ninguna palabra toma el tramo de otra (choques), en Textual todas se hallan (también en Marcos 1–13, donde BiEx redactó la Lectura:
+// marca «a»; su redacción no va por piezas y no se mide aquí) y en Lectura faltan a lo más 690 (las que la Lectura
 // quita, como artículos ante nombres; eran 839 tras los datos del 5-dic-2026 y 687 con la concordancia de los artículos).
 // Casos fijos: Lc 1:22 (ὀπτασίαν → «visión ocular»), 1Co 1:20, 1Ti 1:1, Jn 15:26 (un «[» suelto) y Hch 17:3 («Ungido»).
 // Uso: node .github/pruebas/alinear.js (sin servidor; lee los datos del repositorio).
@@ -25,7 +26,7 @@ for (const lib of LIBROS) {
       const toks = ac.get(L.v); if (!toks || !L.g) continue; const id = lib + " " + cap + ":" + L.v; n.versos++; V[id] = [L, toks];
       prefs.lorg = false; const rt = alinear(L, toks); const ft = rt.filter((x, i) => !x && T.TR[toks[i][3] || 0]).length;
       if (ft) sinT.push(id); n.faltaT += ft; n.choqueT += choques(rt);
-      if (!L.o) continue; n.organizados++; prefs.lorg = true; const ro = alinear(L, toks);
+      if (!L.o || L.a) continue; n.organizados++; prefs.lorg = true; const ro = alinear(L, toks);
       n.faltaO += ro.filter((x, i) => !x && rt[i] && T.TR[toks[i][3] || 0]).length; n.choqueO += choques(ro);
     }
   }

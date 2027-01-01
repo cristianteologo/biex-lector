@@ -514,7 +514,7 @@ const VOLADA_AVISO = /(?![ʾʿʼᵃᵉᵒᵘ])[ʰ-˿ᴬ-ᶿ⁰-₟]/; // ʾ, ʿ,
 function textoAviso(V) {
   const t = String((V.o || V.t) || ""), n = t.length, fuera = new Uint8Array(n), sig = new Uint8Array(n);
   for (const [a, z] of (V.o ? V.os : V.s) || []) for (let i = a; i < z && i < n; i++) sig[i] = 1;
-  if (!V.g) { // negritas y cursivas del borrador: fuera solo sus asteriscos
+  if (!V.g || (V.a && V.o)) { // negritas y cursivas de la redacción: fuera solo sus asteriscos
     let t2 = t;
     for (const m of t.matchAll(/\*\*(?=\S)([^*]+?)(?<=\S)\*\*/g)) {
       const k = m.index, z = k + m[0].length; fuera[k] = fuera[k + 1] = fuera[z - 2] = fuera[z - 1] = 1;
