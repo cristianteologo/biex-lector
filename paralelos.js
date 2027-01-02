@@ -1081,7 +1081,7 @@
 
   // ------------------------------------------------------------------ aparato del verso: erudito y explicado
   const CAT = { wlc: "Nota de la WLC", uxlc: "Nota de la UXLC", qk: "Lo escrito y lo leído", acc: "Acentos", var: "Otros manuscritos y ediciones", cot: "Cotejo por revisar", rev: "Revisado", sw: "Aparato de Swete",
-    mg: "Impreso", nab: "Nablus 6", lag: "Laguna por cotejar", cp: "Corregido con la segunda copia", br: "Brenton (1851)" };
+    mg: "Impreso", nab: "Nablus 6", lag: "Laguna por cotejar", cp: "Corregido con la segunda copia", mn: "Cambios menores", imp: "Cotejo del impreso", tra: "Lecturas del tramo", div: "Numeración", sig: "Signo de la primera copia", ac: "Acento corregido", acb: "Acento corregido", br: "Brenton (1851)" };
   // lo que quiere decir cada nota
   const LLANO = {
     "1": "La edición de Stuttgart (BHS) siguió aquí el códice aunque la forma es discutible; se conserva.",
@@ -1091,6 +1091,15 @@
     "7": "En el códice esta letra va colgada por encima de la línea, por tradición de los escribas.",
     "8": "La נ invertida es un signo de los escribas: enmarca un pasaje que se consideraba fuera de su lugar o aparte.",
   };
+  function lecturaNota(a, V) {
+    if (a[0] !== "lxx" || a[2] !== "mn") return a[3];
+    const partes = a[3].map(([nueva, otra, bloque]) => {
+      const b = V.lxx[bloque === undefined ? a[1] : bloque];
+      const lugar = V.lxx.length > 1 && b && b.r ? " (" + b.r + ")" : "";
+      return "«" + otra + "» por «" + nueva + "»" + lugar;
+    });
+    return "Solo cambian el acento, la mayúscula, la puntuación o el espacio. La primera copia digital dice " + partes.join(", ");
+  }
   function explicar(a, V) {
     const [src, i, cat, tx] = a, s = String(tx);
     if (cat === "qk") return ["El códice escribe una forma en el texto (lo escrito, ", T("כְּתִיב"), ") y en el margen pide leer otra (lo leído, ", T("קְרֵי"), "). Las dos se conservan: la primera es lo que copiaban los escribas; la segunda, lo que se leía en voz alta."];
@@ -1120,6 +1129,17 @@
     if (cat === "cot") return [/Brenton/.test(s) ? "Dos digitalizaciones del griego no coinciden en esta palabra. Puede ser un error de una de ellas (al escanear o al teclear) o una diferencia real entre las ediciones; se decide observando el escaneo del impreso de Swete." :
       /códice/.test(s) ? "Dos digitalizaciones del mismo códice hebreo no coinciden. Una de las dos se equivocó al copiarlo; se decide observando la foto del códice." : "Diferencia hallada por el cotejo automático, por revisar."];
     // L92: la Septuaginta sale de dos copias digitales del mismo impreso, cotejadas palabra por palabra
+    if (cat === "cp" && /, la primera copia digital añade «/.test(s)) return ["Aquí se indica lo que figuraba en la primera copia digital y en qué lugar aparecía."];
+    if (cat === "acb") return ["Este libro se lee en la edición de Brenton. Se conserva la lectura digital anterior junto a la corrección del acento."];
+    if (cat === "ac") return ["En esta palabra el acento grave aparece antes de la última sílaba. Se restituye el agudo y se registra la forma digital."];
+    if (cat === "sig") {
+      if (a[4][0] === 1 && a[4][6] === "¶") return ["El testimonio de A se interrumpe aquí. La nota de Swete precisa que solo se lee el comienzo de la última palabra en A. Se reanuda en 14:9 (tomo I, pp. 567 y 570)."];
+      if (a[4][0] === 2 && a[4][6] === "§") return ["Aquí se reanuda el testimonio de A, interrumpido en 12:17 (Swete, tomo I, pp. 567 y 570)."];
+      return ["En Swete estos signos indican dónde empieza o se interrumpe el testimonio de un manuscrito (tomo I, p. xvi). La posición se conserva según la primera copia. Para identificar el manuscrito se cotejan el margen y las notas."];
+    }
+    if (cat === "div") return ["El enlace compara los límites de los versos en las dos copias digitales. Se mantiene la numeración del lector."];
+    if (cat === "tra") return ["La alineación compara tramos que pueden tener longitudes distintas. Las cifras entre ⟨ ⟩ señalan un cambio de verso en la primera copia."];
+    if (cat === "mn") return ["La primera forma de cada par procede de la primera copia digital. La segunda corresponde a la lectura digital previa al cotejo del impreso."];
     if (cat === "cp") return [/última tirada/.test(s) ? "Swete corrigió su edición al reimprimirla: aquí la primera tirada y la última no dicen lo mismo. Se muestra la última." :
       "Hay dos copias digitales del impreso de Swete, hechas por separado. Aquí la primera, leída por una máquina, se equivocó o perdió la palabra; la segunda la trae, y así se muestra."];
     if (cat === "br") return ["Las dos copias digitales de Swete dicen lo mismo en este lugar, así que la diferencia con Brenton es de las ediciones, no un error de copia: Brenton (1851) sigue la edición sixtina de 1587 d.H.D., y Swete, el Codex [Códice] Vaticanus."];
@@ -1211,7 +1231,7 @@
     const entrada = (a, k) => {
       const ex = explicar(a, V);
       return h("li", { class: "kp-ap-e" },
-        h("div", { class: "kp-ap-tec" }, h("span", { class: "kp-ap-cat kp-ap-cat-" + a[2], text: CAT[a[2]] || a[2] }), pal(k, a[1]), " ", k === "lxx" && a[2] === "sw" ? h("span", { lang: "grc", text: a[3] }) : texto(a[3])),
+        h("div", { class: "kp-ap-tec" }, h("span", { class: "kp-ap-cat kp-ap-cat-" + a[2], text: CAT[a[2]] || a[2] }), pal(k, a[1]), " ", k === "lxx" && a[2] === "sw" ? h("span", { lang: "grc", text: a[3] }) : texto(lecturaNota(a, V))),
         ex ? significa(ex) : null);
     };
     const bloque = (k, kids, extra) => kids.length ? h("section", { class: "kp-ap-b" }, h("h3", { class: "kp-ap-t", text: NOMBRE_COL[k] }), extra || null, h("ul", { class: "kp-ap-l" }, kids)) : null;
@@ -1616,8 +1636,14 @@
         h("p", { class: "kp-fs-pend", text: "En marcha. Esta entrada forma parte del diccionario propio de BiEx, revisado desde la raíz y la gramática; en cuanto quede aprobada verás aquí su sentido exacto y sus matices." }))));
 
     // 4. Notas del aparato sobre esta palabra (evidencia textual antes de la base en inglés)
-    const notas = (V.ap || []).filter((a) => a[0] === src && (src === "lxx" ? String(a[3]).includes("«" + t[0] + "»") : String(a[1]) === String(pid)));
-    if (notas.length) filas.push(sec("kp-fap", "Notas del aparato crítico", h("ul", { class: "kp-ap-l" }, notas.map((a) => { const ex = explicar(a, V); return h("li", { class: "kp-ap-e" }, h("div", { class: "kp-ap-tec" }, h("span", { class: "kp-ap-cat", text: CAT[a[2]] || a[2] }), texto(a[3])), ex ? h("div", { class: "kp-ap-llano" }, ex) : null); }))));
+    const notas = (V.ap || []).filter((a) => {
+      if (a[0] !== src) return false;
+      if (src !== "lxx") return String(a[1]) === String(pid);
+      if (a[2] === "imp") return a[4][0] === String(pid);
+      if (["tra", "div", "sig"].includes(a[2])) return false;
+      return String(lecturaNota(a, V)).includes("«" + t[0] + "»");
+    });
+    if (notas.length) filas.push(sec("kp-fap", "Notas del aparato crítico", h("ul", { class: "kp-ap-l" }, notas.map((a) => { const ex = explicar(a, V); return h("li", { class: "kp-ap-e" }, h("div", { class: "kp-ap-tec" }, h("span", { class: "kp-ap-cat", text: CAT[a[2]] || a[2] }), texto(lecturaNota(a, V))), ex ? h("div", { class: "kp-ap-llano" }, ex) : null); }))));
 
     // 5. Uso y frecuencia (barras visuales + chips de versos navegables sin romper el modal)
     if (e && d.he) {
