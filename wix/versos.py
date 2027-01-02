@@ -32,7 +32,20 @@ VISUAL = M | C | IT | NG | COR | HE | AN | RA | RL
 VOLADA = re.compile("[\u02b0-\u02ff\u1d2c-\u1dbf\u2070-\u209f]")
 HEBREO = re.compile("[\u0590-\u05ff]")
 NEGRITA = re.compile(r"\*\*(?=\S)([^*]+?)(?<=\S)\*\*")
+# la cita entera en cursiva puede llevar dentro el asterisco de las dos lecturas (igual que en app.js)
+CITA = re.compile(r"«\*(?=[^\s*])[^«»]*?[^\s*«»]\*(?=»)")
 CURSIVA = re.compile(r"(^|[\s«“‘(\[])\*(?=[^\s*])([^*]+?)(?<=[^\s*])\*(?=$|[\s»”’).,;:!?\]])")
+
+# otra lectura de la misma palabra (otra voz u otro modo), que no es un sinónimo: se ve siempre (la misma regla de app.js)
+OTRA_PAS = re.compile(r"^(?:\(?(?:soy|eres|es|son|somos|sois|eras?|eran|éramos|fui|fuiste|fueron|fuimos|fue|ser|siendo|seas?|sean|seamos|será[sn]?|seré|seremos|serían?)\)? |(?:hab(?:er|iendo|ía[sn]?|r[áé][sn]?)|haya[sn]?|hayamos|ha[sn]?|hemos|he) (?:estado siendo|sido) |est(?:ar|ando) siendo |pudieren? \[puedan?\] ser )", re.I)
+OTRA_REF = re.compile(r"^(?:(?:se|me|te|nos) |(?:habiéndo|haber)(?:se|me|te|nos) |(?:ha[sn]?|hemos|he) estado \S+ndo(?:se|me|te|nos)|estando \S+ndose|\S+ndose \[)", re.I)
+PAS_DENTRO = re.compile(r"\[(?:son|es|eran|era) ")
+
+
+def otra_lectura(s, sig):
+    if OTRA_PAS.match(s):
+        return not s.startswith("(ser) benevolente")
+    return "[" in s and (sig == "*" or bool(OTRA_REF.match(s) and not PAS_DENTRO.search(s)))
 
 
 def rasgos(t, base, x):
@@ -51,6 +64,13 @@ def rasgos(t, base, x):
             for i in range(k + 2, k + L - 2):
                 f[i] |= NG
             t2 = t2[:k] + "\0\0" + t2[k + 2:k + L - 2] + "\0\0" + t2[k + L:]
+        for m in CITA.finditer(t2):
+            a, z = m.start() + 1, m.end() - 1
+            f[a] |= OCU
+            f[z] |= OCU
+            for i in range(a + 1, z):
+                f[i] |= IT
+            t2 = t2[:a] + "\0" * (z - a + 1) + t2[z + 1:]
         for m in CURSIVA.finditer(t2):
             a, z = m.start() + len(m.group(1)), m.end() - 1
             f[a] |= OCU
@@ -73,10 +93,12 @@ def rasgos(t, base, x):
                 alt = j >= 0 and j == cierre and prof == len(pila)
                 pila.append((i, alt, idx + 1 if alt else 0))
             elif ch == "]" and pila:
-                a, alt, k2 = pila.pop()
+                abre, alt, k2 = pila.pop()
+                a = abre
                 if a > 0 and t[a - 1] == " ":
                     a -= 1
-                bits = COR | (ALT if alt else 0) | (ALT2 if k2 >= 2 else 0)
+                rec = alt and not (not pila and otra_lectura(t[abre + 1:i], t[i + 1:i + 2]))  # ¿se puede recortar?
+                bits = COR | (ALT if rec else 0) | (ALT2 if rec and k2 >= 2 else 0)
                 for k in range(a, i + 1):
                     f[k] |= bits
                 cierre, prof, idx = i, len(pila), k2
@@ -127,7 +149,8 @@ def tramos(t, base, x):
 
 def tramos_verso(L):
     if L.get("o"):
-        return tramos(L["o"], bool(L.get("g")), {"m": L.get("om"), "c": L.get("oc"), "x": L.get("ox"), "s": L.get("os"), "r": L.get("or")})
+        # la Lectura redactada por BiEx (marca «a»: Marcos 1–13) lleva su cursiva; no es texto base
+        return tramos(L["o"], bool(L.get("g")) and not L.get("a"), {"m": L.get("om"), "c": L.get("oc"), "x": L.get("ox"), "s": L.get("os"), "r": L.get("or")})
     return tramos(L.get("t") or "", bool(L.get("g")), L)
 
 
@@ -220,6 +243,8 @@ def pagina(b, cap, L, tr, ant, sig, escala):
         + ('<p class="bv-estado">' + e(est) + "</p>\n" if est else "")
         + ('<p class="bv-aviso" role="note"><b>Texto añadido · ' + e(an["t"]) + "</b><br>" + e(an["d"]) + "</p>\n" if an else "")
         + '<p class="bv-v" id="v' + str(v) + '">' + texto + "</p>\n"
+        + "".join('<p class="bv-nota" role="note"><b>Nota crítica.</b> ' + e(n["t"]) + "</p>\n" for n in L.get("nc") or [])
+        +
         '<p class="b-accion"><a class="b-btn" href="' + lector + '">Leer con el análisis de cada palabra</a></p>\n'
         '<p class="b-intro">Traducción de BiEx – Biblia Exacta ©™ desde el griego, palabra por palabra (vista Lectura). En el lector: la vista Textual en el orden del griego, el análisis de cada palabra, los manuscritos más antiguos y las referencias cruzadas.</p>\n'
         '<nav class="b-sigue" aria-label="Versos vecinos">' + vecino(ant, "prev", "‹ *") + '<a href="/biblia/' + s + "/" + str(cap) + "/#v" + str(v) + '">Capítulo ' + str(cap) + "</a>" + vecino(sig, "next", "* ›") + "</nav>\n</main>\n"

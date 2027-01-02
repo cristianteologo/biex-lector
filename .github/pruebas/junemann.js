@@ -14,7 +14,7 @@ const json = (f) => JSON.parse(fs.readFileSync(path.join(R, f), "utf8"));
 let fallos = 0; const mal = (m) => { fallos++; console.log("✗ " + m); };
 
 // las funciones reales de la ventana, sacadas de app.js
-const app = fs.readFileSync(path.join(R, "app.js"), "utf8"), hacen = ["jnmMovido", "jnmPartes", "jnmPasaje", "PER_MAX", "INI_PER", "iniciosPericopa", "tramoJnm"], trozos = {};
+const app = fs.readFileSync(path.join(R, "app.js"), "utf8"), hacen = ["jnmMovido", "jnmPartes", "notaJnm", "jnmPasaje", "PER_MAX", "INI_PER", "iniciosPericopa", "tramoJnm"], trozos = {};
 (function ver(n) {
   if (!n || typeof n !== "object") return;
   if (Array.isArray(n)) return n.forEach(ver);
@@ -24,7 +24,8 @@ const app = fs.readFileSync(path.join(R, "app.js"), "utf8"), hacen = ["jnmMovido
 })(acorn.parse(app, { ecmaVersion: "latest", sourceType: "script", allowHashBang: true }).body);
 const faltan = hacen.filter((x) => !trozos[x]);
 if (faltan.length) { console.log("✗ app.js ya no tiene " + faltan.join(", ") + ": poner al día esta guarda"); process.exit(1); }
-const F = new Function("h", hacen.map((x) => trozos[x]).join("\n") + "\nreturn { jnmMovido, jnmPartes, jnmPasaje, iniciosPericopa, tramoJnm };")((tag, a) => ({ tag, clase: a.class, texto: a.text }));
+const F = new Function("h", "notaFuente", hacen.map((x) => trozos[x]).join("\n") + "\nreturn { jnmMovido, jnmPartes, jnmPasaje, iniciosPericopa, tramoJnm };")((tag, a) => ({ tag, clase: a.class, texto: a.text }),
+  (t, titulo, et) => [{ clase: "dic-ef-m", texto: titulo }, { clase: "dic-ef-inline", texto: et + t }]);
 
 // versos que Jünemann traduce y el texto griego del lector no trae, y que caen justo entre dos perícopas: hoy no se ven en ninguna ventana.
 // Anotados el 23-dic-2026, a la espera de lo que decida BiEx; ninguno más puede sumarse
@@ -57,7 +58,23 @@ for (const f of fs.readdirSync(path.join(R, "datos/nv/jnm")).sort()) {
 }
 const pasaje = (cod, cap, v) => F.jnmPartes(D[cod], cap, v).map(([n, t]) => n + " " + t).join(" ");
 for (const [cod, cap, v, debe] of [["JHN", 6, 51, /^51 Yo soy el pan.* 52 si alguno comiere/], ["JHN", 6, 52, /^53 Contendían, pues,/], ["JHN", 6, 71, /^72 Y decía de Judas/],
-  ["JHN", 11, 41, /^41 Alzaron.* 42 Y \S+ alzó los ojos/], ["LUK", 5, 11, /^12 .*barcas/], ["LUK", 13, 35, /^35 He aquí.* 36 Y dígoos/], ["LUK", 17, 27, /^27 comían.*diluvio 28 y perdió a todos\.$/],
+  ["JHN", 11, 41, /^41 Alzaron.* 42 Y \S+ alzó los ojos/], ["LUK", 5, 11, /^12 .*barcas/], ["LUK", 13, 35, /^35 He aquí.* 36 Y dígoles/], ["LUK", 17, 27, /^27 comían.*diluvio 28 y perdió a todos\.$/],
   ["LUK", 17, 37, /^37 Y, respondiendo.* 38 Y él díjoles/]]) if (!debe.test(pasaje(cod, cap, v))) mal(`${cod} ${cap}:${v}: no es el pasaje que le toca: «${pasaje(cod, cap, v).slice(0, 90)}»`);
-if (fallos) { console.log(fallos + " fallos en la Nueva Voluntad de Jünemann"); process.exit(1); }
-console.log(`✓ Jünemann: los ${versos} versos de la copia de la UNAM salen una sola vez y se ven (menos ${ENTRE.size} que el griego no trae, anotados); ${movidos} van con su número a la vista, en ${capitulos} capítulos con nota crítica`);
+// Toda errata corregida y toda referencia del margen que se sacó del texto lleva su nota crítica junto al verso, en las dos Voluntades (BiEx,
+// 31-dic-2026: «siempre toda corrección de erratas debe dejar el registro crítico de esos detalles»): la nota cae en un verso que existe, dice
+// qué trae la copia, y se ve. Y ninguna referencia del margen vuelve a quedar dentro del texto («escrito está. Dt. 25,4. No amordazarás»)
+let notas = 0; const MARGEN = /(?<![\p{L}])(?:Gn|Gen|Éx|Ex|Lev|Lv|Nm|Dt|Deut|Sl|Sal|Salmo|Prov|Is|Jer|Ez|Dan|Os|Ag|Ml|Mal|Flp|Tim|Cor|R)\.?\s?\d+\s?[,-]/u;
+for (const dr of ["av", "nv"]) for (const f of fs.readdirSync(path.join(R, "datos", dr, "jnm")).sort()) {
+  const cod = f.slice(0, -5), d = json("datos/" + dr + "/jnm/" + f);
+  for (const [cap, vs] of Object.entries(d.c)) vs.forEach((t, i) => { const m = t && MARGEN.exec(t); if (m) mal(`${cod} ${cap}:${i + 1}: quedó una referencia del margen dentro del texto: «${t.slice(Math.max(0, m.index - 20), m.index + 25)}»`); });
+  for (const [cap, vs] of Object.entries(d.e || {})) for (const [v, nota] of Object.entries(vs)) {
+    notas++;
+    if (!(d.c[cap] || [])[v - 1]) { mal(`${cod} ${cap}:${v}: nota crítica de un verso que no está`); continue; }
+    if (!/^(La copia digital de la UNAM|Las (?:dos )?copias digitales)/.test(nota) || !/«[^»]+»/.test(nota)) mal(`${cod} ${cap}:${v}: la nota no dice qué trae la copia: «${nota.slice(0, 80)}»`);
+    const suyo = Object.entries((d.u || {})[cap] || {}).find(([, ns]) => ns.includes(+v)), ve = F.jnmPasaje(d, cap, suyo ? +suyo[0] : +v);
+    if (!ve.some((x) => x && x.clase === "dic-ef-inline" && x.texto === "Nota crítica: " + nota)) mal(`${cod} ${cap}:${v}: la nota crítica no se ve junto a su verso`);
+  }
+}
+if (!((D["1CO"].e || {})[1] || {})[14]) mal("1CO 1:14: «Crispo» está corregido y sin su nota crítica");
+if (fallos) { console.log(fallos + " fallos en la edición de Jünemann"); process.exit(1); }
+console.log(`✓ Jünemann: los ${versos} versos de la copia de la UNAM salen una sola vez y se ven (menos ${ENTRE.size} que el griego no trae, anotados); ${movidos} van con su número a la vista, en ${capitulos} capítulos con nota crítica; ${notas} versos corregidos llevan la suya`);

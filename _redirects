@@ -6,6 +6,7 @@
 # Herramientas de wix/ (BiEx, 22-dic-2026, decisión 73): las usan la revisión automática y quien publica; a ningún lector le sirven. De
 # esa carpeta solo se sirve acceso.js, que carga el sitio oficial. La guarda .github/pruebas/publico.js exige una línea para cada una.
 /wix/sellar.py / 301
+/wix/indexar_busqueda.cjs / 301
 /wix/biblia_seo.py / 301
 /wix/versos.py / 301
 /wix/generar_insercion.py / 301
