@@ -7543,7 +7543,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { "constelacion/estudio": "7bd6c923ca", busqueda: "0a974aad70", juego: "0d2acf7889", paralelos: "02278a8bf2", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { "constelacion/estudio": "7bd6c923ca", busqueda: "0a974aad70", juego: "0d2acf7889", paralelos: "5bef7bff19", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
