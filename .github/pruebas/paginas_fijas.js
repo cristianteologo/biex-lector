@@ -8,6 +8,7 @@
 // 3) AL DÍA: cada página dice exactamente lo que dicen los datos hoy (wix/versos.py --comprobar), y el aviso «Texto base, sin
 //    revisar» está en las descripciones de los versos sin revisar y en ninguna otra.
 // 4) IGUAL QUE EL LECTOR: el texto de cada verso es el que pinta la Lectura, comparado con el código real de app.js.
+// 5) NOMBRES: los de lugar escritos a mano en las páginas de presentación son los del Atlas.
 // Uso: node .github/pruebas/paginas_fijas.js   (necesita acorn y python3; sin navegador ni servidor)
 "use strict";
 const fs = require("fs"), path = require("path"), cp = require("child_process"), acorn = require("acorn");
@@ -121,10 +122,10 @@ const mapas = seguidos.filter((f) => /^sitemaps\/.*\.xml$/.test(f));
   (function recorrer(n) {
     if (!n || typeof n !== "object") return;
     if (n.type === "FunctionDeclaration" && n.id && ["rasgos", "oculto", "textoLectura"].includes(n.id.name) && !trozos[n.id.name]) trozos[n.id.name] = app.slice(n.start, n.end);
-    if (n.type === "VariableDeclarator" && n.id && n.id.type === "Identifier" && ["F", "VOLADA", "LETRA_VOLADA", "CLASES", "corAct"].includes(n.id.name) && !trozos[n.id.name]) trozos[n.id.name] = "const " + app.slice(n.start, n.end) + ";";
+    if (n.type === "VariableDeclarator" && n.id && n.id.type === "Identifier" && ["F", "VOLADA", "LETRA_VOLADA", "OTRA_PAS", "OTRA_REF", "otraLectura", "CLASES", "corAct"].includes(n.id.name) && !trozos[n.id.name]) trozos[n.id.name] = "const " + app.slice(n.start, n.end) + ";";
     for (const k in n) { const v = n[k]; if (Array.isArray(v)) v.forEach(recorrer); else if (v && typeof v.type === "string") recorrer(v); }
   })(ast);
-  const piezas = ["F", "VOLADA", "LETRA_VOLADA", "rasgos", "corAct", "oculto", "CLASES", "textoLectura"], faltan = piezas.filter((k) => !trozos[k]);
+  const piezas = ["F", "VOLADA", "LETRA_VOLADA", "OTRA_PAS", "OTRA_REF", "otraLectura", "rasgos", "corAct", "oculto", "CLASES", "textoLectura"], faltan = piezas.filter((k) => !trozos[k]);
   if (faltan.length) { mal("app.js ya no tiene " + faltan.join(", ") + ": pon al día esta prueba y wix/versos.py"); process.exit(1); }
   // un DOM mínimo: lo justo para textoLectura (h, fragmentos, spanGk)
   const nodo = (cls) => ({ cls, hijos: [], append(...x) { this.hijos.push(...x); } });
@@ -132,7 +133,7 @@ const mapas = seguidos.filter((f) => /^sitemaps\/.*\.xml$/.test(f));
   const spanGk = (s) => { const n = nodo("gr"); n.gr = true; n.hijos.push(s); n.textContent = s; return n; };
   const prefs = { lorg: true, cor: "todas", par: true, ang: true, sup: true }; // las de fábrica (app.js: prefs y OPC0)
   const lectura = new Function("h", "document", "spanGk", "prefs", "let corForzado = null, ampTodasLectura = false, opcForzado = null;\n" + piezas.map((k) => trozos[k]).join("\n") + "\nreturn textoLectura;")(h, { createDocumentFragment: () => nodo("") }, spanGk, prefs);
-  const delLector = (L) => (L.o ? lectura(L.o, !!L.g, { m: L.om, c: L.oc, x: L.ox, s: L.os, r: L.or, rl: true, g: L.g, n: L.n, v: L.v, sel: undefined }) : lectura(L.t, !!L.g, Object.assign({}, L, { sel: undefined, rl: true })));
+  const delLector = (L) => (L.o ? lectura(L.o, !!L.g && !L.a, { m: L.om, c: L.oc, x: L.ox, s: L.os, r: L.or, rl: true, g: L.g, n: L.n, v: L.v, sel: undefined }) : lectura(L.t, !!L.g, Object.assign({}, L, { sel: undefined, rl: true })));
   const unir = (lista) => { const out = []; for (const [cls, s, gr] of lista) { const u = out[out.length - 1]; if (u && u[0] === cls && !u[2] && !gr) u[1] += s; else if (s !== "") out.push([cls, s, gr]); } return JSON.stringify(out); };
   const tramosLector = (frag) => unir(frag.hijos.flatMap((x) => {
     if (typeof x === "string") return [["", x, false]];
@@ -140,6 +141,39 @@ const mapas = seguidos.filter((f) => /^sitemaps\/.*\.xml$/.test(f));
     const cls = (x.cls || "").split(" ").filter(Boolean).sort().join(" ");
     return x.hijos.map((y) => (typeof y === "string" ? [cls, y, false] : [cls, y.hijos.join(""), true]));
   }));
+  // la cursiva de una cita («*…*») llega hasta su final aunque lleve dentro el asterisco de las dos lecturas, y ese asterisco se ve (Marcos 1:17)
+  {
+    const tr = JSON.parse(tramosLector(lectura("Dijo: «*Vengan, y haré [haya hecho [constituido]]* a ustedes*». Fin", false, {})));
+    const it = tr.filter(([c]) => c.split(" ").includes("it")).map(([, x]) => x).join("");
+    if (it !== "Vengan, y haré [haya hecho [constituido]]* a ustedes") mal("la cursiva de una cita se corta en el asterisco de las dos lecturas: «" + it + "»");
+    else bien("la cursiva de una cita llega hasta su final aunque lleve dentro el asterisco de las dos lecturas");
+  }
+  // la otra lectura de una palabra (otra voz u otro modo) se ve siempre en la Lectura; los sinónimos, solo el primero (BiEx, 30-dic-2026: «Siempre a la vista»)
+  {
+    const ve = (t) => JSON.parse(tramosLector(lectura(t, false, {}))).map(([, x]) => x).join("");
+    const casos = [
+      ["(ellos) se aproximan [vienen] [son aproximados] hacia", "(ellos) se aproximan [vienen] [son aproximados] hacia"],
+      ["(que) les haya hecho [constituido] [haré [constituiré]]*?", "(que) les haya hecho [constituido] [haré [constituiré]]*?"],
+      ["sentándose [residiéndose] [asentándose] [siendo sentado [residenciado] [asentado]],", "sentándose [residiéndose] [siendo sentado [residenciado]],"],
+      ["ha estado siendo grabado [escrito] [ha estado grabándose [escribiéndose]]:", "ha estado siendo grabado [escrito] [ha estado grabándose [escribiéndose]]:"],
+      ["he glorificado [honrado] [estimado] [considerado valioso]", "he glorificado [honrado]"], ["¡contamina [profana] [haz inmundo [común]]!", "¡contamina [profana]!"], ["abajo [según] [contra]* a", "abajo [según]* a"],
+    ].filter(([t, q]) => ve(t) !== q);
+    for (const [t, q] of casos) mal("la Lectura recorta mal: «" + t + "» sale «" + ve(t) + "» y debe salir «" + q + "»");
+    // censo: toda alternativa que trae sus propias ampliaciones es otra lectura o uno de estos sinónimos; una nueva se clasifica aquí o en otraLectura
+    const otra = new Function([trozos.OTRA_PAS, trozos.OTRA_REF, trozos.otraLectura].join("\n") + "\nreturn otraLectura;")(), VOL = /[ʰ-˿ᴬ-ᶿ⁰-₟ *]/;
+    const SINONIMOS = /^(?:ha(?:z|ciendo) inmundo|hechos? inmundo|disrupción|región de diez|estimar|se [a-záéíóú ]+ \[(?:son|eran) )/; let vistas = 0; const dudas = new Set();
+    for (const f of fs.readdirSync(path.join(R, "datos", "libros")).filter((x) => x.endsWith(".json"))) for (const vs of Object.values(JSON.parse(leer("datos/libros/" + f)).caps)) for (const v of vs) {
+      const t = v.o || v.t || "", pila = []; let cierre = -2, prof = -1;
+      for (let i = 0; i < t.length; i++) {
+        if (t[i] === "⟪") { const z = t.indexOf("⟫", i); if (z > 0) { i = z; continue; } }
+        if (t[i] === "[") { let j = i - 1; while (j >= 0 && VOL.test(t[j])) j--; pila.push([i, j >= 0 && j === cierre && prof === pila.length]); }
+        else if (t[i] === "]" && pila.length) { const [a, alt] = pila.pop(), g = t.slice(a + 1, i); if (alt && !pila.length) { if (otra(g, t[i + 1])) vistas++; else if (g.includes("[") && !SINONIMOS.test(g)) dudas.add(g); } cierre = i; prof = pila.length; }
+      }
+    }
+    for (const g of dudas) mal("alternativa sin clasificar (¿otra lectura o sinónimo?): [" + g + "]");
+    if (vistas < 1500) mal("el censo de la otra lectura miró muy poco: " + vistas);
+    if (!casos.length && !dudas.size && vistas >= 1500) bien("la otra lectura de una palabra se ve siempre en la Lectura (" + vistas + "); los sinónimos, solo el primero");
+  }
   const pagina = new Map(cp.execFileSync("python3", ["wix/versos.py", "--tramos"], { cwd: R, encoding: "utf8", maxBuffer: 1 << 28, env: Object.assign({}, process.env, { PYTHONIOENCODING: "utf-8" }) }).trim().split("\n").map((l) => { const [c, cap, v, tr] = JSON.parse(l); return [c + " " + cap + ":" + v, unir(tr)]; }));
   let n = 0, distintos = 0;
   for (const f of fs.readdirSync(path.join(R, "datos", "libros")).filter((x) => x.endsWith(".json")).sort()) {
@@ -151,6 +185,17 @@ const mapas = seguidos.filter((f) => /^sitemaps\/.*\.xml$/.test(f));
   }
   if (n !== versos.length) mal("hay " + n + " versos en los datos y " + versos.length + " páginas");
   if (distintos) mal(distintos + " de " + n + " versos no salen igual que en el lector (pon al día wix/versos.py)"); else bien("la Lectura de las " + n + " páginas es la misma del lector (texto y estilos de cada tramo)");
+}
+// --- 5) los nombres de lugar escritos a mano en las páginas de presentación son los del Atlas (salían «Ἀnτιόχεiα» y cinco más, 30-dic-2026)
+{
+  const app = leer("app.js"), i = app.indexOf("ATLAS_LUGARES ="), lug = new Map();
+  for (const m of app.slice(i, app.indexOf("];", i)).matchAll(/\{"id"[^{}]*\}/g)) { const d = JSON.parse(m[0]); lug.set(d.tr.replace(/ de .*/, ""), d.n.replace(/ \(.*/, "").normalize("NFC")); }
+  let vistos = 0; const malos = new Set();
+  for (const f of seguidos.filter((x) => /^[a-z0-9-]+\/index\.html$/.test(x))) for (const m of leer(f).replace(/<[^>]*>/g, " ").matchAll(/([^\s[\]«»(){}",]+) \[([A-ZÁÉÍÓÚ][a-záéíóúñü]+)\]/g)) {
+    const debe = lug.get(m[2]); if (!debe) continue; vistos++; if (m[1].normalize("NFC") !== debe) malos.add(f + ": «" + m[1] + " [" + m[2] + "]», y el Atlas dice «" + debe + "»");
+  }
+  if (lug.size < 40 || vistos < 10) mal("la comprobación de nombres miró muy poco: " + lug.size + " lugares y " + vistos + " menciones");
+  if (malos.size) for (const x of malos) mal(x); else bien(vistos + " nombres de lugar de las páginas de presentación son los del Atlas");
 }
 if (fallos) { console.error("✗ páginas fijas: " + fallos + " fallo(s)"); process.exit(1); }
 console.log("✓ páginas fijas: no gastan cuota, caben, están al día y dicen lo mismo que el lector");

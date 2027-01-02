@@ -444,15 +444,15 @@ PILARES = [
         ],
         "ejemplo": (
             "Del mapa al texto en un clic",
-            "Yᵉrūshālā́yim [Jerusalén] · Kᵉfar-Naḥūm [Capernaúm] · Ἀnτιόχεiα [Antioquía] · Ἔfεsος [Éfeso] · Κόrιndsος [Corinto] · ῾Hrṓmē [Roma]",
+            "Yᵉrūshāláyim [Jerusalén] · Kᵉfar-Naḥū́m [Capernaúm] · Ἀnτιόχεια [Antioquía] · Ἔfεsος [Éfeso] · Κόrιndsος [Corinto] · ῾Hrṓmē [Roma]",
             "Cada marcador muestra su nombre histórico transliterado, su región, los libros vinculados y los pasajes clave.",
             "Traza paso a paso los viajes de Pαῦlος [Pablo] o el recorrido circular de las 7 asambleas de Asia Menor.",
         ),
         "secciones": [
             ("Recorridos de YēshŪ́aʿ y viajes de Pαῦlος [Pablo]",
-             "Activa cualquiera de las 6 rutas históricas para seguir el ministerio entre Galilea, Samaria y Judea, o los cuatro grandes desplazamientos de Pαῦlος [Pablo] desde Ἀnτιόχεiα [Antioquía] por Chipre, Galacia, Macedonia, Acaya y Asia Menor hasta ῾Hrṓmē [Roma]."),
+             "Activa cualquiera de las 6 rutas históricas para seguir el ministerio entre Galilea, Samaria y Judea, o los cuatro grandes desplazamientos de Pαῦlος [Pablo] desde Ἀnτιόχεια [Antioquía] por Chipre, Galacia, Macedonia, Acaya y Asia Menor hasta ῾Hrṓmē [Roma]."),
             ("Las 7 convocaciones de Ἀpοκάlυpsις [Revelación]",
-             "Visualiza sobre el mapa de Asia Menor la ruta postal romana que une Ἔfεsος [Éfeso], Σmύrnα [Esmirna], Pέrgαmοn [Pérgamo], Dsuάτειrα [Tiatira], Σάrδεις [Sardis], Fιlαδέlfεια [Filadelfia] y Lαοδίκεια [Laodicea], exactamente en el orden en que aparecen en los capítulos 2 y 3."),
+             "Visualiza sobre el mapa de Asia Menor la ruta postal romana que une Ἔfεsος [Éfeso], Smύrnα [Esmirna], Pέrgαmος [Pérgamo], Dsυάτειrα [Tiatira], Sάrδεις [Sardis], Fιlαδέlfεια [Filadelfia] y Lαοδίκεια [Laodicea], exactamente en el orden en que aparecen en los capítulos 2 y 3."),
             ("Nombres históricos fieles a la fonética antigua",
              "Cada enclave conserva su transliteración histórica junto al nombre español habitual, manteniendo coherencia total con el texto de los 27 libros y con la línea del tiempo de BiEx."),
         ],
@@ -628,7 +628,7 @@ PILARES = [
             ("Por qué importa leer en orden histórico",
              "Cuando lees las cartas de Pαῦlος [Pablo] en su contexto temporal —vinculadas con los capítulos de Prάc̅ṣεις [Hechos]— entiendes las tensiones reales de cada comunidad, por qué escribió 1 Κοrίndsιοι [1 Corintios] antes que ῾Hrōmαῖοι [Romanos] y cómo madura el vocabulario a lo largo de los años."),
             ("La gran evidencia del año 70 d.H.D.",
-             "La destrucción de Yᵉrūshālā́yim [Jerusalén] y del templo en el año 70 d.H.D. fue el acontecimiento más traumático del siglo I para el mundo judío y para los seguidores de YēshŪ́aʿ. El estudio Fechas (#/fechas) analiza por qué ningún libro de la Nueva Voluntad lo menciona como hecho pasado, contrastando también con honestidad los argumentos de la datación académica mayoritaria."),
+             "La destrucción de Yᵉrūshāláyim [Jerusalén] y del templo en el año 70 d.H.D. fue el acontecimiento más traumático del siglo I para el mundo judío y para los seguidores de YēshŪ́aʿ. El estudio Fechas (#/fechas) analiza por qué ningún libro de la Nueva Voluntad lo menciona como hecho pasado, contrastando también con honestidad los argumentos de la datación académica mayoritaria."),
             ("30 hitos enlazados a los capítulos y al Atlas",
              "Cada hito de la línea del tiempo se conecta con los pasajes correspondientes y con los lugares del Atlas bíblico para ubicar tiempo y espacio a la vez."),
         ],
@@ -762,7 +762,7 @@ PILARES = [
             ("262 rollos bíblicos de Qumrā́n (Mar Muerto)",
              "El hallazgo de las cuevas de Qumrā́n retrocedió mil años nuestro acceso físico al texto hebreo. BiEx cataloga 262 rollos y muestra dónde coinciden con la tradición masorética, dónde respaldan a la Septuaginta y dónde coinciden con el Pentateuco Samaritano."),
             ("Traducciones de referencia y claves Strong",
-             "Para que cualquier lector hispanohablante pueda seguir el cotejo sin dominar hebreo ni griego, la sección incorpora la traducción literal de Guillermo Jünemann de la Septuaginta y soporte de referencias léxicas."),
+             "Para que cualquier lector hispanohablante pueda seguir el cotejo sin dominar hebreo ni griego, la sección incorpora la Septuaginta en español de Guillermo Jünemann, adaptada por BiEx, y soporte de referencias léxicas."),
         ],
         "faqs": [
             ("¿Qué diferencia hay entre el Texto Masorético y la Septuaginta?",
@@ -1127,6 +1127,9 @@ for idx, (c, cap) in enumerate(pares):
         '<p class="b-v" id="v' + str(x["v"]) + '"><a class="b-n" href="/#/' + c + "/" + str(cap) + "/l/" + str(x["v"]) + '" aria-label="Verso ' + str(x["v"]) + ' en el lector">' + str(x["v"]) + "</a> " + texto_verso(x) + "</p>\n"
         for x in vs
     )
+    nc = [(x["v"], n["t"]) for x in vs for n in x.get("nc") or []]
+    notas = '<section class="b-sec"><h2 class="b-h2">Notas críticas</h2>\n' + "".join(
+        '<p><a href="#v' + str(v) + '">' + str(cap) + ":" + str(v) + "</a> · " + e(t) + "</p>\n" for v, t in nc) + "</section>\n" if nc else ""
     h = (
         cab(titulo, desc, url, ld, img="/img/og/lectura.jpg", img_alt=b["n"] + " " + str(cap) + " en Biblia Exacta")
         + '<main class="b-hoja">\n<nav class="b-migas" aria-label="Ruta"><a href="/biblia/">La Nueva Voluntad</a><span>›</span><a href="/biblia/' + s + '/">' + e(nombre(b)) + '</a><span>›</span>Capítulo ' + str(cap) + '</nav>\n'
@@ -1135,6 +1138,7 @@ for idx, (c, cap) in enumerate(pares):
         '<p class="b-accion"><a class="b-btn" href="/#/' + c + '/' + str(cap) + '">Leer con el análisis de cada palabra</a> '
         '<a class="b-btn b-btn2" href="/#/' + c + '/' + str(cap) + '/a">Ver análisis griego</a></p>\n'
         '<div class="b-texto">\n' + cuerpo + '</div>\n'
+        + notas +
         '<p class="b-intro">Cada verso en su propia página: ' + " · ".join('<a href="' + str(x["v"]) + '/">' + str(cap) + ":" + str(x["v"]) + "</a>" for x in vs) + '</p>\n'
         '<nav class="b-sigue" aria-label="Capítulos">'
         + ('<a rel="prev" href="' + enl(ant) + '">‹ ' + e(libros[ant[0]]["n"]) + ' ' + str(ant[1]) + '</a>' if ant else '<span></span>')

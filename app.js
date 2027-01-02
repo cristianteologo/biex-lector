@@ -717,6 +717,11 @@
   // L80 (23-dic-2026): ʾ, ʿ, ʼ y las vocales breves (ᵉ…) son letras de los nombres, no marcas: con las marcas voladas apagadas se perdían
   // («YēshŪ́a» por «YēshŪ́aʿ», «Ĕlōhî́m» por «ʾĔlōhî́m», «Yhūdī́m» por «Yᵉhūdī́m»)
   const LETRA_VOLADA = /[ʾʿʼᵃᵉᵒᵘ]/;
+  // Otra lectura de la misma palabra (otra voz u otro modo), que no es un sinónimo: «se aproximan [vienen] [son aproximados]», «haya hecho
+  // [constituido] [haré [constituiré]]*». Se ve siempre, también donde las ampliaciones van recortadas (BiEx, 30-dic-2026: «Siempre a la vista»)
+  const OTRA_PAS = /^(?:\(?(?:soy|eres|es|son|somos|sois|eras?|eran|éramos|fui|fuiste|fueron|fuimos|fue|ser|siendo|seas?|sean|seamos|será[sn]?|seré|seremos|serían?)\)? |(?:hab(?:er|iendo|ía[sn]?|r[áé][sn]?)|haya[sn]?|hayamos|ha[sn]?|hemos|he) (?:estado siendo|sido) |est(?:ar|ando) siendo |pudieren? \[puedan?\] ser )/i;
+  const OTRA_REF = /^(?:(?:se|me|te|nos) |(?:habiéndo|haber)(?:se|me|te|nos) |(?:ha[sn]?|hemos|he) estado \S+ndo(?:se|me|te|nos)|estando \S+ndose|\S+ndose \[)/i;
+  const otraLectura = (s, sig) => (OTRA_PAS.test(s) ? !s.startsWith("(ser) benevolente") : s.includes("[") && (sig === "*" || (OTRA_REF.test(s) && !/\[(?:son|es|eran|era) /.test(s))));
   function rasgos(t, esBase, x) {
     const n = t.length, f = new Uint32Array(n);
     for (const [a, z] of (x && x.m) || []) for (let i = a; i < z && i < n; i++) f[i] |= F.M;
@@ -737,6 +742,14 @@
         f[k] |= F.OCU; f[k + 1] |= F.OCU; f[k + L - 2] |= F.OCU; f[k + L - 1] |= F.OCU;
         for (let i = k + 2; i < k + L - 2; i++) f[i] |= F.NG;
         t2 = t2.slice(0, k) + "\u0000\u0000" + t2.slice(k + 2, k + L - 2) + "\u0000\u0000" + t2.slice(k + L);
+      }
+      // una cita entera en cursiva («*…*») puede llevar dentro el asterisco de las dos lecturas («[haya hecho [constituido]]*»):
+      // ese se ve, y la cursiva sigue hasta el final de la cita (Marcos 1:17)
+      for (const m of t2.matchAll(/«\*(?=[^\s*])[^«»]*?[^\s*«»]\*(?=»)/g)) {
+        const a = m.index + 1, z = m.index + m[0].length - 1;
+        f[a] |= F.OCU; f[z] |= F.OCU;
+        for (let i = a + 1; i < z; i++) f[i] |= F.IT;
+        t2 = t2.slice(0, a) + "\u0000".repeat(z - a + 1) + t2.slice(z + 1);
       }
       for (const m of t2.matchAll(/(^|[\s«“‘(\[])\*(?=[^\s*])([^*]+?)(?<=[^\s*])\*(?=$|[\s»”’).,;:!?\]])/g)) {
         const a = m.index + m[1].length, z = m.index + m[0].length - 1;
@@ -759,7 +772,8 @@
         const g = pila.pop();
         let a = g.a; if (a > 0 && t[a - 1] === " ") a--;
         // ALT2 (BiEx, 12-nov-2026: «Solo las dos primeras»): de la tercera ampliación de la palabra en adelante
-        for (let k = a; k <= i; k++) f[k] |= F.COR | (g.alt ? F.ALT : 0) | (g.idx >= 2 ? F.ALT2 : 0);
+        const rec = g.alt && !(pila.length === 0 && otraLectura(t.slice(g.a + 1, i), t[i + 1])); // ¿se puede recortar?
+        for (let k = a; k <= i; k++) f[k] |= F.COR | (rec ? F.ALT : 0) | (rec && g.idx >= 2 ? F.ALT2 : 0);
         cierreUlt = i; cierreProf = pila.length; cierreIdx = g.idx;
       }
     }
@@ -852,6 +866,9 @@
     vaciar();
     return frag;
   }
+  // Donde BiEx ya redactó la Lectura (marca «a»: Marcos 1–13), la Textual (t) es el texto completo, palabra por palabra, y la Lectura (o) es
+  // su redacción, con su cursiva y sin alineación por piezas
+  const baseO = (L) => !!L.g && !L.a;
   // Lectura organizada: los versos de texto base con el orden reorganizado (o, om, oc) cuando existe;
   // C3 + C4: si el verso (o su perícopa) tiene opciones propias guardadas, las aplica tanto en pantalla como al copiar/compartir
   const txtVerso = (L, sel, ref) => {
@@ -862,7 +879,7 @@
     if (ov) opcForzado = ov;
     try {
       return usarLorg && L.o
-        ? textoLectura(L.o, !!L.g, { m: L.om, c: L.oc, x: L.ox, s: L.os, r: L.or, rl: true, g: L.g, n: L.n, v: L.v, sel })
+        ? textoLectura(L.o, baseO(L), { m: L.om, c: L.oc, x: L.ox, s: L.os, r: L.or, rl: true, g: L.g, n: L.n, v: L.v, sel })
         : textoLectura(L.t, !!L.g, sel || usarLorg ? Object.assign({}, L, { sel, rl: usarLorg }) : L);
     } finally {
       opcForzado = prev;
@@ -871,7 +888,7 @@
   // AL8 (BiEx, 22-nov-2026, 18:53): fuera del capítulo (Escudriña, la cesta, el buscador, las citas, los marcadores, las referencias,
   // la línea del tiempo, los niveles…) el verso va siempre en el formato de la Lectura, la más inteligible; la Textual queda para
   // quien la elige al leer el capítulo
-  const txtVersoL = (L, sel) => (L.o ? textoLectura(L.o, !!L.g, { m: L.om, c: L.oc, x: L.ox, s: L.os, r: L.or, rl: true, g: L.g, n: L.n, v: L.v, sel }) : textoLectura(L.t, !!L.g, Object.assign({}, L, { sel, rl: true })));
+  const txtVersoL = (L, sel) => (L.o ? textoLectura(L.o, baseO(L), { m: L.om, c: L.oc, x: L.ox, s: L.os, r: L.or, rl: true, g: L.g, n: L.n, v: L.v, sel }) : textoLectura(L.t, !!L.g, Object.assign({}, L, { sel, rl: true })));
   // para las pruebas (avisos_lectura.js): el verso de la Lectura con «solo la palabra base» y sin marcas, el texto que llevan los avisos
   if (navigator.webdriver) window.__biexTextoBase = (L) => { const prev = opcForzado; opcForzado = { cor: "base", par: true, ang: true, sup: false }; corForzado = "base"; try { return textoPlano((txtVersoL(L).textContent || "").replace(/\s+/g, " ").trim()); } finally { opcForzado = prev; corForzado = null; } };
   const crudoVerso = (L, ref) => { const ov = opcDeVerso(ref || (esc.libro && esc.cap && L && L.v != null ? claveOpcV(esc.libro, esc.cap, L.v) : "")); const u = ov ? !!ov.lorg : !!prefs.lorg; return String((u && L.o ? L.o : L.t) || ""); };
@@ -975,6 +992,7 @@
   const clavePieza = (tr) => palabrasPieza(tr).filter((w) => w.length >= 3 && !VACIAS_AL.has(w) && !AUX_AL.has(w)).sort((x, y) => y.length - x.length)[0] || "";
   function alinearTokens(L, toks, ref) {
     const raw = crudoVerso(L, ref), bajo = raw.toLowerCase(), out = [];
+    const base = !!L.g && !(L.a && raw === L.o); // la Lectura que redactó BiEx no va por piezas
     let cur = 0;
     // textos del autor: solo vale una coincidencia única (no hay alineación palabra por palabra)
     const unica = (tr) => { if (tr.length < 3) return -1; const p = bajo.indexOf(tr); return p >= 0 && bajo.indexOf(tr, p + 1) < 0 ? p : -1; };
@@ -993,7 +1011,7 @@
     // falta no se queda con el de la palabra de al lado)
     // candidatas de cada palabra: la pieza, luego su núcleo, luego las variantes de la más larga (la más precisa) a la más corta
     const fijasDe = [], otrasDe = [], concDe = [];
-    if (L.g) toks.forEach((t, k) => {
+    if (base) toks.forEach((t, k) => {
       const s = String(T.TR[t[3] || 0] || "").toLowerCase(), nu = s ? nucleoPieza(s) : "", f = s ? [s] : [];
       // la forma concordada de la Lectura vale como la glosa misma, antes que su núcleo («elⁿ» antes que un «lo» más adelante)
       concDe[k] = s ? concordadasExactas(s) : [];
@@ -1023,7 +1041,7 @@
     for (let j = 0; j < toks.length; j++) { const t = toks[j];
       let tr = String(T.TR[t[3] || 0] || "").toLowerCase();
       let a = -1, z = -1;
-      if (tr && !L.g) {
+      if (tr && !base) {
         a = unica(tr);
         if (a < 0) { const nu = nucleoPieza(tr); if (nu && nu !== tr) { a = unica(nu); if (a >= 0) tr = nu; } }
         if (a >= 0) z = a + tr.length;
@@ -1040,24 +1058,24 @@
         if (a < 0) for (const w of fijas) { a = atras(w); if (a >= 0) { tr = w; break; } }
         if (a < 0) for (const w of otras) { if (w.length <= 4) continue; a = atras(w); if (a >= 0) { tr = w; debil[j] = 1; break; } }
         if (a >= 0) z = a + tr.length;
-      } else if (L.g) { a = raw.indexOf("⟪", cur); const e = a >= 0 ? raw.indexOf("⟫", a) : -1; z = e > 0 ? e + 1 : -1; }
+      } else if (base) { a = raw.indexOf("⟪", cur); const e = a >= 0 ? raw.indexOf("⟫", a) : -1; z = e > 0 ? e + 1 : -1; }
       if (a >= 0 && z > a) { out.push([a, z]); if (a >= cur) cur = z; } else out.push(null);
     }
     // lo que sigue pegado a lo hallado es de la misma pieza: sus alternativas [ ], < >, * y superíndices («no» + « [no]* <¿no?>»)
     // y la forma de presentación hebrea («de» + «יֵשׁוּעַ [YēshŪ́aʿ] [Salvado-Salvador de YHVH]»)
     const pisaOtra = (j, a, z) => out.some((q, k) => k !== j && q && q[0] < z && q[1] > a);
-    if (L.g) out.forEach((r, j) => {
+    if (base) out.forEach((r, j) => {
       if (!r) return; const c = /^(?:\s*(?:\[[^\[\]]*(?:\[[^\[\]]*\][^\[\]]*)*\]|<[^<>]*>|\*|[ⁿᵐᶠ]+))+/.exec(raw.slice(r[1]));
       if (c && !pisaOtra(j, r[1], r[1] + c[0].length)) r[1] += c[0].length;
     });
-    if (L.g) out.forEach((r, j) => {
+    if (base) out.forEach((r, j) => {
       if (!r) return; const m = /^\s*[\u0590-\u05FF]+(?:\s*\[[^\[\]]*\])*/.exec(raw.slice(r[1]));
       if (!m || !/[\u0590-\u05FF]/.test(m[0])) return;
       const suyas = palabrasPieza(String(T.TR[toks[j][3] || 0] || "").toLowerCase()), ahi = m[0].toLowerCase().split(/[^\p{L}\p{M}ʿʾ]+/u);
       const z = r[1] + m[0].length;
       if (suyas.some((w) => w.length >= 3 && ahi.includes(w)) && !pisaOtra(j, r[1], z)) r[1] = z;
     });
-    if (L.g) for (let j = 0; j < out.length; j++) {
+    if (base) for (let j = 0; j < out.length; j++) {
       if (out[j] && !debil[j]) continue;
       const ant = j > 0 ? out[j - 1] : [0, 0], sig = j + 1 < out.length ? out[j + 1] : [raw.length, raw.length];
       if (!ant || !sig) continue; // dos o más seguidas sin hallar: no se adivina
@@ -2784,7 +2802,7 @@
     return () => {
       // muestra: un verso del capítulo abierto que tenga corchetes (y, si hay, dichos del Ungido); si no, un ejemplo
       const vs = esc.libro ? esc.versos || [] : [];
-      const conAlt = (x) => !x.g && /\[[^\]]+\]\s*\[/.test(x.t);
+      const conAlt = (x) => !baseO(x) && /\[[^\]]+\]\s*\[/.test(x.o || x.t);
       let L = vs.find((x) => conAlt(x) && x.m && x.m.length) || vs.find(conAlt) || null;
       let ref = L ? refCorta(libroDe(esc.libro), esc.cap, L.v) : refCorta(libroDe(MUESTRA.c), MUESTRA.cap, MUESTRA.v);
       const muestra = h("p", { class: "op-muestra vt" });
@@ -2808,7 +2826,7 @@
           h("div", { class: "ap-muestra" }, h("p", { class: "eyebrow", text: "Así se ve " + ref }), muestra),
           fila("Colores de la edición BiEx", "El texto en azul; los dichos del Ungido en anaranjado; las citas de la Antigua Voluntad en mayúsculas; las expresiones del Eterno en cursiva; las ampliaciones en gris.",
             grupo("ed", [[true, "Con colores"], [false, "Sin colores"]]), ley),
-          fila("Ampliaciones entre corchetes [ ]", prefs.lorg ? "En la vista Lectura (por defecto, solo la primera)." : null, grupo((prefs[kCor()] == null && (prefs[kCor()] = "primera"), kCor()), [["todas", "Todas"], ["dos", "Solo las dos primeras", "Las dos primeras ampliaciones de cada palabra"], ["primera", "Solo la primera", "La primera ampliación de cada palabra"], ["base", "Solo la palabra base", "Sin ampliaciones (el significado de cada nombre se ve en su primera aparición)"]])),
+          fila("Ampliaciones entre corchetes [ ]", prefs.lorg ? "En la vista Lectura, por defecto, solo la primera. Si la palabra griega se puede leer de dos maneras («se aproximan» o «son aproximados»), se ven las dos." : null, grupo((prefs[kCor()] == null && (prefs[kCor()] = "primera"), kCor()), [["todas", "Todas"], ["dos", "Solo las dos primeras", "Las dos primeras ampliaciones de cada palabra"], ["primera", "Solo la primera", "La primera ampliación de cada palabra"], ["base", "Solo la palabra base", "Sin ampliaciones (el significado de cada nombre se ve en su primera aparición)"]])),
           fila("Paréntesis ( )", null, grupo("par", [[true, "Mostrar"], [false, "Ocultar"]])),
           fila("Signos < >", null, grupo("ang", [[true, "Mostrar"], [false, "Ocultar"]])),
           fila("Letras voladas y asteriscos (ᵐ ⁿ ᶠ *)", null, grupo("sup", [[true, "Mostrar"], [false, "Ocultar"]])),
@@ -2880,7 +2898,7 @@
           "Códigos Strong y formación de las palabras: códigos Strong extendidos de ", h("a", { href: "https://github.com/STEPBible/STEPBible-Data", target: "_blank", rel: "noopener", text: "TAGNT" }), " (STEPBible.org, CC BY 4.0) y Strong's Exhaustive Concordance [Concordancia Exhaustiva de Strong] (James Strong, 1890; datos de ", h("a", { href: "https://github.com/openscriptures/strongs", target: "_blank", rel: "noopener", text: "Open Scriptures" }), " [Escrituras Abiertas], CC BY-SA), con las familias morfológicas de BiEx; el léxico de estudio que se deriva de ellos se publica con licencia CC BY-SA 4.0.", h("br"),
           "Fechas de escritura: John Arthur Thomas Robinson [J. A. T. Robinson], Redating the New Testament [Nueva datación del Nuevo Testamento] (1976).", h("br"),
           "Referencias cruzadas: ", h("a", { href: "https://www.openbible.info/labs/cross-references/", target: "_blank", rel: "noopener", text: "OpenBible.info" }), " (CC BY), a partir del Treasury of Scripture Knowledge [Tesoro del Conocimiento de la Escritura]; nivel y categorías de BiEx.", h("br"),
-          "Ciudades de Escudriña: ", h("a", { href: "https://www.geonames.org", target: "_blank", rel: "noopener", text: "GeoNames" }), " (CC BY 4.0). Citas de la Antigua Voluntad, mientras BiEx la traduce: Septuaginta en español de Wilhelm [Guillermo] Jünemann Beckschäfer (dominio público), del ", h("a", { href: "https://github.com/GIL-UNAM/SpanishParaphraseCorpora", target: "_blank", rel: "noopener", text: "corpus paralelo GIL-UNAM" }), " (CC0).")))),
+          "Ciudades de Escudriña: ", h("a", { href: "https://www.geonames.org", target: "_blank", rel: "noopener", text: "GeoNames" }), " (CC BY 4.0). Citas de la Antigua Voluntad, mientras BiEx la traduce: Septuaginta en español de Wilhelm [Guillermo] Jünemann Beckschäfer (dominio público), adaptada por BiEx a sus palabras; el texto originario está en el ", h("a", { href: "https://github.com/GIL-UNAM/SpanishParaphraseCorpora", target: "_blank", rel: "noopener", text: "corpus paralelo GIL-UNAM" }), " (CC0).")))),
       modal);
     const tg = store.get("tema", null), tc = store.get("temaCiclo", null), rot = cicloTemaUTC();
     document.documentElement.setAttribute("data-theme", (tc === rot.id && TEMAS_OK.has(tg)) ? tg : rot.tema);
@@ -3049,7 +3067,7 @@
     let txt = fr.textContent; const mapa = fr.mapa;
     if (!mapa || txt.length !== mapa.length || txt.length > 72 || /[\u0370-\u03ff\u1f00-\u1fff()[\]<>*⟪⟫]/.test(txt)) return null;
     // siempre la Lectura, aunque quien lee tenga elegida la Textual
-    const al = alinearTokens(Object.assign({}, L, { t: L.o || L.t, o: null }), toks);
+    const al = alinearTokens(Object.assign({}, L, { t: L.o || L.t, o: null, g: baseO(L) }), toks);
     if (al.some((q) => !q)) return null;
     const tr = [];
     for (let i = 0; i < txt.length; i++) {
@@ -4682,7 +4700,7 @@
     const f = prefs.nivel || "";
     const versos = todos.filter((x) => pasaFiltro(x, f));
     const usaP = todos.some((x) => x.p);
-    const hayBase = todos.some((v) => v.g), hayAutor = todos.some((v) => !v.g);
+    const esBase = (v) => (prefs.lorg && v.o ? baseO(v) : !!v.g), hayBase = todos.some(esBase), hayAutor = !todos.every(esBase);
     const ley = prefs.ed && hayAutor ? h("span", { class: "ley-mini" }, " Colores de la edición BiEx: ", h("span", { class: "tm", text: "dichos del Ungido" }), " · ", h("span", { class: "tc", text: "citas de la Antigua Voluntad" }), " · ", h("span", { class: "tk", text: "[ampliaciones]" }), " · ",
       h("button", { class: "enlace", type: "button", onclick: abrirOpciones, text: "opciones" }), ".") : null;
     const Cc = b.caps[cap - 1] || {};
@@ -4694,9 +4712,10 @@
     const varInfo = prefs.varMs !== false ? h("div", {}, h("p", { text: "Variantes de manuscritos antiguos bajo cada palabra (apagable en Opciones del texto):" }), leyendaVariantesEl()) : null;
     const dorado = hayBase ? h("p", {}, "En ", h("span", { class: "gr", text: "dorado" }), ", el griego que aún no tiene traducción fijada.") : null;
     const tocar = h("p", { text: "Toca cualquier verso para abrir su griego palabra por palabra." });
+    const dobles = todos.some((x) => (x.nc || []).some((n) => n.d)) ? h("p", {}, "La marca ", h("span", { class: "nc-m", text: "nota" }), " junto a un verso abre su nota crítica: allí una misma forma griega admite dos lecturas.") : null;
     const info = () => prefs.lorg
-      ? [h("p", {}, h("b", { text: "Lectura: el orden natural del español." }), " Todavía no es el resultado final: el texto completo, palabra por palabra, está en Textual."), dorado, tocar, rara, varInfo, ley ? h("p", {}, ley) : null]
-      : [hayBase ? h("p", { text: "Los versos en texto base se presentan palabra por palabra." }) : null, dorado, tocar, rara, varInfo, ley ? h("p", {}, ley) : null];
+      ? [h("p", {}, h("b", { text: "Lectura: el orden natural del español." }), " Todavía no es el resultado final: el texto completo, palabra por palabra, está en Textual."), dorado, tocar, dobles, rara, varInfo, ley ? h("p", {}, ley) : null]
+      : [hayBase ? h("p", { text: "Los versos en texto base se presentan palabra por palabra." }) : null, dorado, tocar, dobles, rara, varInfo, ley ? h("p", {}, ley) : null];
     const cab = encabezado(b, cap, "l", { info, ro: prefs.lorg ? Cc.ro : null });
     const quitarFiltro = () => { prefs.nivel = ""; guardarPrefs(); esc.libro = null; vistaLibro(b.c, cap, "l", null, null); };
     const obra = notaObra();
@@ -4721,7 +4740,7 @@
         if (esCapIni && actual) actual.classList.add("cod-p1");
         actual.append(aplicarMarca(h("span", { class: "vs n-" + x.n + (A ? (A.entero ? " anadido" : " an-parcial") : "") + (LEI.es(b.c, cap, x.v) ? " leido" : "") + (esCapIni ? " cod-v1" : ""), id: "v" + x.v, role: "button", tabindex: "0", title: refCorta(b, cap, x.v) + " · " + estadoEt(x.n),
           onclick: (e) => abrir(x, e), onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrir(x); } } },
-          h("sup", { text: x.v }), corcheteAn(A, 0), txNodo, botonPuntuacion(b.c, cap, x.v), corcheteAn(A, 1)), marcaDe(b, cap, x.v)), " ");
+          h("sup", { text: x.v }), corcheteAn(A, 0), txNodo, botonPuntuacion(b.c, cap, x.v), marcaNota(b, cap, x), corcheteAn(A, 1)), marcaDe(b, cap, x.v)), " ");
         if (A && A.fin) actual = null;
       });
       if (f && versos.length && todos.indexOf(versos[versos.length - 1]) < todos.length - 1) parrafos.push(salto(todos.length - 1 - todos.indexOf(versos[versos.length - 1])));
@@ -4750,7 +4769,7 @@
       // § delante del número del verso que abre la perícopa (el carácter mismo, como en los textos de BiEx: «§1.»)
       h("span", { class: "vn", title: estadoEt(x.n) + (x.n === "base" ? ": " + x.k + " % de las palabras ya traducidas" : "") },
         iniciaPericopa(usaP, x, k, todos) ? h("span", { class: "par-v", "aria-hidden": "true", text: "§" }) : null, String(x.v)),
-      h("span", { class: "vt" }, corcheteAn(A, 0), txNodo, botonPuntuacion(b.c, cap, x.v), corcheteAn(A, 1))), marcaDe(b, cap, x.v));
+      h("span", { class: "vt" }, corcheteAn(A, 0), txNodo, botonPuntuacion(b.c, cap, x.v), marcaNota(b, cap, x), corcheteAn(A, 1))), marcaDe(b, cap, x.v));
     }
   }
   // Versos que el texto base no trae porque se añadieron en copias posteriores (Y11, BiEx, 13-nov-2026: «En YÔḥānā́n 5 verso 4
@@ -6381,6 +6400,7 @@
             h("div", { class: "fp-tl" }, T.FT[t[0]], h("span", { class: "eyebrow", style: "margin-left:12px;font-style:normal", lang: "grc", text: uncial(T.F[t[0]]) })),
             lineaPron(T.F[t[0]]),
             h("div", { class: "fp-tr" + (tr ? "" : " sin") }, h("small", { text: "Traducción" }), tr || "Aún sin traducción fijada"),
+            notasCriticas(ctx.L, ctx.i),
             h("div", { class: "chips" }, chips.filter((c) => c[0]).map(([x, k]) => h("span", { class: "chip" + (k ? " k" : ""), style: k ? "--k:var(--c-" + cl + ")" : null, text: x }))),
             h("div", { class: "bloque" }, h("h4", { text: "En el verso" }), contexto, ctx.L ? (() => {
               // X11 (BiEx, 13-nov-2026): tocar la palabra española también lleva a su análisis, como la griega
@@ -7111,10 +7131,13 @@
   // Numeración (BiEx, 23-dic-2026: «Alinear con nota»): la copia de la UNAM divide unos versos y sigue contando. El texto y su número no se tocan
   // («esa parte se respeta»): `u` dice qué números de la UNAM forman cada verso griego que no coincide, y `n` es la nota crítica del capítulo
   const jnmMovido = (d, cap, v) => ((d.u || {})[cap] || {})[v];
+  // `e` es la nota crítica de cada verso donde se corrigió una errata de la copia digital o se sacó del texto una referencia del margen (BiEx,
+  // 31-dic-2026: «siempre toda corrección de erratas debe dejar el registro crítico de esos detalles»): va junto al verso, con la marca «fuente»
+  const notaJnm = (d, cap, n) => { const t = ((d.e || {})[cap] || {})[n]; return t ? [...notaFuente(t, "Nota crítica sobre Jünemann, " + cap + ":" + n, "Nota crítica: "), " "] : []; };
   const jnmPartes = (d, cap, v) => (jnmMovido(d, cap, v) || [v]).map((n) => [n, ((d.c || {})[cap] || [])[n - 1]]).filter((x) => x[1]);
   // el pasaje de un verso griego; donde la cuenta es otra, cada parte lleva delante su número de la UNAM
   const jnmPasaje = (d, cap, v) => jnmPartes(d, cap, v).flatMap(([n, t]) =>
-    (jnmMovido(d, cap, v) ? [h("span", { class: "jnm-u", text: cap + ":" + n + " en la UNAM" }), " "] : []).concat(t, " "));
+    (jnmMovido(d, cap, v) ? [h("span", { class: "jnm-u", text: cap + ":" + n + " en la UNAM" }), " "] : []).concat(t, " ", notaJnm(d, cap, n)));
   const cargarJNM = (cod) => JNMC[cod] || (JNMC[cod] = cargar("datos/nv/jnm/" + cod + ".json").catch((e) => { delete JNMC[cod]; throw e; }));
   // el verso que cruza la línea de lectura (40 % del alto de la ventana) o, si ninguno la cruza, el más cercano a ella
   function versoEnPantalla() {
@@ -7165,10 +7188,10 @@
     // AL13 (BiEx, 22-nov-2026, 18:53): la nota dice que el título también cambia en las palabras que se forman con él, y las dos citas
     // van en su propia línea, centradas y enteras (en el teléfono, una debajo de la otra): simétricas
     const pie = h("div", { class: "jnm-pie" },
-      h("p", { text: "Traducción íntegra de la edición de Wilhelm [Guillermo] Jünemann Beckschäfer (dominio público), con la única modificación de BiEx de usar el Nombre que es sobre todo nombre, su título original traducido, «Ungido», y las palabras que se forman con él:" }),
+      h("p", { text: "Traducción de Wilhelm [Guillermo] Jünemann Beckschäfer (dominio público), adaptada por BiEx: usa el Nombre que es sobre todo nombre, su título original traducido, «Ungido», y las palabras de BiEx donde él escribió otras (por ejemplo, «fallecimiento», «falta», «senda» o «ustedes»)." }),
       h("p", { class: "jnm-citas" }, h("a", { href: "#/ACT/4/l/12", text: lib("ACT") + " 4:12" }), h("span", { class: "jnm-sep", "aria-hidden": "true", text: "·" }), h("a", { href: "#/PHP/2/l/9", text: lib("PHP") + " 2:9-10" })),
-      h("p", { class: "jnm-corr", text: "En 1 Corintios 1:14 se corrigió «Cristo» por «Crispo», según el griego." }),
-      h("small", { text: "Texto digital: corpus paralelo GIL-UNAM (CC0)." }));
+      h("p", { class: "jnm-corr", text: "Donde la copia digital trae una errata, se corrigió con el griego y el verso lleva la marca «fuente», con su nota crítica." }),
+      h("small", { text: "No es una cita literal suya: su texto originario está en el corpus paralelo GIL-UNAM (CC0)." }));
     abrirModal(() => cajaModal(cabModal("La perícopa en Jünemann", nombreLibro(b) + " " + cap + ":" + (a === z ? a : a + "–" + z)), cuerpo));
     cargarJNM(b.c).then((d) => {
       const lista = []; let movido = false;
@@ -7189,12 +7212,12 @@
       const vs = (d.c || {})[c] || [], a = c === c1 ? v1 : 1, b = c === c2 ? v2 : vs.length;
       for (let v = a; v <= b && v <= vs.length; v++) if (vs[v - 1]) {
         const u = jnmMovido(d, c, v); if (u) notas.add(d.n[c]);
-        piezas.push(h("sup", { text: (c !== c1 ? c + ":" : "") + v }), u ? h("span", { class: "jnm-u", text: u.join(" y ") + " en la UNAM" }) : "", u ? " " : "", vs[v - 1] + " ");
+        piezas.push(h("sup", { text: (c !== c1 ? c + ":" : "") + v }), u ? h("span", { class: "jnm-u", text: u.join(" y ") + " en la UNAM" }) : "", u ? " " : "", vs[v - 1] + " ", ...notaJnm(d, c, v));
       }
     }
     return [h("p", { class: "rx-av-t" }, ...(piezas.length ? piezas : ["Este verso no está en esta traducción."])),
       ...[...notas].map((t) => h("p", { class: "jnm-nota", role: "note" }, h("b", { text: "Nota crítica." }), " " + t)),
-      h("p", { class: "nota-ui rx-av-f", text: "Cita de otra traducción: Septuaginta en español de Wilhelm [Guillermo] Jünemann Beckschäfer (1928, dominio público), mientras BiEx traduce la Antigua Voluntad. Única modificación de BiEx (27-nov-2026): en שְׁמוֹת [Éxodo] 6:3, «Jehová» pasa a יהוה [YHVH], porque «Jehová» es una forma espuria inventada por hombres: une las consonantes del Nombre con las vocales de otra palabra." })];
+      h("p", { class: "nota-ui rx-av-f", text: "Otra traducción, adaptada por BiEx mientras traduce la Antigua Voluntad: Septuaginta en español de Wilhelm [Guillermo] Jünemann Beckschäfer (1928, dominio público). Donde él escribió palabras que BiEx no usa van las de BiEx (por ejemplo, «fallecimiento», «falta», «Voluntad» o «ustedes»), así que no es una cita literal suya. En שְׁמוֹת [Éxodo] 6:3, «Jehová» pasa a יהוה [YHVH], porque «Jehová» es una forma espuria inventada por hombres: une las consonantes del Nombre con las vocales de otra palabra." })];
   }
   function etRef(r) {
     const [li, c1, v1, fin] = r, cola = c1 + ":" + v1 + (fin > 0 ? "-" + fin : fin < 0 ? "–" + Math.floor(-fin / 1000) + ":" + (-fin % 1000) : "");
@@ -7380,7 +7403,7 @@
               opcForzado = cur;
               try {
                 const nodo = cur.lorg && L.o
-                  ? textoLectura(L.o, !!L.g, { m: L.om, c: L.oc, x: L.ox, s: L.os, r: L.or, rl: true, g: L.g, n: L.n, v: L.v })
+                  ? textoLectura(L.o, baseO(L), { m: L.om, c: L.oc, x: L.ox, s: L.os, r: L.or, rl: true, g: L.g, n: L.n, v: L.v })
                   : textoLectura(L.t, !!L.g, Object.assign({}, L, { rl: !!cur.lorg }));
                 fvEs.replaceChildren(nodo);
               } finally { opcForzado = prev; }
@@ -7422,7 +7445,7 @@
                   btnReset),
                 h("p", { class: "nota-ui fv-opc-nota" }, "Estas opciones por verso o perícopa se guardan en este navegador: si borras la caché o los datos del sitio, se perderán. Para conservarlas mejor y leer sin conexión, ",
                   h("a", { href: "#/app", onclick: (e) => { e.preventDefault(); irDesdeModal("#/app", { reabrir: true }); } }, "instala BiEx como aplicación"), ".")));
-            return [fvEs, rap, enlaceMuro(b, cap, ctx.v), detOpc];
+            return [fvEs, ...notasCriticas(L), rap, enlaceMuro(b, cap, ctx.v), detOpc];
           })() : null,
           L ? (() => {
             const cmpBody = h("div", { class: "fv-cmp-cuerpo" }, h("p", { class: "nota-ui", text: "Cargando comparación…" }));
@@ -7458,7 +7481,7 @@
                   grTxt ? col("Griego originario", grTxt, "gr") : null,
                   col("Textual · completa con matices", nodoTex),
                   col(L.o ? "Lectura · limpia y orden natural" : "Lectura · limpia", nodoLec),
-                  col("Jünemann (traducción clásica)", jnmV.length ? jnmV : "Este verso no figura en la edición de Jünemann.")),
+                  col("Jünemann, adaptada por BiEx", jnmV.length ? jnmV : "Este verso no figura en la edición de Jünemann.")),
                   ...(jnmNota ? [h("p", { class: "jnm-nota", role: "note" }, h("b", { text: "Nota crítica sobre Jünemann." }), " " + jnmNota)] : []));
               } catch (e) {
                 cargado = false;
@@ -7520,7 +7543,7 @@
   // ------------------------------------------------------------------ buscador inteligente (ventana)
   // Entiende citas, libros, escenas descritas con palabras propias, nombres, palabras griegas (también con letras latinas),
   // las palabras con que se recuerdan los versos en otras traducciones y preguntas sobre el uso de la página.
-  const VERSIONES = { "constelacion/estudio": "7bd6c923ca", busqueda: "2c24b147ba", juego: "0d2acf7889", paralelos: "ebe2dfcf18", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
+  const VERSIONES = { "constelacion/estudio": "7bd6c923ca", busqueda: "0a974aad70", juego: "0d2acf7889", paralelos: "02278a8bf2", voz: "87ff475d00" }; // la huella de cada archivo la pone wix/sellar.py
   const scripts = {};
   function cargarScript(nombre) {
     if (scripts[nombre]) return scripts[nombre];
@@ -7938,6 +7961,18 @@
       title: "Aparato de puntuación crítica (" + ent.ref + ")",
       onclick: (e) => { e.stopPropagation(); abrirAparatoPuntuacion(ent); },
     }, "·");
+  }
+  // Notas críticas de la Nueva Voluntad (BiEx, 31-dic-2026: «la doble morfología hay que documentarla en las notas críticas, que se sepa que
+  // eso pasa en esos versos» y «siempre toda corrección de erratas debe dejar el registro crítico de esos detalles»). Cada verso las trae en `nc`
+  // (datos/libros/<LIB>.json): `i`, de qué palabras es; `g`, su forma griega; `t`, la nota, y `d`, si la forma griega admite dos lecturas.
+  // Todas se leen en la ventana del verso y en la ficha de la palabra; junto al texto, la marca «nota» va solo en las de dos lecturas.
+  const notasCriticas = (L, i) => ((L && L.nc) || []).filter((n) => i == null || n.i.includes(i))
+    .map((n) => h("p", { class: "jnm-nota nc-nota", role: "note" }, h("b", { text: "Nota crítica." }), " " + n.t));
+  function marcaNota(b, cap, x) {
+    if (!(x.nc || []).some((n) => n.d)) return null;
+    const ver = () => cajaModal(cabModal("Nota crítica · " + refCorta(b, cap, x.v), "La forma griega admite dos lecturas"),
+      h("div", { class: "flot-cel" }, notasCriticas(x), h("p", { class: "nc-ir" }, h("button", { type: "button", class: "btn chico", onclick: () => abrirVerso(b, cap, x.v, false, null) }, svg(ICO.lupa), "Ver el griego palabra por palabra"))));
+    return h("span", { class: "nc-m", "aria-hidden": "true", title: "Nota crítica: la forma griega admite dos lecturas", onclick: (e) => { e.stopPropagation(); abrirModal(ver); } }, "nota");
   }
 
 
@@ -8382,7 +8417,7 @@
         if (!vs.length || (v && !vs[v-1]) || (hasta && !vs[hasta-1])) { invalida(); continue; }
         for (let i = v || 1; i <= (hasta || v || vs.length); i++) {
           const al = mapa?.mapa[cod + "/" + c + "/" + i];
-          const ficha = marcarBq(h("div",{class:"bqi-card"},etiquetaBq("Antigua Voluntad · Jünemann"),
+          const ficha = marcarBq(h("div",{class:"bqi-card"},etiquetaBq("Antigua Voluntad · Jünemann, adaptada por BiEx"),
             h("b",{class:"bqi-tit",text:n + " " + c + ":" + i}),
             h("span",{class:"bqi-tx",text:vs[i-1]})),S.marcador(plan));
           if (al) {
@@ -8405,7 +8440,7 @@
         const href = !mapa || al === 0 ? ruta : al ? "#/paralelos/" + cod + "/" + al[0] + "/" + al[1] : ruta + "/" + i;
         const nota = al ? " · En paralelo " + al.join(":") : al === 0 || !mapa ? " · Abrir capítulo" : "";
         caja.append(tarjetaBq({t:n + " " + c + ":" + i, ruta:href, extracto:vs[i-1], tema, indicios,
-          fuente:"Antigua Voluntad · Jünemann" + nota},plan,abrirRes,S));
+          fuente:"Antigua Voluntad · Jünemann, adaptada por BiEx" + nota},plan,abrirRes,S));
       }
     }
     return caja;
@@ -9426,7 +9461,7 @@
         if (yo !== turnoBq) return;
         const texto = ed?.c[cap]?.[v-1], destino = "#/" + b.c + "/" + (lc.caps[cap] ? cap : 1);
         grupos.push(grupo("Cita", texto ? tarjetaBq({t:nombreLibro(b) + " " + cap + ":" + v, ruta:destino,
-          fuente:"Jünemann · Sin fila propia en BiEx · Abrir capítulo",extracto:texto},plan,abrirRes,S) :
+          fuente:"Jünemann, adaptada por BiEx · Sin fila propia en BiEx · Abrir capítulo",extracto:texto},plan,abrirRes,S) :
           h("div",{class:"bqi-aviso"},"La cita no figura con esa numeración en BiEx. ",
             h("a",{href:destino,onclick:abrirRes(destino),text:"Ver el contexto"}))));
       }
@@ -10370,6 +10405,13 @@
     return h("button", { type: "button", class: "dic-ef-m" + (corto ? " dic-ef-m-sm" : ""), "aria-label": titulo || "Error en documento fuente: ver nota crítica completa", title: titulo || "Error en documento fuente: ver nota crítica completa", onclick: onClick },
       icoEf(), h("span", { text: corto ? "fuente" : "Error de fuente" }));
   }
+  // la marca «fuente» junto al texto y su nota debajo: se abre y se cierra al tocarla
+  function notaFuente(texto, titulo, et) {
+    const box = h("span", { class: "dic-ef-inline", lang: "es", hidden: true }, h("b", { text: et }), texto);
+    const mb = marcaEfBtn(() => { const ab = box.hidden; box.hidden = !ab; mb.setAttribute("aria-expanded", String(ab)); }, true, titulo);
+    mb.setAttribute("aria-expanded", "false");
+    return [mb, box];
+  }
   function irCajaEf(idBox) {
     const el = idBox && document.getElementById(idBox);
     if (!el) return;
@@ -10403,12 +10445,7 @@
     } else {
       out.push(h("span", { lang: "es", text: forma }));
     }
-    if (ef) {
-      const box = h("span", { class: "dic-ef-inline", lang: "es", hidden: true }, h("b", { text: "Error en documento fuente: " }), ef);
-      const mb = marcaEfBtn(() => { const ab = box.hidden; box.hidden = !ab; mb.setAttribute("aria-expanded", String(ab)); }, true, "Error en documento fuente sobre " + forma + ": abrir nota crítica completa");
-      mb.setAttribute("aria-expanded", "false");
-      out.push(mb, box);
-    }
+    if (ef) out.push(...notaFuente(ef, "Error en documento fuente sobre " + forma + ": abrir nota crítica completa", "Error en documento fuente: "));
     return out;
   }
   function textoAutores(t, au, soloLsj) {
@@ -12665,13 +12702,13 @@
     [10, "Versión Israelita Nazarena", "VIN", "2011", ""],
     [11, "Biblia La Palabra Versión Hispano-Americana", "BLPH · BHTI", "2009 – 2011 · 2013 con Deuterocanónicos (Interconfesional)", ""],
     [12, "Biblia del Peregrino", "PER", "1993", ""],
-    [13, "Biblia de Wilhelm [Guillermo] Jünemann Beckschäfer", "JÜNEMANN", "1928", "Septuaginta en español: la que BiEx usa hoy para las citas de la Antigua Voluntad"],
+    [13, "Biblia de Wilhelm [Guillermo] Jünemann Beckschäfer", "JÜNEMANN", "1928", "Septuaginta en español: la que BiEx usa hoy, adaptada a sus palabras, para las citas de la Antigua Voluntad"],
     [14, "Traducción en Lenguaje Actual con Deuterocanónicos", "TLA-D", "2004", ""],
     [15, "Santa Biblia Versión de la Universidad de Jerusalén", "SBVUJ", "", ""],
     [16, "«La Palabra» de Dios para Todos", "PDT", "2008", ""]];
   // aviso de las referencias de la Antigua Voluntad: el texto viene de una edición del ranking (enlazado)
-  const avisoAV = () => h("p", { class: "rx-av-nota" }, "Texto extraído de una de las ediciones bíblicas menos mal traducidas, según el ",
-    h("a", { href: "#/ranking", text: "ranking" }), " de BiEx: Septuaginta en español de Wilhelm [Guillermo] Jünemann Beckschäfer (1928).");
+  const avisoAV = () => h("p", { class: "rx-av-nota" }, "Texto de una de las ediciones bíblicas menos mal traducidas, según el ",
+    h("a", { href: "#/ranking", text: "ranking" }), " de BiEx, adaptado por BiEx a sus palabras: Septuaginta en español de Wilhelm [Guillermo] Jünemann Beckschäfer (1928).");
   function vistaRanking() {
     navActual("#/ranking");
     document.title = "Ranking de traducciones · BiEx";
@@ -12766,7 +12803,7 @@
         quieto: () => ap.mov === "no" || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches),
         enRuta: () => /^#\/(paralelos|apocrifos)(\/|$)/.test(rutaVista || ""), AV_NOMBRES, LIBROS_REF, libroDe, irDesdeModal, empujar,
         alMostrarModal: () => { if (modal.open) { const fnM = M.pila[M.pila.length - 1]; if (fnM && fnM.alMostrar) fnM.alMostrar(); } },
-        panelAV, panelApo, elegirTextos, kpPref, guardarKp });
+        panelAV, panelApo, elegirTextos, kpPref, guardarKp, notaJnm });
       return P;
     }).catch((e) => { PRX = null; throw e; });
     PRX.then((P) => { if (/^#\/(paralelos|apocrifos)(\/|$)/.test(rutaVista || "")) return P.mostrar(partes); })
