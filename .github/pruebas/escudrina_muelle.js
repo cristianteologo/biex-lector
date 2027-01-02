@@ -180,6 +180,32 @@ async function probarVista(browser, nombre, opts) {
       }
     }
   }
+  // Al salir la barra está desplegada. Al volver se ha retirado. El bloque tiene que conservar su lugar.
+  if (opts.isMobile) {
+    const ir = async (s) => {
+      await p.tap('.jg-muelle a[data-s="' + s + '"]');
+      await p.waitForFunction((s) => document.querySelector("#vista .panel.jg")?.__jgK === s && !document.querySelector("#vista .jg-resto,#vista .jg-reserva"), s);
+    };
+    await ir("arbol");
+    await p.waitForSelector("#vista .ap-dos", { state: "attached" });
+    await p.evaluate(() => document.fonts.ready);
+    const barra = await p.addStyleTag({ content: "header.barra{transform:none!important;transition:none!important}" });
+    await p.evaluate(() => window.scrollTo({ top: Math.round((document.documentElement.scrollHeight - innerHeight) * 0.42), behavior: "instant" }));
+    await p.waitForTimeout(450);
+    const foto = () => p.evaluate(() => ({
+      bloque: document.querySelector("#vista .jg.ap").getBoundingClientRect().top,
+      borde: Math.max(0, document.querySelector("header.barra").getBoundingClientRect().bottom), y: scrollY
+    }));
+    const antes = await foto();
+    await ir("tesoro");
+    await barra.evaluate((e) => { e.textContent = "header.barra{transform:translateY(-200%)!important;transition:none!important}"; });
+    await ir("arbol");
+    await p.waitForSelector("#vista .ap-dos", { state: "attached" });
+    const despues = await foto(), salto = Math.abs(despues.bloque - antes.bloque);
+    const bien = antes.borde > 1 && despues.borde === 0 && antes.y > 100 && salto <= 1;
+    if (!bien) fallos++;
+    console.log((bien ? "✓ " : "✗ ") + "Árbol con cambio de barra " + antes.borde + " → " + despues.borde + " px, desplazamiento del bloque " + salto + " px");
+  }
   await ctx.close();
   if (errores.length) {
     fallos += errores.length;
