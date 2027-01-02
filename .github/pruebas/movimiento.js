@@ -22,6 +22,70 @@ const COLOSO = { estado: "activo", jefe: { id: "ruido", nombre: "El Coloso del R
 const VISTAS = [["Portada", "#/", ".hero", 160], ["Atlas", "#/mapa", ".mp-marco", 160], ["Tesoro", "#/escudrina/tesoro", ".jg-piedra.tiene", 240], ["Árbol, el fruto en la copa", "#/escudrina/arbol", ".ap-gr-b", 240], ["Árbol, el fruto grande", "#/escudrina/arbol", ".fr-gr", 240], ["Coloso", "#/escudrina/coloso", ".jg-col-25d", 160]]
   .filter((v) => !process.env.RUTAS || process.env.RUTAS.split(" ").includes(v[1]));
 
+// Una vista opaca puede ocultar el cielo y las letras aunque el navegador siga animándolos.
+// Comprobar la composición de las dos capas debajo de la cabecera de cada sección.
+async function comprobarCielo(b, juzga) {
+  const c = await b.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true,
+    deviceScaleFactor: 3, serviceWorkers: "block", reducedMotion: "no-preference" });
+  try {
+    await c.route("**/api/juego/**", (r) => r.fulfill({ json: mockRespuesta(r.request().url()) }));
+    await c.addInitScript((yo) => {
+      if (!/^https?:$/.test(location.protocol)) return;
+      window.BIEX_JUEGO_API = location.origin + "/api/juego";
+      const poner = (k, v) => localStorage.setItem("biex:" + k, JSON.stringify(v));
+      poner("tema", "cosmos");
+      poner("temaCiclo", "sem:" + Math.floor((Date.now() - Date.UTC(2026, 11, 13)) / 604800000));
+      poner("intro:visto", 1); poner("jg:yo", yo); poner("jg:t", "prueba"); poner("jg:guia", 1); poner("obraVista", Date.now());
+    }, YO_BASE);
+    const p = await c.newPage();
+    p.setDefaultTimeout(15000);
+    p.on("pageerror", (e) => juzga(false, "Constelación · " + e.message));
+    await p.goto(URL + "#/escudrina");
+    const activas = () => document.querySelector(".fondo-vivo").getAnimations({ subtree: true }).filter((a) => a.playState === "running").length;
+    for (const k of ["hoy", "mundo", "tesoro", "arbol", "juntos", "mas"]) {
+      if (k !== "hoy") await p.locator(".jg-muelle [data-s=" + k + "]").tap();
+      await p.waitForSelector(".jg-muelle [data-s=" + k + "].act");
+      await p.waitForTimeout(560);
+      const { y, cielo } = await p.evaluate(() => {
+        const y = Math.round(Math.max(document.querySelector("#vista").getBoundingClientRect().top,
+          document.querySelector(".barra").getBoundingClientRect().bottom)) + 6;
+        // Dos marcas temporales en una zona libre, sin cambiar el orden de las capas.
+        [".fondo-vivo", ".meteoros"].forEach((s, i) => {
+          const marca = document.createElement("span");
+          marca.dataset.sondaCielo = "1";
+          marca.style.cssText = "position:absolute;top:" + y + "px;left:" + (179 + i * 27) +
+            "px;width:22px;height:8px;background:" + (i ? "#00ff00" : "#ff00ff");
+          document.querySelector(s).append(marca);
+        });
+        return { y, cielo: document.documentElement.dataset.theme === "cosmos" &&
+          document.querySelectorAll(".vivo-halo").length === 3 && document.querySelectorAll(".vivo-motas i").length === 10 };
+      });
+      const recorte = await p.screenshot({ clip: { x: 179, y, width: 49, height: 8 }, scale: "css" });
+      const visible = await p.evaluate(async (datos) => {
+        document.querySelectorAll("[data-sonda-cielo]").forEach((m) => m.remove());
+        const bytes = Uint8Array.from(atob(datos), (s) => s.charCodeAt(0));
+        const img = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+        const ctx = new OffscreenCanvas(img.width, img.height).getContext("2d");
+        ctx.drawImage(img, 0, 0); img.close();
+        const [r, g, a] = ctx.getImageData(10, 4, 1, 1).data;
+        const [rojo, verde, azul] = ctx.getImageData(38, 4, 1, 1).data;
+        return r > g + 75 && a > g + 75 && verde > rojo + 65 && verde > azul + 65;
+      }, recorte.toString("base64"));
+      juzga(cielo && visible && (await p.evaluate(activas)) === 13, "Constelación · " + k + " · luces en movimiento y capa de letras visibles");
+    }
+    for (const valor of ["reduce", "no-preference"]) {
+      await p.emulateMedia({ reducedMotion: valor });
+      juzga((await p.evaluate(activas)) === (valor === "reduce" ? 0 : 13), "Constelación · preferencia de movimiento del sistema " + valor);
+    }
+    for (const valor of ["no", "si"]) {
+      await p.evaluate((v) => { document.documentElement.dataset.mov = v; }, valor);
+      juzga((await p.evaluate(activas)) === (valor === "no" ? 0 : 13), "Constelación · animaciones " + valor);
+    }
+  } finally {
+    await c.close();
+  }
+}
+
 (async () => {
   let mal = 0, vistas = 0;
   const juzga = (ok, que) => { vistas++; if (!ok) mal++; console[ok ? "log" : "error"]((ok ? "✓ " : "✗ ") + que); };
@@ -94,6 +158,7 @@ const VISTAS = [["Portada", "#/", ".hero", 160], ["Atlas", "#/mapa", ".mp-marco"
     const ven = await p.evaluate(() => window.__repasa("dialog")); juzga(ven.n > 0 && !ven.sin.length, `en una ventana del Tesoro: ${ven.n} piezas${ven.sin.length ? ", sin recibirla: " + ven.sin.join(" · ") : ""}`);
   }
   if (errores.length) juzga(false, "errores de la página: " + errores.slice(0, 2).join("; "));
+  if (!AUTO && !process.env.RUTAS) await comprobarCielo(b, juzga);
   await b.close();
   if (AUTO) { const ok = mal >= VISTAS.length * 2; console.log(ok ? `autoprueba: vio los defectos puestos a propósito (${mal})` : `autoprueba: solo vio ${mal} de los defectos puestos a propósito`); process.exit(ok ? 0 : 1); }
   console.log(mal ? `${mal} fallos en ${vistas} comprobaciones` : `${vistas} comprobaciones, todas bien`); process.exit(mal ? 1 : 0);
